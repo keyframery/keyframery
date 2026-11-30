@@ -1,5 +1,11 @@
 # Keyframery: progress and plan
 
+## Agent Pointer and WebMCP approvals (2026-11-30)
+
+- Agent Pointer follows planned UI SDK actions in React and Vue. The pointer, previews, and its Approval card are hidden from the agent bridge. Status names the action without its value and distinguishes a failed step, a decline, and a takeover.
+- The booking demo runs through the pinned beta.17 bridge, including cancellation inside a native modal. The Approval WebMCP example now keeps caller policy separate from the human decision, which runs once in the bridge.
+- Agent Pointer follows label-based plans through SDK rewrites and asks once for a selection that the bridge converts. Take over lives in Approval's action row and holds future tool calls until the person or app resumes. Apps can use `pointer.session()` to keep the control available across an entire model turn. Fresh-install replay covers React and Vue on Chromium, Firefox, and WebKit.
+
 ## Quiet by default: Subtle motion and --kf-flourish (2026-11-26, branch feat/quiet-by-default)
 
 - **Why:** a user said the animation is too much. Goal: be the default library for UI SDK (what shadcn/ui is for Radix/Base UI), with motion as a dial instead of the identity.
@@ -9,7 +15,7 @@
 - **Verified:** settled screenshots of all 89 demos, old main vs this branch: Springy pixel-identical in 86 (the other 3 are the new fifth switcher option and a looping badge ping), Subtle identical at rest in 84 (label marker and stepper's current dot rest at 1×, by design). On load Subtle runs 209 finite animations across the set against Springy's 1,110; 69 of 89 components are completely still. Chart bars grow 0→76→72px in Springy frame for frame like before, and sit still in Subtle. `pnpm check` and `check:browser` (89 demos × light/dark/mobile/reduced) pass.
 - **Fixed on the way:** five-option switchers overflowed (preferences demo, Create's motion control); new `--segmented-control-item-padding` variable (default 0.75rem, unchanged look). The lab now sets `data-motion` before its first render (an effect after render made Springy entrances look broken in the lab only).
 - **Also:** `pnpm sdk:latest` reports how far UI SDK is ahead of our pin (26 Nov: beta.9 pinned, beta.17 on npm).
-- **Open:** component descriptions still describe the Springy motion ("the key stretches…") while previews open in Subtle; UI SDK upgrade to beta.17; blocks; Open in v0 needs URL-only dependencies and the motion tokens inside the files (v0 drops registry `css` and namespaces).
+- **Open:** component descriptions still describe the Springy motion ("the key stretches…") while previews open in Subtle; blocks; Open in v0 needs URL-only dependencies and the motion tokens inside the files (v0 drops registry `css` and namespaces).
 
 
 

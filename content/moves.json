@@ -1463,6 +1463,20 @@
         "Cascade",
         "Input and output rise in one after the other as the body opens (flourish)."
       ]
+    ],
+    "agent-pointer": [
+      [
+        "Glide",
+        "The pointer travels to the control before the bridge applies the step."
+      ],
+      [
+        "Press",
+        "A ripple marks a press. A target outline appears when a matching change is observed."
+      ],
+      [
+        "Fade",
+        "With reduced motion, the target is outlined in place and there is no arrival wait."
+      ]
     ]
   }
 }

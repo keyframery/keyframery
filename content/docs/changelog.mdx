@@ -4,6 +4,21 @@ heading: "Changelog"
 description: "What changed in Keyframery, newest first: new components, UI SDK upgrades, templates, motion styles and fixes."
 ---
 
+## 3.2: Agent Pointer
+
+November 2026
+
+[Agent Pointer](/docs/components/agent-pointer) shows the person what an AI agent is doing in your UI. When your app's agent acts through UI SDK's bridge, a labelled pointer travels to each control before the step runs, previews the value and outlines the change, and the status line says what it is doing in plain words. For React and Vue.
+
+- **Approve risky steps.** A step on an element marked `data-agent-confirm` stops at an [Approval](/docs/components/approval) card at that element: Take over, Deny or Approve, with Deny focused first.
+- **Take over stops the agent.** The rest of the run is cancelled, changes already made stay, and the agent's next call is refused with "The person took over. Stop acting and ask them before continuing." until the person chooses **Let Claude continue** or your app calls `pointer.resume()`. Wrap a model turn in `pointer.session()` to keep the control visible between tool calls.
+- **Hidden from the agent.** The pointer, its status and its controls never appear in the agent's snapshot, and passwords and `data-agent-secret` values are never previewed.
+- **Tested with a real model.** We installed it into fresh Next.js and Vite + Vue apps with the commands in the docs and let a model drive them through `snapshot`, `query` and `act`, in Chromium, Firefox and WebKit.
+
+**Smaller changes**
+
+- **Approval** takes a `leadingAction` at the start of its action row (Agent Pointer puts Take over there), and its agent-bridge example asks the person once per step.
+
 ## 3.1: Keyframery for Vue
 
 November 2026

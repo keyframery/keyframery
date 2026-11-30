@@ -46,6 +46,13 @@ for (const filename of fs.readdirSync(coreDirectory).filter((name) => name.endsW
   for (const [name, primitive] of Object.entries(loadLocal(path.join(coreDirectory, filename)))) {
     const definition = typeof primitive === "function" ? definitions.get(primitive) : undefined
     if (!definition || definition.agent?.actions?.length) continue
+    if (name === "agentPointer") {
+      test("Agent Pointer explicitly opts out of the agent surface", () => {
+        assert.equal(definition.agent.shown(definition.state({})), false)
+        assert.deepEqual(definition.agent.actions, [])
+      })
+      continue
+    }
     test(`${filename}: ${name} exposes its default read-only agent surface`, () => {
       const state = definition.state({})
       assert.notEqual(definition.agent?.shown?.(state), false, `${name} hides every instance instead of exposing its readable content and state`)
@@ -68,11 +75,14 @@ describe("real UI SDK agent bridge", { skip: process.env.KEYFRAMERY_AGENT_BROWSE
       'import { createAgent } from "@ui-sdk/react/agent"',
       'import { createElement, Fragment } from "react"',
       'import { createRoot } from "react-dom/client"',
+      `import { AgentPointer, createAgentPointer } from ${JSON.stringify(path.join(root, "src/components/ui/agent-pointer.tsx"))}`,
+      `import { createApprovals } from ${JSON.stringify(path.join(root, "src/components/core/approval.ts"))}`,
+      `import { Button } from ${JSON.stringify(path.join(root, "src/components/ui/button.tsx"))}`,
       `import * as messageParts from ${JSON.stringify(path.join(root, "src/components/primitives/message.tsx"))}`,
       `import * as badgeParts from ${JSON.stringify(path.join(root, "src/components/primitives/badge.tsx"))}`,
       `import * as tableParts from ${JSON.stringify(path.join(root, "src/components/primitives/table.tsx"))}`,
       ...filenames.map((name, index) => `import * as module${index} from ${JSON.stringify(path.join(coreDirectory, name))}`),
-      `window.agentFixture = { mount, createAgent, createElement, Fragment, createRoot, reactParts: { ...messageParts, ...badgeParts, ...tableParts }, primitives: Object.assign({}, ${filenames.map((_, index) => `module${index}`).join(", ")}) }`,
+      `window.agentFixture = { mount, createAgent, createElement, Fragment, createRoot, AgentPointer, createAgentPointer, createApprovals, Button, reactParts: { ...messageParts, ...badgeParts, ...tableParts }, primitives: Object.assign({}, ${filenames.map((_, index) => `module${index}`).join(", ")}) }`,
     ].join("\n")
     const bundle = await build({
       configFile: false,
@@ -416,6 +426,43 @@ describe("real UI SDK agent bridge", { skip: process.env.KEYFRAMERY_AGENT_BROWSE
   test("an app can explicitly hide a readable component from agents", async (t) => {
     const entries = await snapshot(t, "card", {}, '<root data-agent-hidden><title>Private notes</title></root>')
     assert.equal(entries.some((entry) => entry.component === "card"), false)
+  })
+
+  test("the pointer and its approval are hidden while a person decides", async (t) => {
+    const page = await pageFor(t)
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.evaluate(() => {
+      const { createAgent, createElement, createRoot, Fragment, AgentPointer, createAgentPointer, createApprovals, Button } = window.agentFixture
+      const pointer = createAgentPointer()
+      const approvals = createApprovals()
+      const agent = createAgent({ allow: pointer.wrapAllow({ approvals }) })
+      window.agentFixture.agent = agent
+      window.agentFixture.pointer = pointer
+      createRoot(document.body).render(createElement(Fragment, null,
+        createElement(Button, { "data-agent-confirm": "Delete the sample project" }, "Delete project"),
+        createElement(AgentPointer, { controller: pointer }),
+      ))
+    })
+    await page.getByRole("button", { name: "Delete project" }).waitFor()
+    await page.evaluate(() => {
+      const { agent, pointer } = window.agentFixture
+      window.agentFixture.result = pointer.run(agent, { steps: [{ ref: "Delete project", action: "press" }] })
+    })
+    await page.getByRole("button", { name: "Take over" }).waitFor({ state: "attached" })
+    await page.getByRole("button", { name: "Deny" }).waitFor({ state: "attached" })
+    const surface = await page.evaluate(async () => {
+      const agent = window.agentFixture.createAgent()
+      return {
+        snapshot: agent.snapshot(),
+        query: await agent.query({ text: "Take over" }),
+        act: await agent.act({ steps: [{ ref: "Approve", action: "press" }] }),
+      }
+    })
+    assert.deepEqual(surface.snapshot.map(({ component }) => component), ["button"])
+    assert.deepEqual(surface.query, [])
+    assert.equal(surface.act.ok, false)
+    await page.evaluate(() => document.querySelector('[data-action="deny"]').click())
+    assert.equal((await page.evaluate(() => window.agentFixture.result)).ok, false)
   })
 
   test("an app can redact a badge's exposed state", async (t) => {

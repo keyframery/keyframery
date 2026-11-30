@@ -51,7 +51,7 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
 
 const riskWords: Record<ApprovalRiskLevel, string> = { low: "Low risk", medium: "Medium risk", high: "High risk" }
 
-type ApprovalProps = Omit<React.ComponentProps<typeof ApprovalRoot>, "title" | "children"> &
+type ApprovalProps = Omit<React.ComponentProps<typeof ApprovalRoot>, "title" | "children" | "autoFocus"> &
   SpeedProps & {
     /** What the agent wants to do, like "Issue a refund". */
     title?: React.ReactNode
@@ -61,8 +61,10 @@ type ApprovalProps = Omit<React.ComponentProps<typeof ApprovalRoot>, "title" | "
     target?: React.ReactNode
     /** Show "Always allow this action". */
     allowAlways?: boolean
-    /** Focus the default button when the card arrives: Approve, or Deny at high risk. */
-    autoFocus?: boolean
+    /** Focus the default button when the card arrives, or pass "deny" to always focus Deny. */
+    autoFocus?: boolean | "deny"
+    /** An extra control at the start of the action row. */
+    leadingAction?: React.ReactNode
     /** A request from `createApprovals()`: binds title, description, target, risk, status and the answer. */
     request?: ApprovalRequest
     /** Details shown above the buttons: a diff, the arguments, a summary. */
@@ -83,6 +85,7 @@ function Approval({
   onDeny,
   allowAlways = false,
   autoFocus = false,
+  leadingAction,
   request,
   resolvedAt,
   children,
@@ -143,7 +146,7 @@ function Approval({
               {children && <ApprovalDetails>{children}</ApprovalDetails>}
             </div>
           )}
-          <ApprovalActions allowAlways={allowAlways} autoFocus={autoFocus} />
+          <ApprovalActions allowAlways={allowAlways} autoFocus={autoFocus} leadingAction={leadingAction} />
         </ApprovalBody>
       </ApprovalRoot>
     </Speed>
@@ -257,8 +260,9 @@ function ApprovalActions({
   className,
   allowAlways = false,
   autoFocus = false,
+  leadingAction,
   ...props
-}: React.ComponentProps<typeof ApprovalActionsPrimitive> & { allowAlways?: boolean; autoFocus?: boolean }) {
+}: Omit<React.ComponentProps<typeof ApprovalActionsPrimitive>, "autoFocus"> & { allowAlways?: boolean; autoFocus?: boolean | "deny"; leadingAction?: React.ReactNode }) {
   const { api } = useApproval()
   const approveRef = React.useRef<HTMLButtonElement>(null)
   const denyRef = React.useRef<HTMLButtonElement>(null)
@@ -281,6 +285,7 @@ function ApprovalActions({
           api={api}
           allowAlways={allowAlways}
           autoFocus={autoFocus}
+          leadingAction={leadingAction}
           refs={{ approveRef, denyRef, reasonRef }}
           id={id}
         />
@@ -296,13 +301,15 @@ function ActionsContent({
   api,
   allowAlways,
   autoFocus,
+  leadingAction,
   refs,
   id,
 }: {
   state: ActionsState
   api: ReturnType<typeof useApproval>["api"]
   allowAlways: boolean
-  autoFocus: boolean
+  autoFocus: boolean | "deny"
+  leadingAction?: React.ReactNode
   refs: { approveRef: React.RefObject<HTMLButtonElement | null>; denyRef: React.RefObject<HTMLButtonElement | null>; reasonRef: React.RefObject<HTMLTextAreaElement | null> }
   id: string
 }) {
@@ -310,7 +317,7 @@ function ActionsContent({
   const asking = state.stage === "reason"
   /* The default button takes focus when the card arrives (if asked), and the reason field when it opens. */
   React.useEffect(() => {
-    if (autoFocus && state.status === "pending") (high ? refs.denyRef : refs.approveRef).current?.focus({ preventScroll: true })
+    if (autoFocus && state.status === "pending") (autoFocus === "deny" || high ? refs.denyRef : refs.approveRef).current?.focus({ preventScroll: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   React.useEffect(() => {
@@ -335,6 +342,7 @@ function ActionsContent({
         </div>
       </ApprovalReveal>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        {leadingAction}
         {allowAlways && !asking && (
           <label htmlFor={`${id}-always`} className="me-auto flex min-w-0 cursor-pointer items-center gap-2 text-[12.5px] leading-none text-muted-foreground select-none hover:text-foreground">
             <Checkbox id={`${id}-always`} checked={state.always} onCheckedChange={(checked) => api.setAlways(checked === true)} className="[--checkbox-size:16px] [--checkbox-radius:4.5px]" />

@@ -54,7 +54,7 @@
     "Approval.resolvedAt": "When it was answered (epoch ms), for \"Approved · 2s ago\".",
     "Approval.request": "A request from createApprovals(): binds title, description, target, risk, status and the answer at once.",
     "Approval.children": "Details shown above the buttons: a diff, the arguments, a summary.",
-    "createApprovals.allow": "createApprovals({ needs?, describe?, keep? }) returns { allow, pending(), requests(), subscribe(listener), approve(id, { always }), deny(id, reason), reset() }. allow has UI SDK's exact type, (step: AgentAction, { signal }) => boolean | Promise<boolean>: pass it to createAgent({ allow }) and registerTools(agent, { allow }). By default only steps on controls marked data-agent-confirm wait for a person; the rest pass. A request is denied (reason \"Cancelled\") when the step's signal aborts: the agent's turn was stopped or the bridge's timeout passed."
+    "createApprovals.allow": "createApprovals({ needs?, describe?, keep? }) returns { allow, pending(), requests(), subscribe(listener), approve(id, { always }), deny(id, reason), reset() }. allow has UI SDK's exact type, (step: AgentAction, { signal }) => boolean | Promise<boolean>: pass it to createAgent({ allow }). For WebMCP, give registerTools a separate caller policy so the person only answers once. By default only steps on controls marked data-agent-confirm wait for a person; the rest pass. A request is denied (reason \"Cancelled\") when the step's signal aborts: the agent's turn was stopped or the bridge's timeout passed."
   },
   "cssVars": [
     [

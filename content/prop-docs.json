@@ -677,7 +677,7 @@
   "Approval.resolvedAt": "When it was answered (epoch ms), for \"Approved · 2s ago\".",
   "Approval.request": "A request from createApprovals(): binds title, description, target, risk, status and the answer at once.",
   "Approval.children": "Details shown above the buttons: a diff, the arguments, a summary.",
-  "createApprovals.allow": "createApprovals({ needs?, describe?, keep? }) returns { allow, pending(), requests(), subscribe(listener), approve(id, { always }), deny(id, reason), reset() }. allow has UI SDK's exact type, (step: AgentAction, { signal }) => boolean | Promise<boolean>: pass it to createAgent({ allow }) and registerTools(agent, { allow }). By default only steps on controls marked data-agent-confirm wait for a person; the rest pass. A request is denied (reason \"Cancelled\") when the step's signal aborts: the agent's turn was stopped or the bridge's timeout passed.",
+  "createApprovals.allow": "createApprovals({ needs?, describe?, keep? }) returns { allow, pending(), requests(), subscribe(listener), approve(id, { always }), deny(id, reason), reset() }. allow has UI SDK's exact type, (step: AgentAction, { signal }) => boolean | Promise<boolean>: pass it to createAgent({ allow }). For WebMCP, give registerTools a separate caller policy so the person only answers once. By default only steps on controls marked data-agent-confirm wait for a person; the rest pass. A request is denied (reason \"Cancelled\") when the step's signal aborts: the agent's turn was stopped or the bridge's timeout passed.",
   "DiffViewer.before": "The file before the change. With after, the diff is computed in the browser (Myers, no package).",
   "DiffViewer.after": "The file after the change. Also what the copy button copies.",
   "DiffViewer.patch": "A unified diff (git diff), used when before and after are left out. Folds between its hunks show their size but can't open.",
@@ -735,5 +735,8 @@
   "ToolCall.defaultOpen": "Whether the body starts open. A failed call starts open.",
   "ToolCall.onOpenChange": "Runs when the body opens or closes; details.reason is \"status-error\" when a failure opened it, and details.source is \"agent\" when an agent did.",
   "ToolCall.openOnError": "Open the body on its own when the call fails. On by default.",
-  "ToolCall.children": "Parts to lay the card out yourself (ToolCallTrigger, ToolCallIcon, ToolCallTitle, ToolCallName, ToolCallStatusText, ToolCallDuration, ToolCallContent, ToolCallSection, ToolCallLabel, ToolCallValue). Without children the card is built from its props."
+  "ToolCall.children": "Parts to lay the card out yourself (ToolCallTrigger, ToolCallIcon, ToolCallTitle, ToolCallName, ToolCallStatusText, ToolCallDuration, ToolCallContent, ToolCallSection, ToolCallLabel, ToolCallValue). Without children the card is built from its props.",
+  "AgentPointer.controller": "The controller created by createAgentPointer. Keep the same controller for the life of the view.",
+  "AgentPointer.label": "The visible name beside the pointer. Defaults to Claude.",
+  "AgentPointer.speed": "Changes the speed of the pointer's CSS motion and arrival wait."
 }

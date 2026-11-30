@@ -93,5 +93,6 @@
   "markdown": "Renders an AI answer's markdown as it streams: finished blocks stay put while only the last one grows, each new block rises in, unfinished syntax reads as it will once closed, and a slim caret marks where the text is arriving.",
   "prompt-composer": "The input box of an AI chat. It grows with the message, takes files by the paperclip, a drop or a paste, opens orders, people or commands at the caret after @ and /, and its Send key turns into a spinner and then Stop while the reply comes in.",
   "reasoning": "The thinking behind an AI answer, behind a disclosure: \"Thinking…\" has a light passing through it while the model works, the thinking opens on its own and closes into \"Thought for 12s\" when it ends, and it streams in as muted markdown.",
-  "tool-call": "One agent tool call as a card: the status mark, a title, the tool's name and the time it took, with the input and the output (or the error) in a body that opens. A failed call opens on its own. Agents read the name, status and summaries of the input and output, and open the card through its collapsible."
+  "tool-call": "One agent tool call as a card: the status mark, a title, the tool's name and the time it took, with the input and the output (or the error) in a body that opens. A failed call opens on its own. Agents read the name, status and summaries of the input and output, and open the card through its collapsible.",
+  "agent-pointer": "See an agent act in your UI. Follow its UI SDK actions, approve sensitive steps, or take over to stop the rest."
 }

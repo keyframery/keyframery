@@ -8,6 +8,7 @@ import { defineConfig } from "vite"
    shadcn-vue project. Port: 4711 for the Vue builder's checks (pnpm dev). */
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+  publicDir: path.resolve(import.meta.dirname, "../../../public"),
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   server: { fs: { allow: [path.resolve(import.meta.dirname, "../../..")] } },
 })

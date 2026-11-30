@@ -12,7 +12,7 @@
    `approve` and `deny` are never offered.
 
    `createApprovals()` connects cards to UI SDK's agent bridge: pass its `allow` to `createAgent`
-   or `registerTools`, render a card for each request, and the bridge waits for the person. */
+   and render a card for each request. Give `registerTools` its own caller policy. */
 
 import { announce, createChange, definePrimitive, type ChangeDetails } from "@ui-sdk/core"
 import type { AgentAction } from "@ui-sdk/core/agent"
@@ -197,7 +197,7 @@ const approval = definePrimitive({
 
 /* ------------------------------------------------------------------ createApprovals */
 
-/** What UI SDK's bridge passes to `allow` (`createAgent({ allow })`, `registerTools(agent, { allow })`). */
+/** What UI SDK passes to a bridge authorization callback. */
 type Allow = (step: AgentAction, context: { signal: AbortSignal }) => boolean | Promise<boolean>
 
 /** One thing an agent asked to do that waits, or waited, for a person. */
@@ -253,7 +253,7 @@ function targetsApproval(step: AgentAction) {
 }
 
 /**
- * Approval requests for UI SDK's agent bridge. Pass `allow` to `createAgent` or `registerTools`;
+ * Approval requests for UI SDK's agent bridge. Pass `allow` to `createAgent`;
  * each step that needs a person becomes a request in `pending()`, and the bridge waits until it is
  * approved, denied, or the step's signal aborts (the agent's turn was stopped, or it timed out),
  * which denies it.
@@ -261,7 +261,7 @@ function targetsApproval(step: AgentAction) {
  * @example
  * const approvals = createApprovals()
  * const agent = createAgent({ allow: approvals.allow })
- * registerTools(agent, { allow: approvals.allow })
+ * // If exposing WebMCP, pass a separate caller policy to registerTools.
  * const requests = useSyncExternalStore(approvals.subscribe, approvals.requests)
  * requests.map((request) => <Approval key={request.id} request={request} />)
  */
@@ -307,6 +307,7 @@ function createApprovals(options: ApprovalsOptions = {}) {
     if (signal.aborted) return false
     const id = `approval-${next++}`
     const own = describe?.(step) ?? {}
+    if (signal.aborted) return false
     const target = own.target ?? describeTarget(step)
     const request: ApprovalRequest = {
       id,
@@ -321,8 +322,12 @@ function createApprovals(options: ApprovalsOptions = {}) {
       deny: (reason) => resolve(id, "denied", { reason: reason?.trim() || undefined }),
     }
     return new Promise<boolean>((done) => {
-      answers.set(id, done)
-      signal.addEventListener("abort", () => resolve(id, "denied", { reason: "Cancelled" }), { once: true })
+      const abort = () => resolve(id, "denied", { reason: "Cancelled" })
+      answers.set(id, (yes) => {
+        signal.removeEventListener("abort", abort)
+        done(yes)
+      })
+      signal.addEventListener("abort", abort, { once: true })
       all = [...all, request]
       emit()
     })

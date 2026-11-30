@@ -45,7 +45,7 @@ const props = withDefaults(
     /** Show "Always allow this action". */
     allowAlways?: boolean
     /** Focus the default button when the card arrives: Approve, or Deny at high risk. */
-    autoFocus?: boolean
+    autoFocus?: boolean | "deny"
     /** A request from createApprovals(): binds title, description, target, risk, status and the answer. */
     request?: ApprovalRequest
   }>(),
@@ -140,7 +140,9 @@ const base = cn(
           <ApprovalTarget v-if="bound.target">{{ bound.target }}</ApprovalTarget>
           <ApprovalDetails v-if="slots.default"><slot /></ApprovalDetails>
         </div>
-        <ApprovalActions :allow-always="props.allowAlways" :auto-focus="props.autoFocus" />
+        <ApprovalActions :allow-always="props.allowAlways" :auto-focus="props.autoFocus">
+          <template v-if="slots.leadingAction" #leadingAction><slot name="leadingAction" /></template>
+        </ApprovalActions>
       </ApprovalBody>
     </ApprovalRoot>
   </Speed>

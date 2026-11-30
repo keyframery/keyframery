@@ -1,0 +1,27 @@
+{
+  "description": "See an agent act in your UI. Follow its UI SDK actions, approve sensitive steps, or take over to stop the rest.",
+  "moves": [
+    ["Glide", "The pointer travels to the control before the bridge applies the step."],
+    ["Press", "A ripple marks a press. A target outline appears when a matching change is observed."],
+    ["Fade", "With reduced motion, the target is outlined in place and there is no arrival wait."]
+  ],
+  "keyboard": [
+    ["Tab or Shift+Tab", "Moves between the person's controls. When the Approval card opens, it focuses Deny for a high-risk action."],
+    ["Enter or Space", "Activates Approve, Deny, or Take over."]
+  ],
+  "propDocs": {
+    "AgentPointer.controller": "The controller created by createAgentPointer. Keep the same controller for the life of the view.",
+    "AgentPointer.label": "The visible name beside the pointer. Defaults to Claude.",
+    "AgentPointer.speed": "Changes the speed of the pointer's CSS motion and arrival wait."
+  },
+  "cssVars": [
+    ["--agent-pointer-accent", "Cursor, target outline and ripple", "--primary"],
+    ["--agent-pointer-ink", "Label text colour", "--primary-foreground"],
+    ["--agent-pointer-preview", "Value preview surface", "--popover"],
+    ["--agent-pointer-preview-ink", "Value preview text colour", "--popover-foreground"],
+    ["--agent-pointer-size", "Cursor size", "25px"],
+    ["--agent-pointer-radius", "Label and preview corners", "6px"],
+    ["--agent-pointer-font", "Label text size", "12px"],
+    ["--agent-pointer-ring", "Target outline thickness", "2px"]
+  ]
+}

@@ -37,6 +37,28 @@
       ]
     },
     {
+      "slug": "agent-pointer",
+      "name": "Agent Pointer",
+      "group": "AI",
+      "description": "See an agent act in your UI. Follow its UI SDK actions, approve sensitive steps, or take over to stop the rest.",
+      "sdk": null,
+      "core": true,
+      "moves": [
+        [
+          "Glide",
+          "The pointer travels to the control before the bridge applies the step."
+        ],
+        [
+          "Press",
+          "A ripple marks a press. A target outline appears when a matching change is observed."
+        ],
+        [
+          "Fade",
+          "With reduced motion, the target is outlined in place and there is no arrival wait."
+        ]
+      ]
+    },
+    {
       "slug": "alert",
       "name": "Alert",
       "group": "Feedback",

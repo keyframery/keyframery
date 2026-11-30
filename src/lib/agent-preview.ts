@@ -1,6 +1,8 @@
 import { createAgent, type AgentAction, type AgentComponent, type AgentStep, type ObservedChange } from "@ui-sdk/react/agent"
 import { elementOf } from "@ui-sdk/react/observe"
 
+import { ownedRegions as ariaRegions } from "../components/core/agent-pointer-target"
+
 type Bridge = ReturnType<typeof createAgent>
 type ActionResult = Awaited<ReturnType<Bridge["act"]>>
 
@@ -41,20 +43,10 @@ function contentScope(scope: HTMLElement) {
    borrowing another mounted preview's canvas. Native top-layer popups remain descendants. */
 function ownedRegions(scope: HTMLElement) {
   const content = contentScope(scope)
-  const regions = new Set<HTMLElement>([content])
   const previews = new Set([...scopes, ...scope.ownerDocument.querySelectorAll<HTMLElement>("[data-agent-preview-canvas]")])
-  for (const region of regions) {
-    for (const control of region.querySelectorAll<HTMLElement>("[aria-controls], [aria-owns]")) {
-      for (const id of `${control.getAttribute("aria-controls") ?? ""} ${control.getAttribute("aria-owns") ?? ""}`.split(/\s+/)) {
-        if (!id) continue
-        const target = scope.ownerDocument.getElementById(id)
-        if (!target || target.contains(content) || [...previews].some((other) => other !== scope && (other.contains(target) || target.contains(other)))) continue
-        regions.add(target)
-      }
-    }
-    if (regions.size > 100) break
-  }
-  return regions
+  return ariaRegions(content, (target) =>
+    ![...previews].some((other) => other !== scope && (other.contains(target) || target.contains(other))),
+  )
 }
 
 function owns(scope: HTMLElement, ref: string) {

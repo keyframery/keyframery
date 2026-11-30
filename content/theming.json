@@ -3548,5 +3548,47 @@
       "Tallest input or output before it scrolls",
       "max-h-[220px]"
     ]
+  ],
+  "agent-pointer": [
+    [
+      "--agent-pointer-accent",
+      "Cursor, target outline and ripple",
+      "--primary"
+    ],
+    [
+      "--agent-pointer-ink",
+      "Label text colour",
+      "--primary-foreground"
+    ],
+    [
+      "--agent-pointer-preview",
+      "Value preview surface",
+      "--popover"
+    ],
+    [
+      "--agent-pointer-preview-ink",
+      "Value preview text colour",
+      "--popover-foreground"
+    ],
+    [
+      "--agent-pointer-size",
+      "Cursor size",
+      "25px"
+    ],
+    [
+      "--agent-pointer-radius",
+      "Label and preview corners",
+      "6px"
+    ],
+    [
+      "--agent-pointer-font",
+      "Label text size",
+      "12px"
+    ],
+    [
+      "--agent-pointer-ring",
+      "Target outline thickness",
+      "2px"
+    ]
   ]
 }

@@ -1332,5 +1332,15 @@
       "Enter or Space",
       "Opens or closes the card."
     ]
+  ],
+  "agent-pointer": [
+    [
+      "Tab or Shift+Tab",
+      "Moves between the person's controls. When the Approval card opens, it focuses Deny for a high-risk action."
+    ],
+    [
+      "Enter or Space",
+      "Activates Approve, Deny, or Take over."
+    ]
   ]
 }

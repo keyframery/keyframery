@@ -9,14 +9,19 @@ const root = path.resolve(import.meta.dirname, "../..")
 const runtimeFile = path.join(root, "src/lib/agent-preview.ts")
 const require = createRequire(import.meta.url)
 
-test("the agent preview runtime can load without browser globals", () => {
-  const { outputText } = ts.transpileModule(fs.readFileSync(runtimeFile, "utf8"), {
+function loadTypeScript(file) {
+  const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    fileName: runtimeFile,
+    fileName: file,
   })
+  const load = (id) => id.startsWith(".") ? loadTypeScript(path.resolve(path.dirname(file), `${id}.ts`)) : require(id)
   const module = { exports: {} }
-  new Function("require", "module", "exports", outputText)(require, module, module.exports)
-  assert.equal(typeof module.exports.createAgentPreviewSession, "function")
+  new Function("require", "module", "exports", outputText)(load, module, module.exports)
+  return module.exports
+}
+
+test("the agent preview runtime can load without browser globals", () => {
+  assert.equal(typeof loadTypeScript(runtimeFile).createAgentPreviewSession, "function")
 })
 
 // These integration cases use the actual SDK and React wrappers in an isolated browser document.

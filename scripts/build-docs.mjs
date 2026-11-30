@@ -116,6 +116,7 @@ function speedSnippet(slug, root) {
   if (slug === "toast") return `<ToastRegion speed="fast" />`
   if (slug === "preferences") return `<PreferenceSwitcher preference={view} speed="fast" />`
   if (slug === "motion-style") return `<MotionStyleSwitcher speed="fast" />`
+  if (slug === "agent-pointer") return `<AgentPointer controller={pointer} speed="fast" />`
   return `<${root} speed="fast">\n  …\n</${root}>`
 }
 
@@ -152,7 +153,11 @@ function registryItem(slug) {
   const item = registry.items.find((i) => i.name === slug) ?? {}
   const npm = [...new Set([...(item.dependencies ?? []), "clsx", "tailwind-merge"])]
   const local = (item.registryDependencies ?? []).map((d) => d.replace("@keyframery/", "")).filter((d) => d !== "motion")
-  return { npm, local }
+  const coreHelpers = (item.files ?? []).flatMap(({ path }) => {
+    const name = /^registry\/components\/keyframery\/core\/([a-z-]+)-core\.ts$/.exec(path)?.[1]
+    return name && name !== slug ? [name] : []
+  })
+  return { npm, local, coreHelpers }
 }
 
 /* A dependency links to its docs page when it has one. A helper without a page (agent-content) is named in code:
@@ -256,6 +261,11 @@ for (const slug of slugs) {
   const api = props[slug]
   const keys = keyboard[slug] ?? []
   const deps = registryItem(slug)
+  const examplesUse = slug === "agent-pointer" ? ["input", "form", "select"] : []
+  const installSlugs = [slug, ...examplesUse]
+  const examplesNote = ` The install command also adds ${examplesUse.map(depLink).join(", ")} for the preview and examples.`
+  const notesFile = `content/pending/${slug}.mdx`
+  const notes = fs.existsSync(path.join(root, notesFile)) ? read(notesFile).trim() : ""
 
   const page = [
     "---",
@@ -270,15 +280,16 @@ for (const slug of slugs) {
     "",
     `<ComponentPreview slug="${slug}" source={${JSON.stringify(example(slug))}} />`,
     "",
+    ...(notes ? [notes, ""] : []),
     "## Installation",
     "",
     ...(hasVue(slug) ? ['<Tabs groupId="framework" persist items={["React", "Vue"]}>', '<Tab value="React">', ""] : []),
     '<Tabs items={["CLI", "Manual"]}>',
     '<Tab value="CLI">',
     "",
-    fence("npm", `npx shadcn@latest add @keyframery/${slug}`),
+    fence("npm", `npx shadcn@latest add ${installSlugs.map((name) => `@keyframery/${name}`).join(" ")}`),
     "",
-    `This adds \`components/keyframery/${slug}.tsx\` and its primitive to your project${onSdk ? ", and installs UI SDK" : ""}${deps.local.length ? `, along with ${deps.local.map(depLink).join(", ")}, which it builds on` : ""}. The motion tokens are added to your global CSS the first time you install a component.`,
+    `This adds \`components/keyframery/${slug}.tsx\` and its primitive to your project${onSdk ? ", and installs UI SDK" : ""}${deps.local.length ? `, along with ${deps.local.map(depLink).join(", ")}, which it builds on` : ""}. The motion tokens are added to your global CSS the first time you install a component.${examplesUse.length ? examplesNote : ""}`,
     "",
     "</Tab>",
     '<Tab value="Manual">',
@@ -309,6 +320,9 @@ for (const slug of slugs) {
     ...(deps.local.length
       ? ["<Step>", "", "**Add what it builds on**", "", manualDeps(deps.local), "", "</Step>"]
       : []),
+    ...(examplesUse.length
+      ? ["<Step>", "", "**Add the example components**", "", `Install ${examplesUse.map(depLink).join(", ")} to use the preview and examples on this page.`, "", "</Step>"]
+      : []),
     "<Step>",
     "",
     "**Copy the component**",
@@ -325,6 +339,7 @@ for (const slug of slugs) {
     "",
     "</Accordion>",
     ...(core ? [`<Accordion title="components/keyframery/core/${slug}-core.ts">`, "", fence("ts", installed(core)), "", "</Accordion>"] : []),
+    ...deps.coreHelpers.flatMap((name) => [`<Accordion title="components/keyframery/core/${name}-core.ts">`, "", fence("ts", installed(read(`src/components/core/${name}.ts`))), "", "</Accordion>"]),
     "</Accordions>",
     "",
     "</Step>",
@@ -345,9 +360,9 @@ for (const slug of slugs) {
           "</Tab>",
           '<Tab value="Vue">',
           "",
-          fence("npm", `npx shadcn-vue@latest add https://keyframery.com/r/vue/${slug}.json`),
+          fence("npm", `npx shadcn-vue@latest add ${installSlugs.map((name) => `https://keyframery.com/r/vue/${name}.json`).join(" ")}`),
           "",
-          `This adds \`components/keyframery/${slug}/\` (one file per part, with the same part names as React) to your Vue or Nuxt project${onSdk ? ", installs UI SDK for Vue" : ""} and adds the motion tokens to your global CSS. See [Install for Vue](/docs/installation/vue).`,
+          `This adds \`components/keyframery/${slug}/\` (one file per part, with the same part names as React) to your Vue or Nuxt project${onSdk ? ", installs UI SDK for Vue" : ""} and adds the motion tokens to your global CSS.${examplesUse.length ? examplesNote : ""} See [Install for Vue](/docs/installation/vue).`,
           "",
           "</Tab>",
           "</Tabs>",
@@ -394,7 +409,10 @@ for (const slug of slugs) {
           "",
           `Timing and springiness follow the [motion style](/docs/motion-styles) you set. To change how fast this ${lower} moves, pass \`speed\`:`,
           "",
-          fence("tsx", speedSnippet(slug, rootPart(slug, api))),
+          frameworkTabs(
+            fence("tsx", speedSnippet(slug, rootPart(slug, api))),
+            hasVue(slug) && slug === "agent-pointer" ? fence("vue", '<AgentPointer :controller="pointer" speed="fast" />') : null,
+          ),
           "",
           '`"fast"` is 0.6×, `"slow"` 1.4×, and a number sets the multiplier. With reduced motion turned on, nothing moves: changes happen at once or with a short fade.',
           "",

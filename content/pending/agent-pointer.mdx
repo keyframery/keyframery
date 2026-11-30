@@ -1,0 +1,17 @@
+## Connect the pointer to your agent
+
+Create one controller for the mounted view. Pass `pointer.wrapAllow({ authorize, approvals })` to `createAgent({ allow })` and send planned mutations to `pointer.run(agent, { steps })`. Give `authorize` your app's permission policy. It runs before the pointer moves or asks the person. Pass `createApprovals()` from [Approval](/docs/components/approval) to let the person answer marked steps. A step marked `data-agent-confirm` fails with “Needs a person: no approval handler is configured.” when the handler is missing.
+
+Wrap one model turn in `pointer.session(() => runModel(...))` to keep the status and **Take over** available while the model works between tool calls. For one-off calls to `pointer.run`, the control stays available briefly in case another call follows. Only one pointer run can be active per document.
+
+**Take over** cancels remaining steps and puts the controller on hold across later calls. Changes already applied stay in place, and an action already executing can finish. If a tool result says the person took over, return it to the model and end the current tool loop. The person can choose **Let Claude continue**, or your app can call `pointer.resume()` on their behalf before starting a new turn. The status and approval controls are for the person using the app and are hidden from UI SDK's agent tools.
+
+Send the model the schemas in `agent.tools`. Use `snapshot` and plain `query` to discover controls, and route each `act` through `pointer.run`. For dialogs, send an open step and a separate press step. Add this sentence to the model's system prompt.
+
+> You may press buttons marked for confirmation, and the app will ask the person before carrying out those actions.
+
+The pointer follows agents acting through UI SDK's bridge. It works with app-driven `act` and can show visible mutations from WebMCP tools published with `registerTools`. Screenshot and computer-use agents bypass this bridge. When registering WebMCP tools, give `registerTools` a separate caller policy and keep the human decision in `createAgent`. The native WebMCP registration owns its own call lifecycle in UI SDK beta.17. Use `pointer.run` for the full presentation and the Take over control.
+
+The bridge reports a component ref. The pointer lands on the component unless the default button lookup or your `resolveTarget(action)` finds the exact element. If there is no visible target, the pointer shows status instead. Put `data-agent-pointer-scope` on the surrounding view to limit which scroll containers the pointer moves. It highlights changes reported for the same ref with source `agent`. An asynchronous outcome can arrive later as a programmatic change.
+
+Values are hidden by default. Use `previewValue(action)` to return a display string for non-sensitive `setValue` steps. The typing effect is a visual treatment. UI SDK commits the whole value at once. Passwords, redacted values and controls marked `data-agent-secret` stay hidden. With reduced motion, the target is highlighted in place and the run skips the arrival wait.

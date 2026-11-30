@@ -13,7 +13,7 @@ import ApprovalReveal from "./ApprovalReveal.vue"
 import { parts, useApproval } from "./primitive"
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<{ allowAlways?: boolean; autoFocus?: boolean }>(), { allowAlways: false, autoFocus: false })
+const props = withDefaults(defineProps<{ allowAlways?: boolean; autoFocus?: boolean | "deny" }>(), { allowAlways: false, autoFocus: false })
 const attrs = useAttrs()
 const forwarded = computed(() => {
   const { class: _class, ...rest } = attrs
@@ -29,7 +29,7 @@ const high = computed(() => handle.state.risk === "high")
 /* The default button takes focus when the card arrives (if asked), and the reason field when it opens. */
 onMounted(() => {
   if (props.autoFocus && handle.state.status === "pending")
-    controls.value?.querySelector<HTMLElement>(high.value ? '[data-action="deny"]' : '[data-action="approve"]')?.focus({ preventScroll: true })
+    controls.value?.querySelector<HTMLElement>(props.autoFocus === "deny" || high.value ? '[data-action="deny"]' : '[data-action="approve"]')?.focus({ preventScroll: true })
 })
 watch(asking, async (now) => {
   if (!now) return
@@ -63,6 +63,7 @@ const base = cn(
           </div>
         </ApprovalReveal>
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <slot name="leadingAction" />
           <label
             v-if="props.allowAlways && state.stage !== 'reason'"
             :for="`${id}-always`"
