@@ -3,7 +3,7 @@ import { pageMetadata } from "@site/lib/seo"
 
 export const metadata = pageMetadata({
   title: "Terms",
-  description: "Keyframery's components are MIT licensed. The website is provided as is.",
+  description: "Read the terms for using Keyframery, including the MIT license for its components, the separate UI SDK license and fair use of the website.",
   path: "/terms",
 })
 

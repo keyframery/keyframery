@@ -44,6 +44,11 @@ export default async function Page(props: Props) {
   const related = current ? entries.filter((candidate) => candidate.slug !== current.slug && candidate.group === current.group).slice(0, 3) : []
   // Component pages are generated from the component's source, so "edit this page" points there.
   const githubPath = component ? `src/components/ui/${component}.tsx` : template ? `src/templates/${template.slug}/${template.slug}.tsx` : `content/docs/${page.path}`
+  const title = (
+    <DocsTitle className="flex min-w-0 items-center gap-2.5 text-[30px] leading-9 font-semibold tracking-[-0.025em] text-balance">
+      {component || template ? page.data.title : heading}
+    </DocsTitle>
+  )
   // What you can do with the page, then where to go next.
   const actions = (
     <>
@@ -97,10 +102,12 @@ export default async function Page(props: Props) {
           </nav>
         )}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <DocsTitle className="flex min-w-0 items-center gap-2.5 text-[30px] leading-9 font-semibold tracking-[-0.025em] text-balance">
-            {component || template ? page.data.title : heading}
-            {template && <span className="rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium tracking-normal text-muted-foreground">{template.price}</span>}
-          </DocsTitle>
+          {template ? (
+            <div className="flex min-w-0 items-center gap-2.5">
+              {title}
+              <span className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium tracking-normal text-muted-foreground">{template.price}</span>
+            </div>
+          ) : title}
           {/* One control on every docs page: the outer parent is the tray, the inner parent the bar the actions sit on (see .kf-actions in globals.css). */}
           <div className="kf-actions">
             <div className="kf-actions-bar">{actions}</div>

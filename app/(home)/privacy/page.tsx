@@ -3,7 +3,7 @@ import { pageMetadata } from "@site/lib/seo"
 
 export const metadata = pageMetadata({
   title: "Privacy policy",
-  description: "What keyframery.com collects: Google Analytics page views, Microsoft Clarity recordings, our own cookie-free usage records, and request logs. No accounts, nothing sold.",
+  description: "What Keyframery records through Google Analytics and Microsoft Clarity, what goes in its usage and request logs, and how to block analytics scripts.",
   path: "/privacy",
 })
 
