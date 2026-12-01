@@ -13,14 +13,14 @@ tldr:
   - "Install `@ui-sdk/react` and `@ui-sdk/core`, then declare `@layer ui-sdk;` at the top of `globals.css`. Theme classes carry over. For UI SDK tabs, use `data-[selected]:` because `shadcn/tailwind.css` makes `data-selected:` match only `data-selected=\"true\"`. Use `data-open:` on an open UI SDK menu trigger."
   - "On 16 November the UI SDK dialog flashed at full opacity on exit in 9 of 9 runs. Adding `data-closed:fill-mode-forwards` fixed it in 6 of 6. On 1 December, with UI SDK 0.1.0-beta.23 and tw-animate-css 1.4.0, the flash appeared in 3 of 3 runs and the fix worked in 3 of 3."
   - "With UI SDK's `web.css`, the shadcn dialog shifted off centre and the SDK button followed the system theme. Mapping 11 `--ui-*` tokens made the button follow the app theme in all four combinations on 16 November and again on 1 December with beta.23. The dialog stayed off centre."
-  - "On 16 November both dialogs added 69.8 KB of gzipped JavaScript over a blank route. shadcn's added 36.8 KB alone and UI SDK's added 33.4 KB. On 1 December both added 86.8 kB with Next.js 16.4.6 and UI SDK 0.1.0-beta.23."
+  - "On 16 November both dialogs added 69.8 KB of gzipped JavaScript over a blank route. shadcn's added 36.8 KB alone and UI SDK's added 33.4 KB. On 1 December both added 86.8 KB with Next.js 16.4.6 and UI SDK 0.1.0-beta.23."
 faq:
   - q: "What's the difference between UI SDK and shadcn/ui?"
     a: "Vercel's UI SDK gives you unstyled React components with behaviour such as focus management built in. shadcn/ui copies styled component source into your app so you can edit it. You can use both in the same project."
   - q: "What does 'shadcn SDK' mean? Is shadcn/ui built on UI SDK?"
     a: "In component setup, people generally mean shadcn/ui or its CLI. On 16 November 2026, shadcn CLI 4.23.0 listed `base` for Base UI, `radix` for Radix UI and `aria` for React Aria. UI SDK is installed separately. The CLI can also install third-party registry items built on UI SDK, such as Keyframery Tabs."
   - q: "Can I use UI SDK and shadcn/ui in the same project?"
-    a: "Yes. Both libraries type-checked and built in the same Next.js app on 16 November 2026. The two dialogs together added 69.8 KB of gzipped JavaScript over a blank route. shadcn's Base UI dialog added 36.8 KB alone and UI SDK's added 33.4 KB. The 1 December retest added 86.8 kB for both with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23."
+    a: "Yes. Both libraries type-checked and built in the same Next.js app on 16 November 2026. The two dialogs together added 69.8 KB of gzipped JavaScript over a blank route. shadcn's Base UI dialog added 36.8 KB alone and UI SDK's added 33.4 KB. The 1 December retest added 86.8 KB for both with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23."
   - q: "Why does data-selected: do nothing on UI SDK tabs in my shadcn project?"
     a: "`shadcn/tailwind.css` makes `data-selected:` match only `data-selected=\"true\"`. UI SDK tabs set an empty `data-selected` attribute, so use `data-[selected]:` to match it by presence. We confirmed this on 16 November on beta.3 and beta.5, then on 1 December on beta.23."
   - q: "Does tw-animate-css work with UI SDK components?"
@@ -271,14 +271,14 @@ For a browser agent that can act on a UI SDK component installed with the same C
 
 ## The bundle cost of running both
 
-In our 16 November build with Next.js 16.4.5, both dialogs added 69.8 KB of gzipped JavaScript over a blank route. In the 1 December retest with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23, both dialogs added 86.8 kB. We added up the gzipped scripts Chrome requested on a fresh load of each route.
+In our 16 November build with Next.js 16.4.5, both dialogs added 69.8 KB of gzipped JavaScript over a blank route. In the 1 December retest with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23, both dialogs added 86.8 KB. We added up the gzipped scripts Chrome requested on a fresh load of each route.
 
 | Route | 16 November total | 16 November added | 1 December total | 1 December added |
 |---|---:|---:|---:|---:|
 | Blank | 172.1 KB | | 135.4 kB | |
 | shadcn Dialog (Base UI) | 208.9 KB | 36.8 KB | 173.0 kB | 37.6 kB |
 | UI SDK Dialog | 205.5 KB | 33.4 KB | 184.6 kB | 49.2 kB |
-| Both dialogs | 241.9 KB | 69.8 KB | 222.2 kB | 86.8 kB |
+| Both dialogs | 241.9 KB | 69.8 KB | 222.2 kB | 86.8 KB |
 
 On 16 November, the separate dialog increments added up to 70.2 KB. On 1 December their sum matched the combined increment. There was little overlap in the JavaScript each dialog added.
 
