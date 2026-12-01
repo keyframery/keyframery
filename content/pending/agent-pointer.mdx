@@ -12,6 +12,8 @@ Send the model the schemas in `agent.tools`. Use `snapshot` and plain `query` to
 
 The pointer follows agents acting through UI SDK's bridge. It works with app-driven `act` and can show visible mutations from WebMCP tools published with `registerTools`. Screenshot and computer-use agents bypass this bridge. When registering WebMCP tools, give `registerTools` a separate caller policy and keep the human decision in `createAgent`. The native WebMCP registration owns its own call lifecycle in UI SDK beta.17. Use `pointer.run` for the full presentation and the Take over control.
 
+See [WebMCP in React with approval](/docs/guides/webmcp-react) for a browser tool that calls `pointer.run` and waits for the person's answer.
+
 The bridge reports a component ref. The pointer lands on the component unless the default button lookup or your `resolveTarget(action)` finds the exact element. If there is no visible target, the pointer shows status instead. Put `data-agent-pointer-scope` on the surrounding view to limit which scroll containers the pointer moves. It highlights changes reported for the same ref with source `agent`. An asynchronous outcome can arrive later as a programmatic change.
 
 Values are hidden by default. Use `previewValue(action)` to return a display string for non-sensitive `setValue` steps. The typing effect is a visual treatment. UI SDK commits the whole value at once. Passwords, redacted values and controls marked `data-agent-secret` stay hidden. With reduced motion, the target is highlighted in place and the run skips the arrival wait.

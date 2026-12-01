@@ -267,6 +267,8 @@ On 16 November, Keyframery Tabs wrote three files under `components/keyframery/`
 
 [SPEC-01's Slider](https://spec-01.vercel.app/r/slider.json) targeted `components/ui/slider.tsx`, the path used by shadcn's Slider. On both test dates it requested UI SDK build `0.0.0-20261111125312.ga16c1d57`. Dependency installation failed both times. On 1 December npm returned `ETARGET`. The existing Slider file was unchanged in both tests.
 
+For a browser agent that can act on a UI SDK component installed with the same CLI, see [WebMCP in React with approval](/docs/guides/webmcp-react).
+
 ## The bundle cost of running both
 
 In our 16 November build with Next.js 16.4.5, both dialogs added 69.8 KB of gzipped JavaScript over a blank route. In the 1 December retest with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23, both dialogs added 86.8 kB. We added up the gzipped scripts Chrome requested on a fresh load of each route.
