@@ -484,6 +484,8 @@ for (const slug of slugs) {
             `// Before\nimport { … } from "@ui-sdk/react/${sdk}"\n\n// After: same parts, same props, now animated\nimport { … } from "@/components/keyframery/primitives/${slug}"`,
           ),
           "",
+          "If your React app also uses shadcn/ui, see [how to share theme tokens and adapt state classes](/blog/ui-sdk-with-shadcn).",
+          "",
         ]
       : []),
   ].join("\n")
