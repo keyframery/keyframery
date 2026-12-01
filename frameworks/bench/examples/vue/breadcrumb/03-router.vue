@@ -21,7 +21,7 @@ const RouterLink = "a"
       <BreadcrumbItem>
         <BreadcrumbLink>
           <template #render="{ props }">
-            <component :is="RouterLink" v-bind="props" href="/team">Team</component>
+            <component :is="RouterLink" v-bind="props" href="#">Team</component>
           </template>
         </BreadcrumbLink>
       </BreadcrumbItem>
@@ -29,7 +29,7 @@ const RouterLink = "a"
       <BreadcrumbItem>
         <BreadcrumbLink>
           <template #render="{ props }">
-            <component :is="RouterLink" v-bind="props" href="/team/members">Members</component>
+            <component :is="RouterLink" v-bind="props" href="#">Members</component>
           </template>
         </BreadcrumbLink>
       </BreadcrumbItem>

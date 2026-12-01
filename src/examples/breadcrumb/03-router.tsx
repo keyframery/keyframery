@@ -19,11 +19,11 @@ export default function BreadcrumbRouter() {
     <Breadcrumb>
       <BreadcrumbList>
         <BreadcrumbItem>
-          <BreadcrumbLink render={<RouterLink href="/team" />}>Team</BreadcrumbLink>
+          <BreadcrumbLink render={<RouterLink href="#" />}>Team</BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator>/</BreadcrumbSeparator>
         <BreadcrumbItem>
-          <BreadcrumbLink render={<RouterLink href="/team/members" />}>Members</BreadcrumbLink>
+          <BreadcrumbLink render={<RouterLink href="#" />}>Members</BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator>/</BreadcrumbSeparator>
         <BreadcrumbItem>

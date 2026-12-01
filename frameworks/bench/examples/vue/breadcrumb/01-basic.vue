@@ -16,15 +16,15 @@ import {
   <Breadcrumb>
     <BreadcrumbList>
       <BreadcrumbItem>
-        <BreadcrumbLink href="/shop">Shop</BreadcrumbLink>
+        <BreadcrumbLink href="#">Shop</BreadcrumbLink>
       </BreadcrumbItem>
       <BreadcrumbSeparator />
       <BreadcrumbItem>
-        <BreadcrumbLink href="/shop/kitchen">Kitchen</BreadcrumbLink>
+        <BreadcrumbLink href="#">Kitchen</BreadcrumbLink>
       </BreadcrumbItem>
       <BreadcrumbSeparator />
       <BreadcrumbItem>
-        <BreadcrumbLink href="/shop/kitchen/cookware">Cookware</BreadcrumbLink>
+        <BreadcrumbLink href="#">Cookware</BreadcrumbLink>
       </BreadcrumbItem>
       <BreadcrumbSeparator />
       <BreadcrumbItem>
