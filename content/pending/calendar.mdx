@@ -1,6 +1,6 @@
 ## Use it with UI SDK
 
-After installing the component below, import your Calendar parts from `@/components/keyframery/calendar` to use Keyframery's styling and motion with UI SDK's date selection. In single-date mode, `onValueChange` gives you an ISO date string such as `"2026-12-01"` when a date is picked, with no time zone attached. This delivery calendar keeps the date in React state and uses `unavailable` to prevent weekend bookings. Keep the `Suspense` boundary when Next.js Cache Components are enabled, since Calendar reads the current date. See the [UI SDK Calendar reference](https://ui-sdk.dev/docs/react/components/calendar).
+Import the Calendar parts from `@/components/keyframery/calendar` after installation. In single-date mode, `onValueChange` gives you an ISO date such as `"2026-12-01"`, with no time zone. This example stores that date in React state and uses `unavailable` to make weekends unselectable. Keep the `Suspense` boundary with Next.js Cache Components because Calendar reads the current date. See the [UI SDK Calendar reference](https://ui-sdk.dev/docs/react/components/calendar).
 
 ```tsx
 "use client"

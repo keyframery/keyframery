@@ -1,6 +1,6 @@
 ## Use it with UI SDK
 
-For a React UI SDK app, install Keyframery's Data Table below and import it from `@/components/keyframery/data-table`. Keyframery defines the table's state on UI SDK's core with `definePrimitive` and renders it with the React adapter. Pass rows with stable IDs and a column definition for each field you want to display. Use `selected` and `onSelectedChange` to share the selected IDs with other controls, like the UI SDK Button that selects paid orders in this toolbar.
+Import Data Table from `@/components/keyframery/data-table` after installation. The table uses UI SDK Core's `definePrimitive` for its state. Give each row a stable ID and define the columns you want to show. In this example the UI SDK Button and the checkboxes share a React state value through `selected` and `onSelectedChange`.
 
 ```tsx
 "use client"
