@@ -1,26 +1,29 @@
 ---
 title: WebMCP in React
-heading: "WebMCP in React: let an AI agent use your UI, with approval"
+heading: "WebMCP in React with human approval"
 seoTitle: "WebMCP in React with Human Approval"
-description: "Register a WebMCP tool in React, show the agent's next action with Keyframery's Agent Pointer, and let the user approve or deny it. Tested in Chrome."
+description: "Register a WebMCP tool in React and use Agent Pointer to show what it will do. Follow a Chrome-tested example that waits for approval before archiving a draft."
 faq:
   - q: "How do I use WebMCP in React?"
-    a: "Register a tool with `document.modelContext.registerTool()` in a React effect. Pass an AbortSignal when you register, and abort it when the component unmounts. The example above routes the tool call through UI SDK and waits for the person's answer."
+    a: "Register a tool with `document.modelContext.registerTool()` in a React effect. Pass an AbortSignal and abort it during cleanup to remove the tool when the component unmounts."
   - q: "What is the WebMCP flag in Chrome?"
-    a: "Open `chrome://flags/#enable-webmcp-testing`, enable WebMCP for testing and relaunch. Open the example on localhost or HTTPS, then check `typeof document.modelContext?.registerTool` in the console. It should return `function`."
+    a: "Enable WebMCP for testing at `chrome://flags/#enable-webmcp-testing` and relaunch Chrome. On the demo's localhost or HTTPS page, `typeof document.modelContext?.registerTool` should return `function`."
   - q: "What happened to navigator.modelContext?"
     a: "Chrome deprecated `navigator.modelContext` in version 150 and removed it in 152. Use `document.modelContext` for the current WebMCP API."
   - q: "WebMCP vs MCP: what is the difference?"
-    a: "WebMCP gives a compatible agent tools within a web page. MCP servers give clients tools and other capabilities over a transport. Use WebMCP when the action belongs in the user's active page and they should see the interface update."
+    a: "WebMCP lets a page expose tools that act in that page, such as archiving the draft shown on screen. MCP lets clients connect to servers that expose tools over transports such as stdio or Streamable HTTP."
 ---
 
-To use WebMCP in React, register a tool on `document.modelContext` and route its call through the same UI action a person would take. In this example, the agent asks to archive an unsent draft. Keyframery's Agent Pointer moves to **Archive draft** and shows an Approval card. The draft stays put until the person chooses **Approve**.
+Register a WebMCP tool in a React effect with `document.modelContext.registerTool()`. WebMCP lets a page expose JavaScript functions for an agent to call. Here the tool requests a press of **Archive draft**, the same button a person would use. Agent Pointer moves to the button and shows an Approval card while the draft is still unsent. [WebMCP draft, 29 Nov 2026](https://webmachinelearning.github.io/webmcp/)
 
-**TL;DR.** Give the agent one tool, `archive_draft`. In the tool callback, use `pointer.run()` to press a UI SDK button marked `data-agent-confirm`. Use Chrome's WebMCP testing flag to call it from the console, with the test call standing in for the agent.
+> **TL;DR**
+>
+> - Register `archive_draft` and use `pointer.run()` to request a press of a UI SDK button with `data-agent-confirm`. The button runs its archive handler after approval.
+> - Turn on Chrome's WebMCP testing flag and call the tool from DevTools. Choose **Deny** to keep the draft, then call it again and choose **Approve** to archive it.
 
 ## 1. Set up React and install the components
 
-For a new React and TypeScript project, scaffold a Vite app with the shadcn CLI. If you already have a shadcn Vite project, run the `add` and `install` commands in that project. [Vite setup guide](/docs/installation/vite)
+Start with a React and TypeScript app. The first two lines set up a fresh Vite project. In a shadcn Vite project you already have, start with the `add` command. [Keyframery setup for Vite](/docs/installation/vite)
 
 ```bash
 npx shadcn@latest init -t vite -b base --preset nova --no-monorepo --name webmcp-demo --yes
@@ -29,11 +32,11 @@ npx shadcn@latest add https://keyframery.com/r/agent-pointer.json https://keyfra
 npm install -D webmcp-types@0.2.1
 ```
 
-Keyframery is the animated component library for Vercel's UI SDK. The registry installs the matching UI SDK packages and writes the components into `src/components/keyframery`. Read the setup and styling notes if your project already uses shadcn/ui. [UI SDK with shadcn/ui](/blog/ui-sdk-with-shadcn)
+Keyframery is the animated component library for Vercel's UI SDK. The CLI installs the matching UI SDK packages and puts the components in `src/components/keyframery`. If you already use shadcn/ui, see the notes on shared CSS tokens. [Using UI SDK with shadcn/ui](/blog/ui-sdk-with-shadcn)
 
 ## 2. Register a WebMCP tool that asks for approval
 
-Replace `src/App.tsx` with this example. The tool takes no arguments because it targets one draft. Archiving only changes React state in this demo.
+Replace `src/App.tsx` with this example. The tool takes an empty object because it targets the one draft on the page. Archiving updates local React state.
 
 ```tsx title="src/App.tsx"
 import type {} from "webmcp-types"
@@ -109,13 +112,17 @@ export default function App() {
 }
 ```
 
-`authorize` limits the bridge to the labeled archive action. `data-agent-confirm` marks that action for the person, and `createApprovals()` waits for their answer. Agent Pointer renders the Approval card and keeps its decision buttons outside the UI SDK agent's controls. Compare this with the component example, which uses `registerTools()` to publish the broader UI SDK bridge and supplies a separate WebMCP caller policy. [Approval](/docs/components/approval)
+`authorize` allows only a press of **Archive draft**. The button's `data-agent-confirm` value describes what the person is approving. Agent Pointer shows the card, and `createApprovals()` waits for the person's choice. The decision buttons are outside the set of controls the UI SDK agent can use. The Approval docs show how to apply a separate WebMCP caller policy when exposing tools through `registerTools()`. [Approval component and WebMCP example](/docs/components/approval)
 
-`pointer.run()` gives the web tool the full pointer lifecycle, including **Take over**. The combined signal lets a cancelled tool call or an unmounted view release a pending approval. Read the component wiring and see how the bridge identifies a control by its label. [Agent Pointer](/docs/components/agent-pointer) · [Agent view](/docs/agent-view)
+`pointer.run()` moves the pointer to the target and makes **Take over** available. [Agent Pointer controller](/docs/components/agent-pointer)
+
+The plan finds the button by its label. When a label changes, inspect the UI SDK snapshot to see what the bridge can find. [Inspecting a control in Agent view](/docs/agent-view)
+
+The effect aborts its registration signal on cleanup, which removes the tool. It also combines that signal with the tool caller's signal so a pending approval can close when the view unmounts or the caller cancels. [React effect cleanup](https://react.dev/reference/react/useEffect)
 
 ## 3. Call the tool and check both answers
 
-In a recent Chrome, enable `chrome://flags/#enable-webmcp-testing` and relaunch. Run `npm run dev` and open the localhost URL Vite prints. In DevTools Console, run this call. [Chrome WebMCP docs, updated 7 Oct 2026](https://developer.chrome.com/docs/ai/webmcp/)
+Use Chrome 155 or newer for the console call's object argument. Enable `chrome://flags/#enable-webmcp-testing` and relaunch. Run `npm run dev`, open the localhost URL Vite prints and paste this into DevTools Console. [Chrome WebMCP setup, updated 7 Oct 2026](https://developer.chrome.com/docs/ai/webmcp/)
 
 ```js
 const context = document.modelContext
@@ -124,20 +131,29 @@ if (!tool) throw new Error("The archive tool is unavailable")
 JSON.parse(await context.executeTool(tool, {}))
 ```
 
-Switch back to the page while the call waits. Choose **Deny**. The draft stays **Unsent draft**, and the console result contains `archived: false`. Run the call again and choose **Approve**. The status becomes **Draft archived** and the tool returns `{ archived: true }`. Reload the page to reset the draft.
+1. Choose **Deny** on the page. The status stays **Unsent draft** and the console result contains `archived: false`.
+2. Run the call again and choose **Approve**. The status changes to **Draft archived**, the button is disabled and the tool returns `{ archived: true }`. Reload the page to reset the draft.
 
-## What works today and where it stops
+If the tool is unavailable, check `typeof document.modelContext?.registerTool` in the console. If it returns `undefined`, check the flag and run the demo on localhost or HTTPS.
 
-As of 1 Dec 2026, WebMCP is a Community Group draft. The current API uses `document.modelContext` in secure contexts, including localhost. Earlier Chrome previews used `navigator.modelContext`. Chrome deprecated that getter in 150 and removed it in 152. The console example uses object arguments, which Chrome added in 155. [WebMCP draft, 29 Nov 2026](https://webmachinelearning.github.io/webmcp/) · [WebMCP explainer](https://github.com/webmachinelearning/webmcp/blob/main/README.md) · [Chrome API updates, 26 Nov 2026](https://developer.chrome.com/docs/ai/webmcp/updates)
+## WebMCP browser support
 
-- **Chrome.** The origin trial began in Chrome 149, with the desktop trial listed through Chrome 162. For local development, turn on `chrome://flags/#enable-webmcp-testing`. Use Chrome 155 or newer for this example. [Chrome Platform Status](https://chromestatus.com/feature/5117755740913664)
-- **Edge.** Its origin trial began in Edge 150 and is listed through 30 Mar 2027. The local testing flag is `edge://flags/#enable-webmcp-testing`. [Edge 150 release notes, 2 Jul 2026](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/release-notes/150) · [Edge trial](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a) · [TPAC demo, 27 Oct 2026](https://patrickbrosset.com/slides/2026-10-27-WebMCP-TPAC-Dev-Meetup.pdf#page=23)
-- **Firefox and Safari.** Firefox tracks a prototype and WebKit has recorded opposition. For local calls without native WebMCP, install `@w3c/webmcp-polyfill@0.2.1` and add `import "@w3c/webmcp-polyfill/auto"` at the top of `src/main.tsx`. This lets an in-page caller run the same console example. Connecting a browser agent still requires support from the agent's browser. [Browser implementation status, checked 1 Dec 2026](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md) · [W3C polyfill](https://github.com/w3c-oss/webmcp-polyfill/)
+Browser support checked 1 Dec 2026. WebMCP is a Community Group draft, and `document.modelContext` needs a secure context. For this demo, use localhost or HTTPS. Chrome deprecated `navigator.modelContext` in 150 and removed it in 152. Chrome 153 added the callback's abort signal, and Chrome 155 added the object argument used by the console example. [Chrome API updates, 26 Nov 2026](https://developer.chrome.com/docs/ai/webmcp/updates)
 
-The pointer follows actions your app routes through UI SDK. An agent using screenshots or direct browser input can bypass that bridge. For a real archive endpoint, enforce permissions on the server and bind approval to the exact draft changes. [Chrome's tool design guidance](https://developer.chrome.com/docs/ai/webmcp/build-tools)
+- **Chrome.** The origin trial began in Chrome 149. Its desktop extension is listed through Chrome 162. [Chrome Platform Status, updated 25 Nov 2026](https://chromestatus.com/feature/5117755740913664)
+- **Edge.** The origin trial began in Edge 150 and is listed through 30 Mar 2027. Microsoft documents the `about://flags/#enable-webmcp-testing` flag for local testing in Edge Canary or Dev. [Edge 150 release notes, 2 Jul 2026](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/release-notes/150), [Edge origin trial](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a), [Microsoft's Edge testing instructions](https://github.com/MicrosoftEdge/webmcp-labs#test-webmcp-in-edge)
+- **Firefox and Safari.** Mozilla tracks a Firefox prototype. WebKit recorded an opposing standards position on 11 Jun 2026. [Mozilla's Firefox prototype](https://bugzilla.mozilla.org/show_bug.cgi?id=2018306), [WebKit's standards position](https://github.com/WebKit/standards-positions/issues/670)
+
+For local calls in a browser without native WebMCP, install `@w3c/webmcp-polyfill@0.2.1` and add `import "@w3c/webmcp-polyfill/auto"` at the top of `src/main.tsx`. The polyfill lets this page register and call its own tool. A browser agent still needs support for connecting to the page. [W3C polyfill](https://github.com/w3c-oss/webmcp-polyfill/), [WebMCP implementation status](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)
+
+The pointer follows actions routed through UI SDK's agent bridge. Keep server-side permission checks on a real archive endpoint and tie approval to the specific draft and change. [Chrome's tool design guidance, updated 30 Oct 2026](https://developer.chrome.com/docs/ai/webmcp/build-tools)
+
+If you're choosing between WebMCP and an MCP server, start with where the tool needs to act. This tool belongs to the page displaying the draft. MCP defines how a client talks to a server over transports such as stdio or Streamable HTTP. [MCP transport specification, 25 Nov 2025](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
 ## How we tested
 
-On 1 Dec 2026, we built the sample with React 19.3.1, Vite 8.4.0, UI SDK 0.1.0-beta.17 and shadcn CLI 4.23.1. Playwright Core 1.63.0 invoked the registered tool in headless Chrome 158.0.8127.88 with `--enable-features=WebMCP`. It checked the pointer at the target and one pending Approval at a time. Deny, Take over and caller cancellation left the draft unchanged. Approve archived it. With the flag off, the button worked as a regular manual control.
+On 1 Dec 2026, we built the sample with React 19.3.1, Vite 8.4.0, UI SDK 0.1.0-beta.17 and shadcn CLI 4.23.1. Playwright Core 1.63.0 called the tool in headless Chrome 158.0.8127.88 with `--enable-features=WebMCP`.
 
-The same in-page call exercised the approval flow with the W3C polyfill in Playwright Firefox 155.0 and Playwright WebKit 26.6. The test used scripted calls in place of a model. Edge and the origin trials are covered by the browser documentation above.
+The pointer moved to **Archive draft** and a second call failed while the first Approval was pending. **Deny**, **Take over** and caller cancellation left the draft unchanged. After **Take over**, new calls were blocked until the person let the agent continue. **Approve** archived the draft. With the flag off, a manual click on the same button still worked.
+
+We repeated the flow with the W3C polyfill in Playwright Firefox 155.0 and Playwright WebKit 26.6. A separate Vite dev run confirmed that React Strict Mode left one registered tool and that unmounting removed it and dismissed a pending approval. The tests used scripted calls in place of a model. The WebKit run used Playwright's engine. Edge, the Safari app and origin trials were outside the test.
