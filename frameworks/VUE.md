@@ -24,7 +24,7 @@ lib/utils.ts                              cn (clsx + tailwind-merge)
   `<style>` in its root SFC (generated: from React's `<style href>` blocks; overrides: written by hand).
 - `node scripts/frameworks/generate.mjs <slug>…` regenerates only those Vue components (+ _lib); svelte/solid/web are
   written only by a full run (no slug). A slug with no classes json is copied from its override.
-- `frameworks/test/vue/`: the Vite + Tailwind test app (Vue 3.5, @ui-sdk/vue + @ui-sdk/core 0.1.0-beta.17).
+- `frameworks/test/vue/`: the Vite + Tailwind test app (Vue 3.5, @ui-sdk/vue + @ui-sdk/core 0.1.0-beta.23).
 
 ## Rules for every part
 
@@ -92,7 +92,7 @@ A component is done when its rows say identical.
 
 ## UI SDK Vue issues (to file upstream)
 
-### Drawer `side="right"` opens on the left under `dir="rtl"` (@ui-sdk/vue 0.1.0-beta.17)
+### Drawer `side="right"` opens on the left under `dir="rtl"` (@ui-sdk/vue 0.1.0-beta.17; vercel-labs/ui#1281, closed upstream)
 
 Repro: `<html dir="rtl">`, then
 `<Drawer side="right"><DrawerTrigger>Open</DrawerTrigger><DrawerContent>…</DrawerContent></Drawer>` from

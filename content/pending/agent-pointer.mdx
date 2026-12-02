@@ -10,7 +10,7 @@ Send the model the schemas in `agent.tools`. Use `snapshot` and plain `query` to
 
 > You may press buttons marked for confirmation, and the app will ask the person before carrying out those actions.
 
-The pointer follows agents acting through UI SDK's bridge. It works with app-driven `act` and can show visible mutations from WebMCP tools published with `registerTools`. Screenshot and computer-use agents bypass this bridge. When registering WebMCP tools, give `registerTools` a separate caller policy and keep the human decision in `createAgent`. The native WebMCP registration owns its own call lifecycle in UI SDK beta.17. Use `pointer.run` for the full presentation and the Take over control.
+The pointer follows agents acting through UI SDK's bridge. It works with app-driven `act` and can show visible mutations from WebMCP tools published with `registerTools`. Screenshot and computer-use agents bypass this bridge. When registering WebMCP tools, give `registerTools` a separate caller policy and keep the human decision in `createAgent`. The native WebMCP registration owns its own call lifecycle in UI SDK beta.23. Use `pointer.run` for the full presentation and the Take over control.
 
 The bridge reports a component ref. The pointer lands on the component unless the default button lookup or your `resolveTarget(action)` finds the exact element. If there is no visible target, the pointer shows status instead. Put `data-agent-pointer-scope` on the surrounding view to limit which scroll containers the pointer moves. It highlights changes reported for the same ref with source `agent`. An asynchronous outcome can arrive later as a programmatic change.
 
