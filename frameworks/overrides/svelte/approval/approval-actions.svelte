@@ -76,13 +76,28 @@
           </label>
         {/if}
         <div class="ms-auto flex shrink-0 items-center gap-2">
-          {#if asking}
-            <Button size="sm" variant="ghost" onclick={() => api.back()}>Back</Button>
-            <Button size="sm" variant="destructive" onclick={(event) => api.deny(undefined, event)}>Deny</Button>
-          {:else}
-            <Button size="sm" data-action="deny" onclick={(event) => api.pressDeny(event)}>Deny</Button>
-            <Button size="sm" data-action="approve" variant={state.risk === "high" ? "destructive" : "primary"} onclick={(event) => api.approve(event)}>Approve</Button>
-          {/if}
+          <Button
+            size="sm"
+            variant={asking ? "ghost" : "default"}
+            data-action={asking ? undefined : "deny"}
+            onclick={(event) => {
+              if (asking) api.back()
+              else api.pressDeny(event)
+            }}
+          >
+            {asking ? "Back" : "Deny"}
+          </Button>
+          <Button
+            size="sm"
+            variant={asking || state.risk === "high" ? "destructive" : "primary"}
+            data-action={asking ? undefined : "approve"}
+            onclick={(event) => {
+              if (asking) api.deny(undefined, event)
+              else api.approve(event)
+            }}
+          >
+            {asking ? "Deny" : "Approve"}
+          </Button>
         </div>
       </div>
     </div>

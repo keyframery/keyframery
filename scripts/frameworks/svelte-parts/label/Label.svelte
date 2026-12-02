@@ -40,16 +40,20 @@
       const element = control()
       invalid = element.matches(invalidSelector) || !!element.querySelector(invalidSelector)
     }
+    let listening = true
+    // Removing a focused element can dispatch focusout while Svelte is updating the DOM.
+    const onFocusChange = () => queueMicrotask(() => { if (listening) readFocus() })
     readFocus()
     readInvalid()
-    doc.addEventListener("focusin", readFocus)
-    doc.addEventListener("focusout", readFocus)
+    doc.addEventListener("focusin", onFocusChange)
+    doc.addEventListener("focusout", onFocusChange)
     const target = htmlFor ? doc.getElementById(htmlFor) : label
     const observer = new MutationObserver(readInvalid)
     if (target) observer.observe(target, { attributes: true, subtree: true, attributeFilter: ["aria-invalid", "data-invalid"] })
     return () => {
-      doc.removeEventListener("focusin", readFocus)
-      doc.removeEventListener("focusout", readFocus)
+      listening = false
+      doc.removeEventListener("focusin", onFocusChange)
+      doc.removeEventListener("focusout", onFocusChange)
       observer.disconnect()
     }
   })
