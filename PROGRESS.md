@@ -1,5 +1,13 @@
 # Keyframery: progress and plan
 
+## UI SDK 0.1.0-beta.23 (2026-12-02, branch chore/ui-sdk-beta23)
+
+- React, Vue and every framework test app pin `@ui-sdk/*` 0.1.0-beta.23 (was beta.17). Release notes beta.18–23: https://github.com/vercel-labs/ui/releases
+- **React:** `pnpm check` passes (221 SDK contract checks, 96 components, registry pins). `check:browser` 96 demos × light/dark/mobile/reduced pass; screenshots pixel-compared with beta.17: identical except under 0.1% in looping animations (progress, skeleton, tool-call, trace).
+- **Agent Pointer:** the booking run (approve, cancel inside the modal, Done) gives the same status lines, end state and console output on beta.17 and beta.23.
+- **Vue:** `vue-tsc` strict 0 errors, test app builds. Bench 75/90 identical; the 15 that differ were rechecked against beta.17. Already different on beta.17: button speed slot, Command highlight (#1282), Preferences/Motion Style data attributes, motion-sample timing in drawer/approval/tabs/tree. New on beta.23, both mount-time flourishes in Springy, end states identical: (1) the count roll in Filter options and the Data Table bulk bar plays when the popup first opens in React, not in Vue; (2) Listbox: React pops already-chosen check marks 150 ms after load although its own comment says "so chosen rows don't pop on load"; Vue now doesn't. Sidebar usage "position" diff was sampling time: sampled frame by frame, both slide 402→450 px the same way.
+- Docs site: the /docs/components category chips kept dark text on a dark chip when hovering the selected one (ghost Button's own hover won). Now set through `--button-face` / `--button-ink`.
+
 ## Agent Pointer and WebMCP approvals (2026-11-30)
 
 - Agent Pointer follows planned UI SDK actions in React and Vue. The pointer, previews, and its Approval card are hidden from the agent bridge. Status names the action without its value and distinguishes a failed step, a decline, and a takeover.

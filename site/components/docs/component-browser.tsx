@@ -6,7 +6,6 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input, InputClear, InputGroup } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
 
 type ComponentEntry = {
   slug: string
@@ -49,7 +48,7 @@ export function ComponentBrowser({ entries, groups }: { entries: ComponentEntry[
               variant="ghost"
               aria-pressed={selected === group}
               onClick={() => setSelected(group)}
-              className={cn("rounded-full px-3 text-muted-foreground", selected === group && "bg-foreground text-background hover:bg-foreground hover:text-background")}
+              className="rounded-full px-3 [--button-ink:var(--muted-foreground)] hover:[--button-ink:var(--foreground)] aria-pressed:[--button-face:var(--foreground)] aria-pressed:[--button-ink:var(--background)]"
             >
               {group}
             </Button>
