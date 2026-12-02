@@ -2,6 +2,8 @@
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
+import { isDeepStrictEqual } from "node:util"
+import { buildSvelteItems } from "./frameworks/build-registry-svelte.mjs"
 
 const root = path.resolve(import.meta.dirname, "..")
 const registry = JSON.parse(fs.readFileSync(path.join(root, "registry.json"), "utf8"))
@@ -71,3 +73,20 @@ for (const slug of templates) {
   }
 }
 console.log(`Registry: ${slugs.length} installable components and ${templates.length} templates verified; core files, aliases, pinned SDK versions, local dependencies and template assets complete.`)
+
+const svelte = buildSvelteItems()
+const svelteSlugs = [...svelte.values()].filter((item) => item.type === "registry:component").map((item) => item.name)
+const vue = JSON.parse(fs.readFileSync(path.join(root, "public/r/vue/registry.json"), "utf8"))
+const vueSlugs = vue.items.filter((item) => item.type === "registry:component").map((item) => item.name)
+assert.deepEqual(svelteSlugs, vueSlugs, "Svelte must install the same component catalog as Vue")
+for (const [name, expected] of svelte) {
+  const filename = path.join(root, "public/r/svelte", `${name}.json`)
+  assert.ok(fs.existsSync(filename), `Missing Svelte registry item ${name}; run node scripts/frameworks/build-registry-svelte.mjs`)
+  const actual = JSON.parse(fs.readFileSync(filename, "utf8"))
+  const actualFiles = new Set(actual.files?.map((file) => file.path))
+  for (const file of expected.files ?? []) {
+    assert.ok(actualFiles.has(file.path), `Svelte registry item ${name} is missing ${file.path}`)
+  }
+  assert.ok(isDeepStrictEqual(actual, expected), `Svelte registry item ${name} is stale; run node scripts/frameworks/build-registry-svelte.mjs`)
+}
+console.log(`Registry (Svelte): ${svelteSlugs.length} installable components, motion, all and index verified; files, aliases, pinned SDK versions and local dependencies complete.`)

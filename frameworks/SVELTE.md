@@ -16,11 +16,19 @@ $lib/label-copies.ts                                   Inert label copies for Ta
 $lib/utils.ts                                         The project's shadcn-svelte cn helper
 ```
 
-Configure `$lib` to resolve to `src/lib`. On SvelteKit scaffolds that only define `#lib`, add
-the `$lib` alias in Vite and the corresponding TypeScript path.
-Import the motion token CSS globally after Tailwind. Declare `@layer ui-sdk;` before Tailwind so
-the SDK's runtime styles sit below utility styles. The shadcn-svelte registry supports explicit
-file targets and CSS injection. The registry build and CLI install checks are later work.
+The source files use SvelteKit's `$lib` alias. The registry lets shadcn-svelte write imports using
+the aliases in the app's `components.json`. Use those same aliases when importing the parts into
+your app. On projects using Node package imports such as `#lib`, include the file extension in
+the specifier, for example `#lib/components/keyframery/button/index.js`. The paths above assume
+the standard `$lib` layout.
+
+```sh
+npx shadcn-svelte@latest add https://keyframery.com/r/svelte/button.json
+```
+
+The component registry pulls in Motion, which installs the Svelte provider and injects the
+global motion tokens into the CSS file configured in `components.json`. Declare
+`@layer ui-sdk;` before Tailwind so the SDK's runtime styles sit below utility styles.
 
 ## Where things live
 
@@ -34,7 +42,11 @@ file targets and CSS injection. The registry build and CLI install checks are la
   The generator rewrites core import paths for the install layout.
 - `frameworks/svelte/_lib/` holds reusable utilities and provider code. Its `keyframery.css`
   is identical to the Vue stylesheet and contains tokens and the five motion styles. Component
-  keyframes and registered properties ship with the component root.
+  keyframes and registered properties ship with the component root. The registry uses `_lib`
+  and leaves the older sketches in `frameworks/svelte/lib` and `frameworks/svelte/keyframery.css` unused.
+- `node scripts/frameworks/build-registry-svelte.mjs` builds `public/r/svelte/` after the React
+  registry has generated the shared token CSS. `pnpm check` verifies the Svelte item files and
+  their dependencies.
 - `frameworks/test/svelte/` uses the same layout as an installed app. Run
   `node scripts/frameworks/sync-test.mjs svelte` from the repository root to refresh it.
 
@@ -116,3 +128,168 @@ outside its normal location.
 - In UI SDK beta.23, a controlled TokenInput that transforms typed text into tokens can
   defer the transformed value assignment with `queueMicrotask` so it runs after the editor's
   native value update.
+
+## Known differences
+
+- Command with `items` and no explicit highlight starts with no active row. Svelte shows the first navigation, pointer, or search highlight. In React beta.23 the styled data example emits highlight changes while the rendered list stays visually unhighlighted.
+- Motion Style and Preferences can apply the new easing to the Playful item's release scale in Svelte while React uses the previous easing. The settled selection matches.
+- Combobox `03-multiple` can report pointer modality in Svelte and keyboard modality in React during typing. The popup looks the same.
+- Agent Pointer `03-resolve-target` has one sRGB channel of rounding difference in the success green emitted by the React and Svelte build pipelines.
+- Rating `01-basic` can start the fill transition 17–19 ms apart. The settled star and label match.
+- Filter `02-bar` and `03-single` have intermittent popup transition start offsets.
+- Data Table `02-controlled` has intermittent popup transition start offsets.
+- Reasoning `01-streaming` has intermittent height transition start offsets.
+- Listbox `01-single` and `02-multiple` can show a transient vertical measurement difference when the probe changes target. Focus and selection after each key match.
+- Independent Markdown and Reasoning stream timers can put the examples one word apart at capture time.
+
+## Upstream issues
+
+### Select mounts the closed option list to resolve a composed selected label
+
+**Versions** — `@ui-sdk/svelte@0.1.0-beta.23`, `@ui-sdk/core@0.1.0-beta.23`,
+Svelte 5.59.2. React comparison uses `@ui-sdk/react@0.1.0-beta.23`.
+
+```svelte
+<script lang="ts">
+  import {
+    Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectItemText,
+  } from "@ui-sdk/svelte/select"
+</script>
+
+<Select defaultValue="dark">
+  <SelectTrigger><SelectValue /></SelectTrigger>
+  <SelectContent>
+    <SelectItem value="dark"><SelectItemText>Dark</SelectItemText></SelectItem>
+  </SelectContent>
+</Select>
+```
+
+**Expected** — The closed trigger displays Dark while the option list remains unmounted, as
+with the corresponding React composition.
+
+**Actual** — The Svelte adapter mounts a hidden list to discover the composed label.
+
+**Workaround** — Supply `items={[{ value: "dark", label: "Dark" }]}` on the root. Keep the
+composed popup children for styling. The explicit label is also available to server rendering.
+
+### TokenInput drops a synchronous transformation in its controlled value callback
+
+**Versions** — `@ui-sdk/svelte@0.1.0-beta.23`, `@ui-sdk/core@0.1.0-beta.23`,
+Svelte 5.59.2.
+
+```svelte
+<script lang="ts">
+  import {
+    TokenInput, TokenInputEditor, TokenInputToken, type TokenInputValue,
+  } from "@ui-sdk/svelte/token-input"
+
+  let value = $state<TokenInputValue>([])
+  function update(next: TokenInputValue) {
+    const last = next.at(-1)
+    if (typeof last === "string" && last.endsWith(",")) {
+      const email = last.slice(0, -1)
+      value = [...next.slice(0, -1), { type: "email", value: email, label: email }]
+    } else {
+      value = next
+    }
+  }
+</script>
+
+<TokenInput {value} onValueChange={update}>
+  {#snippet token(item)}<TokenInputToken>{item.label}</TokenInputToken>{/snippet}
+  <TokenInputEditor aria-label="Invite" />
+</TokenInput>
+```
+
+Type `work@example.com,` in the editor.
+
+**Expected** — The address becomes one token and the comma is consumed.
+
+**Actual** — The editor keeps the address as plain text.
+
+**Workaround** — Run the transformed assignment in `queueMicrotask` after the native edit
+updates. See `frameworks/bench/examples/svelte/token-input/01-emails.svelte`.
+
+### Svelte core adapters fail on standalone keyed parts and controlled object normalization
+
+**Versions** — `@ui-sdk/svelte@0.1.0-beta.23`, `@ui-sdk/core@0.1.0-beta.23`,
+Svelte 5.59.2.
+
+**Standalone keyed slot repro** — Render a part whose value is a key without a collection.
+
+```svelte
+<script lang="ts">
+  import { definePrimitive } from "@ui-sdk/core"
+  import { createParts } from "@ui-sdk/svelte/primitive"
+
+  const combo = definePrimitive({
+    name: "combo-repro",
+    options: {},
+    state: () => ({}),
+    api: () => ({}),
+    slots: (slot) => ({
+      root: slot({}),
+      key: slot<{ value: string }>({
+        props: { value: "key" },
+        attrs: (_, part) => ({ "data-key": part.key }),
+      }),
+    }),
+  })
+  const { Root, Key } = createParts(combo, { root: "span", key: "kbd" })
+</script>
+
+<Root><Key value="enter">Enter</Key></Root>
+```
+
+**Expected** — The Key part renders the standalone value as a `kbd` and supplies the
+slot's state and attributes.
+
+**Actual** — The adapter throws `Cannot read properties of undefined (reading 'keyOf')`
+when connecting the slot. Data Table's keyed `head` and `row` parts hit the same path.
+
+**Workaround** — In a custom part, call `usePart(combo, "key", () => ({ value }))`
+and render with `Part`. The Data Table wrappers use the same explicit options pattern.
+
+**Controlled filters repro** — Use a controlled object whose `sync` step returns a normalized
+copy, and derive part state from it in a store subscriber.
+
+```svelte
+<script lang="ts">
+  import { definePrimitive } from "@ui-sdk/core"
+  import { createParts } from "@ui-sdk/svelte/primitive"
+
+  type Options = { filters?: Record<string, string[]> }
+  const table = definePrimitive({
+    name: "filters-repro",
+    options: { filters: "value" },
+    controlled: ["filters"],
+    state: (options: Options) => ({ filters: { ...options.filters }, count: 0 }),
+    sync: (options) => options.filters === undefined ? {} : { filters: { ...options.filters } },
+    api: ({ store, onDestroy }) => {
+      let previous = store.get().filters
+      onDestroy(store.subscribe(() => {
+        const { filters } = store.get()
+        if (filters === previous) return
+        previous = filters
+        store.set({ count: filters.status?.length ?? 0 })
+      }))
+      return {}
+    },
+    slots: (slot) => ({
+      root: slot({ attrs: (state) => ({ "data-count": state.count }) }),
+    }),
+  })
+  const { Root } = createParts(table, { root: "div" })
+</script>
+
+<Root filters={{ status: ["Paid"] }} />
+```
+
+**Expected** — The store synchronizes the controlled filter and renders `data-count="1"`.
+
+**Actual** — A store read in the subscriber invokes the adapter's live options getter.
+Each sync produces a different filters object and re-enters the subscriber until the stack
+overflows with `Maximum call stack size exceeded`.
+
+**Workaround** — Keep the same core instance and call `instance.setOptions(next)` with an
+option snapshot on real input changes. See `frameworks/overrides/svelte/data-table/data-table-root.svelte`.

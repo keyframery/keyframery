@@ -1,0 +1,172 @@
+// Builds shadcn-svelte items for https://keyframery.com/r/svelte/<slug>.json.
+// Run scripts/build-registry.mjs first to refresh the shared motion tokens.
+import fs from "node:fs"
+import path from "node:path"
+import ts from "typescript"
+import { svelteSlugs } from "./svelte-slugs.mjs"
+
+const root = path.resolve(import.meta.dirname, "../..")
+const sourceDir = path.join(root, "frameworks/svelte")
+const schema = "https://shadcn-svelte.com/schema/registry-item.json"
+const base = "https://keyframery.com/r/svelte"
+const itemsUrl = (slug) => `${base}/${slug}.json`
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8")
+const load = (file) => JSON.parse(read(file))
+
+function importsOf(file, code) {
+  if (file.endsWith(".css")) {
+    const css = code.replace(/\/\*[\s\S]*?\*\//g, "")
+    return [...css.matchAll(/@import\s+["']([^"']+)["']/g)].map((match) => match[1])
+  }
+  const scripts = file.endsWith(".svelte")
+    ? [...code.matchAll(/<script\b(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/script>/g)].map((match) => match[1])
+    : [code]
+  return scripts.flatMap((script) => ts.preProcessFile(script).importedFiles.map((entry) => entry.fileName))
+}
+
+function packageName(specifier) {
+  return specifier.split("/").slice(0, specifier.startsWith("@") ? 2 : 1).join("/")
+}
+
+export function buildSvelteItems() {
+  const { dependencies: sdk } = load("frameworks/test/svelte/package.json")
+  const descriptions = load("content/components.json")
+  const files = new Map()
+  const folders = new Map()
+
+  function addFolder(folder, type, prefix) {
+    const names = fs.readdirSync(path.join(sourceDir, folder)).filter((name) => /\.(svelte|ts|css)$/.test(name)).sort()
+    const keys = []
+    for (const name of names) {
+      // shadcn-svelte init provides cn. Keep the project's existing utils.
+      if (folder === "_lib" && name === "utils.ts") continue
+      const target = `${prefix}${name}`
+      const key = type === "registry:lib" ? target : `components/${target}`
+      const source = fs.readFileSync(path.join(sourceDir, folder, name), "utf8")
+      files.set(key, {
+        path: `registry/${type === "registry:lib" ? "lib/" : ""}${key}`,
+        type,
+        target,
+        content: source,
+        imports: importsOf(name, source),
+      })
+      keys.push(key)
+    }
+    folders.set(folder, keys)
+  }
+
+  for (const slug of [...svelteSlugs, "core"]) addFolder(slug, "registry:component", `keyframery/${slug}/`)
+  addFolder("_lib", "registry:lib", "")
+
+  function resolveImport(key, specifier) {
+    const target = specifier.startsWith("$lib/")
+      ? specifier.slice("$lib/".length)
+      : path.posix.join(path.posix.dirname(key), specifier)
+    const resolved = [target, target.replace(/\.js$/, ".ts"), `${target}.ts`, `${target}/index.ts`].find((candidate) => files.has(candidate))
+    if (!resolved) throw new Error(`${key} imports missing file ${specifier}`)
+    return resolved
+  }
+
+  function usesProjectUtils(key, specifier) {
+    return specifier === "$lib/utils" || (files.get(key).type === "registry:lib" && specifier === "./utils")
+  }
+
+  // The CLI expands placeholders with components.json aliases. Spell out the ESM file name for
+  // SvelteKit's #lib package imports, which need an extension even on extensionless source imports.
+  function registrySource(key, code) {
+    return code.replace(/(["'])(\$lib\/[^"'\n]+|\.\/utils)\1/g, (match, quote, specifier) => {
+      if (usesProjectUtils(key, specifier)) return `${quote}$UTILS$.js${quote}`
+      if (!specifier.startsWith("$lib/")) return match
+      const target = resolveImport(key, specifier).replace(/\.ts$/, ".js")
+      const alias = target.startsWith("components/")
+        ? `$COMPONENTS$/${target.slice("components/".length)}`
+        : `$LIB$/${target}`
+      return `${quote}${alias}${quote}`
+    })
+  }
+
+  const cleanFiles = (keys) => [...keys].map((key) => {
+    const { imports, content, ...file } = files.get(key)
+    return { ...file, content: registrySource(key, content) }
+  })
+
+  const components = svelteSlugs.map((slug) => {
+    const keys = new Set(folders.get(slug))
+    const registryDependencies = new Set([itemsUrl("motion"), "utils"])
+    const packages = new Set(["@ui-sdk/core", "@ui-sdk/svelte"])
+    if (!keys.has(`components/keyframery/${slug}/index.ts`)) throw new Error(`${slug} has no component barrel`)
+
+    // Visit bundled core definitions recursively. Component directory imports use their own items.
+    for (const key of keys) {
+      for (const specifier of files.get(key).imports) {
+        if (usesProjectUtils(key, specifier)) continue
+        if (!specifier.startsWith(".") && !specifier.startsWith("$lib/")) {
+          const name = packageName(specifier)
+          if (name !== "svelte") packages.add(name)
+          continue
+        }
+        const target = resolveImport(key, specifier)
+        const targetSlug = target.match(/^components\/keyframery\/([^/]+)\//)?.[1]
+        if (targetSlug === "core") keys.add(target)
+        else if (targetSlug && targetSlug !== slug) registryDependencies.add(itemsUrl(targetSlug))
+      }
+    }
+
+    return {
+      $schema: schema,
+      name: slug,
+      type: "registry:component",
+      title: slug.replace(/(^|-)(\w)/g, (_, separator, letter) => (separator ? " " : "") + letter.toUpperCase()),
+      description: typeof descriptions[slug] === "string" ? descriptions[slug] : descriptions[slug]?.description,
+      dependencies: [...packages].sort().map((name) => name.startsWith("@ui-sdk/") ? `${name}@${sdk[name]}` : name),
+      registryDependencies: [...registryDependencies],
+      files: cleanFiles(keys),
+    }
+  })
+
+  for (const key of folders.get("_lib")) {
+    for (const specifier of files.get(key).imports) {
+      if (usesProjectUtils(key, specifier)) continue
+      if (specifier.startsWith(".") || specifier.startsWith("$lib/")) resolveImport(key, specifier)
+    }
+  }
+  const motion = {
+    $schema: schema,
+    name: "motion",
+    type: "registry:lib",
+    title: "Motion",
+    description: "Keyframery's five motion styles, speed settings, and Svelte KeyframeryProvider.",
+    dependencies: ["clsx", "tailwind-merge"],
+    registryDependencies: ["utils"],
+    files: cleanFiles(folders.get("_lib")),
+    css: load("public/r/motion.json").css,
+  }
+  const all = {
+    $schema: schema,
+    name: "all",
+    type: "registry:block",
+    title: "All components",
+    description: `Every Keyframery component for Svelte (${svelteSlugs.length}) and the motion tokens.`,
+    registryDependencies: [itemsUrl("motion"), ...svelteSlugs.map(itemsUrl)],
+    files: [],
+  }
+  const items = [motion, ...components, all]
+  const index = {
+    $schema: "https://shadcn-svelte.com/schema/registry.json",
+    name: "keyframery",
+    homepage: "https://keyframery.com/docs/installation/svelte",
+    items: items.map(({ $schema, files, css, ...item }) => ({
+      ...item,
+      ...(files ? { files: files.map(({ content, ...file }) => file) } : {}),
+    })),
+  }
+  return new Map([...items.map((item) => [item.name, item]), ["registry", index]])
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  const outDir = path.resolve(root, process.argv[2] ?? "public/r/svelte")
+  const items = buildSvelteItems()
+  fs.mkdirSync(outDir, { recursive: true })
+  for (const [name, item] of items) fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(item, null, 2) + "\n")
+  console.log(`registry (svelte): ${svelteSlugs.length} components + motion + all -> ${path.relative(root, outDir)}`)
+}
