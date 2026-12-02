@@ -12,10 +12,12 @@ $lib/components/keyframery/core/<slug>-core.ts         Shared UI SDK core defini
 $lib/keyframery.ts                                    Speed, provider and shared types
 $lib/keyframery-provider.svelte                        Provider implementation
 $lib/motion-speed.svelte                               Speed for roots without an element
+$lib/label-copies.ts                                   Inert label copies for Tabs and Segmented Control
 $lib/utils.ts                                         The project's shadcn-svelte cn helper
 ```
 
-Vite projects configure the `$lib` alias to `src/lib`. SvelteKit projects use the same alias.
+Configure `$lib` to resolve to `src/lib`. On SvelteKit scaffolds that only define `#lib`, add
+the `$lib` alias in Vite and the corresponding TypeScript path.
 Import the motion token CSS globally after Tailwind. Declare `@layer ui-sdk;` before Tailwind so
 the SDK's runtime styles sit below utility styles. The shadcn-svelte registry supports explicit
 file targets and CSS injection. The registry build and CLI install checks are later work.
@@ -88,6 +90,17 @@ React in Subtle and Springy. The script writes Svelte reports and side-by-side s
 
 ## UI SDK Svelte adapter notes
 
-The Svelte adapter uses the browser top layer for popups, and exposes a `container` prop when
-content needs to render outside its normal location. The React portal and positioner markup
-have Svelte counterparts only where the Svelte SDK exposes a corresponding part.
+The Svelte adapter uses the browser top layer for popups. Use `container` to move content
+outside its normal location.
+
+- Svelte's SDK takes class values and gives state to `children` and `render`. Pass a snippet to
+  style state-dependent markup or target the part's SDK data attributes in CSS.
+- Tabs and Segmented Control mirror rendered labels into the clipped, inert indicator. The
+  copies populate after mount, when UI SDK measures the indicator.
+- Put plain AccordionPanel copy in a `<p>` so it gets the same layout and cascade as a React
+  text child. A Svelte snippet can render arbitrary markup and has no inspectable child list.
+- Pass a changing plain label as `text` as well as Badge children to use the label as the dot's
+  pulse key, e.g. `<Badge dot text={label}>{label}</Badge>`. A count supplies its own pulse key.
+- With a selected value and manually rendered Select options, the Svelte SDK can mount a
+  hidden list to resolve the label before opening. Pass matching option data as `items` on the
+  root and keep the styled children for the popup. This also makes labels available in SSR.

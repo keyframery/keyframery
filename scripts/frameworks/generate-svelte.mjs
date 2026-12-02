@@ -52,6 +52,15 @@ function renderPart(slug, part, api) {
   const [variantProp, variant] = variants[0] ?? []
   const variantType = variant ? [variant.default, ...Object.keys(variant.values)].map(quote).join(" | ") : undefined
   const hasRenderClass = part.renderClass !== undefined
+  const variantTrees = Object.entries(variant?.values ?? {})
+  const attrShape = (node) => quote(node.attrs, (key, value) => value?.param ? { param: value.param } : value)
+  // Changing a visual variant must keep the SDK element, its focus and its attachments.
+  const stableVariantRoot = variant && native && part.tree[0] === host && part.tree.length === 1 && variantTrees.every(([, tree]) =>
+    tree.length === 1 && tree[0].t === host.t && tree[0].name === host.name && attrShape(tree[0]) === attrShape(host),
+  )
+  const variantChildren = stableVariantRoot
+    ? variantTrees.filter(([, tree]) => quote(tree[0].children) !== quote(host.children))
+    : []
   const consts = new Map()
   const constFor = (classes) => {
     if (!consts.has(classes)) consts.set(classes, `classes${consts.size || ""}`)
@@ -90,28 +99,35 @@ function renderPart(slug, part, api) {
       const expression = value?.param ?? (value?.state ? `${value.state} || undefined` : quote(value))
       return `${attr}={${expression}}`
     })
-    if (own && part.export === "DialogClose" && node.attrs["data-variant"].value === "icon") {
-      attrs.push('aria-label={content ? undefined : "Close"}')
+    if (own && part.export === "DialogClose") {
+      if (stableVariantRoot) attrs.push('aria-label={variant === "icon" && !content ? "Close" : undefined}')
+      else if (node.attrs["data-variant"].value === "icon") attrs.push('aria-label={content ? undefined : "Close"}')
     }
     if (own) attrs.push("{...rest}", ...bindingNames.map((name) => `bind:${name}`))
     if (own && styleSpeed) {
       attrs.push(role === "portal" ? "style={withSpeedStyle(style, speed())}" : "style={withSpeedStyle(style, speedValue(speed))}")
     }
     if (!styledChild && !headless && (node.class || own)) {
-      const base = node.class ? constFor(node.class) : '""'
+      const base = own && stableVariantRoot ? `variantClasses[${variantProp}]` : node.class ? constFor(node.class) : '""'
       const generated = hasRenderClass && own ? `render ? ${constFor(part.renderClass)} : ${base}` : base
       attrs.push(own ? `class={cn(${generated}, className)}` : `class={${base}}`)
     }
     if (own && hasRenderClass) attrs.push("{render}")
-    if (own && isPart && isSimple(node)) attrs.push("children={content}")
+    const simple = own && isPart && !variantChildren.length && isSimple(node)
+    if (simple) attrs.push("children={content}")
     const open = `${ind}<${tag}${attrs.length ? " " + attrs.join(" ") : ""}`
-    if (own && isPart && isSimple(node) || !node.children.length) {
+    if (simple || !node.children.length && !(own && variantChildren.length)) {
       if (isPart || voidElements.has(tag)) return open + " />"
       return open + `></${tag}>`
     }
     if (isPart) {
       const stateName = `state${depth}`
-      const body = render(node.children, stateName, depth + 2)
+      let body = render(node.children, stateName, depth + 2)
+      if (own && variantChildren.length) {
+        const branches = variantChildren.map(([value, tree], index) =>
+          `${pad(depth + 2)}{${index ? ":else if" : "#if"} ${variantProp} === ${quote(value)}}\n${render(tree[0].children, stateName, depth + 3)}`)
+        body = `${branches.join("\n")}\n${pad(depth + 2)}{:else}\n${render(node.children, stateName, depth + 3)}\n${pad(depth + 2)}{/if}`
+      }
       const param = new RegExp(`\\b${stateName}\\b`).test(body) ? stateName : ""
       return `${open}>\n${ind}  {#snippet children(${param})}\n${body}\n${ind}  {/snippet}\n${ind}</${tag}>`
     }
@@ -120,8 +136,8 @@ function renderPart(slug, part, api) {
 
   let markup
   const depth = wrapSpeed ? 1 : 0
-  if (variant) {
-    const branches = Object.entries(variant.values).map(([value, tree], i) =>
+  if (variant && !stableVariantRoot) {
+    const branches = variantTrees.map(([value, tree], i) =>
       `${pad(depth)}{${i ? ":else if" : "#if"} ${variantProp} === ${quote(value)}}\n${render(tree, null, depth + 1)}`)
     markup = `${branches.join("\n")}\n${pad(depth)}{:else}\n${render(part.tree, null, depth + 1)}\n${pad(depth)}{/if}`
   } else markup = render(part.tree, null, depth)
@@ -183,6 +199,11 @@ function renderPart(slug, part, api) {
       "  })",
     ]),
     ...[...consts].map(([classes, name]) => `  const ${name} = ${quote(classes)}`),
+    ...(stableVariantRoot ? [
+      "  const variantClasses = {",
+      ...[[variant.default, part.tree], ...variantTrees].map(([value, tree]) => `    ${quote(value)}: ${quote(tree[0].class ?? "")},`),
+      "  }",
+    ] : []),
   ].filter((line) => typeof line === "string")
   return `<script module lang="ts">\n${definitions.join("\n")}\n</script>\n\n<script lang="ts"${generic ? ` generics="${generic}"` : ""}>\n${script.join("\n")}\n</script>\n\n${markup}\n`
 }

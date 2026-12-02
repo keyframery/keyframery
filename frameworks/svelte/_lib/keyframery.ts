@@ -1,5 +1,4 @@
 import { getContext, setContext, type Snippet } from "svelte"
-import { cn, type ClassValue } from "./utils"
 
 export { default as KeyframeryProvider } from "./keyframery-provider.svelte"
 export { default as MotionSpeed } from "./motion-speed.svelte"
@@ -37,8 +36,4 @@ export function useSpeed(speed: () => Speed | undefined): () => number | undefin
 /** Svelte styles are strings. Append the user's declarations so they keep precedence. */
 export function withSpeedStyle(style: string | null | undefined, speed: number | undefined) {
   return speed === undefined ? style ?? undefined : `--kf-speed: ${speed};${style ?? ""}`
-}
-
-export function mergeClass<S>(base: string, className: ClassValue | ((state: S) => ClassValue)) {
-  return typeof className === "function" ? (state: S) => cn(base, className(state)) : cn(base, className)
 }
