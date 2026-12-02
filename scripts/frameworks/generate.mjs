@@ -8,8 +8,8 @@
      frameworks/vue/<slug>/<Part>.vue + index.ts     (one SFC per part, shadcn-vue layout)
      frameworks/svelte/<slug>/<part>.svelte + index.ts (one component per part, shadcn-svelte layout)
      frameworks/solid/<slug>.tsx                      (every part in one module)
-     frameworks/{vue,svelte,solid}/lib/utils.ts       (cn)
-     frameworks/{vue,svelte,solid}/keyframery.css     (motion tokens, five motion styles, keyframes; import after tailwindcss)
+     frameworks/{vue,svelte}/_lib/keyframery.css    (motion tokens and five motion styles)
+     frameworks/solid/keyframery.css                 (motion tokens and component keyframes)
      frameworks/web/keyframery.css                    (everything compiled: one stylesheet for <ui-*> elements)
 
    Usage: node scripts/frameworks/generate.mjs [slug ...]   (no slug = every extracted component) */
@@ -19,6 +19,7 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { twMerge } from "tailwind-merge"
+import { generateSvelte } from "./generate-svelte.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const fw = path.join(root, "frameworks")
@@ -459,87 +460,6 @@ function vuePart(slug, part) {
     `</script>`,
   ]
   return `${script.join("\n")}\n\n<template>\n${template}\n</template>\n`
-}
-
-/* ---------- Svelte ---------- */
-
-function sveltePart(slug, part) {
-  const used = partsUsed(part.tree)
-  const consts = []
-  const constFor = (cls) => {
-    const name = `c${consts.length}`
-    consts.push(`  const ${name} = ${JSON.stringify(cls)}`)
-    return name
-  }
-  const states = behaviorStates(part)
-
-  const attrsOf = (n, isRoot) => {
-    const out = []
-    for (const [k, v] of Object.entries(n.attrs ?? {})) {
-      const name = n.t === "part" ? k : domAttr(k)
-      if (typeof v === "object" && v.param) out.push(`${name}={${v.param}}`)
-      else if (typeof v === "object") out.push(`${name}={${v.state} || undefined}`)
-      else if (typeof v === "string") out.push(`${name}="${attrEsc(v)}"`)
-      else out.push(`${name}={${JSON.stringify(v)}}`)
-    }
-    if (isRoot) out.push(`{...rest}`)
-    if (isRoot && n.class) out.push(`class={cn(${constFor(n.class)}, className)}`)
-    else if (isRoot) out.push(`class={className}`)
-    else if (n.class) out.push(/['"{}]/.test(n.class) ? `class={${constFor(n.class)}}` : `class="${attrEsc(n.class)}"`)
-    return out.join(" ")
-  }
-  const ind = (d) => "  ".repeat(d)
-  const render = (nodes, state, d) => nodes.map((n) => node(n, state, d)).join("\n")
-  const node = (n, state, d) => {
-    if (n.t === "text") return ind(d) + textEsc(n.value)
-    if (n.t === "slot") {
-      const call = `{@render content(${state ?? ""})}`
-      if (n.fallback?.length) return `${ind(d)}{#if content}${call}{:else}\n${render(n.fallback, state, d + 1)}\n${ind(d)}{/if}`
-      return `${ind(d)}{@render content?.(${state ?? ""})}`
-    }
-    if (n.t === "if") {
-      const cond = `${n.state.negate ? "!" : ""}${state ?? "undefined"}?.${n.state.key}`
-      return `${ind(d)}{#if ${cond}}\n${render(n.then, state, d + 1)}\n${ind(d)}{:else}\n${render(n.else, state, d + 1)}\n${ind(d)}{/if}`
-    }
-    if (n.t === "stateFn") return render(n.children, state, d)
-    const tag = n.t === "part" ? `${n.name}Part` : n.tag
-    const isRoot = !!n.receivesProps
-    const a = attrsOf(n, isRoot)
-    if (n.t === "part" && isRoot && isSimple(n)) return `${ind(d)}<${tag} ${a} children={content} />`
-    if (n.t === "part" && n.children.length) {
-      return `${ind(d)}<${tag}${a ? " " + a : ""}>\n${ind(d + 1)}{#snippet children(state${d})}\n${render(n.children, `state${d}`, d + 2)}\n${ind(d + 1)}{/snippet}\n${ind(d)}</${tag}>`
-    }
-    if (!n.children.length) return n.t === "el" && !/^(svg|path|circle|line|polyline|rect)$/.test(n.tag) ? `${ind(d)}<${tag}${a ? " " + a : ""}></${tag}>` : `${ind(d)}<${tag}${a ? " " + a : ""} />`
-    return `${ind(d)}<${tag}${a ? " " + a : ""}>\n${render(n.children, state, d + 1)}\n${ind(d)}</${tag}>`
-  }
-  const variant = Object.entries(part.variants ?? {})[0]
-  let markup
-  if (variant) {
-    const [vname, vinfo] = variant
-    const branches = Object.entries(vinfo.values).map(([value, tree], i) => `{${i ? ":else if" : "#if"} ${vname} === ${JSON.stringify(value)}}\n${render(tree, null, 1)}`)
-    markup = `${branches.join("\n")}\n{:else}\n${render(part.tree, null, 1)}\n{/if}`
-  } else markup = render(part.tree, null, 0)
-  const byMod = new Map()
-  for (const [name, mod] of used) (byMod.get(sdkModule(mod, "svelte")) ?? byMod.set(sdkModule(mod, "svelte"), []).get(sdkModule(mod, "svelte"))).push(`${name} as ${name}Part`)
-  const script = [
-    `<script lang="ts">`,
-    `  /* ${banner} */`,
-    ...[...byMod].map(([mod, names]) => `  import { ${names.join(", ")} } from "${mod}"`),
-    `  import { cn } from "../lib/utils"`,
-    ``,
-    `  let { class: className = undefined, children: content = undefined, ${variant ? `${variant[0]} = ${JSON.stringify(variant[1].default)}, ` : ""}...rest }: Record<string, any> = $props()`,
-    ...states.flatMap((b) => [
-      `  /* Hold the transitions until UI SDK has measured, so the marker is simply there on load. */`,
-      `  let ${b.state} = $state(false)`,
-      `  $effect(() => {`,
-      `    const timer = setTimeout(() => (${b.state} = true), ${b.ms})`,
-      `    return () => clearTimeout(timer)`,
-      `  })`,
-    ]),
-    ...consts,
-    `</script>`,
-  ]
-  return `${script.join("\n")}\n\n${markup}\n`
 }
 
 /* ---------- Solid ---------- */
@@ -1031,9 +951,8 @@ async function main() {
     classedNodes(parts[args[2]].tree).forEach((n, i) => console.log(i, n.t === "part" ? n.name : `<${n.tag}>`, n.class.slice(0, 100)))
     return
   }
-  /* With slugs: only those Vue components (and the shared Vue lib) are written; svelte/solid/web are left as they
-     are. A slug with no frameworks/classes/<slug>.json (the core-built ones) is copied from its override.
-     With no slug: everything, every framework. */
+  /* With slugs: write only those Vue and Svelte components. A core-built slug is copied from its override.
+     Without slugs: build the full Vue, Solid and web catalogs and the Svelte pilots. */
   const all = fs.readdirSync(classesDir).filter((f) => f.endsWith(".json") && !f.startsWith("_")).map((f) => f.slice(0, -5))
   const slugs = args.length ? args.filter((s) => all.includes(s)) : all
   const datas = slugs.map((s) => JSON.parse(fs.readFileSync(path.join(classesDir, s + ".json"), "utf8")))
@@ -1131,35 +1050,26 @@ async function main() {
   /* Vue's lib CSS: the tokens and the five motion styles only (what a user's project has, React's motion.json).
      Every component carries its own keyframes and registered properties in a <style> block. */
   write(path.join(fw, "vue/_lib/keyframery.css"), vueTokensCss())
+  generateSvelte(args, datas, {
+    root, fw, banner, kebab, sdkModule, domAttr, textEsc, walk, partsUsed, isSimple, speedRoles,
+    renderHandPart: vueHandPart,
+    styleFor: (data, texts) => vueStyleFor(data, texts, blocksCache ??= styleBlocks(datas)),
+    write,
+  })
   if (args.length) {
-    console.log(`vue: ${vueReport.generated.length} generated (${vueReport.hand.length} hand-template parts), ${vueReport.overridden.length} copied from overrides${vueReport.overridden.length ? ": " + vueReport.overridden.join(" ") : ""} (svelte, solid, web untouched: run with no slug for those)`)
+    console.log(`vue: ${vueReport.generated.length} generated (${vueReport.hand.length} hand-template parts), ${vueReport.overridden.length} copied from overrides${vueReport.overridden.length ? ": " + vueReport.overridden.join(" ") : ""}`)
     return
   }
 
-  for (const d of datas) {
-    const svDir = path.join(fw, "svelte", d.slug)
-    fs.rmSync(svDir, { recursive: true, force: true })
-    const svIndex = [`/* ${banner} */`, `export * from "${sdkModule(d.module, "svelte")}"`]
-    for (const p of Object.values(d.parts).filter((p) => p.tree.length)) {
-      write(path.join(svDir, `${kebab(p.export)}.svelte`), sveltePart(d.slug, p))
-      svIndex.push(`export { default as ${p.export} } from "./${kebab(p.export)}.svelte"`)
-    }
-    write(path.join(svDir, "index.ts"), svIndex.join("\n") + "\n")
+  for (const d of datas) write(path.join(fw, "solid", `${d.slug}.tsx`), solidComponent(d.slug, d))
 
-    write(path.join(fw, "solid", `${d.slug}.tsx`), solidComponent(d.slug, d))
-  }
-
-  /* Shared files. The CSS covers every extracted component, not only the ones generated now. */
-  const every = fs.readdirSync(classesDir).filter((f) => f.endsWith(".json") && !f.startsWith("_")).map((f) => JSON.parse(fs.readFileSync(path.join(classesDir, f), "utf8")))
-  write(path.join(fw, "svelte/lib/utils.ts"), utilsTs)
   write(path.join(fw, "solid/lib/utils.ts"), solidUtilsTs)
-  const twCss = tailwindCss(every)
-  for (const f of ["svelte", "solid"]) write(path.join(fw, f, "keyframery.css"), twCss)
-  const web = await webCss(every)
+  write(path.join(fw, "solid/keyframery.css"), tailwindCss(datas))
+  const web = await webCss(datas)
   write(path.join(fw, "web/keyframery.css"), web.css)
   write(path.join(fw, "web/shared-slots.json"), JSON.stringify(web.shared, null, 2) + "\n")
   for (const [slug, html] of web.snippets) write(path.join(fw, "web/snippets", `${slug}.html`), `<!-- ${banner}\n     Markup for the ${slug} parts as <ui-*> elements. Elements with data-kf are ones the React parts add\n     themselves; keep them so keyframery.css can style them. -->\n\n${html}\n`)
-  console.log(`generated ${datas.length} components for vue, svelte, solid; web/keyframery.css ${(web.css.length / 1024).toFixed(0)} KB`)
+  console.log(`generated ${datas.length} component trees for vue, solid and web; web/keyframery.css ${(web.css.length / 1024).toFixed(0)} KB`)
   console.log(`vue: ${vueReport.generated.length} generated (${vueReport.hand.length} hand-template parts), ${vueReport.overridden.length} copied from overrides${vueReport.overridden.length ? ": " + vueReport.overridden.join(" ") : ""}`)
   if (web.unused.length) console.log(`classes Tailwind emitted nothing for (${web.unused.length}): ${web.unused.slice(0, 40).join(" ")}`)
 }

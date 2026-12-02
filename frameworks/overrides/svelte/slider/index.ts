@@ -1,0 +1,7 @@
+export * from "@ui-sdk/svelte/slider"
+export { default as SliderControl, type SliderControlProps } from "./slider-control.svelte"
+export { default as SliderIndicator, type SliderIndicatorProps } from "./slider-indicator.svelte"
+export { default as SliderThumb, type SliderThumbProps } from "./slider-thumb.svelte"
+export { default as SliderTrack, type SliderTrackProps } from "./slider-track.svelte"
+export { default as SliderValue, type SliderValueProps } from "./slider-value.svelte"
+export { default as Slider, type SliderProps } from "./slider.svelte"

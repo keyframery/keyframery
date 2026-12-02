@@ -1,0 +1,255 @@
+import fs from "node:fs"
+import path from "node:path"
+
+import { sveltePilotSlugs } from "./svelte-pilots.mjs"
+
+const contentOnly = new Set(["Dialog", "Popover", "Select"])
+const bindables = {
+  Accordion: ["value"],
+  Checkbox: ["checked"],
+  CheckboxGroup: ["value"],
+  Dialog: ["open"],
+  Popover: ["open"],
+  SegmentedControl: ["value"],
+  Select: ["value", "open", "query"],
+  Switch: ["checked"],
+  Tabs: ["value"],
+}
+const generics = {
+  Accordion: ["T extends string = string", "T"],
+  AccordionItem: ["T extends string = string", "T"],
+  CheckboxGroup: ["T extends string = string", "T"],
+  DialogContent: ["Payload = unknown", "Payload"],
+  PopoverContent: ["Payload = unknown", "Payload"],
+  SegmentedControl: ["T extends string = string", "T"],
+  Select: ["T = string, Multiple extends boolean | undefined = false", "T, Multiple"],
+  SelectItem: ["T = string", "T"],
+  Tabs: ["T extends string = string", "T"],
+}
+const voidElements = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"])
+const quote = JSON.stringify
+const pad = (depth) => "  ".repeat(depth)
+
+/** Emit typed Svelte wrappers from the extracted React render tree. */
+function renderPart(slug, part, api) {
+  const { banner, partsUsed, walk, speedRoles, sdkModule, domAttr, textEsc, isSimple } = api
+  const receiving = []
+  walk(part.tree, (node) => {
+    if (node.receivesProps) receiving.push(node)
+  })
+  const host = receiving[0]
+  if (!host) throw new Error(`svelte: no prop receiver for ${slug}/${part.export}`)
+  const native = host.t === "part"
+  const headless = contentOnly.has(part.export)
+  const role = speedRoles(slug).get(part.export)
+  const ownsSpeed = role === "wrap" || role === "self"
+  const wrapSpeed = role === "wrap" && headless
+  const styleSpeed = (ownsSpeed && !wrapSpeed) || role === "portal"
+  const bindingNames = bindables[part.export] ?? []
+  const [generic, typeArgs] = generics[part.export] ?? []
+  const sdkGeneric = generic && !["SelectItem", "AccordionItem"].includes(part.export)
+  const variants = Object.entries(part.variants ?? {})
+  const [variantProp, variant] = variants[0] ?? []
+  const variantType = variant ? [variant.default, ...Object.keys(variant.values)].map(quote).join(" | ") : undefined
+  const hasRenderClass = part.renderClass !== undefined
+  const consts = new Map()
+  const constFor = (classes) => {
+    if (!consts.has(classes)) consts.set(classes, `classes${consts.size || ""}`)
+    return consts.get(classes)
+  }
+  const sdkParts = new Map()
+  const styledParts = new Set()
+  const addSources = (tree) => {
+    for (const [name, mod] of partsUsed(tree)) sdkParts.set(name, sdkModule(mod, "svelte"))
+  }
+  addSources(part.tree)
+  for (const [, spec] of variants) for (const tree of Object.values(spec.values)) addSources(tree)
+
+  const render = (nodes, state, depth) => (nodes ?? []).map((node) => renderNode(node, state, depth)).join("\n")
+
+  function renderNode(node, state, depth) {
+    const ind = pad(depth)
+    if (node.t === "text") return ind + textEsc(node.value)
+    if (node.t === "slot") {
+      const args = state ?? ""
+      if (!node.fallback?.length) return `${ind}{@render content?.(${args})}`
+      return `${ind}{#if content}\n${ind}  {@render content(${args})}\n${ind}{:else}\n${render(node.fallback, state, depth + 1)}\n${ind}{/if}`
+    }
+    if (node.t === "stateFn") return render(node.children, state, depth)
+    if (node.t === "if") {
+      const condition = `${node.state.negate ? "!" : ""}${state}.${node.state.key}`
+      return `${ind}{#if ${condition}}\n${render(node.then, state, depth + 1)}${node.else?.length ? `\n${ind}{:else}\n${render(node.else, state, depth + 1)}` : ""}\n${ind}{/if}`
+    }
+    const isPart = node.t === "part"
+    const own = node.receivesProps
+    const styledChild = !own && isPart && node.name === "SelectList"
+    if (styledChild) styledParts.add(node.name)
+    const tag = isPart && !styledChild ? `Sdk${node.name}` : node.name ?? node.tag
+    const attrs = Object.entries(node.attrs ?? {}).map(([key, value]) => {
+      const attr = isPart ? key : domAttr(key)
+      const expression = value?.param ?? (value?.state ? `${value.state} || undefined` : quote(value))
+      return `${attr}={${expression}}`
+    })
+    if (own && part.export === "DialogClose" && node.attrs["data-variant"].value === "icon") {
+      attrs.push('aria-label={content ? undefined : "Close"}')
+    }
+    if (own) attrs.push("{...rest}", ...bindingNames.map((name) => `bind:${name}`))
+    if (own && styleSpeed) {
+      attrs.push(role === "portal" ? "style={withSpeedStyle(style, speed())}" : "style={withSpeedStyle(style, speedValue(speed))}")
+    }
+    if (!styledChild && !headless && (node.class || own)) {
+      const base = node.class ? constFor(node.class) : '""'
+      const generated = hasRenderClass && own ? `render ? ${constFor(part.renderClass)} : ${base}` : base
+      attrs.push(own ? `class={cn(${generated}, className)}` : `class={${base}}`)
+    }
+    if (own && hasRenderClass) attrs.push("{render}")
+    if (own && isPart && isSimple(node)) attrs.push("children={content}")
+    const open = `${ind}<${tag}${attrs.length ? " " + attrs.join(" ") : ""}`
+    if (own && isPart && isSimple(node) || !node.children.length) {
+      if (isPart || voidElements.has(tag)) return open + " />"
+      return open + `></${tag}>`
+    }
+    if (isPart) {
+      const stateName = `state${depth}`
+      const body = render(node.children, stateName, depth + 2)
+      const param = new RegExp(`\\b${stateName}\\b`).test(body) ? stateName : ""
+      return `${open}>\n${ind}  {#snippet children(${param})}\n${body}\n${ind}  {/snippet}\n${ind}</${tag}>`
+    }
+    return `${open}>\n${render(node.children, state, depth + 1)}\n${ind}</${tag}>`
+  }
+
+  let markup
+  const depth = wrapSpeed ? 1 : 0
+  if (variant) {
+    const branches = Object.entries(variant.values).map(([value, tree], i) =>
+      `${pad(depth)}{${i ? ":else if" : "#if"} ${variantProp} === ${quote(value)}}\n${render(tree, null, depth + 1)}`)
+    markup = `${branches.join("\n")}\n${pad(depth)}{:else}\n${render(part.tree, null, depth + 1)}\n${pad(depth)}{/if}`
+  } else markup = render(part.tree, null, depth)
+  if (wrapSpeed) markup = `<MotionSpeed {speed}>\n${markup}\n</MotionSpeed>`
+
+  const typeName = `${part.export}Props`
+  const genericDeclaration = generic ? `<${generic}>` : ""
+  const componentType = native
+    ? `PartProps<ComponentProps<typeof Sdk${host.name}${sdkGeneric ? `<${typeArgs}>` : ""}>>`
+    : `ElementProps<${quote(host.tag)}>`
+  const sdkType = part.export === "SelectItem" || part.export === "AccordionItem"
+    ? `Omit<${componentType}, "value"> & Pick<ValueProps<T>, "value">`
+    : componentType
+  const extras = [ownsSpeed && "SpeedProps", variant && `{ ${variantProp}?: ${variantType} }`].filter(Boolean)
+  const definitions = [
+    native ? '  import type { ComponentProps } from "svelte"' : '  import type { SvelteHTMLElements } from "svelte/elements"',
+    native && `  import type { PartProps${ownsSpeed ? ", SpeedProps" : ""} } from "$lib/keyframery"`,
+    native && `  import { ${host.name} as Sdk${host.name} } from "${sdkModule(host.module, "svelte")}"`,
+    ["SelectItem", "AccordionItem"].includes(part.export) && `  import type { ${part.export}Props as ValueProps } from "${sdkModule(host.module, "svelte")}"`,
+    !native && '  type ElementProps<Tag extends keyof SvelteHTMLElements> = SvelteHTMLElements[Tag] & { [attribute: `data-${string}`]: unknown }',
+    `  export type ${typeName}${genericDeclaration} = ${[sdkType, ...extras].join(" & ")}`,
+  ].filter(Boolean)
+
+  const helpers = [
+    wrapSpeed && "MotionSpeed",
+    ownsSpeed && !wrapSpeed && "useSpeed",
+    ownsSpeed && !wrapSpeed && "speedValue",
+    role === "portal" && "useInheritedSpeed",
+    styleSpeed && "withSpeedStyle",
+  ].filter(Boolean)
+  const defaults = [
+    !headless && "class: className",
+    "children: content",
+    ownsSpeed && "speed",
+    styleSpeed && "style",
+    hasRenderClass && "render",
+    ...bindingNames.map((name) => `${name} = $bindable()`),
+    variant && `${variantProp} = ${quote(variant.default)}`,
+    "...rest",
+  ].filter(Boolean)
+
+  const script = [
+    `  /* ${banner} */`,
+    ...[...sdkParts].filter(([name]) => (!native || name !== host.name) && !styledParts.has(name))
+      .map(([name, module]) => `  import { ${name} as Sdk${name} } from "${module}"`),
+    ...[...styledParts].map((name) => `  import ${name} from "./${api.kebab(name)}.svelte"`),
+    !headless && '  import { cn } from "$lib/utils"',
+    helpers.length && `  import { ${helpers.join(", ")} } from "$lib/keyframery"`,
+    "",
+    `  let { ${defaults.join(", ")} }: ${typeName}${generic ? `<${typeArgs}>` : ""} = $props()`,
+    ownsSpeed && !wrapSpeed && "  useSpeed(() => speed)",
+    role === "portal" && "  const speed = useInheritedSpeed()",
+    ...part.behaviors.filter((b) => b.kind === "ready-after" && new RegExp(`\\b${b.state}\\b`).test(markup)).flatMap((b) => [
+      "",
+      `  let ${b.state} = $state(false)`,
+      "  $effect(() => {",
+      `    const timer = setTimeout(() => (${b.state} = true), ${b.ms})`,
+      "    return () => clearTimeout(timer)",
+      "  })",
+    ]),
+    ...[...consts].map(([classes, name]) => `  const ${name} = ${quote(classes)}`),
+  ].filter((line) => typeof line === "string")
+  return `<script module lang="ts">\n${definitions.join("\n")}\n</script>\n\n<script lang="ts"${generic ? ` generics="${generic}"` : ""}>\n${script.join("\n")}\n</script>\n\n${markup}\n`
+}
+
+export function generateSvelte(args, datas, api) {
+  const { root, fw, banner, kebab, sdkModule, renderHandPart, styleFor, write } = api
+  const bySlug = new Map(datas.map((data) => [data.slug, data]))
+  const targets = args.length ? sveltePilotSlugs.filter((slug) => args.includes(slug)) : sveltePilotSlugs
+  const output = path.join(fw, "svelte")
+  let count = 0
+  const copyCore = (slug) => {
+    const destination = path.join(output, "core", `${slug}-core.ts`)
+    const source = fs.readFileSync(path.join(root, "src/components/core", `${slug}.ts`), "utf8")
+    const dependencies = new Set()
+    const rewritten = source.replace(/(["'])@\/components\/core\/([\w-]+)\1/g, (_, q, name) => {
+      dependencies.add(name)
+      return `${q}$lib/components/keyframery/core/${name}-core${q}`
+    })
+    write(destination, rewritten)
+    for (const dependency of dependencies) copyCore(dependency)
+  }
+
+  for (const slug of targets) {
+    const data = bySlug.get(slug)
+    const dest = path.join(output, slug)
+    const override = path.join(fw, "overrides/svelte", slug)
+    if (fs.existsSync(override)) {
+      fs.rmSync(dest, { recursive: true, force: true })
+      fs.cpSync(override, dest, { recursive: true })
+      if (fs.existsSync(path.join(root, "src/components/core", `${slug}.ts`))) copyCore(slug)
+      count++
+      continue
+    }
+    if (!data) continue
+    const hook = path.join(root, "scripts/frameworks/svelte-parts", slug)
+    const hookFiles = fs.existsSync(hook) ? fs.readdirSync(hook) : []
+    const names = new Set(Object.values(data.parts).filter((part) => part.tree.length).map((part) => part.export))
+    for (const file of hookFiles) if (file.endsWith(".svelte")) names.add(file.slice(0, -7))
+    const outputs = new Map()
+    const index = [`/* ${banner} */`, `export * from "${sdkModule(data.module, "svelte")}"`]
+    for (const name of names) {
+      const part = data.original?.[name] ?? data.parts[name]
+      const template = path.join(hook, `${name}.svelte`)
+      const sfc = fs.existsSync(template) ? renderHandPart(data, template) : renderPart(slug, part, api)
+      const file = `${kebab(name)}.svelte`
+      outputs.set(file, sfc)
+      if (!name.startsWith("_")) {
+        index.push(`export { default as ${name} } from "./${file}"`)
+        if (new RegExp(`\\bexport type ${name}Props\\b`).test(sfc)) index.push(`export type { ${name}Props } from "./${file}"`)
+      }
+    }
+    const rootFile = `${slug}.svelte`
+    const styles = styleFor(data, [...outputs.values()])
+    const additionalStyles = hookFiles.includes("style.css") ? fs.readFileSync(path.join(hook, "style.css"), "utf8").trim() : ""
+    if (styles || additionalStyles) {
+      const file = outputs.has(rootFile) ? rootFile : outputs.keys().next().value
+      const css = styles.replace(/^\s*<style>\s*|\s*<\/style>\s*$/g, "")
+      outputs.set(file, outputs.get(file) + `\n<style>\n:global {\n${[css, additionalStyles].filter(Boolean).join("\n")}\n}\n</style>\n`)
+    }
+    fs.rmSync(dest, { recursive: true, force: true })
+    for (const [file, sfc] of outputs) write(path.join(dest, file), sfc)
+    for (const file of hookFiles.filter((file) => file.endsWith(".ts") && file !== "index.ts")) {
+      write(path.join(dest, file), renderHandPart(data, path.join(hook, file)))
+    }
+    if (hookFiles.includes("index.ts")) index.push(renderHandPart(data, path.join(hook, "index.ts")).trim())
+    write(path.join(dest, "index.ts"), index.join("\n") + "\n")
+    count++
+  }
+  console.log(`svelte: ${count} pilot components generated or copied from overrides`)
+}
