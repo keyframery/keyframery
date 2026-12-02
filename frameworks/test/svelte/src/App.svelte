@@ -1,17 +1,23 @@
 <script lang="ts">
-  /* The eight stage-1 components, rendered with the generated Svelte wrappers. #/<slug> shows one, like the React lab. */
-  import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "./kf/tabs"
-  import { Switch } from "./kf/switch"
-  import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "./kf/popover"
-  import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "./kf/accordion"
-  import { Checkbox } from "./kf/checkbox"
-  import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectLabel, SelectTrigger, SelectValue } from "./kf/select"
-  import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./kf/dialog"
-  import { SegmentedControl, SegmentedControlItem } from "./kf/segmented-control"
+  /* The phase 1 pilots in the normal install layout. #/<slug> shows one, like the React lab. */
+  import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "$lib/components/keyframery/tabs"
+  import { Switch } from "$lib/components/keyframery/switch"
+  import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "$lib/components/keyframery/popover"
+  import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "$lib/components/keyframery/accordion"
+  import { Checkbox } from "$lib/components/keyframery/checkbox"
+  import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectLabel, SelectTrigger, SelectValue } from "$lib/components/keyframery/select"
+  import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "$lib/components/keyframery/dialog"
+  import { SegmentedControl, SegmentedControlItem } from "$lib/components/keyframery/segmented-control"
+  import { Menu, MenuContent, MenuItem, MenuTrigger } from "$lib/components/keyframery/menu"
+  import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "$lib/components/keyframery/slider"
+  import { Badge } from "$lib/components/keyframery/badge"
+  import { Stepper, StepperList } from "$lib/components/keyframery/stepper"
 
-  let slug = $state(location.hash.replace(/^#\/?/, ""))
+  let { keepMounted = false }: { keepMounted?: boolean } = $props()
+  let slug = $state("")
   $effect(() => {
-    const onHash = () => (slug = location.hash.replace(/^#\/?/, ""))
+    const onHash = () => (slug = window.location.hash.replace(/^#\/?/, ""))
+    onHash()
     window.addEventListener("hashchange", onHash)
     return () => window.removeEventListener("hashchange", onHash)
   })
@@ -20,7 +26,7 @@
 
 <main class="flex min-h-screen flex-col items-center gap-16 bg-[oklch(0.975_0_0)] px-8 py-16 text-foreground dark:bg-[oklch(0.125_0_0)]">
   {#if show("tabs")}
-    <section data-demo="tabs" class="w-[420px]">
+    <section data-demo="tabs" class="w-[420px] max-w-full">
       <Tabs defaultValue="overview">
         <TabsList aria-label="Summer fête">
           <TabsTab value="overview">Overview</TabsTab>
@@ -39,7 +45,7 @@
   {/if}
 
   {#if show("switch")}
-    <section data-demo="switch" class="flex w-[360px] flex-col gap-4">
+    <section data-demo="switch" class="flex w-[360px] max-w-full flex-col gap-4">
       <label class="flex items-center justify-between text-[13px] font-medium">Order updates <Switch defaultChecked /></label>
       <label class="flex items-center justify-between text-[13px] font-medium">Price drops <Switch /></label>
     </section>
@@ -49,7 +55,7 @@
     <section data-demo="popover">
       <Popover>
         <PopoverTrigger>2 guests</PopoverTrigger>
-        <PopoverContent>
+        <PopoverContent {keepMounted}>
           <PopoverTitle>Who's coming?</PopoverTitle>
           <PopoverDescription>Up to 8 guests, infants stay free.</PopoverDescription>
           <div class="mt-3 flex justify-end"><PopoverClose variant="primary">Done</PopoverClose></div>
@@ -59,7 +65,7 @@
   {/if}
 
   {#if show("accordion")}
-    <section data-demo="accordion" class="w-[440px]">
+    <section data-demo="accordion" class="w-[440px] max-w-full">
       <Accordion defaultValue={["baggage"]}>
         <AccordionItem value="baggage">
           <AccordionHeader><AccordionTrigger>How much baggage can I bring?</AccordionTrigger></AccordionHeader>
@@ -78,7 +84,7 @@
   {/if}
 
   {#if show("checkbox")}
-    <section data-demo="checkbox" class="flex w-[340px] flex-col gap-3">
+    <section data-demo="checkbox" class="flex w-[340px] max-w-full flex-col gap-3">
       <label class="flex items-center gap-3 text-[13px]"><Checkbox defaultChecked /> Passport</label>
       <label class="flex items-center gap-3 text-[13px]"><Checkbox /> Phone charger</label>
       <label class="flex items-center gap-3 text-[13px]"><Checkbox /> Sunscreen</label>
@@ -90,7 +96,7 @@
       <Select placeholder="Choose a cabin">
         <SelectLabel>Cabin</SelectLabel>
         <SelectTrigger><SelectValue /></SelectTrigger>
-        <SelectContent>
+        <SelectContent {keepMounted}>
           <SelectItem value="economy"><SelectItemText>Economy</SelectItemText><SelectItemIndicator /></SelectItem>
           <SelectItem value="premium"><SelectItemText>Premium economy</SelectItemText><SelectItemIndicator /></SelectItem>
           <SelectItem value="business"><SelectItemText>Business</SelectItemText><SelectItemIndicator /></SelectItem>
@@ -104,7 +110,7 @@
       <Dialog>
         <DialogTrigger>Edit trip</DialogTrigger>
         <DialogBackdrop />
-        <DialogContent>
+        <DialogContent {keepMounted}>
           <DialogHeader>
             <DialogTitle>Edit trip</DialogTitle>
             <DialogDescription>Change the name and dates.</DialogDescription>
@@ -125,6 +131,54 @@
         <SegmentedControlItem value="yearly">Yearly</SegmentedControlItem>
         <SegmentedControlItem value="lifetime">Lifetime</SegmentedControlItem>
       </SegmentedControl>
+    </section>
+  {/if}
+
+  {#if show("menu")}
+    <section data-demo="menu">
+      <Menu>
+        <MenuTrigger>Trip options</MenuTrigger>
+        <MenuContent {keepMounted}>
+          <MenuItem value="edit">Edit trip</MenuItem>
+          <MenuItem value="share">Share trip</MenuItem>
+        </MenuContent>
+      </Menu>
+    </section>
+  {/if}
+
+  {#if show("slider")}
+    <section data-demo="slider" class="w-[340px] max-w-full">
+      <Slider defaultValue={50} aria-label="Volume">
+        <SliderControl>
+          <SliderTrack>
+            <SliderIndicator />
+            <SliderThumb />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>
+    </section>
+  {/if}
+
+  {#if show("badge")}
+    <section data-demo="badge">
+      <Badge variant="success">Confirmed</Badge>
+    </section>
+  {/if}
+
+  {#if show("stepper")}
+    <section data-demo="stepper" class="w-[420px] max-w-full">
+      <Stepper
+        aria-label="Order progress"
+        interactive={false}
+        value="packed"
+        steps={[
+          { value: "placed", label: "Placed" },
+          { value: "packed", label: "Packed" },
+          { value: "shipped", label: "Shipped" },
+        ]}
+      >
+        <StepperList />
+      </Stepper>
     </section>
   {/if}
 </main>

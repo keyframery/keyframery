@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-/* Builds every generated component (all 55, not only the eight the parity test renders) in each
-   framework's test app with Vite, so a template or syntax error in any wrapper shows up.
-   It copies frameworks/<fw>/* into frameworks/test/<fw>/.all/, writes an entry that imports every
-   component's index, and runs a production build into a throwaway folder. Nothing is rendered. */
+/* Builds every Vue component, the supported Svelte pilots, and every generated Solid component
+   with Vite. It writes an entry importing each component index and builds into a throwaway folder. */
 import fs from "node:fs"
 import path from "node:path"
 import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
-import { syncVue } from "./sync-test.mjs"
+import { syncSvelte, syncVue } from "./sync-test.mjs"
+import { sveltePilotSlugs } from "./svelte-pilots.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const fwDir = path.join(root, "frameworks")
@@ -21,22 +20,24 @@ for (const fw of only.length ? only : ["vue", "svelte", "solid"]) {
   const all = path.join(app, ".all")
   fs.rmSync(all, { recursive: true, force: true })
   fs.mkdirSync(all, { recursive: true })
-  let vueSlugs = null
+  let list = slugs
+  let spec = (s) => `./${s}`
   if (fw === "vue") {
     /* Vue: every component in frameworks/vue (generated and overrides), in the install layout the test
        app uses (src/components/keyframery/<slug>, src/lib), imported the way a user's project does. */
     syncVue()
-    vueSlugs = fs.readdirSync(path.join(fwDir, "vue")).filter((s) => s !== "_lib" && s !== "core" && fs.existsSync(path.join(fwDir, "vue", s, "index.ts")))
+    list = fs.readdirSync(path.join(fwDir, "vue")).filter((s) => s !== "_lib" && s !== "core" && fs.existsSync(path.join(fwDir, "vue", s, "index.ts")))
+    spec = (s) => `@/components/keyframery/${s}`
   } else if (fw === "solid") {
     for (const s of slugs) fs.copyFileSync(path.join(fwDir, "solid", s + ".tsx"), path.join(all, s + ".tsx"))
     fs.cpSync(path.join(fwDir, "solid/lib"), path.join(all, "lib"), { recursive: true })
-  } else {
-    for (const s of [...slugs, "lib"]) fs.cpSync(path.join(fwDir, fw, s), path.join(all, s), { recursive: true })
+  } else if (fw === "svelte") {
+    syncSvelte()
+    list = sveltePilotSlugs
+    spec = (s) => `$lib/components/keyframery/${s}`
   }
   const ext = fw === "solid" ? "tsx" : "ts"
   const entry = path.join(all, `entry.${ext}`)
-  const list = vueSlugs ?? slugs
-  const spec = (s) => (fw === "vue" ? `@/components/keyframery/${s}` : `./${s}${fw === "solid" ? "" : "/index"}`)
   fs.writeFileSync(entry, list.map((s, i) => `import * as c${i} from "${spec(s)}"`).join("\n") + `\nexport default [${list.map((_, i) => `c${i}`).join(", ")}]\n`)
   const require = createRequire(path.join(app, "package.json"))
   const { build } = await import(pathToFileURL(require.resolve("vite")).href)

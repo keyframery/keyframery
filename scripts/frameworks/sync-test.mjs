@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-/* Copies the generated files into each test app, the way a user installs them (copied into the
-   project, as the shadcn CLIs do): frameworks/<fw>/... -> frameworks/test/<fw>/src/kf/. */
+/* Copies the generated files into the test apps in their respective install layouts.
+   Pass "svelte" to sync only the Svelte test app. */
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { sveltePilotSlugs } from "./svelte-pilots.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const fw = path.join(root, "frameworks")
@@ -34,14 +35,26 @@ export function syncVue() {
   if (fs.existsSync(fixes)) fs.cpSync(fixes, path.join(app, "examples"), { recursive: true })
 }
 
+/* src/lib is $lib in both the Vite test app and the SvelteKit test install. */
+export function syncSvelte(app = path.join(fw, "test/svelte/src")) {
+  const source = path.join(fw, "svelte")
+  const parts = [...sveltePilotSlugs, "core"]
+  for (const name of [...parts, "_lib"]) {
+    if (!fs.existsSync(path.join(source, name))) throw new Error(`Missing Svelte output: ${name}. Run generate.mjs first.`)
+  }
+  const lib = path.join(app, "lib")
+  const dest = path.join(lib, "components/keyframery")
+  fs.rmSync(dest, { recursive: true, force: true })
+  fs.rmSync(path.join(app, "kf"), { recursive: true, force: true })
+  for (const name of parts) {
+    fs.cpSync(path.join(source, name), path.join(dest, name), { recursive: true })
+  }
+  fs.cpSync(path.join(source, "_lib"), lib, { recursive: true })
+}
+
 export function sync() {
   syncVue()
-  for (const f of ["svelte"]) {
-    const dest = path.join(fw, "test", f, "src/kf")
-    fs.rmSync(dest, { recursive: true, force: true })
-    for (const s of [...testSlugs, "lib"]) fs.cpSync(path.join(fw, f, s), path.join(dest, s), { recursive: true })
-    fs.copyFileSync(path.join(fw, f, "keyframery.css"), path.join(dest, "keyframery.css"))
-  }
+  syncSvelte()
   const sdest = path.join(fw, "test/solid/src/kf")
   fs.rmSync(sdest, { recursive: true, force: true })
   fs.mkdirSync(sdest, { recursive: true })
@@ -53,6 +66,11 @@ export function sync() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  sync()
-  console.log("synced generated files into frameworks/test/*/src")
+  if (process.argv[2] === "svelte") {
+    syncSvelte()
+    console.log("synced 12 Svelte pilots into frameworks/test/svelte/src/lib")
+  } else {
+    sync()
+    console.log("synced generated files into frameworks/test/*/src")
+  }
 }

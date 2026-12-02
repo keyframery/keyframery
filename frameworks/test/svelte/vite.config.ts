@@ -5,5 +5,7 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [svelte(), tailwindcss()],
+  resolve: { alias: { "$lib": path.resolve(import.meta.dirname, "src/lib") } },
   server: { fs: { allow: [path.resolve(import.meta.dirname, "../../..")] } },
+  css: { postcss: { plugins: [] } },
 })

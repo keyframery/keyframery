@@ -1,0 +1,28 @@
+{
+  // Effective compiler options from sv 1.7.1's minimal TypeScript project ($app/tsconfig),
+  // with Vite client types and a local $lib alias because this test app runs without SvelteKit.
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "allowJs": true,
+    "checkJs": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "moduleDetection": "force",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "module": "ESNext",
+    "target": "ESNext",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "noEmit": true,
+    "strict": true,
+    "preserveConstEnums": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "paths": { "$lib/*": ["./src/lib/*"] }
+  },
+  "include": ["src", "vite.config.ts", "typecheck"]
+}
