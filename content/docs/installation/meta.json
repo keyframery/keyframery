@@ -9,6 +9,7 @@
     "react-router",
     "astro",
     "manual",
-    "vue"
+    "vue",
+    "svelte"
   ]
 }
