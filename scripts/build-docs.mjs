@@ -19,25 +19,39 @@ const root = path.resolve(import.meta.dirname, "..")
 integrateContent(root)
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8")
 
-/* ---- Vue ----
-   When content/product.json marks Vue as supported, every code block on a component page gets React and Vue
-   tabs sharing one choice (Fumadocs groupId + persist), so a Vue developer picks Vue once and sees Vue
-   everywhere. The Vue code is the bench's port of each React example (frameworks/bench/examples/vue), the same
-   files the parity bench proves against React; the previews stay the React render. */
+/* Supported adapters use the bench's ports of the React examples. The tabs share one framework
+   choice across the page (Fumadocs groupId + persist), and the previews stay the React render. */
 const productCopy = JSON.parse(read("content/product.json"))
 const vueOn = productCopy.frameworks.some((f) => f.name === "Vue" && f.status === "supported") || process.env.KF_DOCS_VUE === "1" // local preview before release
-const vueExamplePath = (slug, file) => `frameworks/bench/examples/vue/${slug}/${file.replace(/\.tsx$/, ".vue")}`
+const svelteOn = productCopy.frameworks.some((f) => f.name === "Svelte" && f.status === "supported") || process.env.KF_DOCS_SVELTE === "1"
 const hasVue = (slug) => vueOn && fs.existsSync(path.join(root, "frameworks/vue", slug))
-/* A Vue example without its `// Title` and `// description` lines, which sit at the top of <script setup>. */
-function vueExample(slug, file) {
-  const f = vueExamplePath(slug, file)
+const hasSvelte = (slug) => svelteOn && fs.existsSync(path.join(root, "frameworks/svelte", slug))
+
+/* The `// Title` and `// description` lines at the top of the script belong to the example's heading. */
+function benchExample(framework, slug, file) {
+  const f = `frameworks/bench/examples/${framework}/${slug}/${file.replace(/\.tsx$/, `.${framework}`)}`
   if (!fs.existsSync(path.join(root, f))) return null
-  return read(f).replace(/(<script setup[^>]*>\n)(?:\/\/.*\n)+\n*/, "$1").trim()
+  const scriptHeader = framework === "vue" ? /(<script setup[^>]*>\n)(?:\/\/.*\n)+\n*/ : /(<script[^>]*>\n)(?:\/\/.*\n)+\n*/
+  const code = read(f).replace(scriptHeader, "$1").trim()
+  // The installed component barrel resolves as an explicit .js entry under the current SvelteKit #lib alias.
+  return framework === "svelte"
+    ? code.replace(/(from ["'])\$lib\/components\/keyframery\/([\w-]+)(["'])/g, "$1#lib/components/keyframery/$2/index.js$3")
+    : code
 }
-const frameworkTabs = (react, vue) =>
-  vue === null || vue === undefined
-    ? react
-    : ['<Tabs groupId="framework" persist items={["React", "Vue"]}>', '<Tab value="React">', "", react, "", "</Tab>", '<Tab value="Vue">', "", vue, "", "</Tab>", "</Tabs>"].join("\n")
+
+function frameworkTabs(react, vue, svelte) {
+  const tabs = [["React", react], ["Vue", vue], ["Svelte", svelte]].filter(([, code]) => code)
+  if (tabs.length === 1) return react
+  const items = tabs.map(([name]) => JSON.stringify(name)).join(", ")
+  return [
+    `<Tabs groupId="framework" persist items={[${items}]}>`,
+    ...tabs.flatMap(([name, code]) => [
+      name === "Svelte" ? '<Tab value="Svelte" className="p-0 [&_figure]:border-none">' : `<Tab value="${name}">`,
+      "", code, "", "</Tab>",
+    ]),
+    "</Tabs>",
+  ].join("\n")
+}
 const descriptions = JSON.parse(read("content/components.json"))
 const motion = JSON.parse(read("content/moves.json"))
 /* Optional shorter motion lines for search snippets, when a description is too long to fit after the lead. */
@@ -177,21 +191,45 @@ function installData(slug, { onSdk, core, deps, installSlugs, examplesUse }) {
     buildsOn: deps.local.map(dep),
     forExamples: examplesUse.map(dep),
   }
-  if (!hasVue(slug)) return { frameworks: [react] }
-  const vueFiles = fs.readdirSync(path.join(root, "frameworks/vue", slug)).length
-  const vue = {
-    name: "Vue",
-    command: `npx shadcn-vue@latest add ${installSlugs.map((name) => `https://keyframery.com/r/vue/${name}.json`).join(" ")}`,
-    root: "components/keyframery/",
-    files: [`${slug}/`],
-    fileCount: vueFiles,
-    installs: [...(onSdk ? ["UI SDK for Vue"] : []), "Motion tokens"],
-    buildsOn: deps.local.map(dep),
-    forExamples: examplesUse.map(dep),
-    registry: `https://keyframery.com/r/vue/${slug}.json`,
-    guide: { label: "Install for Vue", href: "/docs/installation/vue" },
+  const frameworks = [react]
+  if (hasVue(slug)) {
+    const vueFiles = fs.readdirSync(path.join(root, "frameworks/vue", slug)).length
+    frameworks.push({
+      name: "Vue",
+      command: `npx shadcn-vue@latest add ${installSlugs.map((name) => `https://keyframery.com/r/vue/${name}.json`).join(" ")}`,
+      root: "components/keyframery/",
+      files: [`${slug}/`],
+      fileCount: vueFiles,
+      installs: [...(onSdk ? ["UI SDK for Vue"] : []), "Motion tokens"],
+      buildsOn: deps.local.map(dep),
+      forExamples: examplesUse.map(dep),
+      registry: `https://keyframery.com/r/vue/${slug}.json`,
+      guide: { label: "Install for Vue", href: "/docs/installation/vue" },
+    })
   }
-  return { frameworks: [react, vue] }
+  if (hasSvelte(slug)) {
+    const registryRoot = "https://keyframery.com/r/svelte/"
+    const url = (name) => `${registryRoot}${name}.json`
+    const registryFile = `public/r/svelte/${slug}.json`
+    const local = fs.existsSync(path.join(root, registryFile))
+      ? (JSON.parse(read(registryFile)).registryDependencies ?? [])
+        .filter((d) => d.startsWith(registryRoot) && d !== url("motion"))
+        .map((d) => path.basename(d, ".json"))
+      : deps.local
+    frameworks.push({
+      name: "Svelte",
+      command: `npx shadcn-svelte@latest add ${installSlugs.map(url).join(" ")}`,
+      root: "src/lib/components/keyframery/",
+      files: [`${slug}/`],
+      fileCount: fs.readdirSync(path.join(root, "frameworks/svelte", slug)).length,
+      installs: ["UI SDK for Svelte", "Motion tokens"],
+      buildsOn: local.map(dep),
+      forExamples: examplesUse.map(dep),
+      registry: url(slug),
+      guide: { label: "Install for Svelte", href: "/docs/installation/svelte" },
+    })
+  }
+  return { frameworks }
 }
 
 /* The manual step for what a component builds on: copy the ones with a page from their page, add helpers with the CLI. */
@@ -219,6 +257,24 @@ function exportsOf(code) {
 
 const fence = (lang, code, title) => "```" + lang + (title ? ` title="${title}"` : "") + "\n" + code.trimEnd() + "\n```"
 const yaml = (s) => JSON.stringify(s)
+
+function exampleTabs(slug, file, react) {
+  const vue = hasVue(slug) ? benchExample("vue", slug, file) : null
+  const svelte = hasSvelte(slug) ? benchExample("svelte", slug, file) : null
+  return frameworkTabs(fence("tsx", react), vue ? fence("vue", vue) : null, svelte ? fence("svelte", svelte) : null)
+}
+
+function motionTabs(slug, root) {
+  const snippet = speedSnippet(slug, root)
+  const vue = slug === "agent-pointer"
+    ? '<AgentPointer :controller="pointer" speed="fast" />'
+    : slug === "preferences" ? '<PreferenceSwitcher :preference="view" speed="fast" />' : snippet
+  return frameworkTabs(
+    fence("tsx", snippet),
+    hasVue(slug) && (slug === "agent-pointer" || hasSvelte(slug)) ? fence("vue", vue) : null,
+    hasSvelte(slug) ? fence("svelte", snippet) : null,
+  )
+}
 
 const slugs = fs
   .readdirSync(path.join(root, "src/components/ui"))
@@ -376,7 +432,7 @@ for (const slug of slugs) {
     "",
     "## Usage",
     "",
-    frameworkTabs(fence("tsx", usage ?? importLine(`@/components/keyframery/${slug}`)), hasVue(slug) && vueExample(slug, "usage.tsx") ? fence("vue", vueExample(slug, "usage.tsx")) : null),
+    exampleTabs(slug, "usage.tsx", usage ?? importLine(`@/components/keyframery/${slug}`)),
     "",
     ...(dateSlugs.includes(slug)
       ? [
@@ -399,8 +455,7 @@ for (const slug of slugs) {
             const code = read(`src/examples/${slug}/${f}`)
             const { title, about } = exampleHeader(code)
             const key = `${slug}/${f.replace(/^\d+-|\.tsx$/g, "")}`
-            const vue = hasVue(slug) ? vueExample(slug, f) : null
-            return [`### ${title}`, "", ...(about ? [about, ""] : []), `<ExamplePreview name="${key}">`, "", frameworkTabs(fence("tsx", exampleCode(code)), vue ? fence("vue", vue) : null), "", "</ExamplePreview>", ""]
+            return [`### ${title}`, "", ...(about ? [about, ""] : []), `<ExamplePreview name="${key}">`, "", exampleTabs(slug, f, exampleCode(code)), "", "</ExamplePreview>", ""]
           }),
         ]
       : []),
@@ -414,10 +469,7 @@ for (const slug of slugs) {
           "",
           `Timing and springiness follow the [motion style](/docs/motion-styles) you set. To change how fast this ${lower} moves, pass \`speed\`:`,
           "",
-          frameworkTabs(
-            fence("tsx", speedSnippet(slug, rootPart(slug, api))),
-            hasVue(slug) && slug === "agent-pointer" ? fence("vue", '<AgentPointer :controller="pointer" speed="fast" />') : null,
-          ),
+          motionTabs(slug, rootPart(slug, api)),
           "",
           '`"fast"` is 0.6×, `"slow"` 1.4×, and a number sets the multiplier. With reduced motion turned on, nothing moves: changes happen at once or with a short fade.',
           "",
@@ -500,6 +552,26 @@ for (const slug of slugs) {
 }
 
 console.log(`docs: ${slugs.length} component pages -> content/docs/components`)
+
+/* Fumadocs loads every MDX file in content/docs and reads its sidebar order from static JSON.
+   Generate the guide and its sidebar entry only when Svelte docs are enabled. */
+const svelteGuide = path.join(root, "content/docs/installation/svelte.mdx")
+const installationMeta = path.join(root, "content/docs/installation/meta.json")
+const installation = JSON.parse(fs.readFileSync(installationMeta, "utf8"))
+if (svelteOn) {
+  fs.copyFileSync(path.join(root, "content/framework-guides/svelte.mdx"), svelteGuide)
+  if (!installation.pages.includes("svelte")) {
+    installation.pages.splice(installation.pages.indexOf("vue") + 1, 0, "svelte")
+    fs.writeFileSync(installationMeta, JSON.stringify(installation, null, 2) + "\n")
+  }
+  console.log("docs: Svelte guide -> content/docs/installation/svelte.mdx")
+} else {
+  fs.rmSync(svelteGuide, { force: true })
+  if (installation.pages.includes("svelte")) {
+    installation.pages = installation.pages.filter((page) => page !== "svelte")
+    fs.writeFileSync(installationMeta, JSON.stringify(installation, null, 2) + "\n")
+  }
+}
 
 /* Generated blocks on the manual installation page: the dependency line, the full motion CSS and the
    shared helpers file. Written from the registry and the source, so a manual install always gets what

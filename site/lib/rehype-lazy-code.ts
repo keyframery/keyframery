@@ -1,11 +1,12 @@
-/* Keeps the source files of the Manual install tab out of every page view.
+/* Keeps highlighted source files from weighing down every page view.
 
    A component page lists the files to copy inside its install card's manual steps (<Install>'s children; on other
    pages <Tab value="Manual">), each in a closed <Accordion>. Highlighted
    on the server, every token of those files becomes one element in the data React sends with the page, though the
    tab is closed: the Chart page carried 1.4 MB of it for 100 KB of source. This plugin runs before the highlighter
    and swaps each of those code blocks for <LazyCode>, which holds the file as plain text and highlights it in the
-   browser when it is first seen (site/components/docs/lazy-code.tsx).
+   browser when it is first seen (site/components/docs/lazy-code.tsx). Svelte code tabs also load their
+   highlighting on demand, so component pages stay under the page weight limit with three frameworks.
 
    It changes the rendered page only. The Markdown copy of the page is taken from the MDX before this runs, so it
    still has every file. No imports, so unit tests load it directly. */
@@ -24,9 +25,8 @@ type HastNode = {
 
 const isJsx = (node: HastNode, name: string) => (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") && node.name === name
 
-const isManualTab = (node: HastNode) =>
-  isJsx(node, "Install") ||
-  (isJsx(node, "Tab") && (node.attributes ?? []).some((a) => a.type === "mdxJsxAttribute" && a.name === "value" && a.value === "Manual"))
+const isTab = (node: HastNode, name: string) =>
+  isJsx(node, "Tab") && (node.attributes ?? []).some((a) => a.type === "mdxJsxAttribute" && a.name === "value" && a.value === name)
 
 const textOf = (node: HastNode): string => (node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(textOf).join(""))
 
@@ -62,18 +62,19 @@ export function lazyCodeFor(pre: HastNode): HastNode | null {
   }
 }
 
-function walk(node: HastNode, inManualTab: boolean, inAccordion: boolean) {
+function walk(node: HastNode, inManualTab: boolean, inAccordion: boolean, inSvelteTab: boolean) {
   if (!node.children) return
-  const manual = inManualTab || isManualTab(node)
+  const manual = inManualTab || isJsx(node, "Install") || isTab(node, "Manual")
   const accordion = inAccordion || isJsx(node, "Accordion")
+  const svelte = inSvelteTab || isTab(node, "Svelte")
   node.children = node.children.map((child) => {
-    const lazy = manual && accordion ? lazyCodeFor(child) : null
+    const lazy = svelte || (manual && accordion) ? lazyCodeFor(child) : null
     if (lazy) return lazy
-    walk(child, manual, accordion)
+    walk(child, manual, accordion, svelte)
     return child
   })
 }
 
 export function rehypeLazyCode() {
-  return (tree: HastNode) => walk(tree, false, false)
+  return (tree: HastNode) => walk(tree, false, false, false)
 }

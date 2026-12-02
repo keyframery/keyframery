@@ -43,7 +43,11 @@ export default async function Page(props: Props) {
   const template = page.data.template ? findTemplate(page.data.template) : undefined
   const related = current ? entries.filter((candidate) => candidate.slug !== current.slug && candidate.group === current.group).slice(0, 3) : []
   // Component pages are generated from the component's source, so "edit this page" points there.
-  const githubPath = component ? `src/components/ui/${component}.tsx` : template ? `src/templates/${template.slug}/${template.slug}.tsx` : `content/docs/${page.path}`
+  const githubPath = component
+    ? `src/components/ui/${component}.tsx`
+    : template
+      ? `src/templates/${template.slug}/${template.slug}.tsx`
+      : page.path === "installation/svelte.mdx" ? "content/framework-guides/svelte.mdx" : `content/docs/${page.path}`
   const title = (
     <DocsTitle className="flex min-w-0 items-center gap-2.5 text-[30px] leading-9 font-semibold tracking-[-0.025em] text-balance">
       {component || template ? page.data.title : heading}

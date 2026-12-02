@@ -36,7 +36,25 @@ test("a component page's install card counts as the Manual tab: its accordion fi
   assert.equal(tree.children[0].children[0].children[0].children[0].children[0].name, "LazyCode")
 })
 
-test("code outside a Manual tab accordion is left for the server highlighter", () => {
+test("Svelte code tabs defer highlighting while React and Vue tabs keep it on the server", () => {
+  const source = "<script lang=\"ts\">\nconst label = 'Svelte'\n</script>\n"
+  const react = pre("tsx", "<Chart />")
+  const vue = pre("vue", "<Chart />")
+  const tree = { type: "root", children: [jsx("Tabs", {}, [
+    jsx("Tab", { value: "React" }, [react]),
+    jsx("Tab", { value: "Vue" }, [vue]),
+    jsx("Tab", { value: "Svelte" }, [pre("svelte", source)]),
+  ])] }
+  rehypeLazyCode()(tree)
+  const [reactTab, vueTab, svelteTab] = tree.children[0].children
+  assert.equal(reactTab.children[0], react)
+  assert.equal(vueTab.children[0], vue)
+  assert.equal(svelteTab.children[0].name, "LazyCode")
+  assert.equal(attribute(svelteTab.children[0], "lang"), "svelte")
+  assert.equal(attribute(svelteTab.children[0], "code"), source.trimEnd())
+})
+
+test("code outside deferred tabs and Manual tab accordions is left for the server highlighter", () => {
   const usage = pre("tsx", "<Chart />")
   const inOtherTab = pre("tsx", "<Chart />")
   const inManualSteps = pre("bash", "npm install x")
