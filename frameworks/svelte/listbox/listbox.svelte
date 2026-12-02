@@ -39,11 +39,3 @@
     {/if}
   {/snippet}
 </SdkListbox>
-
-<style>
-:global {
-/* The keyframes and registered properties this component uses (React: <style href="…"> in the component). */
-/* kf-listbox-pop */
-@keyframes kf-pop-in{from{scale:0.6}}
-}
-</style>

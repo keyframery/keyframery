@@ -286,6 +286,9 @@ function CommandItems({ items }: { items: CommandData }) {
   })
 }
 
+/* The styled list renders the command's items too (see the primitive's Command). */
+Object.assign(CommandList, { [Symbol.for("keyframery.command-list")]: true })
+
 export type { CommandData } from "@/components/primitives/command"
 export {
   Command,

@@ -9,6 +9,7 @@
      The cascade scales with --kf-flourish: at 0 the items are simply there. The highlight is feedback. */
 
 import {
+  Command as CommandPart,
   CommandGroupLabel as CommandGroupLabelPart,
   CommandItem as CommandItemPart,
   CommandList as CommandListPart,
@@ -23,6 +24,27 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
 }
 
 export * from "@ui-sdk/react/command"
+
+/* With `items`, UI SDK's Command draws a list of its own unless it finds its CommandList among the children.
+   A wrapped list like the one below is found only once it mounts, and in UI SDK beta.23 the brief second list
+   leaves the highlight following a list that is gone: arrow keys, hover and search stop highlighting. Children
+   passed as a function tell UI SDK the list is already placed, so only the list you wrote renders. */
+const listMark = Symbol.for("keyframery.command-list")
+
+function hasList(node: React.ReactNode): boolean {
+  return React.Children.toArray(node).some(
+    (child) =>
+      React.isValidElement<{ children?: React.ReactNode }>(child) &&
+      (child.type === CommandListPart ||
+        (typeof child.type !== "string" && listMark in child.type) ||
+        hasList(child.props.children)),
+  )
+}
+
+function Command({ children, ...props }: React.ComponentProps<typeof CommandPart>) {
+  const placed = props.items !== undefined && typeof children !== "function" && hasList(children as React.ReactNode)
+  return <CommandPart {...props}>{placed ? () => children as React.ReactNode : children}</CommandPart>
+}
 
 /* Only opacity, translate and filter transition here, so the delay never slows a hover. */
 const arrive = cn(
@@ -67,4 +89,7 @@ function CommandGroupLabel({ className, ...props }: React.ComponentProps<typeof 
   return <CommandGroupLabelPart className={withClass(arrive, className)} {...props} />
 }
 
-export { CommandGroupLabel, CommandItem, CommandList }
+/* The list renders the command's items, so Command knows it is placed. */
+Object.assign(CommandList, { [listMark]: true })
+
+export { Command, CommandGroupLabel, CommandItem, CommandList }

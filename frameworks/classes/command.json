@@ -30,7 +30,16 @@
         }
       ],
       "behaviors": [],
-      "lost": []
+      "lost": [
+        {
+          "kind": "conditional",
+          "detail": "props.items !== undefined && typeof children !== \"function\" (default props: dropped)"
+        },
+        {
+          "kind": "conditional",
+          "detail": "props.items !== undefined && typeof children !== \"function\" && hasList(children as React.ReactNode) (default props: dropped)"
+        }
+      ]
     },
     "CommandEmpty": {
       "export": "CommandEmpty",
@@ -507,6 +516,7 @@
   "lost": [],
   "adaptations": [],
   "lostKinds": {
+    "conditional": 2,
     "children-unknown": 2,
     "not-generated": 1
   },

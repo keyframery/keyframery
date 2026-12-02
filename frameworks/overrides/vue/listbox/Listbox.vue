@@ -21,7 +21,7 @@ const speed = computed(() => speedValue(props.speed))
 provide(speedKey, speed)
 const style = computed(() => [attrs.style as any, speed.value === undefined ? undefined : { "--kf-speed": speed.value }])
 
-/* Hold the pop until after the first paint, so chosen rows don't pop on load. */
+/* Ready after the first paint: an indicator that mounts from then on draws in (see ListboxItemIndicator). */
 const ready = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
 onMounted(() => (timer = setTimeout(() => (ready.value = true), 150)))
@@ -63,8 +63,3 @@ const base = cn(
     </template>
   </Part>
 </template>
-
-<style>
-/* kf-listbox-pop: the keyframes this part animates with (React's <style href="kf-listbox-pop">), shipped with the component. */
-@keyframes kf-pop-in{from{scale:0.6}}
-</style>

@@ -2,7 +2,6 @@
   import type { ComponentProps } from "svelte"
   import type { PartProps, SpeedProps } from "$lib/keyframery"
   import { Command as SdkCommand } from "@ui-sdk/svelte/command"
-
   export type CommandProps = PartProps<ComponentProps<typeof SdkCommand>> & SpeedProps
 </script>
 
@@ -11,28 +10,9 @@
   import { cn } from "$lib/utils"
   import { useSpeed, speedValue, withSpeedStyle } from "$lib/keyframery"
 
-  let { class: className, children: content, speed, style, items, autoHighlight, defaultValue,
-    value = $bindable(), query = $bindable(), pages = $bindable(), ...rest }: CommandProps = $props()
+  let { class: className, children: content, speed, style, value = $bindable(), query = $bindable(), pages = $bindable(), ...rest }: CommandProps = $props()
   useSpeed(() => speed)
   const classes = "group/command flex w-full flex-col overflow-hidden rounded-[var(--command-radius,14px)] bg-[var(--command-face,var(--popover))] text-[color:var(--command-ink,var(--popover-foreground))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.08),0_12px_32px_-8px_rgb(0_0_0/0.18)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_12px_32px_-8px_rgb(0_0_0/0.7)]"
-
-  // Data commands start without an active row. Let the SDK pick the highlight on interaction.
-  const sdkValue = $derived(
-    value === undefined && items !== undefined && autoHighlight === undefined && defaultValue === undefined
-      ? null
-      : value,
-  )
 </script>
 
-<SdkCommand
-  {...rest}
-  {items}
-  {autoHighlight}
-  {defaultValue}
-  bind:value={() => sdkValue, (next) => { value = next }}
-  bind:query
-  bind:pages
-  style={withSpeedStyle(style, speedValue(speed))}
-  class={cn(classes, className)}
-  children={content}
-/>
+<SdkCommand {...rest} bind:value bind:query bind:pages style={withSpeedStyle(style, speedValue(speed))} class={cn(classes, className)} children={content} />

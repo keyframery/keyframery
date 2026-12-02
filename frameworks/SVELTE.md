@@ -131,7 +131,6 @@ outside its normal location.
 
 ## Known differences
 
-- Command with `items` and no explicit highlight starts with no active row. Svelte shows the first navigation, pointer, or search highlight. In React beta.23 the styled data example emits highlight changes while the rendered list stays visually unhighlighted.
 - Motion Style and Preferences can apply the new easing to the Playful item's release scale in Svelte while React uses the previous easing. The settled selection matches.
 - Combobox `03-multiple` can report pointer modality in Svelte and keyboard modality in React during typing. The popup looks the same.
 - Agent Pointer `03-resolve-target` has one sRGB channel of rounding difference in the success green emitted by the React and Svelte build pipelines.
@@ -143,6 +142,10 @@ outside its normal location.
 - Independent Markdown and Reasoning stream timers can put the examples one word apart at capture time.
 
 ## Upstream issues
+
+Filed 2 Dec 2026: TokenInput controlled transform (vercel-labs/ui#1738), controlled object loop (vercel-labs/ui#1739),
+press release easing after a preference change (vercel-labs/ui#1740). Already tracked: the closed Select label
+(vercel-labs/ui#1200), and the standalone keyed part, fixed in core after beta.23 (vercel-labs/ui#1595).
 
 ### Select mounts the closed option list to resolve a composed selected label
 

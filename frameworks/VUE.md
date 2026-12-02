@@ -108,10 +108,10 @@ Our fix until UI SDK fixes it: scripts/frameworks/vue-parts/drawer/style.css, ad
 for `left`. It sets the value UI SDK means, so it stays correct after the upstream fix. Generator hook:
 `vue-parts/<slug>/style.css` is appended to the component's own `<style>` block.
 
-### Command with `items`: React shows no highlight at rest, Vue highlights the first command
+### Command with `items`: a wrapped CommandList loses the highlight in React (vercel-labs/ui#1282, fixed on our side 2 Dec)
 
-UI SDK's command list is `autoHighlight: "always"` (core `command-api.js`), and both frameworks highlight the first
-command when the commands are children (command/01-basic). With `items` (command/04-data), React's commands mount in
-a later render than the list settles, so nothing is highlighted until you type or press a key; Vue's mount in the
-same pass and get the documented highlight. Behaviour difference in UI SDK's adapters, not in our parts; Vue follows
-the documented behaviour.
+Not a Vue difference after all: Vue was right. React's `Command` looks for its own `CommandList` among the children by
+element type. Our styled list is a wrapper, so with `items` UI SDK also drew its default list for one render, and the
+highlight was left following that list after it unmounted. No row ever highlighted. Our React `Command`
+(`src/components/primitives/command.tsx`) now passes the children as a function when it finds a list, so React
+highlights the first command like Vue and Svelte do.
