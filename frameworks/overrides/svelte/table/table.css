@@ -1,0 +1,15 @@
+/* kf-table: the keyframes this part animates with (React's <style href="kf-table">), shipped with the component. */
+@keyframes kf-table-row{from{opacity:0;translate:0 6px;filter:blur(3px)}}
+[data-slot=table-body]>tr:nth-child(1){--kf-row:0}
+[data-slot=table-body]>tr:nth-child(2){--kf-row:1}
+[data-slot=table-body]>tr:nth-child(3){--kf-row:2}
+[data-slot=table-body]>tr:nth-child(4){--kf-row:3}
+[data-slot=table-body]>tr:nth-child(5){--kf-row:4}
+[data-slot=table-body]>tr:nth-child(6){--kf-row:5}
+[data-slot=table-body]>tr:nth-child(7){--kf-row:6}
+[data-slot=table-body]>tr:nth-child(8){--kf-row:7}
+[data-slot=table-body]>tr:nth-child(9){--kf-row:8}
+[data-slot=table-body]>tr:nth-child(10){--kf-row:9}
+[data-slot=table-body]>tr:nth-child(11){--kf-row:10}
+[data-slot=table-body]>tr:nth-child(12){--kf-row:11}
+[data-slot=table-body]>tr:nth-child(n+13){--kf-row:12}

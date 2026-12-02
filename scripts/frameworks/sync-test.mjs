@@ -4,7 +4,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { sveltePilotSlugs } from "./svelte-pilots.mjs"
+import { svelteSlugs } from "./svelte-slugs.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const fw = path.join(root, "frameworks")
@@ -36,9 +36,9 @@ export function syncVue() {
 }
 
 /* src/lib is $lib in both the Vite test app and the SvelteKit test install. */
-export function syncSvelte(app = path.join(fw, "test/svelte/src")) {
+export function syncSvelte(app = path.join(fw, "test/svelte/src"), slugs = svelteSlugs) {
   const source = path.join(fw, "svelte")
-  const parts = [...sveltePilotSlugs, "core"]
+  const parts = [...slugs, "core"]
   for (const name of [...parts, "_lib"]) {
     if (!fs.existsSync(path.join(source, name))) throw new Error(`Missing Svelte output: ${name}. Run generate.mjs first.`)
   }
@@ -67,8 +67,9 @@ export function sync() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === "svelte") {
-    syncSvelte()
-    console.log("synced 12 Svelte pilots into frameworks/test/svelte/src/lib")
+    const slugs = process.argv.slice(3)
+    syncSvelte(undefined, slugs.length ? slugs : svelteSlugs)
+    console.log(`synced ${slugs.length || svelteSlugs.length} Svelte components into frameworks/test/svelte/src/lib`)
   } else {
     sync()
     console.log("synced generated files into frameworks/test/*/src")

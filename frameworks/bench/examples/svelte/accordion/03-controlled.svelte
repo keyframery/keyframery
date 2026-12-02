@@ -3,7 +3,7 @@
 // Pass `value` and `onValueChange` to open items from your own state.
 
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "$lib/components/keyframery/accordion"
-import Button from "../_support/button.svelte"
+import { Button } from "$lib/components/keyframery/button"
 
 const steps = ["Details", "Delivery", "Payment"]
 

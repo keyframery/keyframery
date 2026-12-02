@@ -19,7 +19,7 @@ import { createRequire } from "node:module"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { convertSvelte } from "./bench-convert-svelte.mjs"
-import { sveltePilotSlugs } from "./svelte-pilots.mjs"
+import { svelteSlugs } from "./svelte-slugs.mjs"
 
 const require = createRequire(import.meta.url)
 const ts = require("typescript")
@@ -33,7 +33,7 @@ const outDir = path.join(root, "frameworks/bench/examples", framework)
 const force = args.includes("--force")
 const dry = args.includes("--dry")
 const requested = args.filter((a) => !a.startsWith("--"))
-const only = framework === "svelte" && !requested.length ? sveltePilotSlugs : requested
+const only = framework === "svelte" && !requested.length ? svelteSlugs : requested
 const extension = framework === "svelte" ? ".svelte" : ".vue"
 
 /* ---------- naming ---------- */
@@ -814,8 +814,14 @@ const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manife
 let wrote = 0
 let skipped = 0
 const results = []
-for (const slug of fs.readdirSync(srcDir).sort()) {
-  const dir = path.join(srcDir, slug)
+const sources = new Map(fs.readdirSync(srcDir).sort().map((slug) => [slug, path.join(srcDir, slug)]))
+if (framework === "svelte") {
+  const benchOnly = path.join(root, "frameworks/bench/examples/react")
+  if (fs.existsSync(benchOnly)) for (const slug of fs.readdirSync(benchOnly).sort()) {
+    if (!sources.has(slug)) sources.set(slug, path.join(benchOnly, slug))
+  }
+}
+for (const [slug, dir] of sources) {
   if (!fs.statSync(dir).isDirectory()) continue
   for (const f of fs.readdirSync(dir).sort()) {
     if (!f.endsWith(".tsx")) continue

@@ -5,11 +5,14 @@ import "./bench.css"
 
 /* Every React example in the repo, loaded on demand. #/<slug>/<example> renders one alone on a plain page;
    #/ lists them (also as JSON on window.__benchIndex for the parity script). */
-const modules = import.meta.glob<{ default: React.ComponentType }>("../../../../src/examples/*/*.tsx")
+const modules = import.meta.glob<{ default: React.ComponentType }>([
+  "../../../../src/examples/*/*.tsx",
+  "../../examples/react/*/*.tsx",
+])
 const index: Record<string, string[]> = {}
 const loaders: Record<string, () => Promise<{ default: React.ComponentType }>> = {}
 for (const [file, load] of Object.entries(modules)) {
-  const m = file.match(/examples\/([^/]+)\/([^/]+)\.tsx$/)
+  const m = file.match(/examples\/(?:react\/)?([^/]+)\/([^/]+)\.tsx$/)
   if (!m) continue
   ;(index[m[1]] ??= []).push(m[2])
   loaders[`${m[1]}/${m[2]}`] = load

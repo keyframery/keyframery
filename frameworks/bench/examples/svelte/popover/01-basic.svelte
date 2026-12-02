@@ -2,7 +2,7 @@
 // With a title and a form
 // A popover holds interactive content. Focus moves into it, and Escape or a click outside closes it.
 
-import Input from "../_support/input.svelte"
+import { Input } from "$lib/components/keyframery/input"
 import { Popover, PopoverArrow, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "$lib/components/keyframery/popover"
 </script>
 

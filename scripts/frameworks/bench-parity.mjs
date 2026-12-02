@@ -12,7 +12,8 @@
        shadow, opacity, transform, padding, gap, type, transition-* and animation-*;
    (d) one scripted interaction chosen by what the example contains (open a popup, click a tab, toggle a switch,
        arrow keys in a list…), the same comparisons after it, and the motion during it: the CSS transitions and
-       animations that start, and the moving part's box, opacity and transform sampled every frame;
+       animations that start, and the moving part's box, opacity and transform sampled every frame. Svelte runs
+       also compare when each common transition starts relative to the interaction;
    (e) a side-by-side screenshot, React left and the target right, at rest (top) and after the interaction (bottom).
 
    Outputs go in frameworks/bench: report*.{md,json} and shots/ for Vue, report-svelte*.{md,json} and
@@ -22,7 +23,7 @@
 
    Usage: node scripts/frameworks/bench-parity.mjs [slug | slug/example ...] [--fw vue|svelte]
             [--motion subtle,springy] [--theme light|dark] [--width 900]
-            [--port <target port>] [--jobs 4] [--out name] [--no-shots] [--no-serve] [--quiet]
+            [--dir ltr|rtl (Svelte)] [--port <target port>] [--jobs 4] [--out name] [--no-shots] [--no-serve] [--quiet]
    Safe to run several at once: they share the two servers, and the last one to finish stops the ones a run started. */
 
 import { spawn } from "node:child_process"
@@ -30,7 +31,7 @@ import fs from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { sveltePilotSlugs } from "./svelte-pilots.mjs"
+import { svelteSlugs } from "./svelte-slugs.mjs"
 
 const require = createRequire(import.meta.url)
 const { chromium } = require("playwright-core")
@@ -59,6 +60,9 @@ const shotsPath = isSvelte ? "shots/svelte" : "shots"
 const shotsDir = path.join(benchDir, shotsPath)
 const theme = opt("--theme", "light")
 if (!["light", "dark"].includes(theme)) throw new Error("--theme expects light or dark")
+const direction = opt("--dir", null)
+if (direction !== null && (!isSvelte || !["ltr", "rtl"].includes(direction)))
+  throw new Error("--dir expects ltr or rtl for Svelte comparisons")
 const width = Number(opt("--width", "900"))
 if (!Number.isInteger(width) || width < 1) throw new Error("--width expects a positive integer")
 const targetPort = Number(opt("--port", isSvelte ? "4717" : "4715"))
@@ -77,7 +81,7 @@ const quiet = flag("--quiet")
 const filters = argv.filter((a) => !a.startsWith("--"))
 /* Include the selected examples and capture mode so different runs keep their own results. */
 const narrowedName = filters.length ? `-${filters.map((f) => f.replace(/[^a-z0-9-]+/gi, "_")).join("+")}` : ""
-const captureName = `${theme === "dark" ? "-dark" : ""}${width !== 900 ? `-${width}px` : ""}`
+const captureName = `${theme === "dark" ? "-dark" : ""}${width !== 900 ? `-${width}px` : ""}${direction ? `-${direction}` : ""}`
 const outName = outOpt ?? `${outputPrefix}${narrowedName}${captureName}`.slice(0, 120)
 
 const REACT = { name: "react", port: 4716, dir: path.join(benchDir, "react") }
@@ -140,10 +144,16 @@ const recipes = [
   { kind: "check", target: '[data-slot="checkbox"]:not([data-checked]), [data-slot="radio"]:not([data-checked]), [data-slot="toggle"], [data-slot="rating-item"]', act: "click", measure: "target" },
   { kind: "list", target: '[data-slot="listbox-item"], [data-slot="tree-item"], [data-slot="command-item"], [data-slot="toolbar-button"], [data-slot="menubar-trigger"]', act: "keys", focus: true, keys: ["ArrowDown", "ArrowDown", "ArrowRight"], measure: "focus" },
   { kind: "pager", target: '[data-slot="pagination-next"], [data-slot="carousel-next"], [data-slot="calendar-next"], [data-slot="number-input-increment"]', act: "click", measure: "target" },
+  ...(isSvelte ? [{ kind: "pager", target: '[data-slot="calendar-previous"], [data-slot="pagination-previous"]', act: "click", measure: "target" }] : []),
   { kind: "input", target: '[data-slot="input"], [data-slot="textarea"], [data-slot="otp-input-input"], [data-slot="password-input-input"], [data-slot="token-input-editor"], [data-slot="prompt-composer-input"], [data-slot="autocomplete-input"], [data-slot="combobox-input"]', act: "type", text: "ab", measure: "target" },
   ...(isSvelte ? [{ kind: "stepper", target: 'button[data-slot="stepper-step"][data-reachable]:not([aria-current="step"])', act: "click", measure: '[data-slot="stepper-indicator"][data-state="current"]' }] : []),
   { kind: "button", target: isSvelte ? '[data-slot="button"]:not(:disabled):not([aria-disabled="true"])' : '[data-slot="button"]', act: "click", measure: "target" },
 ]
+if (isSvelte) for (const recipe of recipes) {
+  if (!["click", "type", "rightclick"].includes(recipe.act)) continue
+  recipe.target = `:is(${recipe.target}):not(:disabled, [aria-disabled="true"], [data-readonly], [inert], [inert] *)`
+  if (recipe.act === "type") recipe.target += ":not([readonly])"
+}
 
 /* ---------- servers ---------- */
 
@@ -180,6 +190,14 @@ function listExamples() {
     if (!fs.statSync(d).isDirectory()) continue
     react[slug] = fs.readdirSync(d).filter((f) => f.endsWith(".tsx")).map((f) => f.replace(/\.tsx$/, "")).sort()
   }
+  if (isSvelte) {
+    const benchReact = path.join(benchDir, "examples/react")
+    for (const slug of svelteSlugs) {
+      const dir = path.join(benchReact, slug)
+      const extra = fs.existsSync(dir) ? fs.readdirSync(dir).filter((file) => file.endsWith(".tsx")).map((file) => file.slice(0, -4)) : []
+      react[slug] = [...new Set([...(react[slug] ?? []), ...extra])].sort()
+    }
+  }
   const targetDir = path.join(benchDir, "examples", framework)
   const target = {}
   if (fs.existsSync(targetDir))
@@ -203,6 +221,12 @@ function missingComponents(slug, ex) {
 const snapshot = ({ styleProps, ariaAttrs, isSvelte }) => {
   const out = []
   const counts = {}
+  const elements = new Map()
+  // Compare independently looping indicators at the same point in their cycle.
+  const loops = isSvelte ? document.getAnimations()
+    .filter((animation) => animation.playState === "running" && animation.effect?.getTiming().iterations === Infinity)
+    .map((animation) => [animation, animation.currentTime]) : []
+  for (const [animation] of loops) animation.currentTime = 0
   for (const el of document.querySelectorAll("[data-slot]")) {
     if (el.closest("[data-bench-error]")) continue
     const slot = el.getAttribute("data-slot")
@@ -217,6 +241,16 @@ const snapshot = ({ styleProps, ariaAttrs, isSvelte }) => {
     const style = {}
     for (const p of styleProps) style[p] = cs[p]
     out.push({ key: `${slot}#${i}`, slot, tag: el.tagName.toLowerCase(), data, aria, style, className: el.getAttribute("class") ?? "", rect: { x: r.x, y: r.y, w: r.width, h: r.height }, text: (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 80) })
+    if (isSvelte) elements.set(el, out.at(-1))
+  }
+  for (const [animation, time] of loops) animation.currentTime = time
+  for (const entry of elements.values()) {
+    entry.references = {}
+    for (const [name, ids] of Object.entries(entry.aria)) {
+      if (!/^aria-(activedescendant|controls|describedby|details|errormessage|flowto|labelledby|owns)$/.test(name)) continue
+      const targets = ids.trim().split(/\s+/).map((id) => elements.get(document.getElementById(id))?.key)
+      if (targets.every(Boolean)) entry.references[name] = targets.join(" ")
+    }
   }
   return out
 }
@@ -239,7 +273,7 @@ const settle = async (max) => {
 
 /* Starts recording: every animation that runs (owner slot, kind, property, duration, delay, easing), and the
    measured element's box, opacity and transform every frame, for `ms`. */
-const startProbe = ({ measure, targetSel, targetNth, ms, useTransitionClock }) => {
+const startProbe = ({ measure, targetSel, targetNth, ms, useTransitionClock, act }) => {
   const rec = (window.__kfProbe = { anims: {}, frames: [], clocks: {}, done: false })
   const owner = (el) => {
     if (!el) return "?"
@@ -250,7 +284,11 @@ const startProbe = ({ measure, targetSel, targetNth, ms, useTransitionClock }) =
   }
   const before = new Set(document.querySelectorAll("[data-open], [data-slot$='-content'], [data-slot$='-popup'], [role='dialog'], [role='menu'], [role='listbox'], [role='tooltip']"))
   const pick = () => {
-    if (measure === "focus") return document.activeElement?.closest("[data-slot]") ?? document.activeElement
+    if (measure === "focus") {
+      const focused = document.activeElement
+      if (useTransitionClock && (focused === document.body || focused === document.documentElement)) return null
+      return focused?.closest("[data-slot]") ?? focused
+    }
     if (measure === "target") {
       const all = document.querySelectorAll(targetSel)
       return targetNth === "last" ? all[all.length - 1] : all[0]
@@ -263,6 +301,15 @@ const startProbe = ({ measure, targetSel, targetNth, ms, useTransitionClock }) =
   }
   const t0 = performance.now()
   const timelineStart = document.timeline.currentTime
+  const interactionEvents = useTransitionClock
+    ? act === "hover" ? ["pointermove"] : act === "keys" ? ["focusin", "keydown"] : ["pointermove", "pointerdown"]
+    : []
+  const recordInteraction = (event) => {
+    // The default document timeline and input event timestamps share the page's time origin.
+    rec.interactionTime = event.timeStamp - timelineStart
+    for (const type of interactionEvents) window.removeEventListener(type, recordInteraction, true)
+  }
+  for (const type of interactionEvents) window.addEventListener(type, recordInteraction, true)
   const tick = () => {
     const animations = document.getAnimations()
     for (const a of animations) {
@@ -294,7 +341,10 @@ const startProbe = ({ measure, targetSel, targetNth, ms, useTransitionClock }) =
       rec.frames.push({ t: time, slot, x: r.x, y: r.y, w: r.width, h: r.height, o: +cs.opacity, tf: cs.transform, sc: cs.scale })
     }
     if (performance.now() - t0 < ms) requestAnimationFrame(tick)
-    else rec.done = true
+    else {
+      for (const type of interactionEvents) window.removeEventListener(type, recordInteraction, true)
+      rec.done = true
+    }
   }
   if (useTransitionClock) tick()
   else requestAnimationFrame(tick)
@@ -330,8 +380,13 @@ function diffSnapshots(R, V, phase) {
         if (a === b) continue
         const reference = /^aria-(activedescendant|controls|describedby|details|errormessage|flowto|labelledby|owns)$/.test(n)
         if (a !== undefined && b !== undefined) {
-          if (isSvelte && reference && normalizeSdkIds(a) === normalizeSdkIds(b)) continue
-          if ((reference || kind === "data" || !isSvelte) && idLike(n, a) && idLike(n, b)) continue
+          const resolved = isSvelte && reference && r.references[n] && v.references[n]
+          if (resolved) {
+            if (r.references[n] === v.references[n]) continue
+          } else {
+            if (isSvelte && reference && normalizeSdkIds(a) === normalizeSdkIds(b)) continue
+            if ((reference || kind === "data" || !isSvelte) && idLike(n, a) && idLike(n, b)) continue
+          }
         }
         diffs.push({ phase, key: r.key, type: kind === "data" ? "data-* attribute" : "aria/state attribute", prop: n, react: a ?? null, [framework]: b ?? null })
       }
@@ -398,6 +453,15 @@ function diffMotion(R, V) {
   return diffs
 }
 
+function compareTransitionStarts(R, V) {
+  if (!Number.isFinite(R?.interactionTime) || !Number.isFinite(V?.interactionTime)) return []
+  return Object.keys(R.clocks).filter((clock) => clock in V.clocks).sort().map((clock) => {
+    const reactMs = R.clocks[clock] - R.interactionTime
+    const svelteMs = V.clocks[clock] - V.interactionTime
+    return { clock, reactMs, svelteMs, offsetMs: svelteMs - reactMs }
+  })
+}
+
 function diffAnims(R, V) {
   const norm = (k) => k
   const r = new Set(Object.keys(R?.anims ?? {}).map(norm))
@@ -422,6 +486,18 @@ async function runSide(context, bench, id, motion, recipeIn) {
   page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 300)))
   const res = { errors, loadError: null, rest: [], after: [], probe: null, recipe: null, shots: {} }
   try {
+    if (direction) {
+      await page.addInitScript((dir) => {
+        const apply = () => {
+          if (!document.documentElement) return
+          document.documentElement.dir = dir
+          observer.disconnect()
+        }
+        const observer = new MutationObserver(apply)
+        observer.observe(document, { childList: true })
+        apply()
+      }, direction)
+    }
     await page.goto(url(bench, id, motion), { waitUntil: "domcontentloaded", timeout: 30000 })
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-bench-ready"), null, { timeout: 30000 })
     const state = await page.evaluate(() => document.documentElement.getAttribute("data-bench-ready"))
@@ -457,7 +533,7 @@ async function runSide(context, bench, id, motion, recipeIn) {
       } else {
         const target = recipe.nth === "last" ? all.nth(n - 1) : all.first()
         const measure = recipe.measure
-        await page.evaluate(startProbe, { measure, targetSel: recipe.target, targetNth: recipe.nth, ms: 1300, useTransitionClock: isSvelte })
+        await page.evaluate(startProbe, { measure, targetSel: recipe.target, targetNth: recipe.nth, ms: 1300, useTransitionClock: isSvelte, act: recipe.act })
         try {
           if (recipe.act === "click") await target.click({ timeout: 3000, ...(isSvelte && { delay: 50 }) })
           else if (recipe.act === "hover") await target.hover({ timeout: 3000 })
@@ -519,6 +595,12 @@ async function runJob(browser, job) {
   const id = `${slug}/${ex}`
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, reducedMotion: "no-preference" })
   try {
+    if (isSvelte) {
+      await context.route(/^http:\/\/localhost:\d+\/demo\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/, (route) => {
+        const asset = path.join(root, "public/demo", path.basename(new URL(route.request().url()).pathname))
+        return fs.existsSync(asset) ? route.fulfill({ path: asset }) : route.fallback()
+      })
+    }
     const R = await runSide(context, REACT, id, motion, null)
     if (R.loadError) return { status: "react error", reactError: R.loadError, errors: { react: R.errors, [framework]: [] }, diffs: [] }
     const V = await runSide(context, TARGET, id, motion, R.recipeObj ?? null)
@@ -536,12 +618,18 @@ async function runJob(browser, job) {
       return { status: missing ? "missing" : targetErrorStatus, [targetErrorKey]: V.loadError.slice(0, 600), errors: { react: R.errors, [framework]: V.errors }, diffs: [], recipe: R.recipe }
     }
     const diffs = [...diffSnapshots(R.rest, V.rest, "rest")]
+    const transitionStarts = isSvelte ? compareTransitionStarts(R.probe, V.probe) : undefined
     if (R.recipe) {
       if (V.recipeMissing) diffs.push({ phase: "interaction", type: `interaction target missing in ${frameworkName}`, key: R.recipe })
       else {
         diffs.push(...diffSnapshots(R.after, V.after, "after"))
         diffs.push(...diffAnims(R.probe, V.probe))
         diffs.push(...diffMotion(R.probe, V.probe))
+        for (const start of transitionStarts ?? []) {
+          if (Math.abs(start.offsetMs) <= 17) continue
+          const [key, property] = start.clock.split("|")
+          diffs.push({ phase: "motion", key, type: "motion: starts late", prop: `${property} (${Math.abs(start.offsetMs).toFixed(1)} ms apart)`, react: `${start.reactMs.toFixed(1)} ms`, svelte: `${start.svelteMs.toFixed(1)} ms` })
+        }
       }
     }
     if (V.actError && !R.actError) diffs.push({ phase: "interaction", type: `interaction failed in ${frameworkName}`, key: R.recipe, prop: V.actError })
@@ -559,6 +647,7 @@ async function runJob(browser, job) {
       errors: { react: R.errors, [framework]: V.errors },
       slots: { react: R.rest.length, [framework]: V.rest.length },
       diffs,
+      ...(isSvelte && { transitionStarts }),
       stretch: R.probe?.frames?.length ? { react: stretchOf(R.probe.frames), [framework]: V.probe?.frames?.length ? stretchOf(V.probe.frames) : null } : null,
     }
   } finally {
@@ -631,11 +720,12 @@ function writeReport(results, plan, started) {
   fs.writeFileSync(path.join(benchDir, `${outName}.json`), JSON.stringify(json, null, 1))
 
   const L = []
-  const rerunOptions = `${isSvelte ? " --fw svelte" : ""}${theme === "dark" ? " --theme dark" : ""}${width !== 900 ? ` --width ${width}` : ""}`
+  const rerunOptions = `${isSvelte ? " --fw svelte" : ""}${theme === "dark" ? " --theme dark" : ""}${width !== 900 ? ` --width ${width}` : ""}${direction ? ` --dir ${direction}` : ""}`
   L.push(`# ${frameworkName} ↔ React bench parity`, "", `Run ${started.replace("T", " ").slice(0, 16)} UTC, motions: ${motions.join(", ")}. Re-run: \`node scripts/frameworks/bench-parity.mjs${rerunOptions}\` (add slugs to narrow it).`, "")
   L.push(`## Summary`, "", `| Verdict | Components |`, `| --- | --- |`)
   for (const [k, v] of Object.entries(counts)) L.push(`| ${k} | ${v} |`)
   L.push("", `Example runs (example × motion): ${Object.entries(exCounts).map(([k, v]) => `${v} ${k}`).join(", ")}.`, "")
+  if (isSvelte) L.push("Per-run transition starts, in milliseconds from the first input event, are under `transitionStarts` in the JSON report.", "")
   L.push(`## Most common differences`, "", `| Difference | Diffs | Components |`, `| --- | --- | --- |`)
   for (const [t, n] of Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).slice(0, 25)) L.push(`| ${t} | ${n} | ${typeComps[t].size} |`)
   L.push("", `## Components`, "", `| Component | Verdict | Examples | What differs |`, `| --- | --- | --- | --- |`)
@@ -676,10 +766,11 @@ async function main() {
   const { react, target } = listExamples()
   const plan = {}
   const jobs = []
-  for (const [slug, exs] of Object.entries(react)) {
-    if (isSvelte && !filters.length && !sveltePilotSlugs.includes(slug)) continue
+  const discovery = isSvelte ? Object.entries(react).sort(([a], [b]) => a.localeCompare(b)) : Object.entries(react)
+  for (const [slug, exs] of discovery) {
+    if (isSvelte && !filters.length && !svelteSlugs.includes(slug)) continue
     const wanted = exs.filter((ex) => !filters.length || filters.includes(slug) || filters.includes(`${slug}/${ex}`))
-    if (!wanted.length) continue
+    if (!wanted.length && (!isSvelte || (filters.length && !filters.includes(slug)))) continue
     const noComponent = !fs.existsSync(path.join(root, "frameworks", framework, slug, "index.ts"))
     const ported = wanted.filter((ex) => target[slug]?.includes(ex))
     plan[slug] = { examples: wanted, noPort: wanted.filter((ex) => !ported.includes(ex)), noComponent, ran: noComponent ? 0 : ported.length, missingComponents: [] }

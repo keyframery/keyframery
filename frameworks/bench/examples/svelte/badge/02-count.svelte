@@ -3,7 +3,7 @@
 // Pass `count` and the digits roll to each new number. Past `max` it shows 99+.
 
 import { Badge } from "$lib/components/keyframery/badge"
-import Button from "../_support/button.svelte"
+import { Button } from "$lib/components/keyframery/button"
 
 let count = $state(3)
 

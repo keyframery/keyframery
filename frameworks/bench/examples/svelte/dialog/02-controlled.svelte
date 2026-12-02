@@ -2,7 +2,7 @@
 // Controlled
 // Pass `open` and `onOpenChange` to open it from code, like after a save.
 
-import Button from "../_support/button.svelte"
+import { Button } from "$lib/components/keyframery/button"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "$lib/components/keyframery/dialog"
 
 let open = $state(false)

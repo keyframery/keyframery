@@ -2,7 +2,7 @@
 // Controlled
 // Pass `value` and `onValueChange`, for example to keep the tab in the URL.
 
-import Button from "../_support/button.svelte"
+import { Button } from "$lib/components/keyframery/button"
 import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "$lib/components/keyframery/tabs"
 
 let tab = $state("details")

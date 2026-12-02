@@ -6,12 +6,17 @@ const htmlNames = {
   className: "class",
   htmlFor: "for",
   tabIndex: "tabindex",
+  autoComplete: "autocomplete",
+  spellCheck: "spellcheck",
+  colSpan: "colspan",
+  rowSpan: "rowspan",
   viewBox: "viewBox",
   pathLength: "pathLength",
   preserveAspectRatio: "preserveAspectRatio",
 }
 const svgName = /^(stroke|fill|clip|font|text|stop|color|dominant|alignment|baseline|marker|shape|letter|vector|pointer)[A-Z]/
 const domEvent = /^on(?:Click|DoubleClick|ContextMenu|KeyDown|KeyUp|Focus|Blur|Pointer\w+|Mouse\w+|Submit|Reset|Touch\w+|Wheel|Scroll|Drag\w+|Drop|Load|Error|TransitionEnd|AnimationEnd)$/
+const submitParts = new Set(["Autocomplete", "PromptComposer", "Textarea", "TokenInput"])
 const voidTag = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/
 const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("{", "&#123;").replaceAll("}", "&#125;")
 
@@ -19,18 +24,7 @@ function renameImport(source, module) {
   if (module === "lucide-react") return source.replace(module, "@lucide/svelte")
   if (module.startsWith("@ui-sdk/react/")) return source.replace("@ui-sdk/react/", "@ui-sdk/svelte/")
   if (module.startsWith("@/lib/")) return source.replace("@/lib/", "$lib/")
-  if (module.startsWith("@/components/ui/")) {
-    const slug = module.slice("@/components/ui/".length)
-    // These two non-pilot controls appear inside the reference examples.
-    if (slug === "button" || slug === "input") {
-      const name = slug === "button" ? "Button" : "Input"
-      if (!new RegExp(`^import \\{\\s*${name}\\s*\\} from`).test(source)) {
-        throw new Error(`unsupported import from example fixture ${slug}`)
-      }
-      return `import ${name} from "../_support/${slug}.svelte"`
-    }
-    return source.replace("@/components/ui/", "$lib/components/keyframery/")
-  }
+  if (module.startsWith("@/components/ui/")) return source.replace("@/components/ui/", "$lib/components/keyframery/")
   return source
 }
 
@@ -85,7 +79,10 @@ export function convertSvelte(file, ts) {
     const content = []
     let line = ""
     const flush = () => {
-      if (line.trim()) content.push(indent(depth) + (paragraphs ? `<p>${line}</p>` : line))
+      if (line.trim()) {
+        const textLine = paragraphs ? `<p>${line}</p>` : line.replace(/[ \t]+$/, (spaces) => `{${JSON.stringify(spaces)}}`)
+        content.push(indent(depth) + textLine)
+      }
       line = ""
     }
     for (const node of nodes) {
@@ -108,7 +105,7 @@ export function convertSvelte(file, ts) {
     return content.filter(Boolean).join("\n")
   }
 
-  function render(node, depth) {
+  function render(node, depth, renderTarget = false) {
     const pad = indent(depth)
     node = unparen(node)
     if (ts.isJsxFragment(node)) return renderNodes(node.children, depth)
@@ -144,8 +141,19 @@ export function convertSvelte(file, ts) {
 
     const open = openingOf(node)
     const tag = raw(open.tagName)
-    const props = []
+    if (tag === "React.Fragment") return renderNodes(childrenOf(node), depth)
+    const props = renderTarget ? ["{...props}"] : []
     const snippets = []
+    let children = childrenOf(node)
+    const textProp = tag === "ReasoningContent" ? "text" : tag === "Markdown" ? "content" : undefined
+    if (textProp) {
+      const content = children.filter((child) => !ts.isJsxText(child) || raw(child).trim())
+      if (content.length === 1 && ts.isJsxExpression(content[0]) && content[0].expression &&
+        !contains(content[0].expression, jsx) && !ts.isArrowFunction(content[0].expression)) {
+        props.push(`${textProp}={${expression(content[0].expression)}}`)
+        children = []
+      }
+    }
     for (const attr of open.attributes.properties) {
       if (ts.isJsxSpreadAttribute(attr)) {
         props.push(`{...${expression(attr.expression)}}`)
@@ -158,30 +166,33 @@ export function convertSvelte(file, ts) {
         snippets.push(renderChildrenSnippet(unparen(value.expression), depth + 1))
         continue
       }
-      if (original === "render" && value && ts.isJsxExpression(value) && jsx(unparen(value.expression))) {
-        const renderElement = unparen(value.expression)
-        const renderAttrs = openingOf(renderElement).attributes
-        if (ts.isJsxFragment(renderElement) || renderAttrs.properties.length || childrenOf(renderElement).length) {
-          throw new Error("render prop with custom content or props needs a hand port")
-        }
-        const replacement = raw(openingOf(renderElement).tagName)
+      const valueExpression = value && ts.isJsxExpression(value) && unparen(value.expression)
+      if (original === "render" && valueExpression && jsx(valueExpression)) {
+        if (ts.isJsxFragment(valueExpression)) throw new Error("render fragments need a hand port")
+        const hasContent = childrenOf(valueExpression).length > 0
         snippets.push(
-          `${indent(depth + 1)}{#snippet render({ props, children, state })}\n` +
-          `${indent(depth + 2)}<${replacement} {...props}>{@render children?.(state)}</${replacement}>\n` +
+          `${indent(depth + 1)}{#snippet render(${hasContent ? "{ props }" : "{ props, children, state }"})}\n` +
+          render(valueExpression, depth + 2, true) + "\n" +
           `${indent(depth + 1)}{/snippet}`,
         )
         continue
       }
-      const name = htmlNames[original] ?? (domEvent.test(original)
+      const htmlName = original === "maxLength" && /^(input|textarea|Input|Textarea|InputGroupInput|InputGroupTextarea)$/.test(tag)
+        ? "maxlength"
+        : htmlNames[original]
+      const sdkSubmit = original === "onSubmit" && submitParts.has(tag)
+      const name = htmlName ?? (!sdkSubmit && domEvent.test(original)
         ? original === "onDoubleClick" ? "ondblclick" : original.toLowerCase()
         : svgName.test(original) ? original.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`) : original)
-      if (!value) props.push(name)
+      if (renderTarget && original === "className") {
+        const classes = ts.isStringLiteral(value) ? JSON.stringify(value.text) : expression(value.expression)
+        props.push(`class={[props.class, ${classes}]}`)
+      } else if (!value) props.push(name)
       else if (ts.isStringLiteral(value)) props.push(`${name}="${escape(value.text).replaceAll('"', "&quot;")}"`)
       else props.push(`${name}={${expression(value.expression)}}`)
     }
     const start = pad + "<" + [tag, ...props].join(" ")
     if (voidTag.test(tag)) return `${start} />`
-    const children = childrenOf(node)
     // React's styled AccordionPanel wraps each run of text as one paragraph so it can cascade.
     // Svelte snippets are opaque to their recipient, so the example supplies those elements.
     const paragraphs = tag === "AccordionPanel"
@@ -195,7 +206,8 @@ export function convertSvelte(file, ts) {
       }).join("")
       if (content.trim()) return `${start}>${content}</${tag}>`
     }
-    const body = [renderNodes(children, depth + 1, paragraphs), ...snippets].filter(Boolean).join("\n")
+    const inherited = renderTarget && !children.length ? `${indent(depth + 1)}{@render children?.(state)}` : ""
+    const body = [renderNodes(children, depth + 1, paragraphs), ...snippets, inherited].filter(Boolean).join("\n")
     if (body) return `${start}>\n${body}\n${pad}</${tag}>`
     return /^[A-Z]/.test(tag) ? `${start} />` : `${start}></${tag}>`
   }
@@ -216,6 +228,17 @@ export function convertSvelte(file, ts) {
             markup = render(item.expression, 0)
             continue
           }
+          if (ts.isExpressionStatement(item) && ts.isCallExpression(item.expression) &&
+            /^(?:React\.)?useEffect$/.test(raw(item.expression.expression))) {
+            const [effect, dependencies] = item.expression.arguments
+            if (!effect || !dependencies || !ts.isArrayLiteralExpression(dependencies) || dependencies.elements.length) {
+              throw new Error("React effect with reactive dependencies needs a hand port")
+            }
+            const importUntrack = 'import { untrack } from "svelte"'
+            if (!imports.includes(importUntrack)) imports.push(importUntrack)
+            declarations.push(`$effect(() => untrack(${expression(effect)}))`)
+            continue
+          }
           const declaration = ts.isVariableStatement(item) && item.declarationList.declarations[0]
           const initializer = declaration && declaration.initializer
           const call = initializer && ts.isCallExpression(initializer) ? initializer : null
@@ -225,7 +248,9 @@ export function convertSvelte(file, ts) {
             const type = call.typeArguments?.map(raw).join(", ")
             const [initial] = call.arguments
             let value = initial ? expression(initial) : ""
-            if (initial && (ts.isArrowFunction(initial) || ts.isFunctionExpression(initial))) value = `(${value})()`
+            if (initial && (ts.isArrowFunction(initial) || ts.isFunctionExpression(initial) || value === "createAgentPointer")) {
+              value = `(${value})()`
+            }
             // React replaces arrays and objects as values. Keep them unproxied when forwarded as a prop.
             const rawState = initial && (ts.isArrayLiteralExpression(initial) || ts.isObjectLiteralExpression(initial))
             const rune = rawState ? "$state.raw" : "$state"

@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "$lib/components/keyframery/dialog"
-import Input from "../_support/input.svelte"
+import { Input } from "$lib/components/keyframery/input"
 </script>
 
 <Dialog>

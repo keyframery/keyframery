@@ -25,7 +25,7 @@ file targets and CSS injection. The registry build and CLI install checks are la
 ## Where things live
 
 - `frameworks/svelte/<slug>/` holds the generated part files and barrel. Regenerate them with
-  `node scripts/frameworks/generate.mjs [slug …]`. During phase 1 the Svelte target covers the twelve pilots.
+  `node scripts/frameworks/generate.mjs [slug …]`. The Svelte target covers the same 96 components as Vue.
 - `scripts/frameworks/svelte-parts/<slug>/` holds templates for parts that need extra markup
   or script. Templates can use `@@CLASS(Part)` or `@@CLASS(Part,N,orig)` for React classes.
 - `frameworks/overrides/svelte/<slug>/` holds complete hand ports. The generator copies a
@@ -79,6 +79,9 @@ expected failures. Run `pnpm exec svelte-check --threshold error` from the test 
 bench. The bench serves `#/<slug>/<example>` at port 4717. Run
 `node scripts/frameworks/bench-parity.mjs --fw svelte [slug …]` to compare each example with
 React in Subtle and Springy. The script writes Svelte reports and side-by-side screenshots.
+Use `--dir rtl` to set the document direction on both sides. For measured CSS transitions,
+the JSON report records both input-to-transition times and their signed offset in
+`transitionStarts`. Offsets beyond 17 ms are reported even when aligned trajectories match.
 
 ## Checks before handing over
 
@@ -99,8 +102,17 @@ outside its normal location.
   copies populate after mount, when UI SDK measures the indicator.
 - Put plain AccordionPanel copy in a `<p>` so it gets the same layout and cascade as a React
   text child. A Svelte snippet can render arbitrary markup and has no inspectable child list.
+  For example, `<AccordionPanel><p>Changes are free on this fare.</p></AccordionPanel>`.
 - Pass a changing plain label as `text` as well as Badge children to use the label as the dot's
   pulse key, e.g. `<Badge dot text={label}>{label}</Badge>`. A count supplies its own pulse key.
 - With a selected value and manually rendered Select options, the Svelte SDK can mount a
   hidden list to resolve the label before opening. Pass matching option data as `items` on the
   root and keep the styled children for the popup. This also makes labels available in SSR.
+- Pass `items` on Combobox when an initial value needs its label before the popup opens. For
+  Autocomplete, Command and Listbox data examples, keep the styled item renderer so labels,
+  shortcuts and indicators have the same markup as composed items.
+- Pass Markdown source as `content={markdown}`. Use `text={markdown}` on ReasoningContent to
+  apply Markdown formatting, or provide a snippet for custom markup.
+- In UI SDK beta.23, a controlled TokenInput that transforms typed text into tokens can
+  defer the transformed value assignment with `queueMicrotask` so it runs after the editor's
+  native value update.

@@ -2,4 +2,5 @@
 @import "../../../../src/index.css";
 @source "../../../../src/components";
 @source "../../../../src/examples";
+@source "../../examples/react";
 @source "./";

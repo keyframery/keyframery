@@ -1,0 +1,13 @@
+<script lang="ts">
+import { Chart, type ChartConfig } from "$lib/components/keyframery/chart"
+
+const data = [
+  { month: "Jan", visitors: 1840 },
+  { month: "Feb", visitors: 2120 },
+  { month: "Mar", visitors: 1980 },
+]
+
+const config = { visitors: { label: "Visitors" } } satisfies ChartConfig
+</script>
+
+<Chart aria-label="Visitors" data={data} config={config} categoryKey="month" />

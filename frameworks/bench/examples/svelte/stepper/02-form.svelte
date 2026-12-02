@@ -2,7 +2,7 @@
 // A multi-step form
 // Linear by default: Continue moves on, and the step buttons go back to any step already reached. Panels arrive from the side you moved toward.
 
-import Button from "../_support/button.svelte"
+import { Button } from "$lib/components/keyframery/button"
 import { Stepper, StepperList, StepperPanel } from "$lib/components/keyframery/stepper"
 
 const steps = [

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Builds every Vue component, the supported Svelte pilots, and every generated Solid component
+/* Builds every Vue component, the Svelte library, and every generated Solid component
    with Vite. It writes an entry importing each component index and builds into a throwaway folder. */
 import fs from "node:fs"
 import path from "node:path"
@@ -7,12 +7,15 @@ import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { syncSvelte, syncVue } from "./sync-test.mjs"
-import { sveltePilotSlugs } from "./svelte-pilots.mjs"
+import { svelteSlugs } from "./svelte-slugs.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const fwDir = path.join(root, "frameworks")
 const slugs = fs.readdirSync(path.join(fwDir, "classes")).filter((f) => f.endsWith(".json") && !f.startsWith("_")).map((f) => f.slice(0, -5))
-const only = process.argv.slice(2)
+const args = process.argv.slice(2)
+const slugFlag = args.indexOf("--slugs")
+const only = slugFlag < 0 ? args : args.slice(0, slugFlag)
+const selectedSlugs = slugFlag < 0 ? svelteSlugs : args.slice(slugFlag + 1)
 const results = {}
 
 for (const fw of only.length ? only : ["vue", "svelte", "solid"]) {
@@ -32,8 +35,8 @@ for (const fw of only.length ? only : ["vue", "svelte", "solid"]) {
     for (const s of slugs) fs.copyFileSync(path.join(fwDir, "solid", s + ".tsx"), path.join(all, s + ".tsx"))
     fs.cpSync(path.join(fwDir, "solid/lib"), path.join(all, "lib"), { recursive: true })
   } else if (fw === "svelte") {
-    syncSvelte()
-    list = sveltePilotSlugs
+    list = selectedSlugs
+    syncSvelte(undefined, list)
     spec = (s) => `$lib/components/keyframery/${s}`
   }
   const ext = fw === "solid" ? "tsx" : "ts"

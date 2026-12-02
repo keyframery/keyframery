@@ -1,7 +1,28 @@
 {
   "hand": [
+    "agent-pointer/01-basic",
+    "agent-pointer/02-approvals",
+    "agent-pointer/03-resolve-target",
+    "agent-pointer/04-model-tools",
+    "agent-pointer/usage",
+    "approval/03-agent-bridge",
+    "badge/03-dot",
+    "badge/usage",
+    "breadcrumb/03-router",
+    "data-table/01-orders",
+    "diff-viewer/02-patch",
+    "empty/02-search",
+    "markdown/03-components",
+    "marker/02-live",
+    "preferences/02-read-the-value",
+    "prompt-composer/02-streaming",
     "select/03-multiple",
-    "select/usage"
+    "select/usage",
+    "sidebar/02-collapsible-group",
+    "skeleton/02-swap",
+    "toast/usage",
+    "token-input/01-emails",
+    "tree/01-files"
   ],
   "todo": {}
 }
