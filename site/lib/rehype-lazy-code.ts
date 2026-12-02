@@ -1,6 +1,7 @@
 /* Keeps the source files of the Manual install tab out of every page view.
 
-   A component page lists the files to copy inside <Tab value="Manual">, each in a closed <Accordion>. Highlighted
+   A component page lists the files to copy inside its install card's manual steps (<Install>'s children; on other
+   pages <Tab value="Manual">), each in a closed <Accordion>. Highlighted
    on the server, every token of those files becomes one element in the data React sends with the page, though the
    tab is closed: the Chart page carried 1.4 MB of it for 100 KB of source. This plugin runs before the highlighter
    and swaps each of those code blocks for <LazyCode>, which holds the file as plain text and highlights it in the
@@ -24,7 +25,8 @@ type HastNode = {
 const isJsx = (node: HastNode, name: string) => (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") && node.name === name
 
 const isManualTab = (node: HastNode) =>
-  isJsx(node, "Tab") && (node.attributes ?? []).some((a) => a.type === "mdxJsxAttribute" && a.name === "value" && a.value === "Manual")
+  isJsx(node, "Install") ||
+  (isJsx(node, "Tab") && (node.attributes ?? []).some((a) => a.type === "mdxJsxAttribute" && a.name === "value" && a.value === "Manual"))
 
 const textOf = (node: HastNode): string => (node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(textOf).join(""))
 

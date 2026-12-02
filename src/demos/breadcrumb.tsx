@@ -169,7 +169,7 @@ export default function BreadcrumbDemo({
                       </BreadcrumbPage>
                     ) : (
                       <BreadcrumbLink
-                        href={`/drive/${node.id}`}
+                        href="#"
                         data-crumb={node.id}
                         onClick={(e) => {
                           preventNav(e)

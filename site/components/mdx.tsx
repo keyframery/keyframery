@@ -14,6 +14,7 @@ import { FrameworkGrid, StartingPoints, UiFrameworkPicker } from "@site/componen
 import { ProductHighlights } from "@site/components/docs/product-highlights"
 import { PropsTable } from "@site/components/docs/props-table"
 import { Heading } from "@site/components/docs/heading"
+import { Install } from "@site/components/docs/install-block"
 import { LazyCode } from "@site/components/docs/lazy-code"
 import { Note } from "@site/components/docs/note"
 import { TemplateGrid } from "@site/components/templates/template-grid"
@@ -32,6 +33,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Steps,
     Tab,
     Tabs,
+    Install,
     AgentPromptButton,
     ComponentGrid,
     ComponentPreview,

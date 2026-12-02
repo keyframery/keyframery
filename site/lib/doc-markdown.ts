@@ -57,6 +57,31 @@ export function renderDocMarkdown({ title, url, description, body, faq }: {
   return `# ${title} (${url})\n\n${summary && !hasSummary ? `${summary}\n\n` : ""}${content}${faqMarkdown(faq)}`
 }
 
+type InstallMarkdownTarget = {
+  name: string
+  command: string
+  root: string
+  files: string[]
+  fileCount?: number
+  installs: string[]
+  buildsOn: { name: string; href?: string }[]
+  forExamples: { name: string; href?: string }[]
+}
+
+/** The install card as text: the command, then one sentence of what it adds. */
+function installMarkdown(t: InstallMarkdownTarget, labelled: boolean): string[] {
+  const link = (d: { name: string; href?: string }) => (d.href ? `[${d.name}](${d.href})` : `\`${d.name}\``)
+  const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`)
+  const files = t.files.map((f) => `\`${t.root}${f}\``)
+  const facts = [
+    `Adds ${list(files)}${t.fileCount ? ` (${t.fileCount} files, one per part)` : ""}`,
+    t.installs.length ? `sets up ${list(t.installs.map((i) => (i === "Motion tokens" ? "the motion tokens in your global CSS" : i)))}` : "",
+    t.buildsOn.length ? `builds on ${list(t.buildsOn.map(link))}` : "",
+    t.forExamples.length ? `also adds ${list(t.forExamples.map(link))} for the examples` : "",
+  ].filter(Boolean)
+  return [...(labelled ? [`**${t.name}**`, ""] : []), "```bash", t.command, "```", "", `${facts.join("; ")}.`, ""]
+}
+
 export function cleanDocMarkdown(md: string): string {
   const lines = md.split("\n")
   const out: string[] = []
@@ -99,6 +124,22 @@ export function cleanDocMarkdown(md: string): string {
       while (!lines[i].trim().endsWith("/>") && i < lines.length - 1) block += "\n" + lines[++i]
       for (const [, href, title, description] of decode(block).matchAll(/href: "([^"]+)", title: "([^"]+)", description: "([^"]+)"/g))
         out.push(`- [${title}](${href}): ${description}`)
+      continue
+    }
+    // A component page's install card: each framework's command and what it adds, then the manual steps.
+    // Processed Markdown carries the prop as an encoded string (data="{&#x22;…"), the MDX source as an expression.
+    const install = /^<Install data=(?:"([^"]*)"|\{(.*)\})>$/.exec(text)
+    if (install) {
+      try {
+        const { frameworks } = JSON.parse(install[1] !== undefined ? decode(install[1]) : install[2]) as { frameworks: InstallMarkdownTarget[] }
+        for (const target of frameworks) out.push(...installMarkdown(target, frameworks.length > 1))
+        out.push("**Manual**" + (frameworks.length > 1 ? ` (${frameworks[0].name})` : ""), "")
+      } catch { /* Not generated JSON: drop the line. */ }
+      depth++ // its children (the manual steps) are indented like any wrapper's
+      continue
+    }
+    if (text === "</Install>") {
+      depth = Math.max(0, depth - 1)
       continue
     }
     // Install tabs (npm, pnpm, yarn, bun from a ```npm block): keep the first tab's command, as it was written.

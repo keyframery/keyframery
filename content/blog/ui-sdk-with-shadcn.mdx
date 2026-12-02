@@ -1,32 +1,39 @@
 ---
 title: "UI SDK with shadcn/ui: what works in one project, tested"
 seoTitle: "UI SDK with shadcn/ui: setup and what breaks"
-description: "shadcn/ui has no UI SDK base yet, but both run in one project. We tested classes, tw-animate-css exits, dark mode and registries on 16 Nov 2026."
+description: "Use Vercel's UI SDK and shadcn/ui in one React app. See which Tailwind classes carry over and copy the tested fixes for dialog exits and dark mode."
 published: "2026-11-16"
+updated: "2026-12-01"
 author: "Briyan Hingrajiya"
 tags: ["UI SDK", "shadcn/ui", "@ui-sdk/react", "Tailwind CSS", "tw-animate-css", "React components"]
 about: ["UI SDK", "shadcn/ui"]
-disclosure: "Keyframery, which publishes this blog, makes animated components for UI SDK and ships them through a shadcn registry. That registry is one of the two tested below, and the problem we found in it is reported with the rest. Every number comes from one test project built on 16 November 2026. The test was set up and run with Claude Code, and the post was drafted with AI assistance and checked against the recorded output."
+disclosure: "Keyframery makes animated components for UI SDK and publishes the Tabs registry item tested here. We ran the November test with Claude Code and used Codex for the December retest and update."
 tldr:
-  - "shadcn/ui has no UI SDK base as of 16 November 2026: shadcn CLI 4.23.0 offers Base UI, Radix and React Aria. The two libraries still run in one project. Ours type-checked and built with both installed."
-  - "Setup is two steps: install `@ui-sdk/react` and `@ui-sdk/core`, then put `@layer ui-sdk;` on the first line of `globals.css`. shadcn's colour classes work on UI SDK parts unchanged."
-  - "Most shadcn state classes carry over to UI SDK parts (`data-open:`, `data-closed:`, `data-checked:`, `data-disabled:`). Two need a new name: the selected tab and the trigger of an open menu. UI SDK marks the chosen tab `data-selected`, and in a shadcn project you have to write `data-[selected]:` to style it."
-  - "shadcn's dialog classes animate a UI SDK dialog in correctly. On close, that dialog came back at full opacity for one frame in 9 of 9 runs. Adding `data-closed:fill-mode-forwards` fixed it in 6 of 6."
-  - "UI SDK's default stylesheet, `web.css`, moved shadcn's own Dialog off-centre and restyled its Switch and Tabs. Its dark mode followed the operating system and ignored shadcn's theme switch. Pointing 11 `--ui-*` tokens at shadcn's tokens fixes the dark mode."
+  - "Vercel's UI SDK and shadcn/ui worked together in one React app. On 16 November 2026, shadcn CLI 4.23.0 accepted `base` (Base UI), `radix` and `aria` (React Aria). The default was Base UI. We tested that setup again with shadcn 4.23.1 and UI SDK 0.1.0-beta.23 on 1 December."
+  - "Install `@ui-sdk/react` and `@ui-sdk/core`, then declare `@layer ui-sdk;` at the top of `globals.css`. Theme classes carry over. For UI SDK tabs, use `data-[selected]:` because `shadcn/tailwind.css` makes `data-selected:` match only `data-selected=\"true\"`. Use `data-open:` on an open UI SDK menu trigger."
+  - "On 16 November the UI SDK dialog flashed at full opacity on exit in 9 of 9 runs. Adding `data-closed:fill-mode-forwards` fixed it in 6 of 6. On 1 December, with UI SDK 0.1.0-beta.23 and tw-animate-css 1.4.0, the flash appeared in 3 of 3 runs and the fix worked in 3 of 3."
+  - "With UI SDK's `web.css`, the shadcn dialog shifted off centre and the SDK button followed the system theme. Mapping 11 `--ui-*` tokens made the button follow the app theme in all four combinations on 16 November and again on 1 December with beta.23. The dialog stayed off centre."
+  - "On 16 November both dialogs added 69.8 KB of gzipped JavaScript over a blank route. shadcn's added 36.8 KB alone and UI SDK's added 33.4 KB. On 1 December both added 86.8 KB with Next.js 16.4.6 and UI SDK 0.1.0-beta.23."
 faq:
-  - q: "Does shadcn/ui use UI SDK?"
-    a: "Not as of 16 November 2026. The `--base` option of shadcn CLI 4.23.0 accepts `base`, `radix` and `aria`, and a new project with the defaults installs Base UI. UI SDK is a separate library that you add to the project yourself."
+  - q: "What's the difference between UI SDK and shadcn/ui?"
+    a: "Vercel's UI SDK gives you unstyled React components with behaviour such as focus management built in. shadcn/ui copies styled component source into your app so you can edit it. You can use both in the same project."
+  - q: "What does 'shadcn SDK' mean? Is shadcn/ui built on UI SDK?"
+    a: "In component setup, people generally mean shadcn/ui or its CLI. On 16 November 2026, shadcn CLI 4.23.0 listed `base` for Base UI, `radix` for Radix UI and `aria` for React Aria. UI SDK is installed separately. The CLI can also install third-party registry items built on UI SDK, such as Keyframery Tabs."
   - q: "Can I use UI SDK and shadcn/ui in the same project?"
-    a: "Yes. We added `@ui-sdk/react` to a new shadcn project on Next.js 16.4.5 and rendered both libraries on one page. `tsc` reported no errors and `next build` passed. Almost nothing is shared between them, so a page that uses both dialogs loads both: 69.8 KB of gzipped scripts in our build, against 36.8 KB and 33.4 KB for each dialog alone."
-  - q: "Does tw-animate-css work with UI SDK components?"
-    a: "Entering works. With tw-animate-css 1.4.0 and shadcn's `data-open:animate-in` classes, a UI SDK 0.1.0-beta dialog faded and scaled in exactly like the Base UI one. Leaving needs one more class: without `data-closed:fill-mode-forwards` the UI SDK dialog showed at full opacity for one frame after its exit animation, in 9 of 9 runs."
+    a: "Yes. Both libraries type-checked and built in the same Next.js app on 16 November 2026. The two dialogs together added 69.8 KB of gzipped JavaScript over a blank route. shadcn's Base UI dialog added 36.8 KB alone and UI SDK's added 33.4 KB. The 1 December retest added 86.8 KB for both with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23."
   - q: "Why does data-selected: do nothing on UI SDK tabs in my shadcn project?"
-    a: "The stylesheet shadcn adds to every project, `shadcn/tailwind.css`, redefines the `data-selected:` variant so it only matches `data-selected=\"true\"`. UI SDK renders the attribute with no value, `data-selected=\"\"`. Write `data-[selected]:` and Tailwind matches the bare attribute."
-  - q: "Does UI SDK's default look follow the shadcn dark mode switch?"
-    a: "Not in our Next.js build. `@ui-sdk/core/web.css` picks its colours with `light-dark()`, and the build compiled that into a `prefers-color-scheme` rule, so the colours followed the operating system. With the app switched to dark on a light system, UI SDK's button stayed white. Pointing the `--ui-*` tokens at shadcn's tokens fixed it in all four combinations."
+    a: "`shadcn/tailwind.css` makes `data-selected:` match only `data-selected=\"true\"`. UI SDK tabs set an empty `data-selected` attribute, so use `data-[selected]:` to match it by presence. We confirmed this on 16 November on beta.3 and beta.5, then on 1 December on beta.23."
+  - q: "Does tw-animate-css work with UI SDK components?"
+    a: "Yes. On 16 November 2026, the UI SDK dialog opened with shadcn's keyframes. It flashed at full opacity on exit in 9 of 9 runs on beta.3 and beta.5 with tw-animate-css 1.4.0. Adding `data-closed:fill-mode-forwards` fixed it in 6 of 6. On 1 December, with beta.23 and the same tw-animate-css version, the flash appeared in 3 of 3 runs and the fix worked in 3 of 3."
+  - q: "Does UI SDK's default stylesheet follow the shadcn dark mode switch?"
+    a: "In our Next.js builds, `web.css` used `light-dark()` and the compiled CSS followed the system theme. Mapping 11 `--ui-*` tokens to shadcn's tokens made the UI SDK button follow the app theme in all four system and app combinations on 16 November and again on 1 December with beta.23."
   - q: "Do I have to replace my shadcn/ui components to use UI SDK?"
-    a: "No. As of 16 November 2026 nothing in shadcn/ui is deprecated, and its components keep working on Base UI or Radix. Add UI SDK for the components shadcn/ui doesn't have, and pin the exact UI SDK version, such as `0.1.0-beta.5`, while UI SDK is in beta."
+    a: "Keep your shadcn/ui components. Add UI SDK for the parts you need and save the exact version you tested while the SDK is in beta."
 sources:
+  - title: "UI SDK React on npm"
+    url: "https://www.npmjs.com/package/@ui-sdk/react"
+  - title: "shadcn/ui docs: Introduction"
+    url: "https://ui.shadcn.com/docs"
   - title: "UI SDK docs: React installation"
     url: "https://ui-sdk.dev/docs/react/installation"
   - title: "UI SDK docs: Styling and Animation"
@@ -57,41 +64,40 @@ sources:
     url: "https://github.com/shuding/spec-01"
 ---
 
-UI SDK was [announced by shadcn](https://x.com/shadcn/status/2120951116682682646), the author of shadcn/ui, and shadcn/ui's own components don't come in a UI SDK version yet. So we put both libraries in one project and measured what happens. They ran together. Four things went wrong on the way, and each has a fix or a way around it below.
+## UI SDK vs shadcn/ui
 
-We make components for UI SDK, so we have a stake here. One of the four problems is in our own registry, and it is in the list with the others.
+Vercel's UI SDK gives you unstyled React components with behaviour such as focus management built in. The shadcn CLI copies styled component source into your app. You can use both in one React project and style them with the same Tailwind theme tokens.
 
-If UI SDK is new to you, read [what UI SDK is and how to animate it](/blog/what-is-vercel-ui-sdk) first.
+| Feature | Vercel's UI SDK | shadcn/ui |
+|---|---|---|
+| What you get | Unstyled components, with keyboard and focus behaviour supplied by the SDK. | Styled components you can edit in your project. |
+| When to use it | You want to style the parts yourself or need a component such as [Color Picker](https://ui-sdk.dev/docs/react/components/color-picker). | You want a styled starting point in your own files. |
+| How to add it | Install `@ui-sdk/react` and `@ui-sdk/core` from npm. | Use the shadcn CLI. It can also install [third-party registry items](https://ui.shadcn.com/docs/registry) built on UI SDK. |
 
 ## Does shadcn/ui support UI SDK yet?
 
-No. UI SDK is a separate library: a beta from Vercel Labs, first published to npm on 12 November 2026 under the Apache-2.0 licence ([launch post](https://ui-sdk.dev/docs/core/changelog/introducing-ui-sdk)). shadcn CLI 4.23.0, the latest release on 16 November 2026, lets you pick one of three component libraries with `--base`: `base` (Base UI), `radix` or `aria` (React Aria). UI SDK isn't on the list. A new project made with the defaults gets Base UI, which has been [the default since July 2026](https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default).
+On 16 November 2026, the [shadcn CLI](https://ui.shadcn.com/docs/cli) accepted `base` (Base UI) through its `--base` option. Radix UI (`radix`) and React Aria (`aria`) were the other choices in 4.23.0. The same options appeared in 4.23.1 on 1 December. On both dates, `shadcn init -d` set up a Base UI project with the `base-nova` style. Add UI SDK separately.
 
-The two libraries still work side by side. Every number below comes from this project:
+Both projects type-checked and built with shadcn/ui and UI SDK installed. We installed 14 shadcn components in each and rendered UI SDK's Dialog, Tabs, Switch and Button alongside their shadcn equivalents.
 
-| | Version |
-|---|---|
-| Project | `shadcn init -d` (Next.js template, `base-nova` style) |
-| shadcn CLI | 4.23.0 |
-| Next.js / React | 16.4.5 / 19.3.1 |
-| Tailwind CSS / tw-animate-css | 4.3.5 / 1.4.0 |
-| Base UI | 1.9.0 |
-| UI SDK | 0.1.0-beta.3, then repeated on 0.1.0-beta.5 |
-| Browser | Chrome 157, headless, on macOS |
-
-We added 14 shadcn components (Button, Dialog, Tabs, Select, Switch and nine more) and rendered them next to UI SDK's Dialog, Tabs, Switch and Button. `tsc --noEmit` reported no errors and `next build` passed.
+| Dependency or tool | 16 November 2026 | 1 December 2026 |
+|---|---|---|
+| UI SDK | 0.1.0-beta.3, then 0.1.0-beta.5 | 0.1.0-beta.23 |
+| shadcn CLI and style | 4.23.0, `base-nova` | 4.23.1, `base-nova` |
+| Next.js and React | 16.4.5 and 19.3.1 | 16.4.6 and 19.3.0 |
+| Tailwind CSS and tw-animate-css | 4.3.5 and 1.4.0 | 4.3.3 and 1.4.0 |
+| Base UI | 1.9.0 | 1.9.0 |
+| Browser | Chrome 157, headless on macOS | Chrome 158.0.8127.88, headless on macOS |
 
 ## How do you add UI SDK to a shadcn project?
 
-Install `@ui-sdk/react` and `@ui-sdk/core`, then add `@layer ui-sdk;` as the first line of `app/globals.css`. That is the whole setup.
-
-First the packages:
+Install the two packages, saving exact versions in your project while UI SDK is in beta:
 
 ```bash
-npm install @ui-sdk/react @ui-sdk/core
+npm install --save-exact @ui-sdk/react @ui-sdk/core
 ```
 
-On 16 November this installed `0.1.0-beta.3`. Version `0.1.0-beta.5` was already published, under npm's `beta` tag, so ask for `@ui-sdk/react@beta` if you want the newest one. Our project already met UI SDK's requirements: React 19 and `@types/react` 19.2.10 or newer.
+On 16 November, npm's `latest` tag pointed to beta.3 and `beta` pointed to beta.5. Both tags pointed to beta.23 on 1 December. Use React 19 and React DOM 19 or newer. For TypeScript, install `@types/react` 19.2.10 or newer. See the [UI SDK installation docs](https://ui-sdk.dev/docs/react/installation).
 
 Then add one line at the very top of `app/globals.css`, above the Tailwind import:
 
@@ -103,7 +109,7 @@ Then add one line at the very top of `app/globals.css`, above the Tailwind impor
 @import "shadcn/tailwind.css";
 ```
 
-UI SDK adds a little CSS of its own at runtime, such as the rule that hides a closed popup. A CSS layer that is declared first loses to everything declared after it, so your own styles win. [UI SDK's styling guide](https://ui-sdk.dev/docs/react/styling-and-animation) explains the layer.
+UI SDK adds a few runtime rules, including one that hides closed popups. Declaring its layer first lets your app's styles take precedence. See [UI SDK's styling guide](https://ui-sdk.dev/docs/react/styling-and-animation).
 
 UI SDK components import from their own paths and need no provider:
 
@@ -115,7 +121,7 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTitle, DialogTrigger } fro
 
 Colour classes work unchanged, and so do the open, closed, checked, disabled and orientation state classes. The selected-tab class and the open-menu-trigger class need a new name.
 
-`bg-popover` and `text-popover-foreground` are Tailwind utilities that read your theme variables, so it makes no difference which library rendered the element. A UI SDK dialog with shadcn's classes pasted on was 384px wide and centred at the same point as shadcn's own.
+`bg-popover` and `text-popover-foreground` are Tailwind utilities that read your theme variables, so it makes no difference which library rendered the element. With the shadcn classes on both dialogs, each measured 384 px wide and opened at the same centre point in both builds.
 
 State classes depend on the attribute each library writes. We compared the classes in shadcn's component files with the attributes listed in UI SDK's docs:
 
@@ -128,15 +134,15 @@ State classes depend on the attribute each library writes. We compared the class
 | Selected tab | `data-active:` | `data-selected` | No, write `data-[selected]:` |
 | Trigger of an open menu | `data-popup-open:` | `data-open` | No, write `data-open:` |
 
-We ran the popup, orientation and selected-tab rows in the browser. The other rows, including the menu trigger, come from reading shadcn's files and UI SDK's docs.
+In the December retest we checked dialogs and switches in Chrome. We also checked tab orientation and selection, then opened a menu to test its trigger. The remaining rows come from the component source and docs.
 
 The part names differ as well. shadcn's `DialogContent` draws the overlay and the close button for you. UI SDK has you place `DialogBackdrop` and `DialogClose` yourself. `TabsTrigger` and `TabsContent` become `TabsTab` and `TabsPanel`.
 
 ### data-selected: needs the bracket form
 
-We expected the selected tab to need one change: `data-active:` becomes `data-selected:`. That did nothing. The selected tab's background stayed transparent.
+We tried replacing shadcn's `data-active:` with `data-selected:` on a UI SDK tab. The selected tab's background stayed transparent.
 
-The cause is in `shadcn/tailwind.css`, which every shadcn project imports. It redefines the `data-selected:` variant so it only matches an attribute with the value `true`:
+The default stylesheet imports `shadcn/tailwind.css`. That file redefines `data-selected:` to match an attribute whose value is `true`.
 
 ```css
 @custom-variant data-selected {
@@ -146,7 +152,7 @@ The cause is in `shadcn/tailwind.css`, which every shadcn project imports. It re
 }
 ```
 
-UI SDK writes the attribute with no value: `data-selected=""`. So the variant never matches. The bracket form skips shadcn's override and matches the bare attribute:
+UI SDK writes `data-selected=""`. The bracket form matches the attribute by presence, so it works with an empty value.
 
 ```tsx
 <TabsTab
@@ -157,68 +163,67 @@ UI SDK writes the attribute with no value: `data-selected=""`. So the variant ne
 </TabsTab>
 ```
 
-With `data-[selected]:bg-primary` the selected tab took the primary colour. With `data-selected:bg-primary` it stayed transparent. Both results were the same on beta.3 and beta.5.
+With `data-[selected]:bg-primary` the selected tab took the primary colour. With `data-selected:bg-primary` it stayed transparent. We saw the same result on beta.3 and beta.5 on 16 November, then again on beta.23 with shadcn 4.23.1 on 1 December.
 
 ## tw-animate-css on a UI SDK dialog
 
-Opening works as it is. Closing needs one more class, `data-closed:fill-mode-forwards`, or the UI SDK dialog shows at full opacity for one frame after it fades out.
+Add `data-closed:fill-mode-forwards` when you copy shadcn's exit keyframes onto a UI SDK dialog. Without it, the dialog can flash at full opacity after fading out.
 
-shadcn's dialog animates with [tw-animate-css](/docs/guides/tw-animate-css-vs-tailwindcss-animate) keyframes: `data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95` to enter, and `data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95` to leave. We pasted those classes, untouched, onto UI SDK's `DialogBackdrop` and `DialogContent`.
+We copied shadcn's [tw-animate-css](/docs/guides/tw-animate-css-vs-tailwindcss-animate) classes to UI SDK's `DialogBackdrop` and `DialogContent`. The enter classes were `data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95`. The exit classes were `data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95`.
 
-Opening was identical. We read the dialog's opacity on every frame, and the UI SDK dialog followed the same curve as the Base UI one over the same seven frames.
-
-On close, the dialog faded out, appeared again at full opacity for a single frame, and then left the page.
+Both dialogs opened with those keyframes. In the 16 November recording their opacity followed the same curve over seven frames. The difference showed up on Escape. The UI SDK dialog faded out, then flashed at full opacity for one frame before it was removed. The illustration is from 16 November 2026.
 
 ![Two rows of frames after pressing Escape. With shadcn's classes pasted as they are, the dialog fades from 100 percent to 0, shows at 100 percent again for one frame, and is then removed. With data-closed:fill-mode-forwards added, it fades to 0 and stays there until it is removed.](/blog/ui-sdk-with-shadcn/closing-frames.svg)
 
-We checked this two ways: the computed opacity on each frame, and the frames Chrome drew, taken from a trace. The full-opacity frame showed up in 9 of 9 runs, six on beta.3 and three on beta.5. shadcn's own Base UI dialog, with the same classes, never showed it in 9 runs.
+We sampled computed opacity on every frame after pressing Escape. In November we also checked the frames Chrome drew. Both tests used tw-animate-css 1.4.0.
 
-Our reading of the cause: a keyframe animation doesn't hold its last frame unless you ask it to. When `animate-out` ends, the dialog goes back to its normal styles. Base UI had removed its dialog by that frame. UI SDK's dialog was still in the page for one more frame, fully visible.
+| Exit test | 16 November 2026, UI SDK beta.3 and beta.5 | 1 December 2026, UI SDK beta.23 |
+|---|---|---|
+| UI SDK dialog with shadcn keyframes | Flash in 9 of 9 runs (six on beta.3 and three on beta.5) | Flash in 3 of 3 |
+| shadcn Base UI dialog with the same keyframes | Flash in 0 of 9 runs | Flash in 0 of 3 |
+| UI SDK dialog with `data-closed:fill-mode-forwards` | Fixed in 6 of 6 runs (three on each beta) | Fixed in 3 of 3 |
+| UI SDK dialog with CSS transitions | Flash in 0 of 9 runs | Flash in 0 of 3 |
 
-There are two fixes, and both passed.
-
-The first keeps shadcn's classes and adds one. `fill-mode-forwards` is a tw-animate-css utility that sets [`animation-fill-mode`](https://developer.mozilla.org/en-US/docs/Web/CSS/animation-fill-mode), so the dialog holds the end of its exit animation until UI SDK removes it:
+The flash happened when the exit animation stopped applying and UI SDK's dialog was still mounted for one more frame. With `fill-mode-forwards`, tw-animate-css sets [`animation-fill-mode`](https://developer.mozilla.org/en-US/docs/Web/CSS/animation-fill-mode) so the dialog holds the final frame until UI SDK removes it.
 
 ```tsx
 <DialogContent className="… data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:fill-mode-forwards">
 ```
 
-Put the same class on `DialogBackdrop`. With it, the extra frame was gone in 6 of 6 runs, three on each beta.
+Put the same class on `DialogBackdrop`.
 
-The second uses transitions, the way UI SDK's docs do. UI SDK puts `data-starting-style` on a popup for its first frame and `data-ending-style` while it leaves, and waits for the transition to finish:
+For a new dialog, use CSS transitions on `data-starting-style` and `data-ending-style`. UI SDK keeps the dialog mounted until the transition finishes.
 
 ```tsx
 <DialogContent className="… transition-[opacity,scale] duration-100 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0">
 ```
 
-This version showed no extra frame in 9 runs. A transition ends on its final style, so there is no frame where the dialog can snap back. Use it for new code. Our [UI SDK animation recipes](/blog/what-is-vercel-ui-sdk#how-do-you-animate-ui-sdk-components) are written this way.
+The opacity stays at zero when the transition ends. The [UI SDK animation recipes](/blog/what-is-vercel-ui-sdk#how-do-you-animate-ui-sdk-components) use the same approach.
 
 ## UI SDK's web.css and dark mode in a shadcn project
 
-We'd skip it. In our shadcn project, UI SDK's default stylesheet, `@ui-sdk/core/web.css`, moved shadcn's own Dialog off-centre and changed its Switch and Tabs. Its dark mode followed the operating system while the app's theme switch said otherwise.
-
-UI SDK's docs suggest importing the file after Tailwind:
+Use your existing Tailwind classes to style UI SDK parts. The optional `@ui-sdk/core/web.css` also matches shadcn/ui elements that share `data-slot` names, such as `dialog-content` and `switch`. We put this import after Tailwind in the test app.
 
 ```css
 @import "@ui-sdk/core/web.css" layer(components);
 ```
 
-We did that and found two problems.
+On 16 November, `web.css` targeted 230 distinct slot names. The 14 shadcn components used 71, with 31 in common. The shadcn dialog picked up a margin and opened 128 px right of centre and 161 px below it in a 1280 by 800 viewport. The UI SDK dialog wearing the same classes also moved. A line appeared under shadcn's tab list. The switch picked up 2 px of padding, pushing its thumb outside the track.
 
-First, it restyles shadcn's own components. The file styles parts by their `data-slot` name, and shadcn's components carry `data-slot` names too. `web.css` has 230 distinct slot names. Our 14 shadcn components use 71, and 31 of them are the same, including `button`, `switch`, `switch-thumb`, `tabs-list`, `dialog-content` and `select-trigger`. After the import, shadcn's Dialog opened 128px right of centre and 161px low in a 1280 by 800 window, because its `dialog-content` part had picked up a margin from `web.css`. The UI SDK dialog that carried shadcn's classes moved as well. shadcn's Switch gained 2px of padding, which pushed its thumb outside the track, and a line appeared under its tabs list.
+On 1 December, importing `web.css` from UI SDK 0.1.0-beta.23 moved the shadcn dialog's top-left corner 128 px right and 164 px down. Its centre was again 128 px right and 161 px low in the same viewport.
 
-Second, its dark mode follows the operating system and ignores shadcn's theme switch. `web.css` chooses colours with [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark). Our Next.js build rewrote every `light-dark()` call into a rule that reads the operating system's setting. [Lightning CSS does this](https://lightningcss.dev/transpilation.html) so older browsers get the colours too. shadcn switches theme with a `dark` class on the page. The two disagree whenever a visitor picks a theme that differs from their system:
+The SDK's default button also followed the operating system in both builds. `web.css` uses [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark). Our Next.js build [compiled it to a `prefers-color-scheme` rule](https://lightningcss.dev/transpilation.html), while the shadcn theme switch toggled the page's `dark` class.
 
-| System | Theme chosen in the app | Page | UI SDK's default button |
+| System setting | App theme | UI SDK button with `web.css` | With the token bridge |
 |---|---|---|---|
 | Light | Light | Light | Light |
-| Light | Dark | Dark | Light (mismatch) |
-| Dark | Light | Light | Dark (mismatch) |
+| Light | Dark | Light | Dark |
+| Dark | Light | Dark | Light |
 | Dark | Dark | Dark | Dark |
 
 ### The token bridge
 
-The theme problem has a short fix. `web.css` reads its colours from tokens named after shadcn's, with a `--ui-` prefix. Point each one at your shadcn token, anywhere after the theme in `globals.css`:
+If you use `web.css`, point these 11 `--ui-*` tokens at shadcn's tokens after the theme in `globals.css`.
 
 ```css
 :root {
@@ -236,72 +241,55 @@ The theme problem has a short fix. `web.css` reads its colours from tokens named
 }
 ```
 
-With these 11 lines, UI SDK's button followed the app's theme in all four combinations. Its corners went from square to shadcn's 10px radius, and its Switch took the same track colour as shadcn's Switch in light and dark.
+On 16 November, the bridge made the SDK button follow the app theme in all four combinations and rounded its corners to 10 px. The UI SDK switch picked up shadcn's track colour in light and dark. The 1 December retest with beta.23 confirmed the four button outcomes and the 10 px radius. The shadcn dialog still opened off centre.
 
-The picture below is the test page with the app in dark mode on a light system. The top row is shadcn's own components and the bottom row is UI SDK's, before the bridge on the left and after it on the right.
+The 16 November screenshot shows the dark app theme on a light system. The shadcn components are on top and the UI SDK components are below. The right column has the token bridge.
 
 ![Two columns, web.css as documented and web.css plus the token bridge, each with two rows. Top row, shadcn's own Button, Switch and Tabs: in both columns the Switch thumb sits outside its track, and in the first column a line shows under the tabs. Bottom row, UI SDK's Button, Switch and Tabs: in the first column the button is a white box, the switch is a white square and the selected tab cannot be read; in the second column all three follow the dark theme with rounded corners.](/blog/ui-sdk-with-shadcn/theme-bridge.png)
 
-The bridge does nothing for the first problem. In the top row, shadcn's Switch thumb is out of place on both sides.
-
-So in a shadcn project, skip `web.css` and style UI SDK parts with the classes you already use. If you import it for a quick start, add the bridge and then look at every shadcn component on your pages.
+The token bridge leaves the shared slot selectors in place. Check the layout of existing shadcn components if you import `web.css`.
 
 ## Can you install UI SDK components with the shadcn CLI?
 
-Yes. A shadcn registry can ship components built on UI SDK, and the CLI installs UI SDK along with them. Check two things in a registry item first: where it writes its files and which UI SDK version it asks for. `shadcn view` prints both without installing anything:
+Yes. Before installing a registry item, use `shadcn view` to see its file targets and the package versions in `dependencies`.
 
 ```bash
-npx shadcn@latest view @keyframery/tabs
+npx shadcn@latest view https://keyframery.com/r/tabs.json
 ```
 
-Look at each file's `target` and at `dependencies`. We tried two registries.
+Install the Keyframery Tabs item by its registry URL.
 
-Our own registry, `@keyframery`, went first. `npx shadcn@latest add @keyframery/tabs` found it with no setup. It wrote three files, into `components/keyframery/` and `lib/`, and left shadcn's `components/ui/tabs.tsx` alone. Both sets of tabs then built on one page.
+```bash
+npx shadcn@latest add https://keyframery.com/r/tabs.json
+```
 
-The problem: in this test the item pinned UI SDK `0.1.0-beta.2`, so the install moved our project back from beta.3 to beta.2. We reinstalled beta.5 afterwards and the tabs still type-checked and built. We have since moved the pin to `0.1.0-beta.9`. If your project is on a newer release than the pin, run your UI SDK install again after adding one of our components. The [installation guide](/docs/installation) has the rest.
+On 16 November, Keyframery Tabs wrote three files under `components/keyframery/` and `lib/`. The item pinned `0.1.0-beta.2`, replacing beta.3. Both sets of tabs built again after we installed beta.5. On 1 December the item pinned `0.1.0-beta.17`, replacing beta.23. shadcn's `components/ui/tabs.tsx` stayed unchanged on both dates. After reinstalling beta.23, we built and opened a page with both sets of tabs. Reinstall your tested versions of React and Core UI SDK if the registry changes them. See the [Keyframery installation guide](/docs/installation).
 
-The second was SPEC-01, a hardware-style kit from the [shuding/spec-01](https://github.com/shuding/spec-01) repository. Its slider item writes to `components/ui/slider.tsx`, the path shadcn's own slider uses. On 16 November it also asked for a UI SDK build (`0.0.0-20261111125312.ga16c1d57`) that npm doesn't have, so the install stopped at the dependency step and wrote nothing. shadcn's slider was untouched. Both things may have changed by the time you read this.
+[SPEC-01's Slider](https://spec-01.vercel.app/r/slider.json) targeted `components/ui/slider.tsx`, the path used by shadcn's Slider. On both test dates it requested UI SDK build `0.0.0-20261111125312.ga16c1d57`. Dependency installation failed both times. On 1 December npm returned `ETARGET`. The existing Slider file was unchanged in both tests.
 
-UI SDK is in beta and its releases come days apart, so expect registries to pin exact versions for a while.
+For a browser agent that can act on a UI SDK component installed with the same CLI, see [WebMCP in React with approval](/docs/guides/webmcp-react).
 
 ## The bundle cost of running both
 
-A page with shadcn's Base UI dialog and UI SDK's dialog loaded 69.8 KB more gzipped JavaScript than a blank page. Each dialog alone added 36.8 KB and 33.4 KB, which comes to 70.2 KB, so the two libraries share almost no code.
+In our 16 November build with Next.js 16.4.5, both dialogs added 69.8 KB of gzipped JavaScript over a blank route. In the 1 December retest with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23, both dialogs added 86.8 KB. We added up the gzipped scripts Chrome requested on a fresh load of each route.
 
-These are the scripts each page loads in the production build:
+| Route | 16 November total | 16 November added | 1 December total | 1 December added |
+|---|---:|---:|---:|---:|
+| Blank | 172.1 KB | | 135.4 kB | |
+| shadcn Dialog (Base UI) | 208.9 KB | 36.8 KB | 173.0 kB | 37.6 kB |
+| UI SDK Dialog | 205.5 KB | 33.4 KB | 184.6 kB | 49.2 kB |
+| Both dialogs | 241.9 KB | 69.8 KB | 222.2 kB | 86.8 KB |
 
-| Page | Scripts, gzipped | Added to a blank page |
-|---|---|---|
-| Blank page | 172.1 KB | |
-| shadcn Dialog (Base UI) | 208.9 KB | 36.8 KB |
-| UI SDK Dialog | 205.5 KB | 33.4 KB |
-| Both dialogs | 241.9 KB | 69.8 KB |
-
-That is fine for a page that needs one component from each library. It is a reason to avoid shipping two of everything.
+On 16 November, the separate dialog increments added up to 70.2 KB. On 1 December their sum matched the combined increment. There was little overlap in the JavaScript each dialog added.
 
 ## Should you move a shadcn project to UI SDK?
 
-No. Nothing in shadcn/ui is deprecated, and UI SDK is a beta whose docs say its APIs may change. Keep your shadcn components. They work, and moving them means renaming parts and state classes for no gain your users would see.
+Keep the shadcn/ui components you already use. On 16 November we checked 17 UI SDK components against shadcn's registry and found no same-named items. That included [Color Picker](/docs/components/color-picker) and [Image Cropper](/docs/components/image-cropper). Tree, Token Input, Rating and Number Input were also absent. For the SDK parts you add, save the exact version you've tested.
 
-Add UI SDK where shadcn/ui has no component. Color Picker, Image Cropper, Tree, Token Input, Rating and Number Input are in UI SDK and have no same-named component in shadcn's registry. We checked 17 UI SDK components against that registry and found none of them there.
-
-When you add it, pin the exact version: write `0.1.0-beta.5` in `package.json`, without a caret. npm lists five betas between 12 and 15 November.
-
-If you want UI SDK components that already animate, that is what we build. The tabs installed in this test came from [Keyframery's components](/docs/components), and the [theming page](/docs/theming) explains how they use shadcn's tokens.
+Keyframery is the animated component library for Vercel's UI SDK. Use the [theming guide](/docs/theming) to style Keyframery's components with the same tokens as your shadcn/ui components.
 
 ## How we tested, and what we didn't
 
-We tested UI SDK 0.1.0-beta.3 and 0.1.0-beta.5 with shadcn CLI 4.23.0 and Next.js 16.4.5, in headless Chrome 157 on one Mac, on 16 November 2026.
+Both tests used a fresh Next.js app with the default shadcn Base UI setup, on one Mac. The November setup used pnpm. The December setup used npm and separate production routes for the bundle measurements. TypeScript and the production build passed in both. The versions are listed with the [test setup](#does-shadcnui-support-ui-sdk-yet).
 
-A script opened and closed each dialog and read its computed styles on every animation frame. For the closing frame we also recorded the frames Chrome drew, with tracing turned on, and checked the pixels. We installed with pnpm, and the commands above are written for npm. The test pages and scripts aren't published with this post.
-
-What this doesn't cover:
-
-- shadcn projects on the Radix or React Aria base. We tested the default, Base UI.
-- Vite and other build tools. The dark-mode result depends on how the build compiles `light-dark()`.
-- Safari and Firefox.
-- UI SDK components other than Dialog, Tabs, Switch and Button.
-- Keyboard and screen-reader behaviour. We measured styling and animation only.
-- A way to limit `web.css` to UI SDK parts, so it leaves shadcn's alone.
-
-UI SDK changes quickly. Compare the versions in the table at the top with what you install before you rely on any of these results.
+We measured styling and animation in headless Chrome, along with first-load JavaScript. The results apply to the Base UI variants in these Next.js builds. Dark mode depends on how the build handles `light-dark()`. Keyboard and screen-reader behaviour were outside the test.

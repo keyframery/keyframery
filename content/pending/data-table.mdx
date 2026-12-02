@@ -1,0 +1,44 @@
+## Use it with UI SDK
+
+Import Data Table from `@/components/keyframery/data-table` after installation. The table uses UI SDK Core's `definePrimitive` for its state. Give each row a stable ID and define the columns you want to show. In this example the UI SDK Button and the checkboxes share a React state value through `selected` and `onSelectedChange`.
+
+```tsx
+"use client"
+
+import { useState } from "react"
+import { Button } from "@ui-sdk/react/button"
+import { DataTable, type DataTableColumnDef } from "@/components/keyframery/data-table"
+
+const orders = [
+  { id: "1042", customer: "Maya Chen", status: "Paid" },
+  { id: "1041", customer: "Tom Okafor", status: "Pending" },
+]
+const paidOrderIds = orders.filter((order) => order.status === "Paid").map((order) => order.id)
+
+const columns: DataTableColumnDef<(typeof orders)[number]>[] = [
+  { id: "customer", header: "Customer", searchable: true },
+  { id: "status", header: "Status" },
+]
+
+export default function OrderTable() {
+  const [selected, setSelected] = useState<string[]>([])
+
+  return (
+    <DataTable
+      label="Orders"
+      data={orders}
+      columns={columns}
+      selected={selected}
+      onSelectedChange={setSelected}
+      toolbar={
+        <Button
+          className="rounded-md border border-border px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => setSelected(paidOrderIds)}
+        >
+          Select paid orders
+        </Button>
+      }
+    />
+  )
+}
+```

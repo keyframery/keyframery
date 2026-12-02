@@ -164,6 +164,36 @@ function registryItem(slug) {
    a link to /docs/components/<helper> would be a 404. */
 const depLink = (d) => (slugs.includes(d) ? `[${d}](/docs/components/${d})` : `\`${d}\``)
 
+/* The install card's data (site/components/docs/install-block.tsx): per framework, the command and what it adds.
+   The React manual steps follow as the card's children; Vue points at its registry item instead. */
+const dep = (d) => (slugs.includes(d) ? { name: d, href: `/docs/components/${d}` } : { name: d })
+function installData(slug, { onSdk, core, deps, installSlugs, examplesUse }) {
+  const react = {
+    name: "React",
+    command: `npx shadcn@latest add ${installSlugs.map((name) => `@keyframery/${name}`).join(" ")}`,
+    root: "components/keyframery/",
+    files: [`${slug}.tsx`, `primitives/${slug}.tsx`, ...(core ? [`core/${slug}-core.ts`] : []), ...deps.coreHelpers.map((name) => `core/${name}-core.ts`)],
+    installs: [...(onSdk ? ["UI SDK"] : []), "Motion tokens"],
+    buildsOn: deps.local.map(dep),
+    forExamples: examplesUse.map(dep),
+  }
+  if (!hasVue(slug)) return { frameworks: [react] }
+  const vueFiles = fs.readdirSync(path.join(root, "frameworks/vue", slug)).length
+  const vue = {
+    name: "Vue",
+    command: `npx shadcn-vue@latest add ${installSlugs.map((name) => `https://keyframery.com/r/vue/${name}.json`).join(" ")}`,
+    root: "components/keyframery/",
+    files: [`${slug}/`],
+    fileCount: vueFiles,
+    installs: [...(onSdk ? ["UI SDK for Vue"] : []), "Motion tokens"],
+    buildsOn: deps.local.map(dep),
+    forExamples: examplesUse.map(dep),
+    registry: `https://keyframery.com/r/vue/${slug}.json`,
+    guide: { label: "Install for Vue", href: "/docs/installation/vue" },
+  }
+  return { frameworks: [react, vue] }
+}
+
 /* The manual step for what a component builds on: copy the ones with a page from their page, add helpers with the CLI. */
 function manualDeps(local) {
   const pages = local.filter((d) => slugs.includes(d))
@@ -263,7 +293,6 @@ for (const slug of slugs) {
   const deps = registryItem(slug)
   const examplesUse = slug === "agent-pointer" ? ["input", "form", "select"] : []
   const installSlugs = [slug, ...examplesUse]
-  const examplesNote = ` The install command also adds ${examplesUse.map(depLink).join(", ")} for the preview and examples.`
   const notesFile = `content/pending/${slug}.mdx`
   const notes = fs.existsSync(path.join(root, notesFile)) ? read(notesFile).trim() : ""
 
@@ -283,16 +312,7 @@ for (const slug of slugs) {
     ...(notes ? [notes, ""] : []),
     "## Installation",
     "",
-    ...(hasVue(slug) ? ['<Tabs groupId="framework" persist items={["React", "Vue"]}>', '<Tab value="React">', ""] : []),
-    '<Tabs items={["CLI", "Manual"]}>',
-    '<Tab value="CLI">',
-    "",
-    fence("npm", `npx shadcn@latest add ${installSlugs.map((name) => `@keyframery/${name}`).join(" ")}`),
-    "",
-    `This adds \`components/keyframery/${slug}.tsx\` and its primitive to your project${onSdk ? ", and installs UI SDK" : ""}${deps.local.length ? `, along with ${deps.local.map(depLink).join(", ")}, which it builds on` : ""}. The motion tokens are added to your global CSS the first time you install a component.${examplesUse.length ? examplesNote : ""}`,
-    "",
-    "</Tab>",
-    '<Tab value="Manual">',
+    `<Install data={${JSON.stringify(installData(slug, { onSdk, core, deps, installSlugs, examplesUse }))}}>`,
     "",
     "<Steps>",
     "<Step>",
@@ -352,22 +372,7 @@ for (const slug of slugs) {
     "</Step>",
     "</Steps>",
     "",
-    "</Tab>",
-    "</Tabs>",
-    ...(hasVue(slug)
-      ? [
-          "",
-          "</Tab>",
-          '<Tab value="Vue">',
-          "",
-          fence("npm", `npx shadcn-vue@latest add ${installSlugs.map((name) => `https://keyframery.com/r/vue/${name}.json`).join(" ")}`),
-          "",
-          `This adds \`components/keyframery/${slug}/\` (one file per part, with the same part names as React) to your Vue or Nuxt project${onSdk ? ", installs UI SDK for Vue" : ""} and adds the motion tokens to your global CSS.${examplesUse.length ? examplesNote : ""} See [Install for Vue](/docs/installation/vue).`,
-          "",
-          "</Tab>",
-          "</Tabs>",
-        ]
-      : []),
+    "</Install>",
     "",
     "## Usage",
     "",
@@ -483,6 +488,8 @@ for (const slug of slugs) {
             "tsx",
             `// Before\nimport { … } from "@ui-sdk/react/${sdk}"\n\n// After: same parts, same props, now animated\nimport { … } from "@/components/keyframery/primitives/${slug}"`,
           ),
+          "",
+          "If you use shadcn/ui, see [which Tailwind classes also work on UI SDK parts](/blog/ui-sdk-with-shadcn#which-shadcn-classes-work-on-ui-sdk-parts).",
           "",
         ]
       : []),

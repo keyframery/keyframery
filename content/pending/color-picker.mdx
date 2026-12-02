@@ -1,0 +1,39 @@
+## Use it with UI SDK
+
+After installation, switch your Color Picker import to `@/components/keyframery/color-picker` to use Keyframery's styles. Its `value` takes a CSS color string. Here `onValueChange` updates the preview as you edit the color. Use `onValueCommit` if you want to save only when an edit ends. See the [UI SDK Color Picker reference](https://ui-sdk.dev/docs/react/components/color-picker).
+
+```tsx
+"use client"
+
+import { useState } from "react"
+import {
+  ColorPicker,
+  ColorPickerArea,
+  ColorPickerAreaThumb,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+} from "@/components/keyframery/color-picker"
+
+export default function BrandColor() {
+  const [color, setColor] = useState("#0369a1")
+
+  return (
+    <div className="grid justify-items-start gap-3">
+      <ColorPicker aria-label="Brand color" format="hex" value={color} onValueChange={setColor}>
+        <ColorPickerArea>
+          <ColorPickerAreaThumb />
+        </ColorPickerArea>
+        <ColorPickerSlider channel="hue">
+          <ColorPickerSliderThumb />
+        </ColorPickerSlider>
+        <ColorPickerInput aria-label="Hex color" />
+      </ColorPicker>
+      <p className="text-sm">
+        <span aria-hidden="true" className="me-2 inline-block size-3 rounded-full" style={{ backgroundColor: color }} />
+        Brand color: {color}
+      </p>
+    </div>
+  )
+}
+```

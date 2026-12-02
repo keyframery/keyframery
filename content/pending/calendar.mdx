@@ -1,0 +1,43 @@
+## Use it with UI SDK
+
+Import the Calendar parts from `@/components/keyframery/calendar` after installation. In single-date mode, `onValueChange` gives you an ISO date such as `"2026-12-01"`, with no time zone. This example stores that date in React state and uses `unavailable` to make weekends unselectable. Keep the `Suspense` boundary with Next.js Cache Components because Calendar reads the current date. See the [UI SDK Calendar reference](https://ui-sdk.dev/docs/react/components/calendar).
+
+```tsx
+"use client"
+
+import { Suspense, useState } from "react"
+import {
+  Calendar,
+  CalendarGrid,
+  CalendarHeader,
+  CalendarHeading,
+  CalendarNext,
+  CalendarPrevious,
+} from "@/components/keyframery/calendar"
+
+export default function DeliveryCalendar() {
+  const [date, setDate] = useState<string | null>(null)
+
+  return (
+    <Suspense fallback={<p>Loading calendar…</p>}>
+      <div className="grid justify-items-start gap-3">
+        <Calendar
+          aria-label="Delivery date"
+          mode="single"
+          unavailable={{ weekday: [0, 6] }}
+          value={date}
+          onValueChange={(next) => setDate(typeof next === "string" ? next : null)}
+        >
+          <CalendarHeader>
+            <CalendarPrevious />
+            <CalendarHeading />
+            <CalendarNext />
+          </CalendarHeader>
+          <CalendarGrid />
+        </Calendar>
+        <output className="text-sm">{date ? `Delivery date: ${date}` : "Choose a weekday"}</output>
+      </div>
+    </Suspense>
+  )
+}
+```

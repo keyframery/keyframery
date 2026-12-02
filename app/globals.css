@@ -727,3 +727,337 @@ body:has(.lp) [data-theme-toggle] {
     stroke-dashoffset: 0;
   }
 }
+
+/* ---------- Component pages: the install card (site/components/docs/install-block.tsx) ----------
+   Two keys above one card. The card's header holds the package manager and the copy key, its body the
+   command, its foot what the command adds. Surfaces are steps of the page's own ink, so the card works in
+   light and dark without colours of its own; the only colour is the runner, in the playhead's cobalt. */
+.kf-install {
+  display: grid;
+  gap: 10px;
+  margin-block: 1.25rem 0;
+}
+.kf-install-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.kf-install-card {
+  overflow: hidden;
+  border-radius: 14px;
+  background-color: var(--card);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent), 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -10px rgb(0 0 0 / 0.12);
+}
+.dark .kf-install-card {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.03), 0 8px 20px -12px rgb(0 0 0 / 0.7);
+}
+.kf-install-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 2px 2px;
+  background-color: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+/* The package manager: the house segmented control lying flat in the header, its key the only raised thing. */
+.kf-install .kf-install-pm {
+  --segmented-control-track: transparent;
+  --segmented-control-height: 1.625rem;
+  --segmented-control-item-padding: 0.625rem;
+  --segmented-control-radius: 9px;
+  --segmented-control-key-radius: 7px;
+  box-shadow: none;
+}
+.kf-install .kf-install-pm :is([data-slot="segmented-control-item"], [data-slot="segmented-control-item-copy"]) {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+.kf-install-line {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kf-install-line pre {
+  margin: 0;
+  padding: 15px 16px 16px;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 22px;
+  color: var(--foreground);
+  white-space: pre;
+}
+.kf-install-prompt {
+  margin-inline-end: 10px;
+  color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+  user-select: none;
+}
+/* The runner: the one part of the line that changes. Its box eases to the new width while the new words
+   roll up into it, so the package name after it slides instead of jumping. */
+.kf-install-runner {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 22px;
+  vertical-align: top;
+  color: var(--cut);
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kf-install-ghost {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+}
+.kf-install-roll {
+  display: inline-block;
+  white-space: pre;
+}
+.kf-install-roll[data-rolled] {
+  animation: kf-install-roll 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes kf-install-roll {
+  from { transform: translateY(80%); opacity: 0; filter: blur(3px); }
+  to { transform: none; opacity: 1; filter: none; }
+}
+/* Copy: the glyph turns into a tick in place, then back. */
+.kf-install-copy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  outline: none;
+  transition: background-color 150ms, color 150ms;
+}
+.kf-install-copy:hover {
+  background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+.kf-install-copy:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.kf-install-copy > svg {
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 14px;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms, filter 160ms;
+}
+.kf-install-check-icon {
+  transform: scale(0.4);
+  opacity: 0;
+  filter: blur(2px);
+}
+.kf-install-copy[data-copied] {
+  color: var(--foreground);
+}
+.kf-install-copy[data-copied] .kf-install-copy-icon {
+  transform: scale(0.4);
+  opacity: 0;
+  filter: blur(2px);
+}
+.kf-install-copy[data-copied] .kf-install-check-icon {
+  transform: none;
+  opacity: 1;
+  filter: none;
+}
+/* What the command adds: a short ledger, labels in one column, values as chips. */
+.kf-install-facts {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 12px 16px 14px;
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 7%, transparent);
+  font-size: 12.5px;
+}
+.kf-install-row {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.kf-install-row dt {
+  line-height: 22px;
+  color: var(--muted-foreground);
+}
+.kf-install-row dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+.kf-install-root {
+  margin-inline-end: 1px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--muted-foreground);
+}
+.kf-install-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding-inline: 7px;
+  border-radius: 6px;
+  background-color: color-mix(in oklab, var(--foreground) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1;
+  color: color-mix(in oklab, var(--foreground) 88%, transparent);
+  white-space: nowrap;
+}
+.kf-install-chip[data-plain] {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+}
+.kf-install-chip[data-link] {
+  outline: none;
+  text-decoration: none;
+  transition: background-color 150ms, box-shadow 150ms, color 150ms;
+}
+.kf-install-chip[data-link]:hover {
+  background-color: var(--background);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 14%, transparent), 0 1px 2px rgb(0 0 0 / 0.06);
+  color: var(--foreground);
+}
+.kf-install-chip[data-link]:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.kf-install-manual-note p {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.kf-install-link {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+  text-underline-offset: 3px;
+}
+.kf-install-manual > :first-child {
+  margin-top: 0.25rem;
+}
+@media (max-width: 30rem) {
+  .kf-install-row {
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kf-install-runner,
+  .kf-install-copy > svg {
+    transition: none;
+  }
+  .kf-install-roll[data-rolled] {
+    animation: none;
+  }
+}
+
+/* ---------- Docs: every tabbed code box in the same material as the install card ----------
+   Fumadocs' tabs (React · Vue, and npm · pnpm · yarn · bun) as a tinted header with flat keys; the chosen
+   tab is a raised key, like the segmented controls on the page, instead of an underline. */
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) {
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background-color: var(--card);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent), 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -10px rgb(0 0 0 / 0.12);
+}
+.dark #nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.03), 0 8px 20px -12px rgb(0 0 0 / 0.7);
+}
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] {
+  gap: 2px;
+  padding: 6px;
+  background-color: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"] {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+  transition: background-color 150ms, color 150ms, box-shadow 150ms;
+}
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"]:hover {
+  color: var(--foreground);
+}
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"][data-active] {
+  background-color: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.05), 0 3px 6px -2px rgb(0 0 0 / 0.1);
+}
+.dark #nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"][data-active] {
+  background-color: var(--accent);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 6px -1px rgb(0 0 0 / 0.6);
+}
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+/* The package-manager tabs: their underline goes, their names are set in the code's mono. */
+#nd-page [role="tab"] > div.absolute {
+  display: none;
+}
+#nd-page .bg-fd-card:has(> [role="tablist"]) > [role="tablist"] > [role="tab"] {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* ---------- Docs: inline code sits inside the line ----------
+   A name in a sentence is a word with a tint, not a button: 0.86em of the mono with 1px of air above and
+   below, so a paragraph full of names keeps the same line height as one with none. */
+#nd-page .prose :where(code):not(pre code):not(.not-prose *) {
+  padding: 1px 5px;
+  border: 0;
+  border-radius: 5px;
+  background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 7%, transparent);
+  font-size: 0.86em;
+  line-height: 1.4;
+  color: color-mix(in oklab, var(--foreground) 92%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+#nd-page .prose a > code:not(pre code) {
+  color: inherit;
+}
+/* A chip that opens a component's page says so with a small chevron, which steps forward on hover. */
+.kf-install-chip[data-link]::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  margin-inline-start: 6px;
+  border-top: 1.25px solid currentColor;
+  border-right: 1.25px solid currentColor;
+  opacity: 0.45;
+  transform: rotate(45deg);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms;
+}
+.kf-install-chip[data-link]:hover::after {
+  opacity: 0.8;
+  transform: translateX(1.5px) rotate(45deg);
+}
+/* A command longer than the card fades out at its edge and scrolls, instead of being cut by the border. */
+.kf-install-line {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.kf-install-line pre {
+  padding-inline-end: 32px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kf-install-chip[data-link]::after {
+    transition: none;
+  }
+}

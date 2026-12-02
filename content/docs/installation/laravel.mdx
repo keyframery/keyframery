@@ -129,6 +129,8 @@ composer run dev
 
 ## Notes for Laravel
 
+Using the React starter kit? See [which of its shadcn/ui classes work on UI SDK parts](/blog/ui-sdk-with-shadcn#which-shadcn-classes-work-on-ui-sdk-parts).
+
 - **Where files go.** The CLI follows the starter kit's `components.json`, so components land next to its own in `resources/js/components/`, and `@/` resolves to `resources/js/`.
 - **Reformatting.** The starter kit's setup can reformat every file under `resources/js/` when Composer updates. Keyframery's files keep type-checking after that.
 - **Motion style.** Wrap the Inertia app in `<KeyframeryProvider motion="calm">` in `resources/js/app.tsx`, or put `data-motion="calm"` on `<html>` in `resources/views/app.blade.php`.
