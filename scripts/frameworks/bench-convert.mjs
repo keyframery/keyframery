@@ -12,23 +12,29 @@
    Existing files are never overwritten unless you pass --force, and the ones listed in _convert.json `hand`
    (finished by hand) never are.
 
-   Usage: node scripts/frameworks/bench-convert.mjs [--force] [--dry] [slug | slug/example ...] */
+   Usage: node scripts/frameworks/bench-convert.mjs [--fw vue|svelte] [--force] [--dry] [slug | slug/example ...] */
 
 import fs from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { convertSvelte } from "./bench-convert-svelte.mjs"
+import { sveltePilotSlugs } from "./svelte-pilots.mjs"
 
 const require = createRequire(import.meta.url)
 const ts = require("typescript")
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const srcDir = path.join(root, "src/examples")
-const outDir = path.join(root, "frameworks/bench/examples/vue")
-
 const args = process.argv.slice(2)
+const fwIndex = args.indexOf("--fw")
+const framework = fwIndex === -1 ? "vue" : args.splice(fwIndex, 2)[1]
+if (framework !== "vue" && framework !== "svelte") throw new Error("--fw must be vue or svelte")
+const outDir = path.join(root, "frameworks/bench/examples", framework)
 const force = args.includes("--force")
 const dry = args.includes("--dry")
-const only = args.filter((a) => !a.startsWith("--"))
+const requested = args.filter((a) => !a.startsWith("--"))
+const only = framework === "svelte" && !requested.length ? sveltePilotSlugs : requested
+const extension = framework === "svelte" ? ".svelte" : ".vue"
 
 /* ---------- naming ---------- */
 
@@ -816,27 +822,33 @@ for (const slug of fs.readdirSync(srcDir).sort()) {
     const ex = f.replace(/\.tsx$/, "")
     const id = `${slug}/${ex}`
     if (only.length && !only.includes(slug) && !only.includes(id)) continue
-    const target = path.join(outDir, slug, ex + ".vue")
+    const target = path.join(outDir, slug, ex + extension)
     if (fs.existsSync(target) && (!force || (manifest.hand ?? []).includes(id))) {
       skipped++
       continue
     }
     let r
     try {
-      r = convert(path.join(dir, f))
+      if (framework === "svelte") {
+        const { svelte, todo } = convertSvelte(path.join(dir, f), ts)
+        r = { content: svelte, todo }
+      } else {
+        const { vue, todo } = convert(path.join(dir, f))
+        r = { content: vue, todo }
+      }
     } catch (e) {
-      r = { vue: null, todo: [`converter crashed: ${e.message}`] }
+      r = { content: null, todo: [`converter crashed: ${e.message}`] }
     }
     results.push([id, r.todo])
     if (r.todo.length) manifest.todo[id] = r.todo
     else delete manifest.todo[id]
     if (dry) {
-      console.log(`----- ${id}${r.todo.length ? `  TODO: ${r.todo.join("; ")}` : ""}\n${r.vue ?? ""}`)
+      console.log(`----- ${id}${r.todo.length ? `  TODO: ${r.todo.join("; ")}` : ""}\n${r.content ?? ""}`)
       continue
     }
-    if (r.vue) {
+    if (r.content) {
       fs.mkdirSync(path.dirname(target), { recursive: true })
-      fs.writeFileSync(target, r.vue)
+      fs.writeFileSync(target, r.content)
       wrote++
     }
   }

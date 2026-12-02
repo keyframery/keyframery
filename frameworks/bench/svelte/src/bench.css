@@ -1,0 +1,24 @@
+/* Match the React bench typography and use the Svelte install's theme. */
+@layer ui-sdk;
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "../../../svelte/_lib/keyframery.css";
+@source "../../../svelte";
+@source "../../examples/svelte";
+@source "./";
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+}
