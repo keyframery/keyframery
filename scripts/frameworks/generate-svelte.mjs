@@ -1,34 +1,52 @@
 import fs from "node:fs"
 import path from "node:path"
 
-import { sveltePilotSlugs } from "./svelte-pilots.mjs"
+import { svelteSlugs } from "./svelte-slugs.mjs"
 
-const contentOnly = new Set(["Dialog", "Popover", "Select"])
-const bindables = {
-  Accordion: ["value"],
-  Checkbox: ["checked"],
-  CheckboxGroup: ["value"],
-  Dialog: ["open"],
-  Popover: ["open"],
-  SegmentedControl: ["value"],
-  Select: ["value", "open", "query"],
-  Switch: ["checked"],
-  Tabs: ["value"],
+const contentOnly = new Set([
+  "AlertDialog", "Autocomplete", "ColorPickerPopover", "Combobox", "ComboboxValue",
+  "CommandPage", "Dialog", "Drawer", "HoverCard", "Popover", "Select", "Tooltip", "TriggerMenu",
+])
+const valueGenerics = {
+  AccordionItem: "T extends string = string",
+  ComboboxChip: "T = string",
+  ComboboxItem: "T = string",
+  SelectItem: "T = string",
+  TriggerMenuItem: "T = string",
 }
-const generics = {
-  Accordion: ["T extends string = string", "T"],
-  AccordionItem: ["T extends string = string", "T"],
-  CheckboxGroup: ["T extends string = string", "T"],
-  DialogContent: ["Payload = unknown", "Payload"],
-  PopoverContent: ["Payload = unknown", "Payload"],
-  SegmentedControl: ["T extends string = string", "T"],
-  Select: ["T = string, Multiple extends boolean | undefined = false", "T, Multiple"],
-  SelectItem: ["T = string", "T"],
-  Tabs: ["T extends string = string", "T"],
+const itemValueKeys = {
+  TriggerMenuItem: '"value" | "onSelect"',
+}
+const styledList = {
+  AutocompleteContent: "AutocompleteList",
+  ComboboxContent: "ComboboxList",
+  SelectContent: "SelectList",
+  TriggerMenuContent: "TriggerMenuList",
 }
 const voidElements = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"])
 const quote = JSON.stringify
 const pad = (depth) => "  ".repeat(depth)
+
+// Read the adapter's public declaration shape to preserve native generics and bindings.
+const sdkPartCache = new Map()
+function sdkPart(root, module, name) {
+  const entry = module.slice("@ui-sdk/react/".length)
+  const key = `${entry}/${name}`
+  if (!sdkPartCache.has(key)) {
+    const dir = path.join(root, "frameworks/test/svelte/node_modules/@ui-sdk/svelte/dist")
+    const exports = fs.readFileSync(path.join(dir, `${entry}.d.ts`), "utf8")
+    const source = exports.match(new RegExp(`export \\{ default as ${name} \\} from "([^"]+)"`))?.[1]
+    const types = source ? fs.readFileSync(path.join(dir, `${source}.d.ts`), "utf8") : ""
+    const generic = types.match(/declare function \$\$render<(.*)>\(\):/)?.[1]
+    const bindings = types.match(/^    bindings: (.*);/m)?.[1]
+      ?? types.match(/Component<.*\{\}, ("[^"]*"(?: \| "[^"]*")*)>/)?.[1]
+    sdkPartCache.set(key, {
+      generic,
+      bindings: bindings ? [...bindings.matchAll(/"([^"]+)"/g)].map(([, prop]) => prop) : [],
+    })
+  }
+  return sdkPartCache.get(key)
+}
 
 /** Emit typed Svelte wrappers from the extracted React render tree. */
 function renderPart(slug, part, api) {
@@ -45,9 +63,10 @@ function renderPart(slug, part, api) {
   const ownsSpeed = role === "wrap" || role === "self"
   const wrapSpeed = role === "wrap" && headless
   const styleSpeed = (ownsSpeed && !wrapSpeed) || role === "portal"
-  const bindingNames = bindables[part.export] ?? []
-  const [generic, typeArgs] = generics[part.export] ?? []
-  const sdkGeneric = generic && !["SelectItem", "AccordionItem"].includes(part.export)
+  const sdk = native ? sdkPart(api.root, host.module, host.name) : {}
+  const bindingNames = sdk.bindings ?? []
+  const generic = valueGenerics[part.export] ?? sdk.generic
+  const typeArgs = generic?.split(",").map((param) => param.trim().split(" ")[0]).join(", ")
   const variants = Object.entries(part.variants ?? {})
   const [variantProp, variant] = variants[0] ?? []
   const variantType = variant ? [variant.default, ...Object.keys(variant.values)].map(quote).join(" | ") : undefined
@@ -91,7 +110,7 @@ function renderPart(slug, part, api) {
     }
     const isPart = node.t === "part"
     const own = node.receivesProps
-    const styledChild = !own && isPart && node.name === "SelectList"
+    const styledChild = !own && isPart && node.name === styledList[part.export]
     if (styledChild) styledParts.add(node.name)
     const tag = isPart && !styledChild ? `Sdk${node.name}` : node.name ?? node.tag
     const attrs = Object.entries(node.attrs ?? {}).map(([key, value]) => {
@@ -128,6 +147,10 @@ function renderPart(slug, part, api) {
           `${pad(depth + 2)}{${index ? ":else if" : "#if"} ${variantProp} === ${quote(value)}}\n${render(tree[0].children, stateName, depth + 3)}`)
         body = `${branches.join("\n")}\n${pad(depth + 2)}{:else}\n${render(node.children, stateName, depth + 3)}\n${pad(depth + 2)}{/if}`
       }
+      if (own && part.export === "AlertDialogClose") {
+        const inset = pad(depth + 2)
+        body = `${inset}{#if render}\n${pad(depth + 3)}{@render content?.(${stateName})}\n${inset}{:else}\n${body.split("\n").map((line) => "  " + line).join("\n")}\n${inset}{/if}`
+      }
       const param = new RegExp(`\\b${stateName}\\b`).test(body) ? stateName : ""
       return `${open}>\n${ind}  {#snippet children(${param})}\n${body}\n${ind}  {/snippet}\n${ind}</${tag}>`
     }
@@ -146,17 +169,18 @@ function renderPart(slug, part, api) {
   const typeName = `${part.export}Props`
   const genericDeclaration = generic ? `<${generic}>` : ""
   const componentType = native
-    ? `PartProps<ComponentProps<typeof Sdk${host.name}${sdkGeneric ? `<${typeArgs}>` : ""}>>`
+    ? `PartProps<ComponentProps<typeof Sdk${host.name}${sdk.generic ? `<${typeArgs}>` : ""}>>`
     : `ElementProps<${quote(host.tag)}>`
-  const sdkType = part.export === "SelectItem" || part.export === "AccordionItem"
-    ? `Omit<${componentType}, "value"> & Pick<ValueProps<T>, "value">`
+  const valueKeys = itemValueKeys[part.export] ?? '"value"'
+  const sdkType = valueGenerics[part.export]
+    ? `Omit<${componentType}, ${valueKeys}> & Pick<ValueProps<T>, ${valueKeys}>`
     : componentType
   const extras = [ownsSpeed && "SpeedProps", variant && `{ ${variantProp}?: ${variantType} }`].filter(Boolean)
   const definitions = [
     native ? '  import type { ComponentProps } from "svelte"' : '  import type { SvelteHTMLElements } from "svelte/elements"',
     native && `  import type { PartProps${ownsSpeed ? ", SpeedProps" : ""} } from "$lib/keyframery"`,
     native && `  import { ${host.name} as Sdk${host.name} } from "${sdkModule(host.module, "svelte")}"`,
-    ["SelectItem", "AccordionItem"].includes(part.export) && `  import type { ${part.export}Props as ValueProps } from "${sdkModule(host.module, "svelte")}"`,
+    valueGenerics[part.export] && `  import type { ${part.export}Props as ValueProps } from "${sdkModule(host.module, "svelte")}"`,
     !native && '  type ElementProps<Tag extends keyof SvelteHTMLElements> = SvelteHTMLElements[Tag] & { [attribute: `data-${string}`]: unknown }',
     `  export type ${typeName}${genericDeclaration} = ${[sdkType, ...extras].join(" & ")}`,
   ].filter(Boolean)
@@ -211,7 +235,7 @@ function renderPart(slug, part, api) {
 export function generateSvelte(args, datas, api) {
   const { root, fw, banner, kebab, sdkModule, renderHandPart, styleFor, write } = api
   const bySlug = new Map(datas.map((data) => [data.slug, data]))
-  const targets = args.length ? sveltePilotSlugs.filter((slug) => args.includes(slug)) : sveltePilotSlugs
+  const targets = args.length ? svelteSlugs.filter((slug) => args.includes(slug)) : svelteSlugs
   const output = path.join(fw, "svelte")
   let count = 0
   const copyCore = (slug) => {
@@ -272,5 +296,5 @@ export function generateSvelte(args, datas, api) {
     write(path.join(dest, "index.ts"), index.join("\n") + "\n")
     count++
   }
-  console.log(`svelte: ${count} pilot components generated or copied from overrides`)
+  console.log(`svelte: ${count} components generated or copied from overrides`)
 }
