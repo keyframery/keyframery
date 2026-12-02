@@ -30,6 +30,12 @@ test("a source file in a Manual tab accordion becomes LazyCode with its plain te
   assert.equal(attribute(lazy, "code"), 'export const a = "x"\nconst b = `y`')
 })
 
+test("a component page's install card counts as the Manual tab: its accordion files become LazyCode", () => {
+  const tree = { type: "root", children: [jsx("Install", {}, [jsx("Steps", {}, [jsx("Accordions", {}, [jsx("Accordion", { title: "a.tsx" }, [pre("tsx", "export {}\n")])])])])] }
+  rehypeLazyCode()(tree)
+  assert.equal(tree.children[0].children[0].children[0].children[0].children[0].name, "LazyCode")
+})
+
 test("code outside a Manual tab accordion is left for the server highlighter", () => {
   const usage = pre("tsx", "<Chart />")
   const inOtherTab = pre("tsx", "<Chart />")
