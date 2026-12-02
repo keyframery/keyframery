@@ -291,10 +291,9 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
           </p>
         </div>
       ) : null}
-      {/* Rendered even while hidden, so a link to a heading inside the steps still finds it. */}
-      <div className="kf-install-manual" hidden={method !== "manual" || Boolean(target.registry)}>
-        {children}
-      </div>
+      {/* Mounted only when open, like a closed tab panel: the steps carry every source file, and rendering them
+          hidden would put all of it in the page's HTML a second time (see scripts/check-page-weight.mjs). */}
+      {method === "manual" && !target.registry ? <div className="kf-install-manual">{children}</div> : null}
     </div>
   )
 }
