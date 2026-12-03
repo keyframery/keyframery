@@ -11,6 +11,7 @@
    --rich-text-editor-min-height    12rem */
 
 import type * as React from "react"
+import { memo } from "react"
 import { Button } from "@ui-sdk/react/button"
 import { AlertDialog, AlertDialogBackdrop, AlertDialogContent, AlertDialogTitle, AlertDialogDescription } from "@/components/ui/alert-dialog"
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -54,7 +55,7 @@ function RichTextEditorViewport(props: React.ComponentProps<typeof Parts.RichTex
   return (
     <Parts.RichTextEditorViewport {...props} className={withClass("kf-editor-text", props.className)}>
       {props.children ?? (state => !state.ready && state.html ? (
-        <div className="kf-editor-server" role="document" dangerouslySetInnerHTML={{ __html: state.html }} />
+        <div className="kf-editor-server" role="document" data-agent-hidden="" data-agent-secret="" dangerouslySetInnerHTML={{ __html: state.html }} />
       ) : null)}
     </Parts.RichTextEditorViewport>
   )
@@ -94,7 +95,7 @@ function RichTextEditorStatus(props: React.ComponentProps<typeof Parts.RichTextE
 function RichTextEditorPreview(props: React.ComponentProps<typeof Parts.RichTextEditorPreview>) {
   return (
     <Parts.RichTextEditorPreview {...props} className={withClass("kf-editor-text", props.className)}>
-      {props.children ?? (state => <div dangerouslySetInnerHTML={{ __html: state.html }} />)}
+      {props.children ?? (state => <div data-agent-hidden="" data-agent-secret="" dangerouslySetInnerHTML={{ __html: state.html }} />)}
     </Parts.RichTextEditorPreview>
   )
 }
@@ -113,7 +114,7 @@ type EditorPanels = {
   modalFinalFocus: () => HTMLElement | undefined
 }
 
-function EditorLayout({ label, subtitle, footerAction, activePanel, dismissPanel, modalFinalFocus }: EditorPanels & {
+const EditorLayout = memo(function EditorLayout({ label, subtitle, footerAction, activePanel, dismissPanel, modalFinalFocus }: EditorPanels & {
   label: string
   subtitle?: string
   footerAction?: React.ReactNode
@@ -156,7 +157,7 @@ function EditorLayout({ label, subtitle, footerAction, activePanel, dismissPanel
       <EditorForms activePanel={activePanel} dismissPanel={dismissPanel} modalFinalFocus={modalFinalFocus} />
     </>
   )
-}
+})
 
 function EditorMenus() {
   return (
@@ -214,29 +215,29 @@ function EditorForms({ activePanel, dismissPanel, modalFinalFocus }: EditorPanel
         <DialogContent inline className="kf-editor-modal" finalFocus={modalFinalFocus}>
           <Parts.RichTextEditorImageDialog>
             {({ image }) => (
-          <form noValidate>
-            <DialogTitle>{image ? "Edit image" : "Insert image"}</DialogTitle>
-            <label>Image URL<input name="src" inputMode="url" defaultValue={image?.src} /></label>
-            <label className="kf-editor-file">
-              <span>Image file</span>
-              <input className="sr-only" name="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"
-                onChange={event => {
-                  const label = event.currentTarget.nextElementSibling
-                  if (label) label.textContent = event.currentTarget.files?.[0]?.name ?? "Choose file"
-                }}
-              />
-              <span aria-hidden="true">Choose file</span>
-            </label>
-            <label>Alt text<input name="alt" defaultValue={image?.alt} /></label>
-            <label><input type="checkbox" name="decorative" defaultChecked={image?.alt === ""} />Decorative image</label>
-            <p data-editor-form-error role="alert" />
-            <div className="kf-editor-panel-actions">
-              {image && <Button className={key} data-editor-action="removeImage">Remove image</Button>}
-              <Button className={key} data-editor-action="cancel">Cancel</Button>
-              <Button type="submit" className="kf-editor-primary">{image ? "Save image" : "Insert image"}</Button>
-            </div>
-          </form>
-        )}
+              <form noValidate>
+                <DialogTitle>{image ? "Edit image" : "Insert image"}</DialogTitle>
+                <label>Image URL<input name="src" inputMode="url" defaultValue={image?.src} /></label>
+                <label className="kf-editor-file">
+                  <span>Image file</span>
+                  <input className="sr-only" name="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={event => {
+                      const label = event.currentTarget.nextElementSibling
+                      if (label) label.textContent = event.currentTarget.files?.[0]?.name ?? "Choose file"
+                    }}
+                  />
+                  <span aria-hidden="true">Choose file</span>
+                </label>
+                <label>Alt text<input name="alt" defaultValue={image?.alt} /></label>
+                <label><input type="checkbox" name="decorative" defaultChecked={image?.alt === ""} />Decorative image</label>
+                <p data-editor-form-error role="alert" />
+                <div className="kf-editor-panel-actions">
+                  {image && <Button className={key} data-editor-action="removeImage">Remove image</Button>}
+                  <Button className={key} data-editor-action="cancel">Cancel</Button>
+                  <Button type="submit" className="kf-editor-primary">{image ? "Save image" : "Insert image"}</Button>
+                </div>
+              </form>
+            )}
           </Parts.RichTextEditorImageDialog>
         </DialogContent>
       </Dialog>
@@ -244,14 +245,14 @@ function EditorForms({ activePanel, dismissPanel, modalFinalFocus }: EditorPanel
         <AlertDialogBackdrop />
         <AlertDialogContent inline className="kf-editor-modal" initialFocus="[data-editor-action=cancel]" finalFocus={modalFinalFocus}>
           <Parts.RichTextEditorClearDialog>
-        <form noValidate>
-          <AlertDialogTitle>Clear draft?</AlertDialogTitle>
-          <AlertDialogDescription>This replaces the current draft. You can undo the change in the editor.</AlertDialogDescription>
-          <div className="kf-editor-panel-actions">
-            <Button className={key} data-editor-action="cancel" autoFocus>Cancel</Button>
-            <Button className="kf-editor-primary" data-editor-action="confirm-clear" data-agent-confirm="Replace or clear the current draft">Clear draft now</Button>
-          </div>
-        </form>
+            <form noValidate>
+              <AlertDialogTitle>Clear draft?</AlertDialogTitle>
+              <AlertDialogDescription>This replaces the current draft. You can undo the change in the editor.</AlertDialogDescription>
+              <div className="kf-editor-panel-actions">
+                <Button className={key} data-editor-action="cancel" autoFocus>Cancel</Button>
+                <Button className="kf-editor-primary" data-editor-action="confirm-clear" data-agent-confirm="Replace or clear the current draft">Clear draft now</Button>
+              </div>
+            </form>
           </Parts.RichTextEditorClearDialog>
         </AlertDialogContent>
       </AlertDialog>
@@ -393,6 +394,7 @@ export const editorCSS = `
   outline-offset: 4px;
   border-radius: 3px;
 }
+:is([data-autoplaying], [data-editor-playing]) [data-slot="rich-text-editor-editable"]:focus-visible { outline: none; }
 .kf-editor-text ::selection { background: var(--rich-text-editor-selection, var(--accent)); }
 .kf-editor-text :is(p, blockquote, ul, ol, pre, figure, hr, [data-slot="rich-text-editor-table-scroll"]) { margin-block: 0 .8em; }
 .kf-editor-text :is(p, ul, ol, blockquote, pre, figure, hr):last-child { margin-block-end: 0; }

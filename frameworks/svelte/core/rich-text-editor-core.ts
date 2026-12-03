@@ -929,7 +929,7 @@ const richTextEditor = definePrimitive({
       state: (state) => ({
         words: state.view?.wordCount ?? 0, characters: state.view?.characterCount ?? 0, counts: state.counts,
       }),
-      attrs: () => ({ "aria-live": "off" }),
+      attrs: () => ({ "aria-live": "off", dir: "auto" }),
     }),
     preview: slot({
       role: "region",

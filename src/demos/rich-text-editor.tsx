@@ -6,13 +6,18 @@ import { RichTextEditor, type DocumentV1 } from "@/components/ui/rich-text-edito
 
 export const meta = { name: "Rich Text Editor", group: "Workspace" }
 
-export const play = [
-  { click: "[data-editor-demo=select]", wait: 1200 },
-  { click: "[data-editor-demo=bold]", wait: 1150 },
-  { click: "[data-editor-demo=insert]", wait: 1250 },
-  { click: "[data-editor-demo=link]", wait: 1650 },
-  { click: "[data-editor-demo=save]", wait: 1800 },
-]
+export const play = [{ click: "[data-editor-demo=start]", wait: 900 }]
+
+const beats = [
+  ["select", 1250],
+  ["bold", 1200],
+  ["tracking", 220],
+  ["insert", 1400],
+  ["link", 1400],
+  ["save", 3000],
+  ["replay", 720],
+  ["reset", 1450],
+] as const
 
 export const controls = {
   layout: { type: "select", label: "Layout", options: ["composer", "document"], default: "composer", group: "Layout" },
@@ -84,10 +89,70 @@ export default function RichTextEditorDemo({
   const [value, setValue] = React.useState<DocumentV1>(reply)
   const [status, setStatus] = React.useState<"idle" | "saved">("idle")
   const [sent, setSent] = React.useState(false)
+  const [playing, setPlaying] = React.useState(false)
+  const [cycle, setCycle] = React.useState(0)
+  const [replaying, setReplaying] = React.useState(false)
   const defaults = layout === "composer" && toolbar === "inline" && counts === "both" &&
     radius === 12 && measure === 64 && height === 192 && !surface && !ink && !mutedInk && !toolbarColor && !selection &&
     placeholder === "Write a reply…" && floatingToolbar && markdownShortcuts && enableTables && enableSlashMenu &&
     enableMentions && !readOnly && spellCheck
+
+  React.useEffect(() => {
+    const frame = stage.current
+    if (!frame || !playing || !defaults || reduced) return
+    const owner = frame.ownerDocument
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let visible = false
+    let index = 0
+    let remaining = 0
+    let scheduled = 0
+
+    function pause() {
+      if (timer !== undefined) {
+        clearTimeout(timer)
+        remaining = Math.max(0, scheduled - performance.now())
+        timer = undefined
+      }
+    }
+    function resume() {
+      if (!visible || owner.hidden || timer !== undefined) return
+      scheduled = performance.now() + remaining
+      timer = setTimeout(() => {
+        timer = undefined
+        const [name, hold] = beats[index]
+        index = (index + 1) % beats.length
+        frame?.querySelector<HTMLElement>(`[data-editor-demo="${name}"]`)?.click()
+        remaining = hold
+        resume()
+      }, remaining)
+    }
+    function visibility() {
+      if (visible && !owner.hidden) resume()
+      else pause()
+    }
+    function yieldToUser(event: Event) {
+      if (!event.isTrusted) return
+      pause()
+      setPlaying(false)
+      setReplaying(false)
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.6
+      visibility()
+    }, { threshold: [0, 0.6] })
+    observer.observe(frame)
+    owner.addEventListener("visibilitychange", visibility)
+    owner.addEventListener("pointerdown", yieldToUser, true)
+    owner.addEventListener("keydown", yieldToUser, true)
+    return () => {
+      pause()
+      observer.disconnect()
+      owner.removeEventListener("visibilitychange", visibility)
+      owner.removeEventListener("pointerdown", yieldToUser, true)
+      owner.removeEventListener("keydown", yieldToUser, true)
+    }
+  }, [playing, defaults, reduced])
 
   const active = () => defaults && !reduced && !document.hidden
   const command = (name: string) =>
@@ -116,13 +181,13 @@ export default function RichTextEditorDemo({
     ...(ink && { "--rich-text-editor-ink": ink }),
     ...(mutedInk && { "--rich-text-editor-muted-ink": mutedInk }),
     ...(toolbarColor && { "--rich-text-editor-toolbar": toolbarColor }),
-    ...(selection && { "--rich-text-editor-selection": selection }),
+    "--rich-text-editor-selection": selection || "color-mix(in oklab, var(--ring) 23%, var(--accent))",
   } as React.CSSProperties
 
   return (
-    <div ref={stage} className="w-full min-w-0 max-w-[630px]">
+    <div ref={stage} data-editor-playing={playing && defaults && !reduced ? "" : undefined} className="w-full min-w-0 max-w-[630px]">
       <RichTextEditor
-        key={reduced ? "poster" : "draft"}
+        key={reduced ? "poster" : cycle}
         value={reduced ? finished : value}
         onValueChange={next => { if (typeof next !== "string") setValue(next) }}
         label="Reply to Morgan"
@@ -144,15 +209,15 @@ export default function RichTextEditorDemo({
         footerAction={<Button size="sm" variant="primary" disabled={readOnly || sent} data-agent-confirm="Send the demo reply to Morgan" onClick={() => setSent(true)}>{sent ? "Reply sent" : "Send reply"}</Button>}
       />
       <div hidden data-agent-hidden>
+        <button type="button" data-editor-demo="start" onClick={() => { if (defaults && !reduced) setPlaying(true) }} />
         <button type="button" data-editor-demo="select" onClick={() => { if (active()) selectPhrase(date) }} />
         <button type="button" data-editor-demo="bold" onClick={() => { if (active()) command("bold") }} />
-        <button type="button" data-editor-demo="insert" onClick={() => {
-          if (!active()) return
-          selectPhrase("tracking page")
-          command("insert")
-        }} />
+        <button type="button" data-editor-demo="tracking" onClick={() => { if (active()) selectPhrase("tracking page") }} />
+        <button type="button" data-editor-demo="insert" onClick={() => { if (active()) command("insert") }} />
         <button type="button" data-editor-demo="link" onClick={() => {
-          if (active()) stage.current?.querySelector<HTMLElement>('[role=menuitem][aria-label="Link"]')?.click()
+          if (!active()) return
+          const items = stage.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []
+          Array.from(items).find(item => item.textContent?.trim() === "Link")?.click()
         }} />
         <button type="button" data-editor-demo="save" onClick={() => {
           if (!active()) return
@@ -162,9 +227,19 @@ export default function RichTextEditorDemo({
           input.form.requestSubmit()
           const selection = stage.current?.ownerDocument.getSelection()
           if (selection?.rangeCount) selection.collapseToEnd()
-          setStatus("saved")
+          const link = stage.current?.querySelector<HTMLAnchorElement>(`a[href="${tracking}"]`)
+          if (link?.textContent === "tracking page") setStatus("saved")
+        }} />
+        <button type="button" data-editor-demo="replay" onClick={() => { if (active()) setReplaying(true) }} />
+        <button type="button" data-editor-demo="reset" onClick={() => {
+          if (!active()) return
+          setReplaying(false)
+          setValue(reply)
+          setStatus("idle")
+          setCycle(current => current + 1)
         }} />
       </div>
+      {replaying && <span className="absolute start-3 top-3 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground" data-agent-hidden>Replaying</span>}
     </div>
   )
 }
