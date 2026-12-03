@@ -1,0 +1,1379 @@
+import {
+  announce, bindDrag, bindDragPreview, createChange, createFocusRecovery, createReorder, createSelection,
+  createVirtualizer, css, definePrimitive, idPart, isRTL, keepFocus, settleDraft,
+  type ChangeDetails, type ChangeSource, type ReorderDraft, type VirtualItem,
+} from "@ui-sdk/core"
+
+export type KanbanCardData = { id: string; title: string }
+export type KanbanColumnData = { id: string; title: string; wipLimit?: number }
+export type KanbanValue = {
+  columnOrder: string[]
+  columns: Record<string, KanbanColumnData>
+  cards: Record<string, KanbanCardData>
+  cardOrder: Record<string, string[]>
+}
+export type Move = {
+  cardIds: string[]
+  from: Array<{ cardId: string; columnId: string; index: number }>
+  to: { columnId: string; index: number }
+}
+export type SaveState =
+  | { status: "idle" }
+  | { status: "saving" | "saved"; operationId: string }
+  | { status: "rejected"; operationId: string; message: string }
+export type BoardCommand =
+  | { type: "move-cards"; move: Move }
+  | { type: "move-column"; columnId: string; from: number; to: number }
+  | { type: "add-card" | "rename-card"; cardId: string; columnId: string; title: string }
+  | { type: "remove-card"; cardId: string; columnId: string }
+  | { type: "add-column" | "rename-column"; columnId: string; title: string }
+  | { type: "remove-column"; columnId: string }
+export type ValueReason =
+  | "drag" | "move-key" | "move-menu" | "imperative"
+  | "add-card" | "rename-card" | "remove-card" | "add-column" | "rename-column" | "remove-column"
+export type KanbanChangeDetails = ChangeDetails<ValueReason> & {
+  operationId: string
+  command: BoardCommand
+}
+export type KanbanOptions = {
+  value?: KanbanValue
+  defaultValue?: KanbanValue
+  onValueChange?: (value: KanbanValue, details: KanbanChangeDetails) => void
+  selected?: string[]
+  defaultSelected?: string[]
+  onSelectedChange?: (ids: string[], details: ChangeDetails<"item-press" | "range" | "clear">) => void
+  collapsed?: string[]
+  defaultCollapsed?: string[]
+  onCollapsedChange?: (ids: string[], details: ChangeDetails<"disclosure" | "imperative">) => void
+  label?: string
+  instructions?: string
+  disabled?: boolean
+  readOnly?: boolean
+  allowCardDrag?: boolean
+  allowColumnDrag?: boolean
+  selectable?: boolean
+  wipMode?: "hard" | "warn"
+  density?: "comfortable" | "compact"
+  windowing?: false | { estimatedCardHeight: number; overscan: number }
+  visibleCardIds?: string[]
+  saveState?: SaveState
+  revision?: string | number
+  canApply?: (command: BoardCommand, value: KanbanValue) => true | string
+  getId?: (kind: "card" | "column") => string
+  onBlocked?: (reason: string, command: BoardCommand) => void
+}
+
+const emptyValue: KanbanValue = { columnOrder: [], columns: {}, cards: {}, cardOrder: {} }
+const idle: SaveState = { status: "idle" }
+const emptyIds: string[] = []
+const instructions = "Use the arrow keys to browse. Press Space or Enter to pick up and drop, Escape to cancel, or F2 to edit. Use the actions to move without dragging."
+const sameOrder = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i])
+const validId = (id: unknown): id is string => typeof id === "string" && id.length > 0
+const has = (record: object, id: string) => Object.hasOwn(record, id)
+const cleanTitle = (title: unknown) => typeof title === "string" ? title.trim() : ""
+
+export function normalizeKanbanValue(value: KanbanValue): KanbanValue {
+  const columns: KanbanValue["columns"] = Object.create(null)
+  const cards: KanbanValue["cards"] = Object.create(null)
+  const cardOrder: KanbanValue["cardOrder"] = Object.create(null)
+  const columnOrder: string[] = []
+  for (const id of value.columnOrder) {
+    if (!validId(id) || has(columns, id) || !has(value.columns, id)) continue
+    const column = value.columns[id]
+    if (column?.id !== id || typeof column.title !== "string") continue
+    columns[id] = column
+    columnOrder.push(id)
+  }
+  for (const column of columnOrder) {
+    cardOrder[column] = []
+    for (const id of (has(value.cardOrder, column) ? value.cardOrder[column] : []) ?? []) {
+      if (!validId(id) || has(columns, id) || has(cards, id) || !has(value.cards, id)) continue
+      const card = value.cards[id]
+      if (card?.id !== id || typeof card.title !== "string") continue
+      cards[id] = card
+      cardOrder[column].push(id)
+    }
+  }
+  const exact = sameOrder(value.columnOrder, columnOrder) &&
+    columnOrder.every(id => value.cardOrder[id] && sameOrder(value.cardOrder[id], cardOrder[id])) &&
+    Object.keys(value.columns).length === columnOrder.length &&
+    Object.keys(value.cardOrder).length === columnOrder.length &&
+    Object.keys(value.cards).length === Object.keys(cards).length
+  return exact ? value : { columns, cards, cardOrder, columnOrder }
+}
+
+export function cardLocations(value: KanbanValue) {
+  const locations = new Map<string, Move["from"][number]>()
+  for (const columnId of value.columnOrder) {
+    value.cardOrder[columnId].forEach((cardId, index) => locations.set(cardId, { cardId, columnId, index }))
+  }
+  return locations
+}
+
+export function proposeCardMove(
+  value: KanbanValue, ids: string[], columnId: string, index?: number,
+  locations = cardLocations(value),
+): Move | string {
+  if (!validId(columnId) || !has(value.columns, columnId)) return "Choose an existing destination column."
+  if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length ||
+    !ids.every(id => validId(id) && locations.has(id))) return "Choose existing cards with distinct IDs."
+  const from = ids.map(id => locations.get(id)!)
+  const columns = new Map(value.columnOrder.map((id, position) => [id, position]))
+  from.sort((a, b) => columns.get(a.columnId)! - columns.get(b.columnId)! || a.index - b.index)
+  const count = value.cardOrder[columnId].length - from.filter(item => item.columnId === columnId).length
+  const position = index === undefined ? count : index
+  if (!Number.isInteger(position) || position < 0 || position > count) return "Choose a position inside the destination column."
+  return { cardIds: from.map(item => item.cardId), from, to: { columnId, index: position } }
+}
+
+export function capacityReason(value: KanbanValue, columnId: string, additions: number, mode: KanbanOptions["wipMode"]) {
+  const column = value.columns[columnId]
+  const count = value.cardOrder[columnId].length
+  const limit = column.wipLimit
+  if (mode === "warn" || additions <= 0 || limit === undefined || count + additions <= limit) return
+  return `${column.title} is at capacity (${count} of ${limit}).`
+}
+
+export function applyBoardCommand(value: KanbanValue, command: BoardCommand): KanbanValue {
+  switch (command.type) {
+    case "move-cards": {
+      const { move } = command
+      const moved = new Set(move.cardIds)
+      const order = { ...value.cardOrder }
+      for (const id of new Set([...move.from.map(item => item.columnId), move.to.columnId])) {
+        order[id] = value.cardOrder[id].filter(cardId => !moved.has(cardId))
+      }
+      order[move.to.columnId].splice(move.to.index, 0, ...move.cardIds)
+      return Object.keys(order).every(id => order[id] === value.cardOrder[id] || sameOrder(order[id], value.cardOrder[id]))
+        ? value : { ...value, cardOrder: order }
+    }
+    case "move-column": {
+      if (command.from === command.to) return value
+      const columnOrder = [...value.columnOrder]
+      columnOrder.splice(command.from, 1)
+      columnOrder.splice(command.to, 0, command.columnId)
+      return { ...value, columnOrder }
+    }
+    case "add-column":
+      return { ...value, columnOrder: [...value.columnOrder, command.columnId],
+        columns: { ...value.columns, [command.columnId]: { id: command.columnId, title: command.title } },
+        cardOrder: { ...value.cardOrder, [command.columnId]: [] } }
+    case "rename-column": {
+      const column = value.columns[command.columnId]
+      return column.title === command.title ? value : { ...value, columns: { ...value.columns, [command.columnId]: { ...column, title: command.title } } }
+    }
+    case "remove-column": {
+      const { [command.columnId]: _column, ...columns } = value.columns
+      const { [command.columnId]: _order, ...cardOrder } = value.cardOrder
+      return { ...value, columns, cardOrder, columnOrder: value.columnOrder.filter(id => id !== command.columnId) }
+    }
+    case "add-card":
+      return { ...value, cards: { ...value.cards, [command.cardId]: { id: command.cardId, title: command.title } },
+        cardOrder: { ...value.cardOrder, [command.columnId]: [...value.cardOrder[command.columnId], command.cardId] } }
+    case "rename-card":
+      return value.cards[command.cardId].title === command.title ? value : {
+        ...value, cards: { ...value.cards, [command.cardId]: { id: command.cardId, title: command.title } },
+      }
+    case "remove-card": {
+      const { [command.cardId]: _card, ...cards } = value.cards
+      return { ...value, cards, cardOrder: { ...value.cardOrder, [command.columnId]: value.cardOrder[command.columnId].filter(id => id !== command.cardId) } }
+    }
+  }
+}
+
+/** Counts rows whose midpoint is at or before a pointer in content coordinates. */
+export function insertionAt(offset: number, ends: readonly number[]) {
+  let low = 0
+  let high = ends.length - 1
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (offset < (ends[middle] + ends[middle + 1]) / 2) high = middle
+    else low = middle + 1
+  }
+  return low
+}
+
+type Editor = { kind: "card" | "column"; columnId?: string; cardId?: string; error?: string }
+type Removal = { kind: "card" | "column"; id: string }
+type Target = { columnId: string; index: number; blocked?: string }
+type Drag = { kind: "card" | "column"; id: string; ids: string[]; pointer: boolean; target: Target | null }
+type Window = { items: VirtualItem[]; size: number }
+type ColumnScroller = {
+  el: HTMLElement
+  virtualizer?: ReturnType<typeof createVirtualizer>
+  dispose?: () => void
+}
+type PickedPart = { value: string }
+
+function settings(options: KanbanOptions) {
+  return {
+    label: options.label ?? "Kanban board",
+    instructions: options.instructions ?? instructions,
+    readOnly: options.readOnly ?? false,
+    disabled: options.disabled ?? false,
+    allowCardDrag: options.allowCardDrag ?? true,
+    allowColumnDrag: options.allowColumnDrag ?? true,
+    selectable: options.selectable ?? true,
+    density: options.density ?? "comfortable",
+    wipMode: options.wipMode ?? "hard",
+    windowing: options.windowing ?? false,
+    visibleCardIds: options.visibleCardIds,
+    saveState: options.saveState ?? idle,
+    revision: options.revision,
+  }
+}
+export type KanbanState = ReturnType<typeof settings> & {
+  value: KanbanValue
+  selected: string[]
+  collapsed: string[]
+  activeColumn: string
+  focus: Record<string, string>
+  message: string
+  drag: Drag | null
+  columnDraft: ReorderDraft | null
+  columnOrder: string[]
+  editor: Editor | null
+  removal: Removal | null
+  windows: Record<string, Window>
+}
+
+const filteredCache = new WeakMap<string[], Set<string>>()
+export function visibleKanbanCards(state: Pick<KanbanState, "value" | "visibleCardIds">, columnId: string) {
+  const ids = state.value.cardOrder[columnId] ?? emptyIds
+  if (!state.visibleCardIds) return ids
+  let visible = filteredCache.get(state.visibleCardIds)
+  if (!visible) {
+    visible = new Set(state.visibleCardIds)
+    filteredCache.set(state.visibleCardIds, visible)
+  }
+  return ids.filter(id => visible.has(id))
+}
+
+const valueCache = new WeakMap<KanbanValue, KanbanValue>()
+function incoming(value: KanbanValue) {
+  let normalized = valueCache.get(value)
+  if (!normalized) {
+    normalized = normalizeKanbanValue(value)
+    if (normalized !== value && (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV !== "production") console.warn("Kanban excluded invalid or duplicate board references.")
+    valueCache.set(value, normalized)
+  }
+  return normalized
+}
+
+const positionCache = new WeakMap<KanbanValue, ReturnType<typeof cardLocations>>()
+function positions(value: KanbanValue) {
+  let index = positionCache.get(value)
+  if (!index) {
+    index = cardLocations(value)
+    positionCache.set(value, index)
+  }
+  return index
+}
+
+const partValue = { value: "string" } as const
+const clickKeys = ["Enter", " "] as const
+function onButtonKey(event: KeyboardEvent, press: () => void) {
+  if (event.defaultPrevented || !clickKeys.some(key => key === event.key)) return
+  event.preventDefault()
+  if (!event.repeat) press()
+}
+const moveKeys = ["Enter", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Escape", "Tab", "F2"] as const
+const canEdit = (state: KanbanState) => !state.disabled && !state.readOnly && state.saveState.status !== "saving"
+function safeView(ids: string[], records: object) {
+  if (!Array.isArray(ids)) return emptyIds
+  if (ids.every(id => has(records, id)) && new Set(ids).size === ids.length) return ids
+  return [...new Set(ids.filter(id => has(records, id)))]
+}
+const countLabel = (count: number) => `${count} ${count === 1 ? "card" : "cards"}`
+const fullCount = (state: KanbanState, id: string) => state.value.cardOrder[id]?.length ?? 0
+const activeColumn = (state: KanbanState) => state.value.columnOrder.includes(state.activeColumn) ? state.activeColumn : state.value.columnOrder[0]
+const focusedCard = (state: KanbanState, id: string) => {
+  const visible = visibleKanbanCards(state, id)
+  return visible.includes(state.focus[id]) ? state.focus[id] : visible[0]
+}
+const wip = (state: KanbanState, id: string) => {
+  const limit = state.value.columns[id]?.wipLimit
+  if (limit === undefined) return
+  const count = fullCount(state, id)
+  return count > limit ? "over" : count === limit ? "full" : undefined
+}
+const cardName = (state: KanbanState, id: string) => state.value.cards[id]?.title ?? id
+const columnName = (state: KanbanState, id: string) => state.value.columns[id]?.title ?? id
+
+const agentItems = new WeakMap<KanbanValue, { value: string; label: string }[]>()
+export function kanbanItems(value: KanbanValue) {
+  let items = agentItems.get(value)
+  if (!items) {
+    items = value.columnOrder.flatMap(id => {
+      const column = value.columns[id].title
+      const order = value.cardOrder[id]
+      return [{ value: id, label: `${column} · ${countLabel(order.length)}` }, ...order.map(card => ({
+        value: card, label: `${card} ${value.cards[card].title} · ${column}`,
+      }))]
+    })
+    agentItems.set(value, items)
+  }
+  return items
+}
+
+export const kanban = definePrimitive({
+  name: "kanban",
+  options: {
+    value: "value", defaultValue: "value", onValueChange: "callback",
+    selected: "value", defaultSelected: "value", onSelectedChange: "callback",
+    collapsed: "value", defaultCollapsed: "value", onCollapsedChange: "callback",
+    label: "string", instructions: "string", disabled: "boolean", readOnly: "boolean",
+    allowCardDrag: "boolean", allowColumnDrag: "boolean", selectable: "boolean",
+    wipMode: "value", density: "value", windowing: "value", visibleCardIds: "value",
+    saveState: "value", revision: "value", canApply: "callback", getId: "callback", onBlocked: "callback",
+  },
+  controlled: ["value", "selected", "collapsed", "saveState"],
+  state: (options: KanbanOptions): KanbanState => {
+    const value = incoming(options.value ?? options.defaultValue ?? emptyValue)
+    const state: KanbanState = {
+      ...settings(options), value,
+      selected: safeView(options.selected ?? options.defaultSelected ?? emptyIds, value.cards),
+      collapsed: safeView(options.collapsed ?? options.defaultCollapsed ?? emptyIds, value.columns),
+      activeColumn: value.columnOrder[0] ?? "", focus: {}, message: "", drag: null, columnDraft: null, columnOrder: value.columnOrder,
+      editor: null, removal: null, windows: {},
+    }
+    if (state.windowing) {
+      const estimate = Math.max(1, state.windowing.estimatedCardHeight || 76)
+      const overscan = Math.max(0, state.windowing.overscan || 0)
+      for (const column of value.columnOrder) {
+        const ids = visibleKanbanCards(state, column)
+        const limit = Math.min(ids.length, Math.ceil(384 / estimate) + overscan, 40)
+        state.windows[column] = {
+          size: ids.length * estimate,
+          items: ids.slice(0, limit).map((key, index) => ({ index, key, start: index * estimate, size: estimate })),
+        }
+      }
+    }
+    return state
+  },
+  sync: (options) => ({
+    ...settings(options),
+    ...(options.value === undefined ? {} : { value: incoming(options.value), columnOrder: incoming(options.value).columnOrder }),
+    ...(options.selected === undefined ? {} : { selected: options.selected }),
+    ...(options.collapsed === undefined ? {} : { collapsed: options.collapsed }),
+  }),
+  api: (context) => {
+    const { store } = context
+    const change = createChange(context)
+    let sequence = 0
+    let cleanupPointer: (() => void) | undefined
+    let cleanupPreview: (() => void) | undefined
+    let editorTrigger: HTMLElement | undefined
+    let removalTrigger: HTMLElement | undefined
+    let pendingMove: { operationId: string; id: string; focus?: Element } | undefined
+    const scrollers = new Map<string, ColumnScroller>()
+    const layouts = new Map<string, { ids: string[]; ends: number[] }>()
+    const heights = new Map<string, Map<string, number>>()
+    const say = (message: string) => {
+      store.set({ message })
+      const doc = context.element("root")?.ownerDocument
+      if (doc) announce(message, { doc })
+    }
+
+    const blocked = (reason: string, command?: BoardCommand) => {
+      say(reason)
+      if (command) context.options().onBlocked?.(reason, command)
+      return false
+    }
+    const policy = (command: BoardCommand, state = store.get()) => {
+      if (!canEdit(state)) return state.saveState.status === "saving" ? "Wait for the current change to save." : "This board is read-only."
+      if (command.type === "move-cards") {
+        const { from, to } = command.move
+        if (state.visibleCardIds && (from.some(item => item.columnId === to.columnId) || to.index !== fullCount(state, to.columnId))) {
+          return "Clear filters to reorder cards."
+        }
+        const reason = capacityReason(state.value, to.columnId, from.filter(item => item.columnId !== to.columnId).length, state.wipMode)
+        if (reason) return reason
+      }
+      if (command.type === "add-card") {
+        const reason = capacityReason(state.value, command.columnId, 1, state.wipMode)
+        if (reason) return reason
+      }
+      if (command.type === "remove-column" && fullCount(state, command.columnId)) return "Move the cards out before removing this column."
+      const result = context.options().canApply?.(command, state.value)
+      return typeof result === "string" ? result || "The board policy blocked this action." : undefined
+    }
+
+    const currentFocus = () => context.element("root")?.ownerDocument.activeElement ?? undefined
+    const mayRestore = (origin?: Element) => {
+      const root = context.element("root")
+      const node = currentFocus()
+      return !!root && (!node || node === root.ownerDocument.body || node === origin || root.contains(node))
+    }
+    const cardControl = (id: string) => context.element("card-handle", id) ??
+      context.element("card", id)?.querySelector<HTMLElement>('[data-slot="kanban-actions"] button[aria-haspopup="menu"]') ?? undefined
+    const showColumn = (id: string) => {
+      if (!has(store.get().value.columns, id)) return false
+      if (activeColumn(store.get()) !== id) store.set({ activeColumn: id })
+      return true
+    }
+    const focusHeader = (id: string) => {
+      showColumn(id)
+      keepFocus(() => context.element("column-header", id) ?? context.element("add-trigger", ""))
+    }
+    const focusCard = (id: string) => {
+      const state = store.get()
+      const location = positions(state.value).get(id)
+      if (!location) return false
+      const { columnId } = location
+      showColumn(columnId)
+      const visible = visibleKanbanCards(state, columnId)
+      const index = visible.indexOf(id)
+      if (index < 0 || state.collapsed.includes(columnId)) {
+        focusHeader(columnId)
+        return true
+      }
+      store.set({ focus: { ...store.get().focus, [columnId]: id } })
+      scrollers.get(columnId)?.virtualizer?.scrollToIndex(index)
+      keepFocus(() => cardControl(id) ?? context.element("column-header", columnId))
+      return true
+    }
+    const tellMove = (move: Move, state: KanbanState) => {
+      const where = columnName(state, move.to.columnId)
+      const position = move.to.index + 1
+      return move.cardIds.length > 1
+        ? `Moved ${move.cardIds.length} cards to ${where}, positions ${position}–${position + move.cardIds.length - 1}.`
+        : `Moved ${cardName(state, move.cardIds[0])} to ${where}, position ${position}.`
+    }
+
+    const commit = (command: BoardCommand, reason: ValueReason, event?: Event, source?: ChangeSource) => {
+      const state = store.get()
+      const denied = policy(command, state)
+      if (denied) return blocked(denied, command)
+      const next = applyBoardCommand(state.value, command)
+      if (next === state.value) return true
+      const operationId = `${context.id}-${++sequence}`
+      const origin = currentFocus()
+      const lead = command.type === "move-cards" ? command.move.cardIds[0] : undefined
+      if (lead && event) pendingMove = { operationId, id: lead, focus: origin }
+      if (!change("value", next, { reason, event, ...(source ? { source } : {}), operationId, command })) {
+        if (pendingMove?.operationId === operationId) pendingMove = undefined
+        return blocked("The application canceled this change.", command)
+      }
+      if (command.type === "move-cards") say(tellMove(command.move, state))
+      settleDraft(store, () => store.get().value, state.value, () => {
+        if (store.get().value === state.value) {
+          if (context.options().value !== undefined) {
+            if (pendingMove?.operationId === operationId) pendingMove = undefined
+            say("The application kept the previous board order.")
+          }
+          return
+        }
+        if (!event || !mayRestore(origin)) return
+        switch (command.type) {
+          case "move-cards": focusCard(command.move.cardIds[0]); break
+          case "move-column":
+          case "rename-column": focusHeader(command.columnId); break
+          case "add-column": focusHeader(command.columnId); break
+          case "add-card": focusCard(command.cardId); break
+          case "rename-card": focusCard(command.cardId); break
+          case "remove-card": {
+            const order = state.value.cardOrder[command.columnId]
+            const index = order.indexOf(command.cardId)
+            if (!focusCard(order[index + 1] ?? order[index - 1])) focusHeader(command.columnId)
+            break
+          }
+          case "remove-column": {
+            const index = state.value.columnOrder.indexOf(command.columnId)
+            focusHeader(state.value.columnOrder[index + 1] ?? state.value.columnOrder[index - 1] ?? "")
+            break
+          }
+        }
+      })
+      return true
+    }
+    const moveCards = (ids: string[], columnId: string, index?: number, event?: Event, reason: ValueReason = event ? "move-menu" : "imperative", source?: ChangeSource) => {
+      const state = store.get()
+      const move = proposeCardMove(state.value, ids, columnId, index, positions(state.value))
+      return typeof move === "string" ? blocked(move) : commit({ type: "move-cards", move }, reason, event, source)
+    }
+    const moveColumn = (columnId: string, to: number, event?: Event, reason: ValueReason = event ? "move-menu" : "imperative", source?: ChangeSource) => {
+      const order = store.get().value.columnOrder
+      const from = order.indexOf(columnId)
+      if (from < 0 || !Number.isInteger(to) || to < 0 || to >= order.length) return blocked("Choose an existing column and a position on the board.")
+      return commit({ type: "move-column", columnId, from, to }, reason, event, source)
+    }
+    const allocate = (kind: "card" | "column") => context.options().getId?.(kind) ?? `${kind}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`}`
+    const write = (editor: Editor, title: unknown, event?: Event) => {
+      const name = cleanTitle(title)
+      if (!name) return blocked("Enter a title.")
+      const { kind, cardId, columnId } = editor
+      const { value } = store.get()
+      if (!canEdit(store.get())) return blocked("This board cannot be edited right now.")
+      if (kind === "card") {
+        const location = cardId ? positions(value).get(cardId) : undefined
+        if (cardId && !location) return blocked("This card no longer exists.")
+        const column = location?.columnId ?? columnId ?? ""
+        if (!has(value.columns, column)) return blocked("Choose an existing column.")
+        const id = cardId ?? allocate("card")
+        if (!validId(id) || (!cardId && (has(value.cards, id) || has(value.columns, id)))) return blocked("The new card needs a unique ID.")
+        const type = cardId ? "rename-card" : "add-card"
+        if (cardId && value.cards[cardId].title === name) return true
+        return commit({ type, cardId: id, columnId: column, title: name }, type, event)
+      }
+      if (columnId !== undefined && !has(value.columns, columnId)) return blocked("This column no longer exists.")
+      const id = columnId ?? allocate("column")
+      if (!validId(id) || (columnId === undefined && (has(value.columns, id) || has(value.cards, id)))) return blocked("The new column needs a unique ID.")
+      const type = columnId === undefined ? "add-column" : "rename-column"
+      if (columnId !== undefined && value.columns[columnId].title === name) return true
+      return commit({ type, columnId: id, title: name }, type, event)
+    }
+
+    const setCollapsed = (id: string, collapsed: boolean, event?: Event) => {
+      const state = store.get()
+      if (state.disabled || !has(state.value.columns, id) || typeof collapsed !== "boolean") return blocked("Choose an available column and a collapse state.")
+      if (state.collapsed.includes(id) === collapsed) return true
+      const next = collapsed ? [...state.collapsed, id] : state.collapsed.filter(key => key !== id)
+      const focus = collapsed && context.element("column-body", id)?.contains(currentFocus() ?? null)
+      const accepted = change("collapsed", next, { reason: event ? "disclosure" : "imperative", event })
+      if (accepted && focus) keepFocus(() => context.element("collapse-trigger", id) ?? context.element("column-header", id))
+      return accepted || blocked("The application canceled this change.")
+    }
+    const requestRemoval = (kind: Removal["kind"], id: string) => {
+      const state = store.get()
+      if (!canEdit(state)) return blocked("This board cannot be edited right now.")
+      if (kind === "card" ? !has(state.value.cards, id) : !has(state.value.columns, id)) return blocked(`This ${kind} no longer exists.`)
+      if (kind === "column" && fullCount(state, id)) {
+        return blocked("Move the cards out before removing this column.", { type: "remove-column", columnId: id })
+      }
+      removalTrigger = currentFocus() as HTMLElement | undefined
+      store.set({ removal: { kind, id } })
+      return true
+    }
+    const remove = (kind: Removal["kind"], id: string, event?: Event) => {
+      const state = store.get()
+      const columnId = kind === "card" ? positions(state.value).get(id)?.columnId : id
+      if (!columnId || !has(state.value.columns, columnId)) return blocked(`This ${kind} no longer exists.`)
+      return kind === "card"
+        ? commit({ type: "remove-card", cardId: id, columnId }, "remove-card", event)
+        : commit({ type: "remove-column", columnId }, "remove-column", event)
+    }
+    const edit = (kind: Editor["kind"], columnId?: string, cardId?: string) => {
+      if (!canEdit(store.get())) return
+      editorTrigger = currentFocus() as HTMLElement | undefined
+      store.set({ editor: { kind, columnId, cardId } })
+    }
+    const closeEditor = () => {
+      store.set({ editor: null })
+      keepFocus(() => editorTrigger?.isConnected ? editorTrigger : undefined)
+    }
+    const closeRemoval = () => {
+      store.set({ removal: null })
+      keepFocus(() => removalTrigger?.isConnected ? removalTrigger : undefined)
+    }
+    const requireAgentResult = (accepted: boolean, event?: Event) => {
+      if (!accepted && !event) throw new Error(store.get().message || "The board order is already current.")
+      return accepted
+    }
+
+    let rangeColumn = ""
+    const selection = createSelection(context, {
+      key: "selected",
+      multiple: () => true,
+      order: () => visibleKanbanCards(store.get(), rangeColumn),
+      set: (ids, details) => change("selected", safeView(ids, store.get().value.cards), details),
+    })
+    const selectCard = (id: string, event?: Event) => {
+      const state = store.get()
+      const location = positions(state.value).get(id)
+      if (!state.selectable || state.disabled || !location) return
+      rangeColumn = location.columnId
+      selection.toggle(id, { reason: "item-press", event })
+    }
+    const clearSelection = (event?: Event) => {
+      if (!store.get().selected.length || store.get().disabled) return
+      selection.setAnchor(null)
+      change("selected", [], { reason: "clear", event })
+    }
+
+    let columnSource: ChangeSource | undefined
+    let movingColumn = ""
+    const reorder = createReorder(context, {
+      slot: "column",
+      key: "columnOrder",
+      draft: "columnDraft",
+      set: (next, details) => !!movingColumn && moveColumn(
+        movingColumn, next.indexOf(movingColumn), details.event,
+        columnSource ? "drag" : details.reason, columnSource,
+      ),
+      orientation: () => "horizontal",
+      disabled: () => !canEdit(store.get()) || !store.get().allowColumnDrag || !!store.get().visibleCardIds,
+      label: (id) => columnName(store.get(), id),
+    })
+
+    const layout = (id: string) => {
+      const state = store.get()
+      const ids = visibleKanbanCards(state, id)
+      const old = layouts.get(id)
+      if (old?.ids === ids) return old
+      const measured = heights.get(id)
+      const estimate = state.windowing ? state.windowing.estimatedCardHeight : 76
+      const ends = [0]
+      for (const key of ids) ends.push(ends[ends.length - 1] + (measured?.get(key) ?? estimate))
+      const result = { ids, ends }
+      layouts.set(id, result)
+      return result
+    }
+    const bindColumnBody = (el: HTMLElement, id: string) => {
+      const entry: ColumnScroller = { el }
+      scrollers.set(id, entry)
+      const activate = () => {
+        entry.dispose?.()
+        const option = store.get().windowing
+        if (!option) return
+        const ids = () => visibleKanbanCards(store.get(), id)
+        const virtualizer = createVirtualizer({
+          count: () => ids().length,
+          estimate: (index) => heights.get(id)?.get(ids()[index]) ?? option.estimatedCardHeight,
+          key: (index) => ids()[index],
+          overscan: option.overscan,
+          keep: () => {
+            const state = store.get()
+            return [state.focus[id], state.drag?.id, state.editor?.cardId]
+              .map(key => key ? ids().indexOf(key) : -1).filter(index => index >= 0)
+          },
+        })
+        entry.virtualizer = virtualizer
+        const update = () => {
+          const items = virtualizer.items()
+          const size = virtualizer.size()
+          const state = store.get()
+          const previous = state.windows[id]
+          if (previous?.items !== items || previous.size !== size) store.set({ windows: { ...state.windows, [id]: { items, size } } })
+        }
+        const disconnect = virtualizer.connect(el)
+        const unsubscribe = virtualizer.subscribe(update)
+        update()
+        entry.dispose = () => { unsubscribe(); disconnect(); entry.virtualizer = undefined }
+      }
+      activate()
+      let configuration = store.get().windowing
+      let width = el.clientWidth
+      const observer = new ResizeObserver(() => {
+        if (!el.clientWidth || el.clientWidth === width) return
+        width = el.clientWidth
+        heights.delete(id)
+        layouts.delete(id)
+        entry.virtualizer?.reset()
+      })
+      observer.observe(el)
+      const unsubscribe = store.subscribe((_live, _delivered, keys) => {
+        const state = store.get()
+        if (keys.includes("windowing")) {
+          const option = state.windowing
+          if (Boolean(option) !== Boolean(configuration) || (option && configuration &&
+            (option.overscan !== configuration.overscan || option.estimatedCardHeight !== configuration.estimatedCardHeight))) {
+            configuration = option
+            activate()
+          }
+        }
+        if (keys.includes("density")) {
+          heights.delete(id)
+          layouts.delete(id)
+          entry.virtualizer?.reset()
+        }
+        if (keys.some(key => key === "value" || key === "visibleCardIds" || key === "focus" || key === "editor" || key === "collapsed")) entry.virtualizer?.refresh()
+      })
+      return () => {
+        unsubscribe()
+        observer.disconnect()
+        entry.dispose?.()
+        scrollers.delete(id)
+        layouts.delete(id)
+        heights.delete(id)
+      }
+    }
+    const recovery = createFocusRecovery<{ columnId: string; index: number }>({
+      fallback: ({ key, props }) => {
+        const state = store.get()
+        const location = positions(state.value).get(key)
+        if (location) {
+          return cardControl(key) ?? context.element("column-header", location.columnId)
+        }
+        const order = state.value.cardOrder[props.columnId] ?? emptyIds
+        return cardControl(order[props.index] ?? order[props.index - 1]) ??
+          context.element("column-header", props.columnId)
+      },
+    })
+    const bindCard = (el: HTMLElement, id: string) => {
+      const state = store.get()
+      const location = positions(state.value).get(id)
+      if (!location) return
+      const { columnId } = location
+      const recover = recovery.bind(el, { key: id, props: location })
+      if (!state.windowing) return recover
+      const index = visibleKanbanCards(state, columnId).indexOf(id)
+      const measure = scrollers.get(columnId)?.virtualizer?.measure(index, el)
+      const observer = new ResizeObserver(() => {
+        const size = el.getBoundingClientRect().height
+        if (!size) return
+        let sizes = heights.get(columnId)
+        if (!sizes) heights.set(columnId, sizes = new Map())
+        if (sizes.get(id) === size) return
+        sizes.set(id, size)
+        layouts.delete(columnId)
+      })
+      observer.observe(el)
+      return () => { observer.disconnect(); measure?.(); recover() }
+    }
+
+    const dropLimit = (state: KanbanState, id: string, ids: string[]) =>
+      fullCount(state, id) - ids.filter(card => positions(state.value).get(card)?.columnId === id).length
+    const candidate = (columnId: string, index: number) => {
+      const state = store.get()
+      const drag = state.drag
+      if (!drag || (drag.target?.columnId === columnId && drag.target.index === index)) return
+      const move = drag.kind === "card" ? proposeCardMove(state.value, drag.ids, columnId, index, positions(state.value)) : undefined
+      const denied = typeof move === "string" ? move : move ? policy({ type: "move-cards", move }) : undefined
+      store.set({ drag: { ...drag, target: { columnId, index, blocked: denied } } })
+      if (drag.target?.blocked !== denied || !drag.pointer) say(denied ?? `${columnName(state, columnId)}, position ${index + 1}.`)
+    }
+    const grabCard = (id: string, pointer: boolean) => {
+      const state = store.get()
+      const location = positions(state.value).get(id)
+      if (!canEdit(state) || state.visibleCardIds || !state.allowCardDrag || !location || state.columnDraft || state.drag) return false
+      const ids = state.selectable && state.selected.includes(id)
+        ? state.selected.filter(card => positions(state.value).has(card))
+        : [id]
+      const index = Math.min(location.index, dropLimit(state, location.columnId, ids))
+      const target = { columnId: location.columnId, index }
+      store.set({ drag: { kind: "card", id, ids, pointer, target } })
+      const name = ids.length > 1 ? `${ids.length} cards` : cardName(state, id)
+      say(`Picked up ${name}, ${columnName(state, location.columnId)}, ${location.index + 1} of ${fullCount(state, location.columnId)}.`)
+      return true
+    }
+    const cancelCard = (restore: boolean) => {
+      const state = store.get()
+      if (!state.drag) return
+      store.set({ drag: null })
+      say(`Move canceled. ${state.drag.kind === "card" ? cardName(state, state.drag.id) : columnName(state, state.drag.id)} is back in place.`)
+      if (restore) {
+        if (state.drag.kind === "card") focusCard(state.drag.id)
+        else focusHeader(state.drag.id)
+      }
+    }
+    const dropCard = (event: Event, source?: ChangeSource) => {
+      const drag = store.get().drag
+      if (!drag?.target || drag.target.blocked) {
+        if (drag?.target?.blocked) {
+          const move = proposeCardMove(store.get().value, drag.ids, drag.target.columnId, drag.target.index, positions(store.get().value))
+          if (typeof move !== "string") blocked(drag.target.blocked, { type: "move-cards", move })
+          store.set({ drag: null })
+          focusCard(drag.id)
+        } else cancelCard(true)
+        return
+      }
+      const accepted = moveCards(drag.ids, drag.target.columnId, drag.target.index, event, drag.pointer ? "drag" : "move-key", source)
+      store.set({ drag: null })
+      if (!accepted) focusCard(drag.id)
+    }
+    const focusHandle = (id: string) => {
+      const state = store.get()
+      const location = positions(state.value).get(id)
+      if (!location || state.focus[location.columnId] === id) return
+      showColumn(location.columnId)
+      store.set({ focus: { ...store.get().focus, [location.columnId]: id } })
+    }
+    const keyCard = (event: KeyboardEvent, id: string) => {
+      const state = store.get()
+      const location = positions(state.value).get(id)
+      if (!location || state.disabled || event.altKey || event.metaKey || event.ctrlKey) return
+      const { key } = event
+      if (key === "Tab" || key === "Escape") {
+        if (state.drag && !state.drag.pointer) {
+          if (key === "Escape") event.preventDefault()
+          cancelCard(key === "Escape")
+        }
+        return
+      }
+      if (key === "F2" && !state.drag && canEdit(state)) {
+        event.preventDefault()
+        edit("card", location.columnId, id)
+        return
+      }
+      if (key === " " || key === "Enter") {
+        if (state.drag?.pointer || !state.allowCardDrag || !canEdit(state) || state.visibleCardIds) return
+        event.preventDefault()
+        if (state.drag) dropCard(event)
+        else grabCard(id, false)
+        return
+      }
+      const rtl = isRTL(context.element("root")) ? -1 : 1
+      const dx = key === "ArrowLeft" ? -rtl : key === "ArrowRight" ? rtl : 0
+      const dy = key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0
+      if (!dx && !dy && key !== "Home" && key !== "End") return
+      event.preventDefault()
+      const target = state.drag?.target
+      const from = target?.columnId ?? location.columnId
+      const column = dx ? state.value.columnOrder[state.value.columnOrder.indexOf(from) + dx] : from
+      if (!column) return
+      const visible = visibleKanbanCards(state, column)
+      const end = state.drag ? dropLimit(state, column, state.drag.ids) : visible.length - 1
+      const row = target?.index ?? visibleKanbanCards(state, from).indexOf(id)
+      const index = key === "Home" ? 0 : key === "End" ? end : Math.max(0, Math.min(end, row + dy))
+      if (state.drag) {
+        candidate(column, state.collapsed.includes(column) ? end : index)
+        // Keep the grabbed handle mounted and focused on narrow boards.
+        if (column === activeColumn(state)) scrollers.get(column)?.virtualizer?.scrollToIndex(index)
+      } else if (visible[index] && !state.collapsed.includes(column)) {
+        const next = visible[index]
+        if (event.shiftKey && dy && state.selectable) {
+          if (rangeColumn !== column) selection.setAnchor(null)
+          rangeColumn = column
+          selection.extend(next, { reason: "range", from: id, event })
+        } else selection.setAnchor(null)
+        focusCard(next)
+      } else focusHeader(column)
+    }
+    const keyColumn = (event: KeyboardEvent, id: string) => {
+      const state = store.get()
+      if (!canEdit(state) || !state.allowColumnDrag || state.visibleCardIds || state.drag) return
+      movingColumn = state.columnDraft?.key ?? id
+      reorder.keydown(event, id)
+    }
+
+    const pointerDown = (event: PointerEvent, id: string, kind: Drag["kind"]) => {
+      const state = store.get()
+      const viewport = context.element("viewport")
+      const source = context.element(kind === "card" ? "card" : "column-header", id)
+      if (!viewport || !source || event.button !== 0 || !event.isPrimary || state.drag || state.columnDraft ||
+        !canEdit(state) || state.visibleCardIds || !(kind === "card" ? state.allowCardDrag : state.allowColumnDrag)) return
+      cleanupPointer?.()
+      cleanupPreview?.()
+      const input: ChangeSource = event.pointerType === "touch" ? "touch" : event.pointerType === "pen" ? "pen" : "mouse"
+      const doc = viewport.ownerDocument
+      const win = doc.defaultView!
+      const rtl = isRTL(viewport) ? -1 : 1
+      let x = event.clientX
+      let y = event.clientY
+      let preview: ReturnType<typeof bindDragPreview> | undefined
+      let frame = 0
+      let started = false
+      let edge = 0
+      let since = 0
+      let edgeLatched = false
+      let refreshTarget = false
+      let lastColumn: string | undefined
+      const stop = () => {
+        win.cancelAnimationFrame(frame)
+        frame = 0
+      }
+      const resolve = () => {
+        const hit = doc.elementFromPoint(x, y)?.closest<HTMLElement>("[data-slot=kanban-column]")
+        const columnId = hit && viewport.contains(hit) ? hit.dataset.columnId : undefined
+        lastColumn = columnId
+        const next = store.get()
+        const drag = next.drag
+        if (!drag) return
+        if (!columnId) {
+          if (drag.target) store.set({ drag: { ...drag, target: null } })
+          return
+        }
+        if (kind === "column") {
+          const index = next.value.columnOrder.indexOf(columnId)
+          candidate(columnId, index)
+          return
+        }
+        const body = scrollers.get(columnId)?.el
+        const limit = dropLimit(next, columnId, drag.ids)
+        if (!body || next.collapsed.includes(columnId)) {
+          candidate(columnId, limit)
+          return
+        }
+        const rect = body.getBoundingClientRect()
+        if (y < rect.top) {
+          candidate(columnId, 0)
+          return
+        }
+        let boundary = 0
+        if (next.windowing) {
+          const list = context.element("list", columnId)
+          const offset = y - (list?.getBoundingClientRect().top ?? rect.top)
+          const row = next.windows[columnId]?.items.find(item => offset >= item.start && offset < item.start + item.size)
+          boundary = row
+            ? row.index + (offset >= row.start + row.size / 2 ? 1 : 0)
+            : insertionAt(offset, layout(columnId).ends)
+        } else {
+          const cards = body.querySelectorAll<HTMLElement>("[data-slot=kanban-card]")
+          for (const card of cards) {
+            const box = card.getBoundingClientRect()
+            if (y < (box.top + box.bottom) / 2) break
+            boundary++
+          }
+        }
+        const excluded = drag.ids.filter(card => {
+          const position = positions(next.value).get(card)
+          return position?.columnId === columnId && position.index < boundary
+        }).length
+        candidate(columnId, Math.max(0, Math.min(limit, boundary - excluded)))
+      }
+      const scroll = (now: number) => {
+        const bounds = viewport.getBoundingClientRect()
+        const refresh = refreshTarget
+        refreshTarget = false
+        const outside = x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom
+        const step = (at: number, min: number, max: number) =>
+          at < min + 40 ? -Math.ceil((min + 40 - at) / 4) : at > max - 40 ? Math.ceil((at - max + 40) / 4) : 0
+        if (!outside) {
+          const dx = step(x, bounds.left, bounds.right)
+          let scrolled = false
+          const body = lastColumn && scrollers.get(lastColumn)?.el
+          if (body && kind === "card") {
+            const rect = body.getBoundingClientRect()
+            if (y >= rect.top && y <= rect.bottom) {
+              const before = body.scrollTop
+              body.scrollTop += step(y, rect.top, rect.bottom)
+              scrolled = body.scrollTop !== before
+            }
+          }
+          if (dx) {
+            const before = viewport.scrollLeft
+            viewport.scrollLeft += dx
+            scrolled ||= viewport.scrollLeft !== before
+          }
+          const mobile = win.getComputedStyle(viewport).getPropertyValue("--kanban-single-column").trim() === "1"
+          const direction = mobile ? Math.sign(dx) * rtl : 0
+          if (!mobile || (x >= bounds.left + 56 && x <= bounds.right - 56)) edgeLatched = false
+          if (direction !== edge) { edge = direction; since = now }
+          if (!edgeLatched && edge && now - since >= 550) {
+            const next = store.get()
+            const from = next.value.columnOrder.indexOf(activeColumn(next) ?? "")
+            const column = next.value.columnOrder[from + edge]
+            if (column) {
+              showColumn(column)
+              edgeLatched = true
+              refreshTarget = true
+            }
+            since = now
+          }
+          if (scrolled || refresh) resolve()
+        }
+        frame = win.requestAnimationFrame(scroll)
+      }
+      const endPreview = (target: () => HTMLElement | undefined) => {
+        if (!preview) return
+        const layer = preview
+        preview = undefined
+        const from = layer.el.getBoundingClientRect()
+        if (win.matchMedia("(prefers-reduced-motion: reduce)").matches) { layer.remove(); return }
+        let timer: number | undefined
+        const clear = () => {
+          win.clearTimeout(timer)
+          layer.remove()
+          if (cleanupPreview === clear) cleanupPreview = undefined
+        }
+        cleanupPreview = clear
+        win.requestAnimationFrame(() => {
+          if (cleanupPreview !== clear) return
+          const to = target()?.getBoundingClientRect()
+          const near = to && to.width && to.height && to.right > 0 && to.left < win.innerWidth && to.bottom > 0 && to.top < win.innerHeight
+          layer.el.style.setProperty("--kanban-settle-x", near ? `${to.left - from.left}px` : "0px")
+          layer.el.style.setProperty("--kanban-settle-y", near ? `${to.top - from.top}px` : "0px")
+          const styles = win.getComputedStyle(viewport)
+          const flourished = Number(styles.getPropertyValue("--kf-flourish")) > 0
+          layer.el.style.setProperty("--kanban-settle-ease", styles.getPropertyValue(flourished ? "--ease-spring" : "--ease-house"))
+          layer.el.dataset.kanbanSettling = near ? "move" : "fade"
+          layer.el.addEventListener("transitionend", clear, { once: true })
+          const speed = Number.parseFloat(styles.getPropertyValue("--kf-speed")) || 1
+          timer = win.setTimeout(clear, 350 * speed + 30)
+        })
+      }
+      const settleTarget = () => context.element(kind === "card" ? "card" : "column-header", id)
+      const release = bindDrag(viewport, event, {
+        threshold: 4,
+        cancelOnEscape: true,
+        onStart: () => {
+          if (kind === "card") {
+            if (!grabCard(id, true)) return false
+          } else {
+            movingColumn = id
+            if (!reorder.grab(id)) return false
+            store.set({ drag: { kind, id, ids: [id], pointer: true, target: null } })
+          }
+          started = true
+          const label = kind === "card" ? cardName(store.get(), id) : columnName(store.get(), id)
+          preview = bindDragPreview(source, { x, y })
+          const copy = preview.el
+          const text = doc.createElement("span")
+          const count = store.get().drag?.ids.length ?? 1
+          text.textContent = count > 1 ? `${label} + ${count - 1}` : label
+          copy.replaceChildren(text)
+          copy.inert = true
+          copy.setAttribute("aria-hidden", "true")
+          copy.setAttribute("data-kanban-preview", kind)
+          const styles = win.getComputedStyle(context.element("root") ?? viewport)
+          for (const variable of ["--kanban-card-face", "--kanban-card-ink", "--kanban-radius", "--kf-speed", "--kf-flourish", "--ease-house"]) {
+            const value = styles.getPropertyValue(variable)
+            if (value) copy.style.setProperty(variable, value)
+          }
+          frame = win.requestAnimationFrame(scroll)
+          return true
+        },
+        onMove: (sample) => {
+          x = sample.x
+          y = sample.y
+          preview?.move(x, y)
+          resolve()
+        },
+        onEnd: (up, canceled) => {
+          cleanupPointer = undefined
+          stop()
+          if (!started) return
+          if (!canceled) { x = up.clientX; y = up.clientY; resolve() }
+          const target = store.get().drag?.target
+          if (canceled) {
+            if (kind === "column") reorder.cancel()
+            cancelCard(true)
+          } else if (kind === "card") dropCard(up, input)
+          else {
+            if (target) {
+              reorder.moveTo(target.index)
+              columnSource = input
+              reorder.drop(up)
+              columnSource = undefined
+              store.set({ drag: null })
+            } else {
+              reorder.cancel()
+              cancelCard(true)
+            }
+          }
+          endPreview(settleTarget)
+        },
+      })
+      cleanupPointer = () => {
+        release()
+        stop()
+        preview?.remove()
+        if (kind === "column" && started) reorder.cancel()
+        cleanupPointer = undefined
+      }
+    }
+
+    let previous = store.get()
+    context.onDestroy(store.subscribe((_live, _delivered, keys) => {
+      const state = store.get()
+      const before = previous
+      previous = state
+      if (keys.includes("value") || keys.includes("selected") || keys.includes("collapsed")) {
+        const selected = safeView(state.selected, state.value.cards)
+        const collapsed = safeView(state.collapsed, state.value.columns)
+        const patch: Partial<KanbanState> = {}
+        if (state.columnOrder !== state.value.columnOrder) patch.columnOrder = state.value.columnOrder
+        if (state.selected !== selected) patch.selected = selected
+        if (state.collapsed !== collapsed) patch.collapsed = collapsed
+        if (Object.keys(patch).length) store.set(patch)
+      }
+      if ((state.drag || state.columnDraft) &&
+        (keys.includes("revision") || keys.includes("readOnly") || keys.includes("disabled") ||
+          keys.includes("visibleCardIds") || (keys.includes("value") && cleanupPointer))) {
+        cleanupPointer?.()
+        reorder.cancel()
+        cancelCard(true)
+      }
+      if (keys.includes("saveState") && state.saveState !== before.saveState) {
+        const save = state.saveState
+        if (save.status === "saving") say("Saving changes.")
+        if (save.status === "saved") say("Changes saved.")
+        if (save.status === "rejected") {
+          say(save.message)
+          if (pendingMove?.operationId === save.operationId) {
+            const focused = currentFocus()
+            const inMovedCard = focused?.closest("[data-card-id]")?.getAttribute("data-card-id") === pendingMove.id
+            if (!focused || focused === focused.ownerDocument.body || focused === pendingMove.focus || inMovedCard) focusCard(pendingMove.id)
+          }
+        }
+        if (save.status === "saved" || save.status === "rejected") pendingMove = undefined
+      }
+      if (keys.includes("selected") && !sameOrder(state.selected, before.selected)) {
+        say(state.selected.length ? `${countLabel(state.selected.length)} selected.` : "Selection cleared.")
+      }
+    }))
+    context.onDestroy(() => { cleanupPointer?.(); cleanupPreview?.() })
+
+    return {
+      items: () => kanbanItems(store.get().value),
+      moveCard: (cardId: string, columnId: string, index?: number, event?: Event) =>
+        requireAgentResult(moveCards([cardId], columnId, index, event), event),
+      moveCards: (ids: string[], columnId: string, index?: number, event?: Event) =>
+        requireAgentResult(moveCards(ids, columnId, index, event), event),
+      moveColumn: (id: string, index: number, event?: Event) => requireAgentResult(moveColumn(id, index, event), event),
+      addCard: (columnId: string, title: string, event?: Event) =>
+        requireAgentResult(validId(columnId) ? write({ kind: "card", columnId }, title, event) : blocked("Choose an existing column."), event),
+      renameCard: (cardId: string, title: string, event?: Event) =>
+        requireAgentResult(validId(cardId) ? write({ kind: "card", cardId }, title, event) : blocked("Choose an existing card."), event),
+      addColumn: (title: string, event?: Event) => requireAgentResult(write({ kind: "column" }, title, event), event),
+      renameColumn: (columnId: string, title: string, event?: Event) =>
+        requireAgentResult(validId(columnId) ? write({ kind: "column", columnId }, title, event) : blocked("Choose an existing column."), event),
+      setCollapsed: (id: string, collapsed: boolean, event?: Event) => requireAgentResult(setCollapsed(id, collapsed, event), event),
+      requestRemoveCard: (id: string, event?: Event) => requireAgentResult(requestRemoval("card", id), event),
+      requestRemoveColumn: (id: string, event?: Event) => requireAgentResult(requestRemoval("column", id), event),
+      removeCard: (id: string, event?: Event) => remove("card", id, event),
+      confirmRemoval: (event?: Event) => {
+        const removal = store.get().removal
+        if (!removal) return false
+        if (!remove(removal.kind, removal.id, event)) return false
+        store.set({ removal: null })
+        return true
+      },
+      editorTitle: () => {
+        const state = store.get()
+        const { editor } = state
+        if (!editor) return ""
+        if (editor.cardId) return cardName(state, editor.cardId)
+        if (editor.kind === "column" && editor.columnId) return columnName(state, editor.columnId)
+        return ""
+      },
+      submitEditor: (title: string, event?: Event) => {
+        const editor = store.get().editor
+        if (!editor) return false
+        if (!write(editor, title, event)) {
+          store.set({ editor: { ...editor, error: store.get().message } })
+          return false
+        }
+        store.set({ editor: null })
+        if (editorTrigger?.isConnected && (editor.kind === "card" ? editor.cardId : editor.columnId)) {
+          keepFocus(() => editorTrigger?.isConnected ? editorTrigger : undefined)
+        }
+        return true
+      },
+      edit, closeEditor, closeRemoval, showColumn, focusCard, clearSelection, selectCard,
+      focusHandle, keyCard, keyColumn, pointerDown, bindColumnBody, bindCard,
+      bindColumn: (el: HTMLElement, key: string, props: PickedPart) => reorder.bind(el, { key, props }),
+      rootKey: (event: KeyboardEvent) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return
+        const state = store.get()
+        if (state.editor) {
+          event.preventDefault()
+          closeEditor()
+        } else if (!state.drag && !state.columnDraft && state.selected.length && !(event.target as HTMLElement)?.closest("input,textarea,select,[contenteditable=true],[role=menu],[role=dialog]")) {
+          event.preventDefault()
+          clearSelection(event)
+        }
+      },
+    }
+  },
+  slots: (slot) => ({
+    root: slot<{}, KanbanState>({
+      role: "region",
+      state: (state) => state,
+      attrs: (state, { id }) => ({
+        id, "aria-label": state.label, "aria-disabled": state.disabled ? "true" : undefined,
+        "data-density": state.density, "data-wip-mode": state.wipMode, "data-dragging": state.drag || state.columnDraft ? "" : undefined,
+        "data-readonly": state.readOnly ? "" : undefined, "data-filtered": state.visibleCardIds ? "" : undefined,
+      }),
+      on: { keydown: (event, { api }) => api.rootKey(event) },
+    }),
+    viewport: slot({}),
+    instructions: slot<{}, { text: string }>({
+      state: (state) => ({ text: state.instructions }),
+      attrs: (_state, { id }) => ({ id: `${id}-instructions` }),
+    }),
+    column: slot<PickedPart>({
+      props: partValue,
+      role: "region",
+      present: (state, { key }) => has(state.value.columns, key),
+      attrs: (state, { id, key }) => ({
+        "aria-labelledby": `${id}-title-${idPart(key)}`,
+        "data-column-id": key,
+        "data-mobile-active": activeColumn(state) === key ? "" : undefined,
+        "data-collapsed": state.collapsed.includes(key) ? "" : undefined,
+        "data-wip": wip(state, key),
+        "data-dragging": state.drag?.kind === "column" && state.drag.id === key ? "" : undefined,
+        "data-drop-state": state.drag?.target?.columnId === key ? state.drag.target.blocked ? "blocked" : "valid" : undefined,
+        style: state.columnDraft && !state.drag?.pointer
+          ? css({ "--kanban-column-order": state.columnDraft.order.indexOf(key) }) : undefined,
+      }),
+      bind: (el, part) => part.api.bindColumn(el, part.key, part.props),
+    }),
+    "column-header": slot<PickedPart>({
+      props: partValue,
+      attrs: (_state, { key }) => ({ "data-column-id": key, tabindex: "-1" }),
+    }),
+    "column-title": slot<PickedPart, { text: string }>({
+      props: partValue,
+      state: (state, { key }) => ({ text: columnName(state, key) }),
+      attrs: (_state, { id, key }) => ({ id: `${id}-title-${idPart(key)}` }),
+    }),
+    "column-count": slot<PickedPart, { text: string }>({
+      props: partValue,
+      state: (state, { key }) => {
+        const count = fullCount(state, key)
+        const limit = state.value.columns[key]?.wipLimit
+        const visible = visibleKanbanCards(state, key).length
+        const text = limit === undefined ? String(count) : `${count} / ${limit}`
+        return { text: visible === count ? text : `${visible} of ${text}` }
+      },
+      attrs: (state, { key }) => {
+        const limit = state.value.columns[key]?.wipLimit
+        return { dir: "ltr", "data-wip": wip(state, key), "aria-label": `${countLabel(fullCount(state, key))}${limit === undefined ? "" : `, limit ${limit}`}` }
+      },
+    }),
+    "column-handle": slot<PickedPart>({
+      props: partValue,
+      role: "button",
+      keys: moveKeys,
+      focus: "tab-stop",
+      press: () => {},
+      attrs: (state, { id, key }) => ({
+        type: "button",
+        "aria-label": `Move column ${columnName(state, key)}`, "aria-describedby": `${id}-instructions`,
+        "aria-disabled": !canEdit(state) || !state.allowColumnDrag || state.visibleCardIds ? "true" : undefined,
+      }),
+      on: {
+        pointerdown: (event, { api, key }) => api.pointerDown(event, key, "column"),
+        keydown: (event, { api, key }) => api.keyColumn(event, key),
+      },
+    }),
+    "collapse-trigger": slot<PickedPart>({
+      props: partValue,
+      role: "button",
+      keys: clickKeys,
+      focus: "tab-stop",
+      attrs: (state, { id, key }) => ({
+        type: "button",
+        "aria-label": `${state.collapsed.includes(key) ? "Expand" : "Collapse"} ${columnName(state, key)}`,
+        "aria-expanded": String(!state.collapsed.includes(key)), "aria-controls": `${id}-body-${idPart(key)}`,
+        disabled: state.disabled ? "" : undefined,
+      }),
+      press: ({ key, api, store }, event) => {
+        api.setCollapsed(key, !store.get().collapsed.includes(key), event)
+      },
+      on: { keydown: (event, { api, key, store }) => onButtonKey(event, () => {
+        api.setCollapsed(key, !store.get().collapsed.includes(key), event)
+      }) },
+    }),
+    "column-body": slot<PickedPart>({
+      props: partValue,
+      attrs: (state, { id, key }) => ({
+        id: `${id}-body-${idPart(key)}`,
+        hidden: state.collapsed.includes(key) ? "" : undefined,
+      }),
+      bind: (el, { api, key }) => api.bindColumnBody(el, key),
+    }),
+    list: slot<PickedPart, { ids: string[]; window?: Window }>({
+      props: partValue,
+      role: "list",
+      state: (state, { key }) => ({ ids: visibleKanbanCards(state, key), window: state.windowing ? state.windows[key] : undefined }),
+      attrs: (state, { key }) => ({
+        "aria-label": `${columnName(state, key)} cards`,
+        "data-windowed": state.windowing && state.windows[key] ? "" : undefined,
+        style: state.windowing && state.windows[key] ? css({ "--kanban-list-size": `${state.windows[key].size}px` }) : undefined,
+      }),
+    }),
+    card: slot<PickedPart>({
+      props: partValue,
+      role: "listitem",
+      present: (state, { key }) => has(state.value.cards, key),
+      attrs: (state, { key }) => {
+        const location = positions(state.value).get(key)
+        const columnId = location?.columnId ?? ""
+        const visible = visibleKanbanCards(state, columnId)
+        const moving = state.drag?.kind === "card" && state.drag.ids.includes(key)
+        const index = state.visibleCardIds ? visible.indexOf(key) : location?.index ?? 0
+        const row = state.windowing ? state.windows[columnId]?.items.find(item => item.key === key) : undefined
+        const target = state.drag?.target
+        const skipped = target?.columnId === columnId
+          ? state.drag!.ids.filter(id => {
+              const from = positions(state.value).get(id)
+              return from?.columnId === columnId && from.index < index
+            }).length
+          : 0
+        return {
+          "data-card-id": key, "data-column-id": columnId, "data-selected": state.selected.includes(key) ? "" : undefined,
+          "data-dragging": moving ? "" : undefined,
+          "data-drop-before": target?.columnId === columnId && !target.blocked && !moving && index - skipped === target.index ? "" : undefined,
+          "aria-posinset": state.windowing ? String(index + 1) : undefined, "aria-setsize": state.windowing ? String(visible.length) : undefined,
+          style: row ? css({ "--kanban-card-offset": `${row.start}px` }) : undefined,
+        }
+      },
+      bind: (el, { key, api }) => api.bindCard(el, key),
+    }),
+    "card-handle": slot<PickedPart>({
+      props: partValue,
+      role: "button",
+      keys: moveKeys,
+      focus: "roving",
+      press: () => {},
+      attrs: (state, { id, key }) => ({
+        type: "button",
+        "aria-label": `Move ${key} ${cardName(state, key)}`,
+        "aria-describedby": `${id}-instructions`,
+        "aria-disabled": state.disabled ? "true" : undefined,
+        tabindex: !state.disabled && focusedCard(state, positions(state.value).get(key)?.columnId ?? "") === key ? "0" : "-1",
+      }),
+      on: {
+        focus: (_event, { api, key }) => api.focusHandle(key),
+        pointerdown: (event, { api, key }) => api.pointerDown(event, key, "card"),
+        keydown: (event, { api, key }) => api.keyCard(event, key),
+      },
+    }),
+    "card-title": slot<PickedPart, { text: string }>({
+      props: partValue,
+      state: (state, { key }) => ({ text: cardName(state, key) }),
+      attrs: (state, { key }) => ({ title: cardName(state, key) }),
+    }),
+    "card-cover": slot<{ value?: string }>({ props: partValue }),
+    "card-meta": slot<{ value?: string }>({ props: partValue }),
+    "card-select": slot<PickedPart>({
+      props: partValue,
+      role: "button",
+      keys: clickKeys,
+      focus: "roving",
+      attrs: (state, { key }) => ({
+        type: "button",
+        "aria-label": `Select ${key} ${cardName(state, key)}`,
+        "aria-pressed": String(state.selected.includes(key)),
+        tabindex: !state.disabled && focusedCard(state, positions(state.value).get(key)?.columnId ?? "") === key ? "0" : "-1",
+        disabled: state.disabled || !state.selectable ? "" : undefined,
+      }),
+      press: ({ key, api }, event) => api.selectCard(key, event),
+      on: { keydown: (event, { api, key }) => onButtonKey(event, () => api.selectCard(key, event)) },
+    }),
+    actions: slot<{ value?: string }>({ props: partValue }),
+    empty: slot({}),
+    "add-trigger": slot<{ kind: "column" | "card"; value?: string }>({
+      props: { kind: "string", value: "string" },
+      role: "button",
+      keys: clickKeys,
+      focus: "tab-stop",
+      attrs: (state, { props }) => ({ type: "button", disabled: !canEdit(state) ? "" : undefined, "aria-label": props.kind === "column" ? "Add column" : `Add card to ${columnName(state, props.value ?? "")}` }),
+      press: ({ api, props }) => api.edit(props.kind, props.value),
+      on: { keydown: (event, { api, props }) => onButtonKey(event, () => api.edit(props.kind, props.value)) },
+    }),
+    editor: slot({
+      on: {
+        submit: (event, { api, el }) => {
+          event.preventDefault()
+          const title = el?.querySelector<HTMLInputElement>("[name=title]")
+          if (title) api.submitEditor(title.value, event)
+        },
+      },
+    }),
+    "bulk-actions": slot({}),
+    "column-picker": slot({}),
+    "drop-indicator": slot<PickedPart>({
+      props: partValue,
+      attrs: (state, { key }) => {
+        const target = state.drag?.target
+        const active = target?.columnId === key && !target.blocked
+        const count = fullCount(state, key) - (state.drag?.ids.filter(id => positions(state.value).get(id)?.columnId === key).length ?? 0)
+        return { "aria-hidden": "true", "data-drop-end": active && target.index === count ? "" : undefined }
+      },
+    }),
+    status: slot<{}, { text: string }>({
+      state: (state) => ({ text: state.saveState.status === "rejected" ? state.saveState.message : state.message }),
+      attrs: (state) => ({ "data-save-state": state.saveState.status }),
+    }),
+  }),
+  agent: {
+    closed: false,
+    reveals: false,
+    actions: ["moveCard", "moveCards", "moveColumn", "addCard", "renameCard", "addColumn", "renameColumn", "setCollapsed", "requestRemoveCard", "requestRemoveColumn"],
+    items: (api) => api.items(),
+  },
+})
