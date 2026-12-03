@@ -744,6 +744,21 @@ function DetailsPopover({ state, model, frame }: { state: EventCalendarState; mo
   current.current = state.overlay
   /* Focus that drops to the page because a confirmation above closed is not the reader leaving. */
   const asking = state.compact && state.overlay?.kind === "remove" && state.overlay.from === "details"
+  /* The calendar opens the details itself, so it moves focus into them once they show; Escape brings it back. */
+  const box = React.useRef<HTMLDivElement>(null)
+  const shown = model.overlayEvent?.id
+  React.useEffect(() => {
+    /* Only once it can take focus: focusing it while it is still placed out of sight drops focus to the page. */
+    let frame = 0, tries = 0
+    const focusIn = () => {
+      const dialog = box.current?.closest<HTMLElement>('[role="dialog"]')
+      if (!dialog || dialog.contains(document.activeElement)) return
+      if (dialog.checkVisibility({ visibilityProperty: true })) dialog.focus({ preventScroll: true })
+      else if (++tries < 30) frame = requestAnimationFrame(focusIn)
+    }
+    frame = requestAnimationFrame(focusIn)
+    return () => cancelAnimationFrame(frame)
+  }, [shown])
   const close = (reason?: string) => {
     const now = current.current
     const lost = reason === "focus-out" && (!document.activeElement || document.activeElement === document.body)
@@ -754,7 +769,7 @@ function DetailsPopover({ state, model, frame }: { state: EventCalendarState; mo
     onOpenChange={(open, details) => { if (!open) close((details as { reason?: string } | undefined)?.reason) }}>
     <PopoverContent anchor={anchor} side="end" align="start" sideOffset={10} initialFocus="content"
       className="w-[18.5rem] p-4 data-[presentation=sheet]:px-4">
-      {asking ? <SheetRemove state={state} model={model} /> : <div key="details" data-ec-swap={state.compact ? "" : undefined}>
+      {asking ? <SheetRemove state={state} model={model} /> : <div key="details" ref={box} data-ec-swap={state.compact ? "" : undefined}>
         <Details state={state} model={model} onClose={() => state.api.setOverlay(null)} inlineRemove={state.compact}
           Heading={({ className, children }) => <PopoverTitle className={className}>{children}</PopoverTitle>} />
       </div>}
