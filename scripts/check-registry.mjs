@@ -79,6 +79,18 @@ const svelteSlugs = [...svelte.values()].filter((item) => item.type === "registr
 const vue = JSON.parse(fs.readFileSync(path.join(root, "public/r/vue/registry.json"), "utf8"))
 const vueSlugs = vue.items.filter((item) => item.type === "registry:component").map((item) => item.name)
 assert.deepEqual(svelteSlugs, vueSlugs, "Svelte must install the same component catalog as Vue")
+const svelteBackroom = svelte.get("backroom")
+assert.equal(svelteBackroom.type, "registry:block")
+assert.ok(svelteBackroom.files.some((file) => file.target === "backroom/backroom.svelte"), "Missing Svelte Backroom entry point")
+for (const file of svelteBackroom.files) {
+  assert.ok(file.target.startsWith("backroom/"), `Unexpected Backroom install target ${file.target}`)
+  assert.ok(!/["'`]\/demo\//.test(file.content), `Unexpected local demo asset in ${file.path}`)
+}
+for (const dependency of svelteBackroom.registryDependencies) {
+  if (dependency === "utils") continue
+  const slug = new URL(dependency).pathname.split("/").at(-1).replace(/\.json$/, "")
+  assert.ok(svelte.has(slug), `Backroom refers to missing Svelte item ${dependency}`)
+}
 for (const [name, expected] of svelte) {
   const filename = path.join(root, "public/r/svelte", `${name}.json`)
   assert.ok(fs.existsSync(filename), `Missing Svelte registry item ${name}; run node scripts/frameworks/build-registry-svelte.mjs`)
@@ -89,4 +101,4 @@ for (const [name, expected] of svelte) {
   }
   assert.ok(isDeepStrictEqual(actual, expected), `Svelte registry item ${name} is stale; run node scripts/frameworks/build-registry-svelte.mjs`)
 }
-console.log(`Registry (Svelte): ${svelteSlugs.length} installable components, motion, all and index verified; files, aliases, pinned SDK versions and local dependencies complete.`)
+console.log(`Registry (Svelte): ${svelteSlugs.length} installable components, Backroom, motion, all and index verified; files, aliases, pinned SDK versions and local dependencies complete.`)

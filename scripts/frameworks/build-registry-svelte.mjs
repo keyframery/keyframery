@@ -34,15 +34,15 @@ export function buildSvelteItems() {
   const files = new Map()
   const folders = new Map()
 
-  function addFolder(folder, type, prefix) {
-    const names = fs.readdirSync(path.join(sourceDir, folder)).filter((name) => /\.(svelte|ts|css)$/.test(name)).sort()
+  function addFolder(folder, type, prefix, directory = path.join(sourceDir, folder)) {
+    const names = fs.readdirSync(directory).filter((name) => /\.(svelte|ts|css)$/.test(name)).sort()
     const keys = []
     for (const name of names) {
       // shadcn-svelte init provides cn. Keep the project's existing utils.
       if (folder === "_lib" && name === "utils.ts") continue
       const target = `${prefix}${name}`
       const key = type === "registry:lib" ? target : `components/${target}`
-      const source = fs.readFileSync(path.join(sourceDir, folder, name), "utf8")
+      const source = fs.readFileSync(path.join(directory, name), "utf8")
       files.set(key, {
         path: `registry/${type === "registry:lib" ? "lib/" : ""}${key}`,
         type,
@@ -57,6 +57,7 @@ export function buildSvelteItems() {
 
   for (const slug of [...svelteSlugs, "core"]) addFolder(slug, "registry:component", `keyframery/${slug}/`)
   addFolder("_lib", "registry:lib", "")
+  addFolder("backroom", "registry:component", "backroom/", path.join(root, "frameworks/templates/svelte/backroom"))
 
   function resolveImport(key, specifier) {
     const target = specifier.startsWith("$lib/")
@@ -85,16 +86,15 @@ export function buildSvelteItems() {
     })
   }
 
-  const cleanFiles = (keys) => [...keys].map((key) => {
+  const cleanFiles = (keys, rewrite = (content) => content) => [...keys].map((key) => {
     const { imports, content, ...file } = files.get(key)
-    return { ...file, content: registrySource(key, content) }
+    return { ...file, content: rewrite(registrySource(key, content)) }
   })
 
-  const components = svelteSlugs.map((slug) => {
+  function collect(slug) {
     const keys = new Set(folders.get(slug))
     const registryDependencies = new Set([itemsUrl("motion"), "utils"])
     const packages = new Set(["@ui-sdk/core", "@ui-sdk/svelte"])
-    if (!keys.has(`components/keyframery/${slug}/index.ts`)) throw new Error(`${slug} has no component barrel`)
 
     // Visit bundled core definitions recursively. Component directory imports use their own items.
     for (const key of keys) {
@@ -112,17 +112,36 @@ export function buildSvelteItems() {
       }
     }
 
+    const dependencies = [...packages].sort().map((name) => name.startsWith("@ui-sdk/") ? `${name}@${sdk[name]}` : name)
+    return { keys, dependencies, registryDependencies: [...registryDependencies] }
+  }
+
+  const components = svelteSlugs.map((slug) => {
+    const { keys, dependencies, registryDependencies } = collect(slug)
+    if (!keys.has(`components/keyframery/${slug}/index.ts`)) throw new Error(`${slug} has no component barrel`)
     return {
       $schema: schema,
       name: slug,
       type: "registry:component",
       title: slug.replace(/(^|-)(\w)/g, (_, separator, letter) => (separator ? " " : "") + letter.toUpperCase()),
       description: typeof descriptions[slug] === "string" ? descriptions[slug] : descriptions[slug]?.description,
-      dependencies: [...packages].sort().map((name) => name.startsWith("@ui-sdk/") ? `${name}@${sdk[name]}` : name),
-      registryDependencies: [...registryDependencies],
+      dependencies,
+      registryDependencies,
       files: cleanFiles(keys),
     }
   })
+
+  const backroomFiles = collect("backroom")
+  const backroom = {
+    $schema: schema,
+    name: "backroom",
+    type: "registry:block",
+    title: "Backroom store admin",
+    description: "A complete store admin with working orders, inventory, customers and more.",
+    dependencies: backroomFiles.dependencies,
+    registryDependencies: backroomFiles.registryDependencies,
+    files: cleanFiles(backroomFiles.keys, (code) => code.replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/")),
+  }
 
   for (const key of folders.get("_lib")) {
     for (const specifier of files.get(key).imports) {
@@ -150,7 +169,7 @@ export function buildSvelteItems() {
     registryDependencies: [itemsUrl("motion"), ...svelteSlugs.map(itemsUrl)],
     files: [],
   }
-  const items = [motion, ...components, all]
+  const items = [motion, ...components, backroom, all]
   const index = {
     $schema: "https://shadcn-svelte.com/schema/registry.json",
     name: "keyframery",
@@ -168,5 +187,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   const items = buildSvelteItems()
   fs.mkdirSync(outDir, { recursive: true })
   for (const [name, item] of items) fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(item, null, 2) + "\n")
-  console.log(`registry (svelte): ${svelteSlugs.length} components + motion + all -> ${path.relative(root, outDir)}`)
+  console.log(`registry (svelte): ${svelteSlugs.length} components + Backroom + motion + all -> ${path.relative(root, outDir)}`)
 }
