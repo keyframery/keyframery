@@ -50,7 +50,15 @@ export const eventCalendarMotion = `
 [data-slot="event-calendar"] [data-period-motion="view"] {
   animation: kf-event-view calc(220ms * var(--kf-speed,1)) var(--ease-house) both;
 }
+/* Picking an event up: it rises to its lifted scale and shadow, calm in Subtle, with a little overshoot in Springy. */
+@keyframes kf-event-lift {
+  from { scale: 1; box-shadow: 0 0 0 0 transparent; }
+}
+[data-slot="event-calendar-event"][data-drag-preview] {
+  animation: kf-event-lift calc(180ms * var(--kf-speed,1)) var(--ease-spring) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="event-calendar"] [data-period-motion] { animation: none; }
+  [data-slot="event-calendar"] [data-period-motion],
+  [data-slot="event-calendar-event"][data-drag-preview] { animation: none; }
 }
 `

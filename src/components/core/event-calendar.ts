@@ -703,18 +703,18 @@ export const eventCalendar = definePrimitive({
         threshold, cancelOnEscape: true,
         onStart: (start) => {
           started = true
-          element.dataset.dragging = ""
+          // Copy first, so the lifted copy doesn't carry the faded source style.
           if (!copy && before && mode === "move" && element.matches('[data-slot="event-calendar-event"]')) {
             copy = bindDragPreview(element, { x: event.clientX, y: event.clientY })
             copy.el.dataset.lifted = ""
             copy.move(start.clientX, start.clientY)
           }
+          element.dataset.dragging = ""
           store.set({ lifted: before?.id ?? null })
         },
         onMove: ({ x, y }) => {
           copy?.move(x, y)
           const hit = cellAt(element.ownerDocument, x, y)
-          const cell = hit?.element
           target = hit?.cell
           const viewport = root?.querySelector<HTMLElement>('[data-slot="event-calendar-viewport"]')
           const bounds = viewport?.getBoundingClientRect()
@@ -761,18 +761,8 @@ export const eventCalendar = definePrimitive({
             const draft = emptyDraft(origin, target, duration, snapMinutes)
             publish({ ...draft, id: "", title: "" } as CalendarEvent)
           }
-          // Month cells and the all-day shelf still mark the cell under the pointer; timed views draw the
-          // landing ghost at the event's real new range instead.
-          const timedGhost = proposed ? !(proposed as CalendarEvent).allDay && state.view !== "month" : !before && target.instant !== undefined
-          if (canvas && cell && !timedGhost) {
-            const rect = cell.getBoundingClientRect()
-            canvas.hidden = false
-            canvas.dataset.invalid = invalid ? "true" : "false"
-            canvas.style.setProperty("--event-calendar-preview-x", `${rect.left}px`)
-            canvas.style.setProperty("--event-calendar-preview-y", `${rect.top}px`)
-            canvas.style.setProperty("--event-calendar-preview-width", `${rect.width}px`)
-            canvas.style.setProperty("--event-calendar-preview-height", `${Math.max(12, rect.height)}px`)
-          } else if (canvas) canvas.hidden = true
+          // The landing ghost is drawn by the view from dragPreview, at the event's real new range.
+          if (canvas) canvas.hidden = true
         },
         onEnd: (end, canceled) => {
           const settled = proposed
@@ -792,11 +782,11 @@ export const eventCalendar = definePrimitive({
       })
       if (threshold === 0) {
         started = true
-        element.dataset.dragging = ""
         if (before && mode === "move") {
           copy = bindDragPreview(element, { x: event.clientX, y: event.clientY })
           copy.el.dataset.lifted = ""
         }
+        element.dataset.dragging = ""
       }
     }
 

@@ -22,7 +22,7 @@ export const controls = {
   ink: { type: "color", label: "Main text", default: "", group: "Colours" },
   gridLine: { type: "color", label: "Grid lines", default: "", group: "Colours" },
   offHours: { type: "color", label: "Off hours", default: "", group: "Colours" },
-  accent: { type: "color", label: "Selected event and now line", default: "", group: "Colours" },
+  accent: { type: "color", label: "Today and now line", default: "", group: "Colours" },
   eventFill: { type: "color", label: "Event fill", default: "", group: "Colours" },
   weekStartsOn: { type: "select", label: "Week starts", options: ["Monday", "Sunday", "Saturday"], default: "Monday", group: "Behaviour" },
   hourCycle: { type: "select", label: "Hour cycle", options: ["locale", "h23", "h12"], default: "locale", group: "Behaviour" },

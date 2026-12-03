@@ -7,8 +7,8 @@ export * from "@/components/primitives/event-calendar"
  * --event-calendar-ink            Calendar text (foreground)
  * --event-calendar-grid-line      Day and hour rules (border)
  * --event-calendar-off-hours      Off-hours and spill-date surface (muted)
- * --event-calendar-accent         Selection, clock and fallback category (primary)
- * --event-calendar-event-surface  Default event fill (accent)
+ * --event-calendar-accent         Today's date, the now line and its time (a warm red: oklch(0.63 0.21 25), brighter in dark)
+ * --event-calendar-event-surface  Fill of an event with no category colour (accent)
  * --event-calendar-event-radius   Event corners (6px)
  * --event-calendar-hour-height    Hour height (60px comfortable, 48px compact)
  */
@@ -18,9 +18,9 @@ import * as React from "react"
 import {
   calendarViews, entryLabel, type EventCalendarOptions, type EventCalendarState, type EventInput, type ScheduleCell, type View,
 } from "@/components/core/event-calendar"
-import { formatClock, safeLink } from "@/components/core/event-calendar-date"
+import { formatClock, formatRange, parseInstant, safeLink } from "@/components/core/event-calendar-date"
 import {
-  calendarModel, editorInstants, editorValues, readEditor, type CalendarCard, type CalendarCell,
+  calendarModel, editorInstants, editorValues, readEditor, type CalendarCard, type CalendarCell, type Ghost,
 } from "@/components/core/event-calendar-model"
 import {
   EventCalendarRoot, EventCalendarToolbar, EventCalendarHeading, EventCalendarPrevious, EventCalendarNext,
@@ -43,7 +43,16 @@ type Style = React.CSSProperties & Record<`--${string}`, string | number | undef
 
 const surface = "bg-[var(--event-calendar-surface,var(--background))] text-[color:var(--event-calendar-ink,var(--foreground))]"
 const border = "border-[var(--event-calendar-grid-line,var(--border))]"
+/* Hour and day rules sit a step lighter than the frame, so events read first. */
+const rule = "border-[color-mix(in_oklab,var(--event-calendar-grid-line,var(--border))_72%,transparent)]"
 const muted = "bg-[var(--event-calendar-off-hours,var(--muted))]"
+const weekend = "bg-[color-mix(in_oklab,var(--event-calendar-off-hours,var(--muted))_45%,transparent)]"
+/* Unavailable and background ranges: a fine hatch over the off-hours tone. */
+const hatch = "bg-[repeating-linear-gradient(135deg,transparent_0_6px,color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_7%,transparent)_6px_7px)]"
+/* The accent is resolved once on the root: --event-calendar-accent, else a warm red. */
+const accentDefaults = "[--ec-accent:var(--event-calendar-accent,oklch(0.63_0.21_25))] dark:[--ec-accent:var(--event-calendar-accent,oklch(0.7_0.19_25))] [--ec-mix:14%] dark:[--ec-mix:22%] [--ec-tone:58%] dark:[--ec-tone:42%]"
+/* The readout tag a drag or keyboard move shows: neutral dark, red when the drop is refused. */
+const tagClass = "pointer-events-none absolute z-40 grid w-max max-w-56 gap-px rounded-[7px] bg-[oklch(0.24_0_0)] px-2 py-1 text-[11px] leading-[1.25] text-white shadow-[0_6px_16px_-6px_rgb(0_0_0/0.45)] dark:bg-[oklch(0.34_0_0)] data-[invalid=true]:bg-destructive data-[invalid=true]:text-white"
 const keyClass = cn(
   "inline-flex min-h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] border border-border bg-background px-2.5 text-[13px] leading-none font-medium shadow-xs hover:bg-accent aria-disabled:opacity-50",
   "@max-[660px]:min-h-10",
@@ -53,30 +62,43 @@ const primary = cn(keyClass, "border-transparent bg-primary text-primary-foregro
 const field = "h-9 w-full min-w-0 rounded-[10px] border border-input bg-background px-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
 const rowClass = "grid grid-cols-[var(--ec-columns)]"
 const cardClass = cn(
-  "block min-w-0 cursor-pointer overflow-hidden rounded-[var(--event-calendar-event-radius,6px)] border-s-2 border-s-[var(--ec-color,var(--event-calendar-accent,var(--primary)))] text-start",
-  "bg-[var(--ec-fill,var(--event-calendar-event-surface,var(--accent)))] text-[color:var(--event-calendar-ink,var(--foreground))]",
-  "aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-[var(--ec-color,var(--event-calendar-accent,var(--primary)))]",
-  "data-dragging:opacity-35 data-[status=pending]:opacity-60 data-[status=failed]:outline-destructive",
+  "block min-w-0 cursor-pointer overflow-hidden rounded-[var(--event-calendar-event-radius,6px)] text-start [--ec-c:var(--ec-color,var(--muted-foreground))]",
+  "bg-[var(--ec-fill,var(--event-calendar-event-surface,var(--accent)))] hover:[--ec-mix:19%] dark:hover:[--ec-mix:28%]",
+  /* Titles take a deep shade of the event's own hue. */
+  "text-[color:color-mix(in_oklab,var(--ec-c)_var(--ec-tone),var(--event-calendar-ink,var(--foreground)))]",
+  /* Selected: the solid category colour with white text. */
+  "aria-pressed:bg-[var(--ec-c)] aria-pressed:text-white aria-pressed:before:bg-white/75",
+  "data-dragging:opacity-40 data-editing:opacity-45 data-[status=pending]:opacity-60 data-[status=failed]:ring-1 data-[status=failed]:ring-inset data-[status=failed]:ring-destructive",
+  /* The lifted copy that follows the pointer. */
+  "data-drag-preview:cursor-grabbing data-drag-preview:shadow-[0_14px_30px_-10px_rgb(0_0_0/0.4),0_3px_8px_-2px_rgb(0_0_0/0.16)] data-drag-preview:[scale:calc(1.015+0.01*var(--kf-flourish,1))]",
+  "data-drag-preview:data-[invalid=true]:ring-2 data-drag-preview:data-[invalid=true]:ring-destructive",
   eventCalendarPress,
 )
+/* The thin colour stripe inside a timed or agenda event. */
+const stripe = "relative ps-2.5 before:absolute before:inset-y-1 before:start-1 before:w-[3px] before:rounded-full before:bg-[var(--ec-c)]"
 function controlStyle(style: Style): Style { return style }
 
 function Card({ item, cell, state }: { item: CalendarCard; cell?: ScheduleCell; state: EventCalendarState }) {
   const timed = item.top !== undefined
   const span = item.span !== undefined
   const agenda = !cell
+  const month = state.view === "month"
+  /* A timed event inside a month cell reads as a dot, its start and its title, with no fill. */
+  const dot = span && month && !item.event.allDay && (item.span ?? 1) === 1 && !item.continuesBefore && !item.continuesAfter
+  const minutes = item.event.allDay ? Infinity : (parseInstant(item.event.end) - parseInstant(item.event.start)) / 60_000
+  const short = timed && minutes <= 30
   const style = controlStyle({
     "--ec-color": item.color,
-    "--ec-fill": item.color ? "color-mix(in oklab,var(--event-calendar-surface,var(--background)),var(--ec-color) 18%)" : undefined,
+    "--ec-fill": item.color ? "color-mix(in oklab,var(--event-calendar-surface,var(--background)),var(--ec-color) var(--ec-mix))" : undefined,
     "--ec-card-top": item.top === undefined ? undefined : `calc(${item.top} * var(--ec-step))`,
     "--ec-card-height": item.height === undefined ? undefined : `calc(${item.height} * var(--ec-step) - 2px)`,
-    "--ec-card-start": item.offset === undefined ? "3px" : `calc(${item.offset}% + 3px)`,
-    "--ec-card-width": item.width === undefined ? `calc(${item.span ?? 1} * 100% - 6px)` : `calc(${item.width}% - 6px)`,
+    "--ec-card-start": item.offset === undefined ? "2px" : `calc(${item.offset}% + 2px)`,
+    "--ec-card-width": item.width === undefined ? `calc(${item.span ?? 1} * 100% - 6px)` : `calc(${item.width}% - 8px)`,
     "--ec-card-lane": item.lane ?? 0,
   })
-  const positioned = timed ? "absolute z-10 inset-s-[var(--ec-card-start)] top-[var(--ec-card-top)] h-[var(--ec-card-height)] w-[var(--ec-card-width)] flex flex-col items-start justify-start px-1.5 py-1"
+  const positioned = timed ? "absolute z-10 inset-s-[var(--ec-card-start)] top-[var(--ec-card-top)] h-[var(--ec-card-height)] w-[var(--ec-card-width)] flex flex-col items-start justify-start gap-px pe-1.5 py-1 shadow-[0_0_0_1px_var(--event-calendar-surface,var(--background))]"
     : span ? "absolute z-10 inset-s-[var(--ec-card-start)] top-[calc(var(--ec-band-top)+var(--ec-card-lane)*1.34rem)] h-5 w-[var(--ec-card-width)] px-1.5"
-      : "w-full px-2.5 py-2.5"
+      : "w-full py-2 pe-3"
   const grip = "absolute z-20 touch-none rounded-full bg-current/35 opacity-0 hover:opacity-100 group-hover:opacity-40"
   const editable = cell && state.options.editable !== false && state.options.canEditEvent?.("resize", item.event) !== false
   const category = state.options.categories?.find((choice) => choice.id === item.event.categoryId)?.label
@@ -85,14 +107,22 @@ function Card({ item, cell, state }: { item: CalendarCard; cell?: ScheduleCell; 
       <EventCalendarEvent
         value={item.key} eventId={item.event.id} cell={cell} aria-label={item.name}
         data-agent-hidden={state.options.agentEventLabel?.(item.event) === null ? "" : undefined}
-        className={cn(cardClass, positioned, "group", item.continuesBefore && "rounded-s-none border-s-transparent", item.continuesAfter && "rounded-e-none",
-          span && state.view === "month" && "@max-[660px]:top-[calc(1.85rem+var(--ec-card-lane)*0.36rem)] @max-[660px]:h-1 @max-[660px]:p-0 @max-[660px]:bg-[var(--ec-color,var(--primary))]")}
+        className={cn(cardClass, (timed || agenda) && stripe, positioned, "group",
+          short && "flex-row items-baseline gap-1.5 py-0.5",
+          dot && "flex items-center gap-1 bg-transparent ps-1 text-[color:var(--event-calendar-ink,var(--foreground))] hover:bg-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_6%,transparent)] aria-pressed:bg-[var(--ec-c)]",
+          item.continuesBefore && "rounded-s-none", item.continuesAfter && "rounded-e-none",
+          span && month && "@max-[660px]:top-[calc(1.85rem+var(--ec-card-lane)*0.36rem)] @max-[660px]:h-1 @max-[660px]:p-0 @max-[660px]:bg-[var(--ec-c)]")}
         style={style}
       >
-        <span className={cn("max-w-full text-[11px] leading-[1.25] font-semibold", timed ? "line-clamp-2" : "block truncate", agenda && "text-[13px]", span && state.view === "month" && "@max-[660px]:sr-only")}>{item.event.title}</span>
-        {(timed || agenda) && <span className="block truncate text-[10px] leading-[1.3] text-muted-foreground tabular-nums">{item.time}{agenda && category ? " · " + category : ""}</span>}
+        {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--ec-c)] group-aria-pressed:bg-white @max-[660px]:hidden" />}
+        {dot && <span className="shrink-0 text-[10.5px] tabular-nums opacity-70 @max-[660px]:sr-only">{item.time}</span>}
+        <span className={cn("max-w-full min-w-0 text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]", timed && !short ? "line-clamp-2" : "block truncate",
+          span && "text-[11px] leading-5", dot && "font-medium", agenda && "text-[13px]", span && month && "@max-[660px]:sr-only")}>{item.event.title}</span>
+        {(timed || agenda) && <span className="block min-w-0 truncate text-[11px] leading-[1.3] tabular-nums opacity-75">
+          {timed && !short ? item.range : item.time}{agenda && category ? " · " + category : ""}
+        </span>}
       </EventCalendarEvent>
-      {editable && (timed || span) && (
+      {editable && (timed || (span && !dot)) && (
         <>
           {!item.continuesBefore && <EventCalendarResizeStart
             value={item.key + "/start"} eventId={item.event.id} cell={cell} style={style}
@@ -110,36 +140,74 @@ function Card({ item, cell, state }: { item: CalendarCard; cell?: ScheduleCell; 
   )
 }
 
-function Cells({ item, state, month, hour }: { item: CalendarCell; state: EventCalendarState; month: boolean; hour?: boolean }) {
+/* The readout over a drag or keyboard move: the new range, then its length and how far it moved. */
+function Readout({ ghost, className }: { ghost: Ghost; className?: string }) {
+  return <span aria-hidden data-slot="event-calendar-readout" data-invalid={ghost.message ? "true" : "false"} className={cn(tagClass, className)}>
+    <span className="font-semibold tabular-nums">{ghost.readout.range}</span>
+    <span className="tabular-nums opacity-75">{ghost.message || ghost.readout.detail}</span>
+  </span>
+}
+
+function ghostColor(state: EventCalendarState, ghost: Ghost) {
+  return state.options.categories?.find((choice) => choice.id === ghost.after.categoryId)?.color
+}
+
+function Cells({ item, state, month, hour, ghost, anchor, weekendDay }: {
+  item: CalendarCell; state: EventCalendarState; month: boolean; hour?: boolean; ghost: Ghost | null; anchor: boolean; weekendDay?: boolean
+}) {
   const { value, row, col, date, instant, unavailable } = item
   const cell = { value, row, col, date, instant, unavailable }
+  const color = ghost ? ghostColor(state, ghost) : undefined
   return (
     <EventCalendarCell
       {...cell} aria-label={item.label + (item.background ? " · " + item.background : "")}
       data-events={item.ids.length ? JSON.stringify(item.ids) : undefined}
       data-background={item.background}
+      data-ghost={item.ghostCover ? "" : undefined}
       className={cn(
-        "relative min-w-0 border-s outline-none hover:bg-accent/25 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-        border, hour && "border-t", (item.outside || item.offHours || unavailable || item.background) && muted,
+        "relative min-w-0 border-s outline-none hover:bg-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_3%,transparent)] focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        rule, hour && "border-t", weekendDay && weekend, (item.outside || item.offHours) && muted, (unavailable || item.background) && cn(muted, hatch),
         "aria-selected:bg-accent aria-disabled:cursor-not-allowed",
+        /* A month or all-day landing: the covered days take a dashed outline. */
+        "data-ghost:bg-[color-mix(in_oklab,var(--ec-ghost)_10%,transparent)] data-ghost:outline-dashed data-ghost:outline-[1.5px] data-ghost:-outline-offset-[3px] data-ghost:outline-[color-mix(in_oklab,var(--ec-ghost)_70%,transparent)]",
+        ghost?.message && "data-ghost:outline-destructive",
       )}
+      style={controlStyle({ "--ec-ghost": item.ghostCover || item.ghost ? color ?? "var(--event-calendar-ink,var(--foreground))" : undefined })}
     >
       {month && <EventCalendarDateButton value={date} aria-label={item.label} className={cn(
-        "m-1 inline-grid size-6 place-items-center rounded-full text-[11px] font-medium hover:bg-accent aria-current:border aria-current:border-border",
-        date === state.date && "bg-primary text-primary-foreground hover:bg-primary", item.outside && "opacity-55", eventCalendarPress,
+        "m-1 inline-grid size-6 place-items-center rounded-full text-[11.5px] font-medium tabular-nums hover:bg-accent",
+        date === state.date && !item.today && "bg-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_9%,transparent)] font-semibold",
+        item.today && "bg-[var(--ec-accent)] font-semibold text-white hover:bg-[var(--ec-accent)]",
+        item.outside && !item.today && "opacity-50", eventCalendarPress,
       )}>{item.text}</EventCalendarDateButton>}
       {item.cards.map((card) => <Card key={card.key} item={card} cell={cell} state={state} />)}
       {item.more.length > 0 && <EventCalendarMore
         value={value + "/more"} date={date} ids={item.more}
         className={cn(
-          "absolute z-20 rounded border border-border bg-background px-1 text-[10px] leading-4 shadow-xs hover:bg-accent",
-          month ? "inset-s-1 bottom-1" : "inset-e-1 bottom-0",
+          "absolute z-20 rounded-[5px] px-1 text-[10.5px] leading-4 font-medium text-muted-foreground hover:bg-accent hover:text-foreground",
+          month ? "inset-s-1 bottom-1" : "inset-e-1 bottom-0 border border-border bg-background shadow-xs",
           month && "@max-[660px]:leading-3", eventCalendarPress,
         )}
       >+{item.more.length}<span className="max-sm:sr-only"> more</span></EventCalendarMore>}
+      {item.ghost && <span aria-hidden data-slot="event-calendar-ghost" data-invalid={ghost?.message ? "true" : "false"}
+        className={cn(
+          "pointer-events-none absolute inset-s-[2px] z-[15] w-[calc(100%-8px)] rounded-[var(--event-calendar-event-radius,6px)] border-[1.5px] border-dashed",
+          "border-[color-mix(in_oklab,var(--ec-ghost)_75%,transparent)] bg-[color-mix(in_oklab,var(--ec-ghost)_9%,transparent)]",
+          "data-[invalid=true]:border-destructive data-[invalid=true]:bg-[color-mix(in_oklab,var(--destructive)_8%,transparent)]",
+        )}
+        style={{ top: `calc(${item.ghost.top} * var(--ec-step))`, height: `calc(${item.ghost.height} * var(--ec-step) - 2px)` }}
+      >
+        {/* Above a dragged copy; below a keyboard move, so the event being moved stays readable. */}
+        {item.ghost.first && ghost && <Readout ghost={ghost} className={ghost.keyboard ? "inset-s-0 top-[calc(100%+5px)]" : "inset-s-0 bottom-[calc(100%+5px)]"} />}
+      </span>}
+      {anchor && ghost && !item.ghost && <Readout ghost={ghost} className="inset-e-1 top-1" />}
       {item.now !== undefined && <EventCalendarNow value={value + "/now"} position={item.now}
-        className="pointer-events-none absolute inset-x-0 top-[calc(var(--event-calendar-now-position)*var(--ec-step))] z-10 h-px bg-[var(--event-calendar-accent,var(--primary))] before:absolute before:inset-s-0 before:-top-0.5 before:size-[5px] before:rounded-full before:bg-[var(--event-calendar-accent,var(--primary))]">
-        <span className="absolute inset-s-2 -top-2 whitespace-nowrap bg-background px-0.5 text-[10px] font-medium tabular-nums text-[color:var(--event-calendar-accent,var(--primary))]">{item.nowLabel}</span>
+        className={cn(
+          "pointer-events-none absolute -inset-s-px inset-e-0 top-[calc(var(--event-calendar-now-position)*var(--ec-step))] z-[12] h-[1.5px] -translate-y-1/2 bg-[var(--ec-accent)]",
+          /* The keyframe diamond: the playhead on the day's timeline. */
+          "before:absolute before:-start-[4px] before:top-1/2 before:size-2 before:-translate-y-1/2 before:rotate-45 before:rounded-[1.5px] before:bg-[var(--ec-accent)]",
+        )}>
+        <span className="sr-only">{item.nowLabel}</span>
       </EventCalendarNow>}
     </EventCalendarCell>
   )
@@ -157,7 +225,8 @@ function ScheduleGrid({ state, model }: { state: EventCalendarState; model: Mode
     const header = element.querySelector<HTMLElement>('[data-grid-header]')
     const shelf = element.querySelector<HTMLElement>('[data-all-day-row]')
     if (initial) {
-      const top = initial.offsetTop - (header?.offsetHeight ?? 0) - (shelf?.offsetHeight ?? 0)
+      // A few pixels of the hour above, so the first hour's label isn't cut by the header.
+      const top = initial.offsetTop - (header?.offsetHeight ?? 0) - (shelf?.offsetHeight ?? 0) - 10
       element.scrollTop = remembered.current[view] ?? top
     }
   }, [view, model.timed, model.scrollRow])
@@ -171,39 +240,55 @@ function ScheduleGrid({ state, model }: { state: EventCalendarState; model: Mode
         value={view} rows={model.rows.length} cols={model.columns} aria-label={model.heading}
         className="min-w-0"
         style={controlStyle({
-          "--ec-columns": `${model.timed ? "3.4rem " : state.options.showWeekNumbers ? "1.65rem " : ""}repeat(${model.columns}, minmax(0, 1fr))`,
+          "--ec-columns": `${model.timed ? "3rem " : state.options.showWeekNumbers ? "1.65rem " : ""}repeat(${model.columns}, minmax(0, 1fr))`,
           "--ec-step": `calc(var(--event-calendar-hour-height,${state.options.density === "compact" ? 48 : 60}px) * ${model.snapMinutes / 60})`,
           "--ec-band-top": month ? "2rem" : "0.25rem",
+          /* Room for every visible lane and the "+N more" under it. */
+          "--ec-month-lanes": Math.max(2, state.options.eventLimit ?? 3),
           "--ec-all-day-height": `${Math.max(34, 8 + model.laneCount * 22)}px`,
         })}
       >
         <EventCalendarRow value="headers" data-grid-header className={cn(rowClass, "sticky top-0 z-30 border-b", surface, border)}>
-          {model.timed && <EventCalendarTimeRail className="grid place-items-center text-[10px] text-muted-foreground">Time</EventCalendarTimeRail>}
+          {model.timed && <EventCalendarTimeRail className="flex items-end justify-end px-1.5 pb-1.5 text-[10px] font-medium text-muted-foreground" title={state.timeZone}>
+            <span aria-label={`Time zone ${state.timeZone}`}>{model.zoneLabel}</span>
+          </EventCalendarTimeRail>}
           {month && state.options.showWeekNumbers && <span aria-hidden />}
           {model.headers.map((day) => <EventCalendarColumnHeader
             key={day.date} value={day.date} aria-label={model.timed ? day.label : day.weekday}
-            className={cn("flex min-w-0 items-center gap-2 border-s px-2 text-[11px] text-muted-foreground", border, model.timed ? "h-10" : "h-8",
-              model.timed && day.date === state.date && muted)}
-          >{day.weekday}{model.timed && <strong className="text-sm font-semibold text-foreground">{day.number}</strong>}</EventCalendarColumnHeader>)}
+            className={cn("flex min-w-0 items-center gap-1.5 border-s px-2 text-[11px] font-medium text-muted-foreground", rule, model.timed ? "h-11" : "h-8 text-[10.5px] tracking-[0.04em] uppercase",
+              day.weekend && weekend, day.today && "text-[color:var(--ec-accent)]")}
+          >{day.weekday}{model.timed && <strong className={cn(
+            "inline-grid h-6 min-w-6 place-items-center rounded-full px-1 text-[13px] font-semibold tabular-nums text-[color:var(--event-calendar-ink,var(--foreground))]",
+            day.today && "bg-[var(--ec-accent)] text-white",
+            !day.today && day.date === state.date && "bg-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_8%,transparent)]",
+          )}>{day.number}</strong>}</EventCalendarColumnHeader>)}
         </EventCalendarRow>
         {model.timed && <EventCalendarRow value="all-day" data-all-day-row className={cn(rowClass,
-          "sticky top-10 z-20 h-[var(--ec-all-day-height)] border-b", surface, border)}>
-          <EventCalendarTimeRail className="self-center px-2 text-[10px] text-muted-foreground">All day</EventCalendarTimeRail>
-          {model.rows[0].cells.map((item) => <Cells key={item.value} item={item} state={state} month={false} />)}
+          "sticky top-11 z-20 h-[var(--ec-all-day-height)] border-b", surface, border)}>
+          <EventCalendarTimeRail className="self-center pe-1.5 text-end text-[10px] leading-tight text-muted-foreground">All day</EventCalendarTimeRail>
+          {model.rows[0].cells.map((item) => <Cells key={item.value} item={item} state={state} month={false}
+            ghost={model.ghost} anchor={model.ghostAnchor === item.value} weekendDay={model.headers[item.col]?.weekend} />)}
         </EventCalendarRow>}
         <div key={state.sequence} role="presentation" data-period-motion={state.direction}>
-          {model.rows.slice(model.timed ? 1 : 0).map((row, index) => (
-            <EventCalendarRow key={row.key} value={row.key}
+          {model.rows.slice(model.timed ? 1 : 0).map((row, index) => {
+            const now = model.timed ? row.cells.find((item) => item.now !== undefined) : undefined
+            return <EventCalendarRow key={row.key} value={row.key}
               data-initial-time={model.timed && index === model.scrollRow ? "" : undefined}
-              className={cn(rowClass, month ? "min-h-[5.8rem] border-b last:border-b-0 @max-[660px]:min-h-14" : "h-[var(--ec-step)]", border)}
+              className={cn(rowClass, month ? "min-h-[calc(3.3rem+var(--ec-month-lanes)*1.34rem)] border-b last:border-b-0 @max-[660px]:min-h-14" : "h-[var(--ec-step)]", month ? rule : border)}
             >
               {model.timed && <EventCalendarTimeRail className="relative min-w-0 tabular-nums text-muted-foreground">
-                {row.label && <span className="absolute inset-e-2 top-1 whitespace-nowrap text-[10px]">{row.label}</span>}
+                {/* "9 AM", centred on its rule; the first hour sits under the header, so it has none. */}
+                {row.hourText && index > 0 ? <span className="absolute inset-e-1.5 top-0 -translate-y-1/2 whitespace-nowrap text-[10.5px] leading-none font-medium">
+                  {row.hourText.hour}{row.hourText.period && <span className="ms-0.5 text-[9px] tracking-[0.02em]">{row.hourText.period}</span>}
+                </span> : row.label && !row.hourText && <span className="absolute inset-e-1.5 top-0 -translate-y-1/2 whitespace-nowrap text-[10px] leading-none">{row.label}</span>}
+                {now && <span aria-hidden className="absolute inset-e-0.5 z-20 -translate-y-1/2 rounded-full bg-[var(--ec-accent)] px-1 text-[9.5px] whitespace-nowrap leading-4 font-semibold text-white tabular-nums"
+                  style={{ top: `calc(${now.now} * var(--ec-step))` }}>{now.nowLabel}</span>}
               </EventCalendarTimeRail>}
               {month && row.weekNumber !== undefined && <span aria-hidden className="p-1 text-[10px] text-muted-foreground">{row.weekNumber}</span>}
-              {row.cells.map((item) => <Cells key={item.value} item={item} state={state} month={month} hour={row.hour} />)}
+              {row.cells.map((item) => <Cells key={item.value} item={item} state={state} month={month} hour={row.hour}
+                ghost={model.ghost} anchor={model.ghostAnchor === item.value} weekendDay={model.headers[item.col]?.weekend} />)}
             </EventCalendarRow>
-          ))}
+          })}
         </div>
       </EventCalendarGrid>
     </EventCalendarViewport>
@@ -212,29 +297,44 @@ function ScheduleGrid({ state, model }: { state: EventCalendarState; model: Mode
 
 function Agenda({ state, model }: { state: EventCalendarState; model: Model }) {
   if (!model.agenda.length) return null
-  return <EventCalendarAgenda className={cn("grid gap-4 p-3", state.view === "month" && "border-t", border)} data-period-motion={state.direction}>
-    {model.agenda.map(({ day, cards }) => <EventCalendarAgendaGroup key={day.date} value={day.date} aria-label={day.label} className="grid gap-2">
-      <h3 className="text-[13px] font-semibold">{day.label}</h3>
+  return <EventCalendarAgenda className={cn("grid gap-5 p-4", state.view === "month" && "border-t", border)} data-period-motion={state.direction}>
+    {model.agenda.map(({ day, cards }) => <EventCalendarAgendaGroup key={day.date} value={day.date} aria-label={day.label}
+      className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 @max-[420px]:grid-cols-1">
+      <h3 className="flex flex-col items-start gap-0.5 pt-1.5 text-[11px] leading-none font-medium text-muted-foreground uppercase tracking-[0.04em]">
+        {day.weekday}
+        <span className={cn("inline-grid h-7 min-w-7 place-items-center rounded-full px-1 text-[17px] font-semibold tracking-tight text-[color:var(--event-calendar-ink,var(--foreground))] tabular-nums normal-case",
+          day.today && "bg-[var(--ec-accent)] text-white")}>{day.number}</span>
+        <span className="sr-only">{day.label}</span>
+      </h3>
       {cards.length ? <EventCalendarAgendaList value={day.date} className="grid gap-1.5">
         {cards.map((item) => <EventCalendarAgendaItem key={item.key} value={item.key}><Card item={item} state={state} /></EventCalendarAgendaItem>)}
-      </EventCalendarAgendaList> : <EventCalendarEmpty className="text-xs text-muted-foreground">No events scheduled.</EventCalendarEmpty>}
+      </EventCalendarAgendaList> : <EventCalendarEmpty className="self-center border-b border-dashed border-border py-2.5 text-xs text-muted-foreground">No events scheduled.</EventCalendarEmpty>}
     </EventCalendarAgendaGroup>)}
   </EventCalendarAgenda>
 }
 
+/* Twelve small months: weekday initials, the days, today's red disc and a dot per event. */
 function Year({ model }: { model: Model }) {
-  return <div className="grid grid-cols-4 gap-4 p-3 @max-[900px]:grid-cols-3 @max-[660px]:grid-cols-2 @max-[420px]:grid-cols-1">
+  return <div className="grid grid-cols-4 gap-x-6 gap-y-5 p-4 @max-[900px]:grid-cols-3 @max-[660px]:grid-cols-2 @max-[420px]:grid-cols-1">
     {model.groups.map(({ month, label, days, columns }) => (
-      <section key={month} aria-label={label} className={cn("min-w-0 rounded-lg border p-2", border)}>
-        <h3 className="mb-2 text-xs font-semibold">{label}</h3>
-        <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))` }}>
-          {days.map(({ day, count }) => day.date.slice(0, 7) !== month.slice(0, 7)
+      <section key={month} aria-label={label} className="min-w-0">
+        <h3 className={cn("mb-1.5 px-1 text-[13px] font-semibold tracking-tight", month.slice(0, 7) === model.todayDate.slice(0, 7) && "text-[color:var(--ec-accent)]")}>{label}</h3>
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))` }}>
+          {model.weekdays.slice(0, columns).map((weekday) => <abbr key={weekday.date} title={weekday.label}
+            className="grid h-5 place-items-center text-[9.5px] font-medium text-muted-foreground no-underline">{weekday.narrow}</abbr>)}
+          {days.map(({ day, count, dots }) => day.date.slice(0, 7) !== month.slice(0, 7)
             ? <span key={day.date} aria-hidden />
             : <EventCalendarDayButton key={day.date} value={day.date}
               aria-label={`${day.label}, ${count} ${count === 1 ? "event" : "events"}`}
-              className={cn("grid h-7 place-items-center rounded text-[11px] tabular-nums hover:bg-accent aria-current:bg-accent", eventCalendarPress,
-                count > 0 && "font-bold decoration-[var(--event-calendar-accent,var(--primary))] underline underline-offset-2")}
-            >{day.number}</EventCalendarDayButton>)}
+              className={cn("group/day relative grid h-8 place-items-center rounded-md text-[11.5px] tabular-nums hover:bg-accent", eventCalendarPress,
+                day.weekend && "text-muted-foreground", count > 0 && "font-semibold text-[color:var(--event-calendar-ink,var(--foreground))]")}
+            >
+              <span className={cn("-mt-1.5 grid size-[1.375rem] place-items-center rounded-full", day.today && "bg-[var(--ec-accent)] text-white")}>{day.number}</span>
+              {dots.length > 0 && <span aria-hidden className="absolute bottom-1 flex gap-[2px]">
+                {dots.map((color, index) => <span key={index} className="size-[3px] rounded-full bg-[var(--ec-dot)]"
+                  style={controlStyle({ "--ec-dot": color || "var(--muted-foreground)" })} />)}
+              </span>}
+            </EventCalendarDayButton>)}
         </div>
       </section>
     ))}
@@ -312,6 +412,12 @@ function EventForm({ state, draft, editorFields }: { state: EventCalendarState; 
   )
 }
 
+/* "Thu, 9:30 – 10:30 AM", or the dates of an all-day event. */
+function when(event: NonNullable<Model["overlayEvent"]>, zone: string, locale: string, hourCycle: EventCalendarOptions["hourCycle"]) {
+  if (!event.allDay) return formatRange(parseInstant(event.start), parseInstant(event.end), zone, locale, hourCycle, true)
+  return entryLabel({ ...event, title: "" }, zone, locale, hourCycle).replace(/ · $/, "").replace(/^ · /, "")
+}
+
 function Details({ state, model }: { state: EventCalendarState; model: Model }) {
   const event = model.overlayEvent
   if (!event) return null
@@ -325,8 +431,10 @@ function Details({ state, model }: { state: EventCalendarState; model: Model }) 
     {(category || calendar) && <div className="flex flex-wrap gap-1.5 text-[11px] font-medium text-muted-foreground">
       {[category, calendar].filter(Boolean).map((label) => <span key={label!.id + label!.label} className="rounded-full bg-accent px-2 py-0.5">{label!.label}</span>)}
     </div>}
-    <p className="text-xs text-muted-foreground">{entryLabel({ ...event, title: "" }, state.timeZone, model.locale, state.options.hourCycle).replace(/ · $/, "")}</p>
-    {!event.allDay && event.timeZone && event.timeZone !== state.timeZone && <p className="text-xs text-muted-foreground">{entryLabel({ ...event, title: "" }, event.timeZone, model.locale, state.options.hourCycle).replace(/ · $/, "")}</p>}
+    <p className="text-[13px] font-medium tabular-nums">{when(event, state.timeZone, model.locale, state.options.hourCycle)}
+      {!event.allDay && <span className="ms-1.5 text-xs font-normal text-muted-foreground">{model.zoneLabel}</span>}</p>
+    {!event.allDay && event.timeZone && event.timeZone !== state.timeZone && <p className="-mt-2 text-xs text-muted-foreground tabular-nums">
+      {when(event, event.timeZone, model.locale, state.options.hourCycle)} · {event.timeZone.split("/").pop()?.replaceAll("_", " ")}</p>}
     <div data-agent-hidden className="grid gap-2 empty:hidden">
       {event.location && <p>{event.location}</p>}
       {event.description && <p className="whitespace-pre-wrap break-words text-muted-foreground">{event.description}</p>}
@@ -404,7 +512,8 @@ function Content({ state, editorFields, events, eventFilter }: {
     events: events ?? state.events,
     options: { ...state.options, eventFilter },
   }), [state.options, state.date, state.view, state.compact, state.visibleRange, state.fetchRange, state.events,
-    state.now, state.visibleCalendarIds, state.overlay, state.inheritedLocale, state.timeZone, events, eventFilter])
+    state.now, state.visibleCalendarIds, state.overlay, state.inheritedLocale, state.timeZone, state.dragPreview, state.keyboardEdit,
+    events, eventFilter])
   const views = state.options.availableViews?.filter((view) => calendarViews.includes(view)) ?? calendarViews
   const panel = state.options.presentation === "panel" && model.overlayEvent
   return (
@@ -414,7 +523,9 @@ function Content({ state, editorFields, events, eventFilter }: {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             {state.options.label && <p className="text-xs font-medium text-muted-foreground">{state.options.label}</p>}
-            <EventCalendarHeading className="text-xl font-semibold tracking-tight @min-[900px]:text-[1.65rem]">{model.heading}</EventCalendarHeading>
+            <EventCalendarHeading aria-label={model.heading} className="text-xl font-semibold tracking-[-0.02em] @min-[900px]:text-[1.65rem]">
+              <span aria-hidden>{model.headingParts.main}{model.headingParts.year && <span className="ms-[0.3em] text-muted-foreground">{model.headingParts.year}</span>}</span>
+            </EventCalendarHeading>
           </div>
           {model.ready && <EventCalendarCreate className={primary}><span aria-hidden className="text-base leading-3">+</span> New event</EventCalendarCreate>}
         </div>
@@ -436,8 +547,9 @@ function Content({ state, editorFields, events, eventFilter }: {
       <div className={cn("overflow-hidden rounded-xl border", border)}>
         {model.strip.length > 0 && <EventCalendarDayStrip className={cn("flex border-b", border)}>
           {model.strip.map((day) => <EventCalendarDayButton key={day.date} value={day.date}
-            aria-label={day.label} className={cn("grid min-h-11 min-w-0 flex-1 place-content-center border-e text-[11px] last:border-e-0 aria-pressed:bg-accent", border, eventCalendarPress)}>
-            <span className="text-muted-foreground">{day.weekday}</span><strong>{day.number}</strong>
+            aria-label={day.label} className={cn("grid min-h-12 min-w-0 flex-1 place-items-center content-center gap-0.5 border-e text-[11px] last:border-e-0 aria-pressed:bg-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_6%,transparent)]", rule, day.weekend && weekend, eventCalendarPress)}>
+            <span className={cn("text-[10px] font-medium text-muted-foreground", day.today && "text-[color:var(--ec-accent)]")}>{day.weekday}</span>
+            <strong className={cn("inline-grid size-6 place-items-center rounded-full text-[12.5px] font-semibold tabular-nums", day.today && "bg-[var(--ec-accent)] text-white")}>{day.number}</strong>
           </EventCalendarDayButton>)}
         </EventCalendarDayStrip>}
         <div className="flex min-w-0 @max-[660px]:flex-col">
@@ -462,8 +574,11 @@ function Content({ state, editorFields, events, eventFilter }: {
       {state.options.busy && <EventCalendarStatus className="px-2 pt-2 text-xs text-muted-foreground">Loading events…</EventCalendarStatus>}
       {model.invalidCount > 0 && <EventCalendarStatus className="px-2 pt-2 text-xs text-destructive">{model.invalidCount} invalid event records.</EventCalendarStatus>}
       {state.error && state.overlay?.kind !== "editor" && state.overlay?.kind !== "remove" && <EventCalendarStatus className="px-2 pt-2 text-xs text-destructive">{state.error}</EventCalendarStatus>}
-      {state.keyboardEdit && <EventCalendarStatus className="px-2 pt-2 text-xs">{entryLabel(state.keyboardEdit.candidate, state.timeZone, model.locale)}. Enter to apply or Escape to cancel.</EventCalendarStatus>}
-      <EventCalendarPreview className="pointer-events-none fixed start-[var(--event-calendar-preview-x)] top-[var(--event-calendar-preview-y)] z-50 h-[var(--event-calendar-preview-height)] w-[var(--event-calendar-preview-width)] rounded-sm border-2 border-ring bg-accent/50 data-[invalid=true]:border-destructive" />
+      {state.keyboardEdit && <p aria-hidden className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-2 text-[11px] text-muted-foreground">
+        {[["Arrows", state.keyboardEdit.mode === "move" ? "move" : "resize"], ["Enter", "apply"], ["Esc", "cancel"]].map(([key, label]) => <span key={key} className="inline-flex items-center gap-1">
+          <kbd className="rounded-[4px] border border-border bg-background px-1 font-sans text-[10px] leading-4 text-foreground shadow-xs">{key}</kbd>{label}</span>)}
+      </p>}
+      <EventCalendarPreview className="pointer-events-none fixed start-[var(--event-calendar-preview-x)] top-[var(--event-calendar-preview-y)] z-50 h-[var(--event-calendar-preview-height)] w-[var(--event-calendar-preview-width)] rounded-[var(--event-calendar-event-radius,6px)] border-[1.5px] border-dashed border-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_45%,transparent)] data-[invalid=true]:border-destructive" />
       <Overlay state={state} model={model} editorFields={editorFields} />
     </>
   )
@@ -474,7 +589,7 @@ export type EventCalendarProps = React.ComponentProps<typeof EventCalendarRoot> 
 }
 
 export function EventCalendar({ speed, className, children, editorFields, ...props }: EventCalendarProps) {
-  const base = cn("@container min-w-0 w-full font-sans text-[13px]", surface)
+  const base = cn("@container min-w-0 w-full font-sans text-[13px]", accentDefaults, surface)
   return (
     <Speed speed={speed}>
       <EventCalendarRoot

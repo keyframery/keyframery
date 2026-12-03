@@ -5,7 +5,7 @@ import {
   type ChangeMode, type ChangeReadout, type EventCalendarOptions, type RangeChange,
 } from "@/components/core/event-calendar-settings"
 import {
-  axisPosition, civilAt, dayStart, formatClock, formatHour, isTimeZone, parseClock, parseInstant, periodRange,
+  axisPosition, civilAt, dayStart, formatClock, formatHour, formatRange, isTimeZone, parseClock, parseInstant, periodRange,
   resolveWall, timeAxis, wallAt, zoneLabel,
 } from "@/components/core/event-calendar-date"
 import { eventCivilRange, layoutSpans, layoutTimed, normalizeEvent, visibleEventsInRange, type CalendarEvent, type EventInput } from "@/components/core/event-calendar-layout"
@@ -35,6 +35,8 @@ export type CalendarCard = {
   event: CalendarEvent
   name: string
   time: string
+  /** "9:30 – 10:30 AM", or "All day". */
+  range: string
   color?: string
   top?: number
   height?: number
@@ -146,6 +148,7 @@ export function calendarModel(state: ModelState) {
       item = {
         event, name: entryLabel(event, zone, locale, options.hourCycle),
         time: event.allDay ? "All day" : formatClock(parseInstant(event.start), zone, locale, options.hourCycle),
+        range: event.allDay ? "All day" : formatRange(parseInstant(event.start), parseInstant(event.end), zone, locale, options.hourCycle),
         color: colors.get(event.categoryId ?? ""),
       }
       cardCache.set(event.id, item)
@@ -182,7 +185,7 @@ export function calendarModel(state: ModelState) {
   }
 
   const rows: Row[] = []
-  const groups: { month: string; label: string; days: { day: Day; count: number }[]; columns: number }[] = []
+  const groups: { month: string; label: string; days: { day: Day; count: number; dots: string[] }[]; columns: number }[] = []
   if (view === "year" && ready) {
     for (let month = 1; month <= 12; month++) {
       const anchor = `${state.date.slice(0, 4)}-${String(month).padStart(2, "0")}-01`
@@ -194,6 +197,8 @@ export function calendarModel(state: ModelState) {
         days: monthDays.map((date) => ({
           day: dayMap.get(date) ?? mark(dayOf(date, locale)),
           count: date.slice(0, 7) === anchor.slice(0, 7) ? inventory.get(date)?.length ?? 0 : 0,
+          // Up to three dots, one per event, in its category colour ("" falls back to the ink).
+          dots: date.slice(0, 7) === anchor.slice(0, 7) ? (inventory.get(date) ?? []).slice(0, 3).map((event) => colors.get(event.categoryId ?? "") ?? "") : [],
         })),
       })
     }

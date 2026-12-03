@@ -287,12 +287,14 @@ export function formatHour(instant: number, zone: string, locale: string, hourCy
 /** "3:00 – 4:30 PM"; with the weekday when the range crosses a date or `withDay` is set. */
 export function formatRange(start: number, end: number, zone: string, locale: string, hourCycle: HourCycle = "locale", withDay = false): string {
   const crosses = civilAt(start, zone) !== civilAt(Math.max(start, end - 1), zone)
-  const key = JSON.stringify([zone, locale, hourCycle, withDay || crosses])
+  const key = JSON.stringify([zone, locale, hourCycle, withDay, crosses])
   let formatter = ranges.get(key)
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, {
       timeZone: zone, hour: "numeric", minute: "2-digit", hourCycle: hourCycle === "locale" ? undefined : hourCycle,
       weekday: withDay || crosses ? "short" : undefined,
+      // A range over midnight names both days in full, so "Thu, Dec 3, 11 PM – Fri, Dec 4, 1 AM" reads plainly.
+      month: crosses ? "short" : undefined, day: crosses ? "numeric" : undefined,
     })
     ranges.set(key, formatter)
   }
@@ -314,6 +316,8 @@ function unit(locale: string, name: "day" | "hour" | "minute") {
 export function formatDuration(ms: number, locale: string): string {
   const minutes = Math.round(Math.abs(ms) / MINUTE)
   if (minutes > 0 && minutes % 1440 === 0) return unit(locale, "day").format(minutes / 1440)
+  // Past a day, lead with the days: "1 day 1 h", not "25 h".
+  if (minutes > 1440) return unit(locale, "day").format(Math.floor(minutes / 1440)) + " " + formatDuration((minutes % 1440) * MINUTE, locale)
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
   const english = /^en\b/i.test(locale)
