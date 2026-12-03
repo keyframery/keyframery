@@ -241,7 +241,7 @@ const OrderNumber: FunctionalComponent<{ number: number }> = ({ number }) => tex
                 <span class="font-medium">Email newsletter</span>
                 <span class="text-[12px] text-muted-foreground">{{ customer.marketing ? "Agreed to receive the newsletter." : "Has not agreed to marketing email." }}</span>
               </span>
-              <Switch :checked="customer.marketing" @update:checked="(next) => actions.updateCustomer(customer.id, { marketing: next === true }, next ? 'Subscribed to the newsletter' : 'Unsubscribed')" />
+              <Switch :checked="customer.marketing" @update:checked="(next) => actions.updateCustomer(props.id, { marketing: next === true }, next ? 'Subscribed to the newsletter' : 'Unsubscribed')" />
             </label>
           </CardContent>
         </Card>

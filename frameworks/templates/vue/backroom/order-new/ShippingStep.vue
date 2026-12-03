@@ -28,12 +28,12 @@ const {
   options: { value: Ship; label: string; cost: number }[]
 }>()
 const destination = computed(() => address ?? { line1: "", city: "", postcode: "", country: "Ireland" })
-const fields = [
+const fields: { key: keyof Address; label: string; className?: string }[] = [
   { key: "line1", label: "Street address", className: "sm:col-span-2" },
   { key: "city", label: "Town or city" },
   { key: "postcode", label: "Postcode" },
   { key: "country", label: "Country", className: "sm:col-span-2" },
-] as const
+]
 </script>
 
 <template>

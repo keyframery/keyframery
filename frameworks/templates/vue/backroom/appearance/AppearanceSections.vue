@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 import { backroomMotion } from "../appearance"
 import { icon } from "../kit"
-import { type Appearance, DEFAULT_APPEARANCE, useStore } from "../store"
+import { DEFAULT_APPEARANCE, useStore } from "../store"
 import AppearanceSection from "./AppearanceSection.vue"
 import MotionPreview from "./MotionPreview.vue"
 
@@ -24,10 +24,18 @@ const defaults = DEFAULT_APPEARANCE
 
 /* The items share the row, as do their copies inside the moving key. */
 const fill = "flex w-full [&>[data-slot=segmented-control-item]]:flex-1 [&_[data-slot=segmented-control-item-copy]]:flex-1"
-const setTheme = (value: Appearance["theme"] | null | undefined) => { if (value) set({ theme: value }) }
-const setSidebar = (value: Appearance["sidebar"] | null | undefined) => { if (value) set({ sidebar: value }) }
-const setDensity = (value: Appearance["density"] | null | undefined) => { if (value) set({ density: value }) }
-const setDir = (value: Appearance["dir"] | null | undefined) => { if (value) set({ dir: value }) }
+function setTheme(value: string | null) {
+  if (value === "light" || value === "dark" || value === "system") set({ theme: value })
+}
+function setSidebar(value: string | null) {
+  if (value === "inset" || value === "floating" || value === "plain") set({ sidebar: value })
+}
+function setDensity(value: string | null) {
+  if (value === "comfortable" || value === "compact") set({ density: value })
+}
+function setDir(value: string | null) {
+  if (value === "ltr" || value === "rtl") set({ dir: value })
+}
 const setSpeed = (value: number | readonly number[]) => set({ speed: typeof value === "number" ? value : value[0] })
 </script>
 

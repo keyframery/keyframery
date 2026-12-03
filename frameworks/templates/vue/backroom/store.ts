@@ -10,7 +10,7 @@
 
 import { inject, provide, shallowReactive, type InjectionKey } from "vue"
 
-import { createToaster } from "@/components/keyframery/toast"
+import { createToaster, type ToastContent } from "@/components/keyframery/toast"
 
 import * as seed from "./data"
 import type { Cents, Channel, Customer, Device, Incoming, Iso, Member, Notification, Order, OrderEvent, Payout, Product, Review, ReviewStatus, Role, Source, StoreSettings, Variant } from "./data"
@@ -260,7 +260,9 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-function createActions(dispatch: (action: Action) => void, get: () => State, toaster: ReturnType<typeof createToaster>) {
+type BackroomToaster = ReturnType<typeof createToaster<ToastContent>>
+
+function createActions(dispatch: (action: Action) => void, get: () => State, toaster: BackroomToaster) {
   const by = () => {
     const s = get()
     return s.team.find((m) => m.id === s.session?.memberId)?.name ?? "Staff"
@@ -494,7 +496,7 @@ function createActions(dispatch: (action: Action) => void, get: () => State, toa
 
 export type Actions = ReturnType<typeof createActions>
 
-type Store = { state: State; actions: Actions; toaster: ReturnType<typeof createToaster> }
+type Store = { state: State; actions: Actions; toaster: BackroomToaster }
 const storeKey: InjectionKey<Store> = Symbol("backroom-store")
 
 export function provideStore() {
