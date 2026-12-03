@@ -443,7 +443,7 @@ function ColumnPicker() {
   return (
     <KanbanColumnPicker aria-label="Board columns">
       <Choice name="Column" value={order[index]} items={order.map((id) => value.columns[id])} onChange={(id) => board.showColumn(id)} />
-      <span className="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{index + 1} / {order.length}</span>
+      <span dir="ltr" className="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{index + 1} / {order.length}</span>
       <Button variant="ghost" className={smallKey} aria-label="Previous column" disabled={index === 0} onClick={() => board.showColumn(order[index - 1])}><span className="rtl:rotate-180"><Icon icon={ArrowLeft} /></span></Button>
       <Button variant="ghost" className={smallKey} aria-label="Next column" disabled={index === order.length - 1} onClick={() => board.showColumn(order[index + 1])}><span className="rtl:rotate-180"><Icon icon={ArrowRight} /></span></Button>
     </KanbanColumnPicker>

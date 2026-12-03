@@ -1,5 +1,5 @@
 import {
-  announce, bindDrag, bindDragPreview, createChange, createReorder, createSelection,
+  announce, bindDrag, bindDragPreview, createChange, createFocusRecovery, createReorder, createSelection,
   createVirtualizer, css, definePrimitive, idPart, isRTL, keepFocus, settleDraft,
   type ChangeDetails, type ChangeSource, type ReorderDraft, type VirtualItem,
 } from "@ui-sdk/core"
@@ -198,6 +198,11 @@ type Removal = { kind: "card" | "column"; id: string }
 type Target = { columnId: string; index: number; blocked?: string }
 type Drag = { kind: "card" | "column"; id: string; ids: string[]; pointer: boolean; target: Target | null }
 type Window = { items: VirtualItem[]; size: number }
+type ColumnScroller = {
+  el: HTMLElement
+  virtualizer?: ReturnType<typeof createVirtualizer>
+  dispose?: () => void
+}
 type PickedPart = { value: string }
 
 function settings(options: KanbanOptions) {
@@ -267,10 +272,18 @@ function positions(value: KanbanValue) {
 
 const partValue = { value: "string" } as const
 const clickKeys = ["Enter", " "] as const
+function onButtonKey(event: KeyboardEvent, press: () => void) {
+  if (event.defaultPrevented || !clickKeys.some(key => key === event.key)) return
+  event.preventDefault()
+  if (!event.repeat) press()
+}
 const moveKeys = ["Enter", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Escape", "Tab", "F2"] as const
 const canEdit = (state: KanbanState) => !state.disabled && !state.readOnly && state.saveState.status !== "saving"
-const safeView = (ids: string[], records: object) => ids.every(id => has(records, id)) && new Set(ids).size === ids.length
-  ? ids : [...new Set(ids.filter(id => has(records, id)))]
+function safeView(ids: string[], records: object) {
+  if (!Array.isArray(ids)) return emptyIds
+  if (ids.every(id => has(records, id)) && new Set(ids).size === ids.length) return ids
+  return [...new Set(ids.filter(id => has(records, id)))]
+}
 const countLabel = (count: number) => `${count} ${count === 1 ? "card" : "cards"}`
 const fullCount = (state: KanbanState, id: string) => state.value.cardOrder[id]?.length ?? 0
 const activeColumn = (state: KanbanState) => state.value.columnOrder.includes(state.activeColumn) ? state.activeColumn : state.value.columnOrder[0]
@@ -317,13 +330,26 @@ export const kanban = definePrimitive({
   controlled: ["value", "selected", "collapsed", "saveState"],
   state: (options: KanbanOptions): KanbanState => {
     const value = incoming(options.value ?? options.defaultValue ?? emptyValue)
-    return {
+    const state: KanbanState = {
       ...settings(options), value,
       selected: safeView(options.selected ?? options.defaultSelected ?? emptyIds, value.cards),
       collapsed: safeView(options.collapsed ?? options.defaultCollapsed ?? emptyIds, value.columns),
       activeColumn: value.columnOrder[0] ?? "", focus: {}, message: "", drag: null, columnDraft: null, columnOrder: value.columnOrder,
       editor: null, removal: null, windows: {},
     }
+    if (state.windowing) {
+      const estimate = Math.max(1, state.windowing.estimatedCardHeight || 76)
+      const overscan = Math.max(0, state.windowing.overscan || 0)
+      for (const column of value.columnOrder) {
+        const ids = visibleKanbanCards(state, column)
+        const limit = Math.min(ids.length, Math.ceil(384 / estimate) + overscan, 40)
+        state.windows[column] = {
+          size: ids.length * estimate,
+          items: ids.slice(0, limit).map((key, index) => ({ index, key, start: index * estimate, size: estimate })),
+        }
+      }
+    }
+    return state
   },
   sync: (options) => ({
     ...settings(options),
@@ -340,7 +366,7 @@ export const kanban = definePrimitive({
     let editorTrigger: HTMLElement | undefined
     let removalTrigger: HTMLElement | undefined
     let pendingMove: { operationId: string; id: string; focus?: Element } | undefined
-    const scrollers = new Map<string, { el: HTMLElement; virtualizer?: ReturnType<typeof createVirtualizer>; dispose?: () => void }>()
+    const scrollers = new Map<string, ColumnScroller>()
     const layouts = new Map<string, { ids: string[]; ends: number[] }>()
     const heights = new Map<string, Map<string, number>>()
     const say = (message: string) => {
@@ -379,6 +405,8 @@ export const kanban = definePrimitive({
       const node = currentFocus()
       return !!root && (!node || node === root.ownerDocument.body || node === origin || root.contains(node))
     }
+    const cardControl = (id: string) => context.element("card-handle", id) ??
+      context.element("card", id)?.querySelector<HTMLElement>('[data-slot="kanban-actions"] button[aria-haspopup="menu"]') ?? undefined
     const showColumn = (id: string) => {
       if (!has(store.get().value.columns, id)) return false
       if (activeColumn(store.get()) !== id) store.set({ activeColumn: id })
@@ -402,7 +430,7 @@ export const kanban = definePrimitive({
       }
       store.set({ focus: { ...store.get().focus, [columnId]: id } })
       scrollers.get(columnId)?.virtualizer?.scrollToIndex(index)
-      keepFocus(() => context.element("card-handle", id) ?? context.element("column-header", columnId))
+      keepFocus(() => cardControl(id) ?? context.element("column-header", columnId))
       return true
     }
     const tellMove = (move: Move, state: KanbanState) => {
@@ -428,8 +456,15 @@ export const kanban = definePrimitive({
         return blocked("The application canceled this change.", command)
       }
       if (command.type === "move-cards") say(tellMove(command.move, state))
-      if (event) settleDraft(store, () => store.get().value, state.value, () => {
-        if (!mayRestore(origin) || store.get().value === state.value) return
+      settleDraft(store, () => store.get().value, state.value, () => {
+        if (store.get().value === state.value) {
+          if (context.options().value !== undefined) {
+            if (pendingMove?.operationId === operationId) pendingMove = undefined
+            say("The application kept the previous board order.")
+          }
+          return
+        }
+        if (!event || !mayRestore(origin)) return
         switch (command.type) {
           case "move-cards": focusCard(command.move.cardIds[0]); break
           case "move-column":
@@ -503,7 +538,9 @@ export const kanban = definePrimitive({
       const state = store.get()
       if (!canEdit(state)) return blocked("This board cannot be edited right now.")
       if (kind === "card" ? !has(state.value.cards, id) : !has(state.value.columns, id)) return blocked(`This ${kind} no longer exists.`)
-      if (kind === "column" && fullCount(state, id)) return blocked("Move the cards out before removing this column.")
+      if (kind === "column" && fullCount(state, id)) {
+        return blocked("Move the cards out before removing this column.", { type: "remove-column", columnId: id })
+      }
       removalTrigger = currentFocus() as HTMLElement | undefined
       store.set({ removal: { kind, id } })
       return true
@@ -583,7 +620,7 @@ export const kanban = definePrimitive({
       return result
     }
     const bindColumnBody = (el: HTMLElement, id: string) => {
-      const entry: (typeof scrollers extends Map<string, infer V> ? V : never) = { el }
+      const entry: ColumnScroller = { el }
       scrollers.set(id, entry)
       const activate = () => {
         entry.dispose?.()
@@ -615,7 +652,7 @@ export const kanban = definePrimitive({
         entry.dispose = () => { unsubscribe(); disconnect(); entry.virtualizer = undefined }
       }
       activate()
-      entry.dispose ??= () => {}
+      let configuration = store.get().windowing
       let width = el.clientWidth
       const observer = new ResizeObserver(() => {
         if (!el.clientWidth || el.clientWidth === width) return
@@ -627,7 +664,14 @@ export const kanban = definePrimitive({
       observer.observe(el)
       const unsubscribe = store.subscribe((_live, _delivered, keys) => {
         const state = store.get()
-        if (keys.includes("windowing")) activate()
+        if (keys.includes("windowing")) {
+          const option = state.windowing
+          if (Boolean(option) !== Boolean(configuration) || (option && configuration &&
+            (option.overscan !== configuration.overscan || option.estimatedCardHeight !== configuration.estimatedCardHeight))) {
+            configuration = option
+            activate()
+          }
+        }
         if (keys.includes("density")) {
           heights.delete(id)
           layouts.delete(id)
@@ -644,11 +688,25 @@ export const kanban = definePrimitive({
         heights.delete(id)
       }
     }
+    const recovery = createFocusRecovery<{ columnId: string; index: number }>({
+      fallback: ({ key, props }) => {
+        const state = store.get()
+        const location = positions(state.value).get(key)
+        if (location) {
+          return cardControl(key) ?? context.element("column-header", location.columnId)
+        }
+        const order = state.value.cardOrder[props.columnId] ?? emptyIds
+        return cardControl(order[props.index] ?? order[props.index - 1]) ??
+          context.element("column-header", props.columnId)
+      },
+    })
     const bindCard = (el: HTMLElement, id: string) => {
       const state = store.get()
-      if (!state.windowing) return
-      const columnId = positions(state.value).get(id)?.columnId
-      if (!columnId) return
+      const location = positions(state.value).get(id)
+      if (!location) return
+      const { columnId } = location
+      const recover = recovery.bind(el, { key: id, props: location })
+      if (!state.windowing) return recover
       const index = visibleKanbanCards(state, columnId).indexOf(id)
       const measure = scrollers.get(columnId)?.virtualizer?.measure(index, el)
       const observer = new ResizeObserver(() => {
@@ -661,7 +719,7 @@ export const kanban = definePrimitive({
         layouts.delete(columnId)
       })
       observer.observe(el)
-      return () => { observer.disconnect(); measure?.() }
+      return () => { observer.disconnect(); measure?.(); recover() }
     }
 
     const dropLimit = (state: KanbanState, id: string, ids: string[]) =>
@@ -798,6 +856,8 @@ export const kanban = definePrimitive({
       let started = false
       let edge = 0
       let since = 0
+      let edgeLatched = false
+      let refreshTarget = false
       let lastColumn: string | undefined
       const stop = () => {
         win.cancelAnimationFrame(frame)
@@ -832,9 +892,12 @@ export const kanban = definePrimitive({
         }
         let boundary = 0
         if (next.windowing) {
-          const { ends } = layout(columnId)
           const list = context.element("list", columnId)
-          boundary = insertionAt(y - (list?.getBoundingClientRect().top ?? rect.top), ends)
+          const offset = y - (list?.getBoundingClientRect().top ?? rect.top)
+          const row = next.windows[columnId]?.items.find(item => offset >= item.start && offset < item.start + item.size)
+          boundary = row
+            ? row.index + (offset >= row.start + row.size / 2 ? 1 : 0)
+            : insertionAt(offset, layout(columnId).ends)
         } else {
           const cards = body.querySelectorAll<HTMLElement>("[data-slot=kanban-card]")
           for (const card of cards) {
@@ -851,6 +914,8 @@ export const kanban = definePrimitive({
       }
       const scroll = (now: number) => {
         const bounds = viewport.getBoundingClientRect()
+        const refresh = refreshTarget
+        refreshTarget = false
         const outside = x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom
         const step = (at: number, min: number, max: number) =>
           at < min + 40 ? -Math.ceil((min + 40 - at) / 4) : at > max - 40 ? Math.ceil((at - max + 40) / 4) : 0
@@ -873,18 +938,20 @@ export const kanban = definePrimitive({
           }
           const mobile = win.getComputedStyle(viewport).getPropertyValue("--kanban-single-column").trim() === "1"
           const direction = mobile ? Math.sign(dx) * rtl : 0
+          if (!mobile || (x >= bounds.left + 56 && x <= bounds.right - 56)) edgeLatched = false
           if (direction !== edge) { edge = direction; since = now }
-          if (edge && now - since >= 550) {
+          if (!edgeLatched && edge && now - since >= 550) {
             const next = store.get()
             const from = next.value.columnOrder.indexOf(activeColumn(next) ?? "")
             const column = next.value.columnOrder[from + edge]
             if (column) {
               showColumn(column)
-              scrolled = true
+              edgeLatched = true
+              refreshTarget = true
             }
             since = now
           }
-          if (scrolled) resolve()
+          if (scrolled || refresh) resolve()
         }
         frame = win.requestAnimationFrame(scroll)
       }
@@ -992,7 +1059,7 @@ export const kanban = definePrimitive({
       const state = store.get()
       const before = previous
       previous = state
-      if (keys.includes("value")) {
+      if (keys.includes("value") || keys.includes("selected") || keys.includes("collapsed")) {
         const selected = safeView(state.selected, state.value.cards)
         const collapsed = safeView(state.collapsed, state.value.columns)
         const patch: Partial<KanbanState> = {}
@@ -1014,7 +1081,11 @@ export const kanban = definePrimitive({
         if (save.status === "saved") say("Changes saved.")
         if (save.status === "rejected") {
           say(save.message)
-          if (pendingMove?.operationId === save.operationId && mayRestore(pendingMove.focus)) focusCard(pendingMove.id)
+          if (pendingMove?.operationId === save.operationId) {
+            const focused = currentFocus()
+            const inMovedCard = focused?.closest("[data-card-id]")?.getAttribute("data-card-id") === pendingMove.id
+            if (!focused || focused === focused.ownerDocument.body || focused === pendingMove.focus || inMovedCard) focusCard(pendingMove.id)
+          }
         }
         if (save.status === "saved" || save.status === "rejected") pendingMove = undefined
       }
@@ -1092,7 +1163,7 @@ export const kanban = definePrimitive({
       state: (state) => state,
       attrs: (state, { id }) => ({
         id, "aria-label": state.label, "aria-disabled": state.disabled ? "true" : undefined,
-        "data-density": state.density, "data-dragging": state.drag || state.columnDraft ? "" : undefined,
+        "data-density": state.density, "data-wip-mode": state.wipMode, "data-dragging": state.drag || state.columnDraft ? "" : undefined,
         "data-readonly": state.readOnly ? "" : undefined, "data-filtered": state.visibleCardIds ? "" : undefined,
       }),
       on: { keydown: (event, { api }) => api.rootKey(event) },
@@ -1139,7 +1210,7 @@ export const kanban = definePrimitive({
       },
       attrs: (state, { key }) => {
         const limit = state.value.columns[key]?.wipLimit
-        return { "data-wip": wip(state, key), "aria-label": `${countLabel(fullCount(state, key))}${limit === undefined ? "" : `, limit ${limit}`}` }
+        return { dir: "ltr", "data-wip": wip(state, key), "aria-label": `${countLabel(fullCount(state, key))}${limit === undefined ? "" : `, limit ${limit}`}` }
       },
     }),
     "column-handle": slot<PickedPart>({
@@ -1149,6 +1220,7 @@ export const kanban = definePrimitive({
       focus: "tab-stop",
       press: () => {},
       attrs: (state, { id, key }) => ({
+        type: "button",
         "aria-label": `Move column ${columnName(state, key)}`, "aria-describedby": `${id}-instructions`,
         "aria-disabled": !canEdit(state) || !state.allowColumnDrag || state.visibleCardIds ? "true" : undefined,
       }),
@@ -1163,6 +1235,7 @@ export const kanban = definePrimitive({
       keys: clickKeys,
       focus: "tab-stop",
       attrs: (state, { id, key }) => ({
+        type: "button",
         "aria-label": `${state.collapsed.includes(key) ? "Expand" : "Collapse"} ${columnName(state, key)}`,
         "aria-expanded": String(!state.collapsed.includes(key)), "aria-controls": `${id}-body-${idPart(key)}`,
         disabled: state.disabled ? "" : undefined,
@@ -1170,6 +1243,9 @@ export const kanban = definePrimitive({
       press: ({ key, api, store }, event) => {
         api.setCollapsed(key, !store.get().collapsed.includes(key), event)
       },
+      on: { keydown: (event, { api, key, store }) => onButtonKey(event, () => {
+        api.setCollapsed(key, !store.get().collapsed.includes(key), event)
+      }) },
     }),
     "column-body": slot<PickedPart>({
       props: partValue,
@@ -1224,6 +1300,7 @@ export const kanban = definePrimitive({
       focus: "roving",
       press: () => {},
       attrs: (state, { id, key }) => ({
+        type: "button",
         "aria-label": `Move ${key} ${cardName(state, key)}`,
         "aria-describedby": `${id}-instructions`,
         "aria-disabled": state.disabled ? "true" : undefined,
@@ -1248,12 +1325,14 @@ export const kanban = definePrimitive({
       keys: clickKeys,
       focus: "roving",
       attrs: (state, { key }) => ({
+        type: "button",
         "aria-label": `Select ${key} ${cardName(state, key)}`,
         "aria-pressed": String(state.selected.includes(key)),
         tabindex: !state.disabled && focusedCard(state, positions(state.value).get(key)?.columnId ?? "") === key ? "0" : "-1",
         disabled: state.disabled || !state.selectable ? "" : undefined,
       }),
       press: ({ key, api }, event) => api.selectCard(key, event),
+      on: { keydown: (event, { api, key }) => onButtonKey(event, () => api.selectCard(key, event)) },
     }),
     actions: slot<{ value?: string }>({ props: partValue }),
     empty: slot({}),
@@ -1262,8 +1341,9 @@ export const kanban = definePrimitive({
       role: "button",
       keys: clickKeys,
       focus: "tab-stop",
-      attrs: (state, { props }) => ({ disabled: !canEdit(state) ? "" : undefined, "aria-label": props.kind === "column" ? "Add column" : `Add card to ${columnName(state, props.value ?? "")}` }),
+      attrs: (state, { props }) => ({ type: "button", disabled: !canEdit(state) ? "" : undefined, "aria-label": props.kind === "column" ? "Add column" : `Add card to ${columnName(state, props.value ?? "")}` }),
       press: ({ api, props }) => api.edit(props.kind, props.value),
+      on: { keydown: (event, { api, props }) => onButtonKey(event, () => api.edit(props.kind, props.value)) },
     }),
     editor: slot({
       on: {

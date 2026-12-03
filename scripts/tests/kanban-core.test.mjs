@@ -138,3 +138,20 @@ test("M11 projected order follows the board, and append uses full capacity and o
   app.api.moveCard("b", "review")
   assert.deepEqual(app.get().value.cardOrder.review, ["c", "d", "b"])
 })
+
+test("M09 the server and first client paint have the same bounded starting window", () => {
+  const value = board()
+  value.cardOrder.ready = Array.from({ length: 500 }, (_, index) => `ready-${index}`)
+  value.cards = Object.fromEntries([
+    ...value.cardOrder.ready.map(id => [id, { id, title: id }]),
+    ...["c", "d"].map(id => [id, value.cards[id]]),
+  ])
+  const options = { defaultValue: value, windowing: { estimatedCardHeight: 80, overscan: 4 } }
+  const first = kanban(options).get().windows.ready
+  const second = kanban(options).get().windows.ready
+  assert.deepEqual(first, second)
+  assert.equal(first.items.length, 9)
+  assert.equal(first.size, 40_000)
+  assert.equal(first.items[8].start, 640)
+  assert.equal(kanbanItems(value).length, 505)
+})
