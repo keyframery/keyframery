@@ -2,6 +2,7 @@
 import assert from "node:assert/strict"
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
+import { isDeepStrictEqual } from "node:util"
 import { chromium } from "playwright-core"
 import { buildPayouts, customers, orders, products, reviews } from "../../src/templates/backroom/data.ts"
 
@@ -211,7 +212,7 @@ try {
           const pair = await compare(canvas, react.png, svelte.png)
           pixels = pair.ratio
           await writeFile(join(output, id + ".png"), Buffer.from(pair.png, "base64"))
-          agents = JSON.stringify(react.snapshot) === JSON.stringify(svelte.snapshot)
+          agents = isDeepStrictEqual(react.snapshot, svelte.snapshot)
           if (!agents) {
             await writeFile(join(output, id + "-agents.json"), JSON.stringify({ react: react.snapshot, svelte: svelte.snapshot }, null, 2))
           }

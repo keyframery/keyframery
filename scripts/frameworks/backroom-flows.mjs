@@ -554,7 +554,7 @@ const flows = [
   signInWithCode, fulfilOrder, refundOrder, cancelOrder, createOrder,
   editVariantPrice, adjustVariantStock, addAndExportCustomer, reviewFlow, discountFlow,
   payoutFlow, printAndDownloadInvoice, inboxFlow, changeTeamRole,
-  changeAppearance, commandSearchOrder, toggleSidebar, ordersHistory, fulfilOrderWithKeyboard,
+  changeAppearance, commandSearchOrder, toggleSidebar, ordersHistory, fulfilOrderWithKeyboard, markOrderPaid,
   agentChangeTheme, agentFulfil, agentRefund, agentSignOutConfirmation,
 ]
 
@@ -566,6 +566,7 @@ assert.ok(types[engine], "Unknown browser " + engine)
 const browser = await types[engine].launch(engine === "chrome" ? { channel: "chrome", headless: true } : { headless: true })
 const selected = new RegExp(process.env.KF_BACKROOM_FLOWS ?? ".")
 const width = Number(process.env.KF_BACKROOM_WIDTH ?? 1440)
+const stepTimeout = Number(process.env.KF_BACKROOM_STEP_TIMEOUT ?? 15000)
 const shots = process.env.KF_BACKROOM_SHOTS
 if (shots) await mkdir(shots, { recursive: true })
 
@@ -583,7 +584,7 @@ try {
       })
       const errors = []
       page.setDefaultNavigationTimeout(120000)
-      page.setDefaultTimeout(15000)
+      page.setDefaultTimeout(stepTimeout)
       page.on("pageerror", (error) => errors.push(error.message))
       page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()) })
       checked++
