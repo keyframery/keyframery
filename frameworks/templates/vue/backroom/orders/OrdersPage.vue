@@ -7,7 +7,7 @@ import { MenuItem, MenuSeparator } from "@/components/keyframery/menu"
 import type { Order } from "../data"
 import { ordersToCsv, storeSlug } from "../export"
 import { money, plural, when } from "../format"
-import { downloadText, FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PAYMENT, PaymentBadge, PersonAvatar } from "../kit"
+import { downloadText, FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PAYMENT, PaymentBadge, PersonAvatar, textNodes } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { CHANNEL_LABEL, customerOf, unfulfilledCount, useStore } from "../store"
 import FulfilDialog from "./FulfilDialog.vue"
@@ -55,7 +55,7 @@ const columns: DataTableColumnDef<Row>[] = [
     searchable: true,
     hideable: false,
     sticky: true,
-    cell: (o) => h(InlineLink, { to: `/orders/${o.number}`, label: `Order ${o.number}` }, () => ["#", o.number]),
+    cell: (o) => h(InlineLink, { to: `/orders/${o.number}`, label: `Order ${o.number}` }, () => textNodes("#", o.number)),
   },
   { id: "date", header: "Date", accessor: (o) => o.createdAt, hideBelow: "md", cell: (o) => h("span", { class: "text-muted-foreground tabular-nums" }, when(o.createdAt)) },
   {

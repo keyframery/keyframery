@@ -1,4 +1,5 @@
 /* Shared view parts and domain helpers used by Backroom pages. */
+import { createCommentVNode, createTextVNode } from "vue"
 import type { Order, PaymentStatus, Product, ProductStatus } from "./data"
 
 export { default as Choice } from "./kit/Choice.vue"
@@ -9,6 +10,13 @@ export { default as PageHeader } from "./kit/PageHeader.vue"
 export { default as PaymentBadge } from "./kit/PaymentBadge.vue"
 export { default as PersonAvatar } from "./kit/PersonAvatar.vue"
 export { default as PrintPhoto } from "./kit/PrintPhoto.vue"
+
+/** Keep the same text-node boundaries for UI SDK's agent summaries after SSR and hydration. */
+export function textNodes(...parts: (string | number)[]) {
+  return parts.filter((part) => part !== "").flatMap((part, index) => index === 0
+    ? [createTextVNode(String(part))]
+    : [createCommentVNode(), createTextVNode(String(part))])
+}
 
 export const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
 

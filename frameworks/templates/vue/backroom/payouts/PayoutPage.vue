@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 
 import { ErrorPage } from "../errors"
 import { date, day, money, plural, time } from "../format"
-import { icon, InlineLink, pageStack, PageHeader } from "../kit"
+import { icon, InlineLink, pageStack, PageHeader, textNodes } from "../kit"
 import { customerOf, payoutsOf, useStore } from "../store"
 import PayoutBadge from "./PayoutBadge.vue"
 import { exportPayouts, longDay } from "./payout-data"
@@ -28,6 +28,10 @@ const sentence = computed(() => {
   if (entry.status === "in_transit") return `Sent ${longDay(entry.initiatedAt)} to ${entry.bank}, arriving ${longDay(entry.arrivesAt)}`
   return `Sent ${longDay(entry.initiatedAt)}, arrived ${longDay(entry.arrivesAt)} in ${entry.bank}`
 })
+
+function TakenAt({ at }: { at: string }) {
+  return textNodes(day(at), ", ", time(at))
+}
 
 function download() {
   const entry = payout.value
@@ -70,7 +74,7 @@ function download() {
                   </span>
                 </TableCell>
                 <TableCell class="text-muted-foreground">{{ customerOf(state, line.customerId)?.name }}</TableCell>
-                <TableCell class="text-muted-foreground tabular-nums">{{ day(line.at) }}, {{ time(line.at) }}</TableCell>
+                <TableCell class="text-muted-foreground tabular-nums"><TakenAt :at="line.at" /></TableCell>
                 <TableCell class="text-end tabular-nums">{{ line.gross < 0 ? `−${money(-line.gross)}` : money(line.gross) }}</TableCell>
                 <TableCell class="text-end text-muted-foreground tabular-nums">{{ line.fee ? `−${money(line.fee)}` : money(0) }}</TableCell>
                 <TableCell class="text-end font-medium tabular-nums">{{ line.net < 0 ? `−${money(-line.net)}` : money(line.net) }}</TableCell>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Mail, Pencil, Plus, ShoppingBag, X } from "@lucide/vue"
-import { computed, mergeProps, ref, watch } from "vue"
+import { computed, mergeProps, ref, watch, type FunctionalComponent } from "vue"
 
 import { Badge } from "@/components/keyframery/badge"
 import { Button } from "@/components/keyframery/button"
@@ -24,7 +24,7 @@ import { Textarea } from "@/components/keyframery/textarea"
 import { historyOf } from "../customers"
 import { ErrorPage } from "../errors"
 import { count, date, money, moneyWhole, plural, when } from "../format"
-import { FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PaymentBadge, PersonAvatar } from "../kit"
+import { FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PaymentBadge, PersonAvatar, textNodes } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { useStore } from "../store"
 import CustomerDialog from "./CustomerDialog.vue"
@@ -55,6 +55,9 @@ function addTag() {
 
 const lastOrderAge = computed(() => history.value.last ? Math.round((Date.now() - Date.parse(history.value.last)) / 86_400_000) : 0)
 const encodeQuery = (email: string) => encodeURIComponent(email)
+
+/* Keep the prefix and number as separate text nodes, as React does, for the SDK's row summary. */
+const OrderNumber: FunctionalComponent<{ number: number }> = ({ number }) => textNodes("#", number)
 </script>
 
 <template>
@@ -129,7 +132,7 @@ const encodeQuery = (email: string) => encodeURIComponent(email)
               <TableBody>
                 <TableRow v-for="order in history.orders.slice(0, 12)" :key="order.number">
                   <TableCell>
-                    <InlineLink :to="`/orders/${order.number}`" :label="`Order ${order.number}`">#{{ order.number }}</InlineLink>
+                    <InlineLink :to="`/orders/${order.number}`" :label="`Order ${order.number}`"><OrderNumber :number="order.number" /></InlineLink>
                   </TableCell>
                   <TableCell class="text-muted-foreground tabular-nums">{{ when(order.createdAt) }}</TableCell>
                   <TableCell>

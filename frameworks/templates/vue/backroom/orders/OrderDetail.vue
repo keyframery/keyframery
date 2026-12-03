@@ -9,7 +9,7 @@ import { Separator } from "@/components/keyframery/separator"
 import { Stepper, StepperList } from "@/components/keyframery/stepper"
 import type { Order } from "../data"
 import { date, money, plural, time } from "../format"
-import { FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PAYMENT, PaymentBadge, PersonAvatar, PrintPhoto } from "../kit"
+import { FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PAYMENT, PaymentBadge, PersonAvatar, PrintPhoto, textNodes } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { CHANNEL_LABEL, customerOf, useStore } from "../store"
 import OrderTimeline from "./OrderTimeline.vue"
@@ -43,6 +43,11 @@ const customerOrders = computed(() => state.orders.filter((o) => o.customerId ==
 const cancelled = computed(() => order.status === "cancelled")
 const refundable = computed(() => cancelled.value ? 0 : order.total - order.refunded)
 const canFulfil = computed(() => !cancelled.value && order.fulfilment === "unfulfilled")
+
+const ShippingAddress = () => {
+  const { line1, city, postcode, country } = order.address
+  return textNodes(line1, ", ", city, " ", postcode, ", ", country)
+}
 
 function copyLink() {
   void navigator.clipboard?.writeText(window.location.origin + router.href(`/orders/${order.number}`))
@@ -213,7 +218,7 @@ function copyLink() {
               <DescriptionListItem>
                 <DescriptionListTerm>Address</DescriptionListTerm>
                 <DescriptionListDetails>
-                  <DescriptionListValue>{{ order.address.line1 }}, {{ order.address.city }} {{ order.address.postcode }}, {{ order.address.country }}</DescriptionListValue>
+                  <DescriptionListValue><ShippingAddress /></DescriptionListValue>
                   <DescriptionListActions><DescriptionListCopy /></DescriptionListActions>
                 </DescriptionListDetails>
               </DescriptionListItem>

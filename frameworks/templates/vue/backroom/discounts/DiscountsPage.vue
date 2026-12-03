@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 import { describe, type Row, type Status, statusOf, STATUS_BADGE } from "../discounts"
 import type { Discount } from "../extras"
 import { count, day, plural } from "../format"
-import { downloadText, icon, linkLook, pageStack, PageHeader } from "../kit"
+import { downloadText, icon, linkLook, pageStack, PageHeader, textNodes } from "../kit"
 import { useStore } from "../store"
 import DeleteDialog from "./DeleteDialog.vue"
 import DiscountSheet from "./DiscountSheet.vue"
@@ -72,7 +72,10 @@ const columns: DataTableColumnDef<Row>[] = [
     header: "Runs",
     accessor: (d) => d.startsAt,
     hideBelow: "md",
-    cell: (d) => h("span", { class: "text-muted-foreground tabular-nums" }, day(d.startsAt) + (d.endsAt ? ` to ${day(d.endsAt)}` : ", no end")),
+    cell: (d) => h("span", { class: "text-muted-foreground tabular-nums" }, textNodes(
+      day(d.startsAt),
+      d.endsAt ? ` to ${day(d.endsAt)}` : ", no end",
+    )),
   },
 ]
 

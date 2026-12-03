@@ -10,7 +10,7 @@ import { MenuItem } from "@/components/keyframery/menu"
 
 import { NOW, type Payout } from "../data"
 import { day, money, plural } from "../format"
-import { icon, InlineLink, pageStack, PageHeader } from "../kit"
+import { icon, InlineLink, pageStack, PageHeader, textNodes } from "../kit"
 import { useRouter } from "../router"
 import { payoutsOf, useStore } from "../store"
 import BalanceCell from "./BalanceCell.vue"
@@ -49,7 +49,14 @@ const columns: DataTableColumnDef<Row>[] = [
   { id: "arrives", header: "Arrives", accessor: (payout) => payout.arrivesAt, hideBelow: "md", cell: (payout) => h("span", { class: "text-muted-foreground tabular-nums" }, longDay(payout.arrivesAt)) },
   { id: "bank", header: "Bank", accessor: (payout) => payout.bank, sortable: false, hideBelow: "lg", cell: (payout) => h("span", { class: "text-muted-foreground" }, payout.bank) },
   { id: "payments", header: "Payments", accessor: (payout) => payout.payments, align: "end", hideBelow: "lg", cell: (payout) => h("span", { class: "tabular-nums" }, payout.payments) },
-  { id: "fees", header: "Fees", accessor: (payout) => payout.fees, align: "end", hideBelow: "md", cell: (payout) => h("span", { class: "text-muted-foreground tabular-nums" }, `−${money(payout.fees)}`) },
+  {
+    id: "fees",
+    header: "Fees",
+    accessor: (payout) => payout.fees,
+    align: "end",
+    hideBelow: "md",
+    cell: (payout) => h("span", { class: "text-muted-foreground tabular-nums" }, textNodes("−", money(payout.fees))),
+  },
   { id: "amount", header: "Amount", accessor: (payout) => payout.amount, align: "end", cell: (payout) => h("span", { class: "font-medium tabular-nums" }, money(payout.amount)) },
 ]
 
