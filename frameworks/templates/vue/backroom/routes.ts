@@ -12,10 +12,17 @@ import * as seed from "./data"
 import { ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage, VerifyPage } from "./auth"
 import { CustomerPage, CustomersPage } from "./customers"
 import { Dashboard } from "./dashboard"
+import { DiscountsPage } from "./discounts"
+import { InvoicePage, PackingSlipPage } from "./documents"
 import { InventoryPage } from "./inventory"
+import { PayoutPage, PayoutsPage } from "./payouts"
+import { ReviewPage, ReviewsPage } from "./reviews"
+import { InboxPage } from "./inbox"
+import { AppsPage, HelpPage, NotificationsPage } from "./workspace"
 import { NewOrderPage } from "./order-new"
 import { OrderPage, OrdersPage } from "./orders"
 import { ProductPage, ProductsPage } from "./products"
+import { SETTINGS_SECTIONS, SettingsPage } from "./settings"
 import { ErrorPage, type ErrorCode, errorCodes } from "./errors"
 import type { RouteDef } from "./router"
 import type { State } from "./store"
@@ -25,6 +32,11 @@ import { inboxUnread, reviewState, unfulfilledCount } from "./store"
    first name in the tab title until the next visit, which the page heading shows correctly anyway. */
 const productName = (id: string) => seed.products.find((p) => p.id === id)?.name
 const customerName = (id: string) => seed.customers.find((c) => c.id === id)?.name
+const reviewTitle = (id: string) => seed.reviews.find((r) => r.id === id)?.title
+const payoutTitle = (id: string) => (/^po-\d{4}-\d{2}-\d{2}$/.test(id) ? `Payout ${Number(id.slice(11))} ${new Date(`${id.slice(3)}T00:00:00Z`).toLocaleString("en-IE", { month: "short", timeZone: "UTC" })}` : "Payout")
+/** Orders named in the address of the bulk packing slips: ?orders=1042,1043. */
+const orderNumbers = (query: URLSearchParams) => (query.get("orders") ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0)
+
 /** Reviews waiting for the shop to answer, for the sidebar's badge. */
 export const reviewsWaiting = (state: State) => state.reviews.filter((r) => reviewState(r) === "needs_reply").length
 
@@ -45,6 +57,28 @@ export const routes: RouteDef[] = [
     title: "Create order",
     crumbs: () => [{ label: "Orders", to: "/orders" }, { label: "Create order" }],
     render: () => h(NewOrderPage),
+  },
+  /* An order's printable documents, outside the shell. They need a signed-in person like any order. */
+  {
+    pattern: "/orders/packing-slips",
+    title: ({ query }) => `Packing slips · ${orderNumbers(query).length} orders`,
+    layout: "bare",
+    auth: true,
+    render: ({ query }) => h(PackingSlipPage, { numbers: orderNumbers(query) }),
+  },
+  {
+    pattern: "/orders/:number/invoice",
+    title: ({ params }) => `Invoice INV-${params.number}`,
+    layout: "bare",
+    auth: true,
+    render: ({ params }) => h(InvoicePage, { key: params.number, number: Number(params.number) }),
+  },
+  {
+    pattern: "/orders/:number/packing-slip",
+    title: ({ params }) => `Packing slip #${params.number}`,
+    layout: "bare",
+    auth: true,
+    render: ({ params }) => h(PackingSlipPage, { key: params.number, numbers: [Number(params.number)] }),
   },
   {
     pattern: "/orders/:number",
@@ -81,6 +115,43 @@ export const routes: RouteDef[] = [
     crumbs: ({ params }) => [{ label: "Customers", to: "/customers" }, { label: customerName(params.id) ?? "Customer" }],
     render: ({ params }) => h(CustomerPage, { key: params.id, id: params.id }),
   },
+  {
+    pattern: "/settings",
+    title: "Settings",
+    crumbs: () => [{ label: "Settings", to: "/settings" }, { label: "Store details" }],
+    render: () => h(SettingsPage, { section: "" }),
+  },
+  {
+    pattern: "/settings/:section",
+    title: ({ params }) => SETTINGS_SECTIONS.find((s) => s.to === `/settings/${params.section}`)?.label ?? "Settings",
+    crumbs: ({ params }) => [{ label: "Settings", to: "/settings" }, { label: SETTINGS_SECTIONS.find((s) => s.to === `/settings/${params.section}`)?.label ?? "Not found" }],
+    render: ({ params }) => h(SettingsPage, { section: params.section }),
+  },
+  { pattern: "/reviews", title: "Reviews", render: () => h(ReviewsPage) },
+  {
+    pattern: "/reviews/:id",
+    title: ({ params }) => reviewTitle(params.id) ?? "Review",
+    crumbs: ({ params }) => [{ label: "Reviews", to: "/reviews" }, { label: reviewTitle(params.id) ?? "Review" }],
+    render: ({ params }) => h(ReviewPage, { key: params.id, id: params.id }),
+  },
+  { pattern: "/discounts", title: "Discounts", render: () => h(DiscountsPage) },
+  { pattern: "/payouts", title: "Payouts", render: () => h(PayoutsPage) },
+  {
+    pattern: "/payouts/:id",
+    title: ({ params }) => payoutTitle(params.id),
+    crumbs: ({ params }) => [{ label: "Payouts", to: "/payouts" }, { label: payoutTitle(params.id).replace("Payout ", "") }],
+    render: ({ params }) => h(PayoutPage, { key: params.id, id: params.id }),
+  },
+  { pattern: "/inbox", title: "Inbox", render: () => h(InboxPage, { id: null }) },
+  {
+    pattern: "/inbox/:id",
+    title: "Inbox",
+    crumbs: () => [{ label: "Inbox", to: "/inbox" }, { label: "Conversation" }],
+    render: ({ params }) => h(InboxPage, { id: params.id }),
+  },
+  { pattern: "/apps", title: "Apps", render: () => h(AppsPage) },
+  { pattern: "/notifications", title: "Notifications", render: () => h(NotificationsPage) },
+  { pattern: "/help", title: "Help", render: () => h(HelpPage) },
   /* Signing in, outside the shell. */
   { pattern: "/sign-in", title: "Sign in", layout: "bare", auth: false, render: () => h(SignInPage) },
   { pattern: "/verify", title: "Enter your code", layout: "bare", auth: false, render: () => h(VerifyPage) },
