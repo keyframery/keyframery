@@ -377,6 +377,30 @@ export const kanban = definePrimitive({
     const scrollers = new Map<string, ColumnScroller>()
     const layouts = new Map<string, { ids: string[]; ends: number[] }>()
     const heights = new Map<string, Map<string, number>>()
+    const pendingWindows = new Map<string, Window>()
+    let cancelWindowFrame: (() => void) | undefined
+
+    const flushWindows = () => {
+      cancelWindowFrame?.()
+      cancelWindowFrame = undefined
+      if (!pendingWindows.size) return
+      const windows = { ...store.get().windows, ...Object.fromEntries(pendingWindows) }
+      pendingWindows.clear()
+      store.set({ windows })
+    }
+
+    const publishWindow = (id: string, next: Window, el: HTMLElement) => {
+      pendingWindows.set(id, next)
+      if (cancelWindowFrame) return
+      const win = el.ownerDocument.defaultView
+      if (!win) {
+        flushWindows()
+        return
+      }
+      const frame = win.requestAnimationFrame(flushWindows)
+      cancelWindowFrame = () => win.cancelAnimationFrame(frame)
+    }
+
     const say = (message: string) => {
       store.set({ message })
       const doc = context.element("root")?.ownerDocument
@@ -442,6 +466,7 @@ export const kanban = definePrimitive({
       }
       store.set({ focus: { ...store.get().focus, [columnId]: id } })
       scrollers.get(columnId)?.virtualizer?.scrollToIndex(index)
+      flushWindows()
       keepFocus(() => cardControl(id) ?? context.element("column-header", columnId))
       return true
     }
@@ -654,14 +679,18 @@ export const kanban = definePrimitive({
         const update = () => {
           const items = virtualizer.items()
           const size = virtualizer.size()
-          const state = store.get()
-          const previous = state.windows[id]
-          if (previous?.items !== items || previous.size !== size) store.set({ windows: { ...state.windows, [id]: { items, size } } })
+          const previous = pendingWindows.get(id) ?? store.get().windows[id]
+          if (previous?.items !== items || previous.size !== size) publishWindow(id, { items, size }, el)
         }
         const disconnect = virtualizer.connect(el)
         const unsubscribe = virtualizer.subscribe(update)
         update()
-        entry.dispose = () => { unsubscribe(); disconnect(); entry.virtualizer = undefined }
+        entry.dispose = () => {
+          unsubscribe()
+          disconnect()
+          pendingWindows.delete(id)
+          entry.virtualizer = undefined
+        }
       }
       activate()
       let configuration = store.get().windowing
@@ -1117,7 +1146,12 @@ export const kanban = definePrimitive({
         say(state.selected.length ? `${countLabel(state.selected.length)} selected.` : "Selection cleared.")
       }
     }))
-    context.onDestroy(() => { cleanupPointer?.(); cleanupPreview?.() })
+    context.onDestroy(() => {
+      cleanupPointer?.()
+      cleanupPreview?.()
+      cancelWindowFrame?.()
+      pendingWindows.clear()
+    })
 
     return {
       items: () => kanbanItems(store.get().value),
