@@ -719,8 +719,15 @@ export const kanban = definePrimitive({
       const { columnId } = location
       const recover = recovery.bind(el, { key: id, props: location })
       if (!state.windowing) return recover
-      const index = visibleKanbanCards(state, columnId).indexOf(id)
-      const measure = scrollers.get(columnId)?.virtualizer?.measure(index, el)
+      // Some adapters bind child refs before the scroller. Measure once both
+      // are mounted and the row has its windowed layout.
+      const win = el.ownerDocument.defaultView
+      let unmeasure: (() => void) | undefined
+      const frame = win?.requestAnimationFrame(() => {
+        if (!el.isConnected) return
+        const index = visibleKanbanCards(store.get(), columnId).indexOf(id)
+        if (index >= 0) unmeasure = scrollers.get(columnId)?.virtualizer?.measure(index, el)
+      })
       const observer = new ResizeObserver(() => {
         const size = el.getBoundingClientRect().height
         if (!size) return
@@ -731,7 +738,12 @@ export const kanban = definePrimitive({
         layouts.delete(columnId)
       })
       observer.observe(el)
-      return () => { observer.disconnect(); measure?.(); recover() }
+      return () => {
+        if (frame !== undefined) win?.cancelAnimationFrame(frame)
+        observer.disconnect()
+        unmeasure?.()
+        recover()
+      }
     }
 
     const dropLimit = (state: KanbanState, id: string, ids: string[]) =>
