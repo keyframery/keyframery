@@ -1,0 +1,140 @@
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import { createRequire } from "node:module"
+import { test } from "node:test"
+import ts from "typescript"
+
+const require = createRequire(import.meta.url)
+const module = { exports: {} }
+const file = new URL("../../src/components/core/kanban.ts", import.meta.url)
+const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+})
+new Function("require", "module", "exports", outputText)(require, module, module.exports)
+
+const { applyBoardCommand, capacityReason, cardLocations, insertionAt, kanban, kanbanItems,
+  normalizeKanbanValue, proposeCardMove, visibleKanbanCards } = module.exports
+
+function board() {
+  return {
+    columnOrder: ["ready", "review", "shipped"],
+    columns: { ready: { id: "ready", title: "Ready" }, review: { id: "review", title: "Review", wipLimit: 2 }, shipped: { id: "shipped", title: "Shipped", wipLimit: 0 } },
+    cards: { a: { id: "a", title: "Retry" }, b: { id: "b", title: "Receipts" }, c: { id: "c", title: "Invoices" }, d: { id: "d", title: "Shipping" } },
+    cardOrder: { ready: ["a", "b"], review: ["c", "d"], shipped: [] },
+  }
+}
+
+test("M01 moves use post-removal positions and preserve untouched identity", () => {
+  const value = board()
+  assert.equal(normalizeKanbanValue(value), value)
+  assert.equal(cardLocations(value).get("d").index, 1)
+  const move = proposeCardMove(value, ["a"], "ready", 1)
+  const next = applyBoardCommand(value, { type: "move-cards", move })
+  assert.deepEqual(next.cardOrder.ready, ["b", "a"])
+  assert.equal(next.cardOrder.review, value.cardOrder.review)
+  assert.deepEqual(value.cardOrder.ready, ["a", "b"])
+  assert.equal(applyBoardCommand(value, { type: "move-cards", move: proposeCardMove(value, ["a"], "ready", 0) }), value)
+  assert.match(proposeCardMove(value, ["a"], "ready", 2), /position/)
+})
+
+test("M02 column lifecycle, stable IDs, and empty removal", () => {
+  const app = kanban({ defaultValue: board(), getId: () => "archive" })
+  assert.throws(() => app.api.requestRemoveColumn("review"), /Move the cards out/)
+  app.api.moveColumn("review", 0)
+  assert.equal(app.get().value.columnOrder[0], "review")
+  app.api.addColumn(" Archive ")
+  app.api.renameColumn("archive", "Done")
+  app.api.setCollapsed("archive", true)
+  assert.deepEqual(app.get().collapsed, ["archive"])
+  app.api.requestRemoveColumn("archive")
+  assert.equal(app.get().value.columns.archive.title, "Done")
+  assert.equal(app.api.confirmRemoval(), true)
+  assert.equal(app.get().value.columns.archive, undefined)
+  assert.deepEqual(app.get().collapsed, [])
+})
+
+test("M03 capacity is prospective, allows draining, and includes zero", () => {
+  const value = board()
+  assert.match(capacityReason(value, "review", 1, "hard"), /2 of 2/)
+  assert.equal(capacityReason(value, "review", 0, "hard"), undefined)
+  assert.equal(capacityReason(value, "review", 1, "warn"), undefined)
+  assert.match(capacityReason(value, "shipped", 1, "hard"), /0 of 0/)
+  const app = kanban({ defaultValue: value })
+  assert.throws(() => app.api.moveCard("a", "review"), /capacity/)
+  app.api.moveCard("c", "review", 1)
+  app.api.moveCard("c", "ready")
+  app.api.moveCard("a", "review")
+  assert.deepEqual(app.get().value.cardOrder.review, ["d", "a"])
+})
+
+test("M04 title changes trim Unicode text and destructive requests stage a confirmation", () => {
+  const app = kanban({ defaultValue: board(), getId: () => "new" })
+  assert.throws(() => app.api.addCard("ready", "   "), /Enter a title/)
+  app.api.addCard("ready", "  支払い ✨  ")
+  assert.equal(app.get().value.cards.new.title, "支払い ✨")
+  app.api.renameCard("new", "Retry")
+  assert.throws(() => app.api.addCard("ready", "Duplicate ID"), /unique ID/)
+  app.api.requestRemoveCard("new")
+  assert.equal(app.get().value.cards.new.title, "Retry")
+  app.api.closeRemoval()
+  assert.equal(app.api.confirmRemoval(), false)
+  app.api.requestRemoveCard("new")
+  app.api.confirmRemoval()
+  assert.equal(app.get().value.cards.new, undefined)
+})
+
+test("M05 mixed-origin batch preserves board order and rejects invalid members atomically", () => {
+  const value = board()
+  const move = proposeCardMove(value, ["d", "a"], "ready", 1)
+  assert.deepEqual(move.cardIds, ["a", "d"])
+  assert.deepEqual(applyBoardCommand(value, { type: "move-cards", move }).cardOrder.ready, ["b", "a", "d"])
+  assert.match(proposeCardMove(value, ["a", "unknown"], "review"), /existing cards/)
+  assert.match(proposeCardMove(value, ["a", "a"], "review"), /distinct/)
+  assert.match(proposeCardMove(value, ["a"], "unknown"), /destination/)
+  const app = kanban({ defaultValue: value, canApply: command => command.type === "move-cards" && command.move.cardIds.includes("d") ? "Shipping is locked." : true })
+  assert.throws(() => app.api.moveCards(["d", "a"], "ready"), /Shipping is locked/)
+  assert.equal(app.get().value, value)
+})
+
+test("M08 cancellation and controlled handoff retain authoritative identity", () => {
+  const value = board()
+  const calls = []
+  const app = kanban({ value, onValueChange(next, details) { calls.push({ next, details }); details.cancel() } })
+  assert.throws(() => app.api.moveCard("d", "ready"), /canceled/)
+  assert.equal(app.get().value, value)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].details.reason, "imperative")
+  assert.ok(calls[0].details.operationId)
+  assert.deepEqual(calls[0].details.command.move.to, { columnId: "ready", index: 2 })
+  app.setOptions({ value: calls[0].next, readOnly: true })
+  assert.equal(app.get().value, calls[0].next)
+  assert.throws(() => app.api.addColumn("Blocked"), /edited/)
+  assert.equal(app.api.setCollapsed("ready", true), true)
+})
+
+test("M09 midpoint lookup handles uneven, distant and empty rows", () => {
+  const ends = [0, 10, 50, 70]
+  assert.deepEqual([-1, 4, 5, 29, 30, 59, 60, 500].map(offset => insertionAt(offset, ends)), [0, 0, 1, 1, 2, 2, 3, 3])
+  assert.equal(insertionAt(50, [0]), 0)
+  assert.equal(insertionAt(3554, Array.from({ length: 501 }, (_, i) => i * 35)), 102)
+})
+
+test("M10 discovery is ordered and normalized input excludes duplicate or missing references", () => {
+  const value = board()
+  value.columnOrder.push("ready", "missing")
+  value.cardOrder.review.push("a", "unknown")
+  const normalized = normalizeKanbanValue(value)
+  assert.deepEqual(normalized.columnOrder, ["ready", "review", "shipped"])
+  assert.deepEqual(normalized.cardOrder.review, ["c", "d"])
+  assert.deepEqual(kanbanItems(normalized).map(i => i.value), ["ready", "a", "b", "review", "c", "d", "shipped"])
+  assert.equal(kanbanItems(normalized), kanbanItems(normalized))
+})
+
+test("M11 projected order follows the board, and append uses full capacity and ordering", () => {
+  const value = board()
+  const app = kanban({ defaultValue: value, visibleCardIds: ["d", "c", "b"], wipMode: "warn" })
+  assert.deepEqual(visibleKanbanCards(app.get(), "review"), ["c", "d"])
+  assert.throws(() => app.api.moveCard("d", "review", 0), /Clear filters/)
+  app.api.moveCard("b", "review")
+  assert.deepEqual(app.get().value.cardOrder.review, ["c", "d", "b"])
+})

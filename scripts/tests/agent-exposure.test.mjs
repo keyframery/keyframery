@@ -491,3 +491,14 @@ describe("real UI SDK agent bridge", { skip: process.env.KEYFRAMERY_AGENT_BROWSE
     assert.ok(result.error?.message.includes("hover"))
   })
 })
+
+test("Kanban advertises model-wide commands and only a request for removal", () => {
+  const { kanban } = loadLocal(path.join(coreDirectory, "kanban.ts"))
+  const definition = definitions.get(kanban)
+  assert.deepEqual(definition.controlled, ["value", "selected", "collapsed", "saveState"])
+  assert.deepEqual(definition.agent.actions, [
+    "moveCard", "moveCards", "moveColumn", "addCard", "renameCard", "addColumn",
+    "renameColumn", "setCollapsed", "requestRemoveCard", "requestRemoveColumn",
+  ])
+  assert.equal(definition.agent.reveals, false)
+})
