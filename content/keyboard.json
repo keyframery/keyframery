@@ -1342,5 +1342,47 @@
       "Enter or Space",
       "Activates Approve, Deny, or Take over."
     ]
+  ],
+  "rich-text-editor": [
+    [
+      "Alt+F10",
+      "Focus the selection toolbar when open, or the fixed toolbar."
+    ],
+    [
+      "ArrowLeft / ArrowRight",
+      "Move through the focused formatting toolbar."
+    ],
+    [
+      "Ctrl / ⌘ + B, I, U",
+      "Toggle bold, italic or underline."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+X or E",
+      "Toggle strike with Shift+X, or inline code with E."
+    ],
+    [
+      "Ctrl / ⌘ + K",
+      "Open the link form. Escape restores the editor selection."
+    ],
+    [
+      "Ctrl / ⌘ + Z / Shift+Z",
+      "Undo and redo. Ctrl+Y also redoes on Windows."
+    ],
+    [
+      "Shift+Enter",
+      "Insert a line break."
+    ],
+    [
+      "ArrowUp / ArrowDown, Enter",
+      "Browse and choose an open suggestion or menu item."
+    ],
+    [
+      "Tab / Shift+Tab",
+      "Move across table cells, or indent and lift a list item when available."
+    ],
+    [
+      "Escape",
+      "Close the current panel. In the editor, Escape then Tab leaves a table or list."
+    ]
   ]
 }

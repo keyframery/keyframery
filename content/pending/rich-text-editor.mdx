@@ -1,0 +1,15 @@
+<Callout>
+  Give the editor a visible label and keep the value format fixed for its lifetime. Use a framework key when switching drafts and resetting their history.
+</Callout>
+
+### Choose a draft format
+
+JSON preserves all supported marks, document directions, stable IDs and structure. HTML is a sanitized semantic projection. Markdown supports headings, common marks, fenced code, tasks and simple tables. When Markdown cannot represent formatting or an entity ID, the editor reports the loss through `onImportWarning`. Use JSON for a lossless working draft.
+
+### Save and upload
+
+Accept each local value immediately. The host owns persistence, conflict handling and send. Keep an acknowledged revision so a failed save can be retried or explicitly restored. An image upload receives an abort signal and progress callback. The placeholder stays local until an allowed image URL and alt text are available. A decorative image can explicitly use empty alt text.
+
+### Agents
+
+The editor exposes drafting, insertion and formatting actions. Draft values are redacted by default. `agentExcerpt` allows a short summary when the host's privacy policy permits it. Clear and replacement route through confirmation. A host that adds Send supplies its own approval requirement.

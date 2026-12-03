@@ -1477,6 +1477,24 @@
         "Fade",
         "With reduced motion, the target is outlined in place and there is no arrival wait."
       ]
+    ],
+    "rich-text-editor": [
+      [
+        "Press",
+        "Formatting keys settle into their pressed state, and mixed selections retain a distinct underline."
+      ],
+      [
+        "Rise",
+        "Selection tools and insertion choices open from the active text or command."
+      ],
+      [
+        "Draw",
+        "Task boxes mark completion without moving the caret."
+      ],
+      [
+        "Glide",
+        "The selected suggestion follows the keyboard or pointer through the result list."
+      ]
     ]
   }
 }
