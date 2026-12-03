@@ -52,7 +52,7 @@ const selectedPages = [
 async function enterVerification(page) {
   await button(page, "Fill in").click()
   await button(page, "Sign in").click()
-  await page.waitForURL("**/verify")
+  await page.waitForURL((url) => url.pathname.endsWith("/verify"))
 }
 
 async function showAppearance(page) {
