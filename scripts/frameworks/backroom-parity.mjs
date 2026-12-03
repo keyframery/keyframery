@@ -131,7 +131,7 @@ async function capture(page, url, scene) {
   page.on("pageerror", pageError)
   page.on("console", log)
   try {
-    const response = await page.goto(base(url) + (path === "/" ? "" : path), { waitUntil: "domcontentloaded", timeout: 60000 })
+    const response = await page.goto(base(url) + (path === "/" ? "" : path), { waitUntil: "commit", timeout: 60000 })
     assert.ok(response?.ok(), "HTTP " + response?.status())
     await page.waitForFunction(() => window.__kfAgent && document.querySelector("[data-backroom]"), undefined, { timeout: 60000 })
     await setup?.(page)
@@ -147,7 +147,7 @@ async function capture(page, url, scene) {
       ])
     })
     const snapshot = await page.evaluate(() => window.__kfAgent.snapshot())
-    return { png: (await page.screenshot({ animations: "disabled" })).toString("base64"), snapshot: normalizedSnapshot(snapshot), errors }
+    return { png: (await page.screenshot({ animations: "disabled", timeout: 60000 })).toString("base64"), snapshot: normalizedSnapshot(snapshot), errors }
   } catch (error) {
     return { errors: [...errors, name + ": " + error.message] }
   } finally {
