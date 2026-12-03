@@ -116,7 +116,7 @@ export function createEventIndex(input: readonly CalendarEvent[], zone: string):
   function tree(lo: number, hi: number): IndexNode | undefined {
     if (lo >= hi) return undefined
     const middle = (lo + hi) >>> 1
-    const entry = entries[middle]
+    const entry = entries[middle]! // The tree descends only into nonempty slices.
     const left = tree(lo, middle)
     const right = tree(middle + 1, hi)
     let maxEnd = entry.end
@@ -166,10 +166,11 @@ function laneOverlaps(lane: readonly Clip[], event: Clip) {
   let hi = lane.length
   while (lo < hi) {
     const middle = (lo + hi) >>> 1
-    if (lane[middle].end <= event.start) lo = middle + 1
+    if (lane[middle]!.end <= event.start) lo = middle + 1
     else hi = middle
   }
-  return lo < lane.length && lane[lo].start < event.end
+  const next = lane[lo]
+  return next !== undefined && next.start < event.end
 }
 
 export function layoutTimed(events: readonly CalendarEvent[], day: string, zone: string, limit = 4) {
@@ -195,7 +196,7 @@ export function layoutTimed(events: readonly CalendarEvent[], day: string, zone:
     for (const [column, lane] of lanes.entries()) {
       for (const event of lane) {
         let span = 1
-        while (column + span < lanes.length && !laneOverlaps(lanes[column + span], event)) span++
+        while (column + span < lanes.length && !laneOverlaps(lanes[column + span]!, event)) span++
         segments.push({ ...event, column, columns: lanes.length, span })
       }
     }
@@ -205,8 +206,9 @@ export function layoutTimed(events: readonly CalendarEvent[], day: string, zone:
   for (const clip of clips) {
     if (clip.start >= groupEnd) completeGroup()
     groupEnd = Math.max(groupEnd, clip.end)
-    const free = lanes.findIndex((lane) => lane[lane.length - 1].end <= clip.start)
-    if (free >= 0) lanes[free].push(clip)
+    // Every lane is seeded with its first clip when it is allocated.
+    const free = lanes.find((lane) => lane.at(-1)!.end <= clip.start)
+    if (free) free.push(clip)
     else if (lanes.length < maxLanes) lanes.push([clip])
     else {
       const current = overflow.at(-1)
@@ -240,13 +242,16 @@ export function layoutSpans(events: readonly CalendarEvent[], days: readonly str
         continue
       }
       if (start < 0) continue
+      // A span starts and extends only on columns with a date.
+      const firstDay = days[start]!
+      const lastDay = days[column - 1]!
       candidates.push({
         event,
-        key: JSON.stringify([event.id, days[start], days[column - 1], "span"]),
+        key: JSON.stringify([event.id, firstDay, lastDay, "span"]),
         start,
         end: column,
-        continuesBefore: interval.start < days[start],
-        continuesAfter: interval.end > addDays(days[column - 1], 1),
+        continuesBefore: interval.start < firstDay,
+        continuesAfter: interval.end > addDays(lastDay, 1),
       })
       start = -1
     }
@@ -274,7 +279,7 @@ export function layoutSpans(events: readonly CalendarEvent[], days: readonly str
     const lane = free >= 0 ? free : occupied.length
     if (lane >= maxLanes) {
       for (let column = start; column < end; column++) {
-        const day = days[column]
+        const day = days[column]! // The candidate covers this column.
         const items = hidden.get(day)
         if (items) items.push(candidate.event)
         else hidden.set(day, [candidate.event])

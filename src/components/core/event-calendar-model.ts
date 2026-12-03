@@ -206,7 +206,7 @@ export function calendarModel(state: ModelState) {
       const hour = row.minute % 60 === 0 || row.repeat > 0 && axis[index - 1]?.repeat !== row.repeat
       const label = hour && firstTime !== undefined ? formatClock(firstTime, zone, locale, options.hourCycle, row.repeat > 0) : undefined
       const cells = dates.map((date, col) => {
-        const timestamp = row.instants[col]
+        const timestamp = row.instants[col] ?? null
         const item = cell(date, index + 1, col, `time/${row.minute}/${row.repeat}`, timestamp ?? undefined)
         item.unavailable ||= timestamp === null
         item.label += timestamp === null ? " · Unavailable" : " · " + formatClock(timestamp, zone, locale, options.hourCycle, repeatedMinutes.has(row.minute))
@@ -248,8 +248,9 @@ export function calendarModel(state: ModelState) {
       }))
       for (const [index, row] of axis.entries()) {
         const time = row.instants[col]
-        if (time === null) continue
-        rows[index + 1].cells[col].ids = intervals.filter((event) => event.start < time + snapMinutes * 60_000 && event.end > time).map((event) => event.id)
+        const owner = rows[index + 1]?.cells[col]
+        if (time == null || !owner) continue
+        owner.ids = intervals.filter((event) => event.start < time + snapMinutes * 60_000 && event.end > time).map((event) => event.id)
       }
       if (options.showNow !== false && Number.isFinite(state.now) && civilAt(state.now, zone) === date) {
         const position = axisPosition(axis, col, state.now, snapMinutes)
@@ -306,10 +307,11 @@ export function readEditor(form: FormData, draft: EventInput, zone: string): Eve
   }
   if (allDay) return { ...edited, allDay, start, end }
   function instant(local: string, choice: string, original: string) {
-    const options = editorInstants(local, zone)
-    if (options.length === 1) return new Date(options[0]).toISOString()
+    const candidates = editorInstants(local, zone)
+    const [only] = candidates
+    if (candidates.length === 1 && only !== undefined) return new Date(only).toISOString()
     const selected = choice || original
-    return options.includes(parseInstant(selected)) ? selected : null
+    return candidates.includes(parseInstant(selected)) ? selected : null
   }
   const startInstant = instant(start, get("startChoice"), draft.allDay ? "" : draft.start)
   const endInstant = instant(end, get("endChoice"), draft.allDay ? "" : draft.end)

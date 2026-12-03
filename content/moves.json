@@ -1477,6 +1477,24 @@
         "Fade",
         "With reduced motion, the target is outlined in place and there is no arrival wait."
       ]
+    ],
+    "event-calendar": [
+      [
+        "Direction",
+        "The incoming period follows the direction of navigation while the toolbar stays in place."
+      ],
+      [
+        "Fade",
+        "A new view settles in. Reduced motion switches views immediately."
+      ],
+      [
+        "Press",
+        "Calendar controls respond to a press and keep the focus ring visible."
+      ],
+      [
+        "Preview",
+        "A snapped outline follows the pointer when drafting or editing an interval."
+      ]
     ]
   }
 }

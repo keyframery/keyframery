@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import type { ChangeDetails } from "@ui-sdk/core"
 
 import { Button } from "@/components/ui/button"
 import { EventCalendar, type View } from "@/components/ui/event-calendar"
@@ -217,6 +218,9 @@ export default function EventCalendarDemo({
     eventLimit !== 3 || agendaDays !== 7 || !showWeekends || Boolean(surface || ink || gridLine || offHours || accent || eventFill) ||
     weekStartsOn !== "Monday" || hourCycle !== "locale" || timeZone !== clinicOptions.timeZone || !showNow || snapMinutes !== "15" || !editable || !allowOverlap
   const designatedView = view !== "week" ? view : eventLimit !== 3 ? "month" : agendaDays !== 7 ? "agenda" : "week"
+  const interruptOnAgent = ({ source }: ChangeDetails) => {
+    if (source === "agent") stage.current?.dispatchEvent(new CustomEvent("keyframery:agent-action", { bubbles: true }))
+  }
   const theme = {
     "--event-calendar-event-radius": radius === 6 ? undefined : `${radius}px`,
     "--event-calendar-hour-height": hourHeight === 60 ? undefined : `${hourHeight}px`,
@@ -235,7 +239,14 @@ export default function EventCalendarDemo({
       density={density} eventLimit={eventLimit} agendaDays={agendaDays} showWeekends={showWeekends}
       timeZone={timeZone} weekStartsOn={weekStarts[weekStartsOn]} hourCycle={hourCycle}
       showNow={showNow} snapMinutes={Number(snapMinutes)} editable={editable} allowOverlap={allowOverlap} style={theme}
-      onEventsChange={changes} />
+      onViewChange={(_, details) => interruptOnAgent(details)}
+      onDateChange={(_, details) => interruptOnAgent(details)}
+      onSelectedEventIdChange={(_, details) => interruptOnAgent(details)}
+      onEventActivate={(_, details) => interruptOnAgent(details)}
+      onEventsChange={(events, details) => {
+        interruptOnAgent(details)
+        changes(events, details)
+      }} />
     {(!allowOverlap || stopped) && <div className="flex flex-wrap items-center justify-between gap-2">
       {!allowOverlap && <p className="text-xs text-muted-foreground">New changes are checked for same-calendar conflicts.</p>}
       {stopped && !customized && <Button type="button" size="sm" onClick={() => {

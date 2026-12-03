@@ -173,13 +173,14 @@ function initialState(options: EventCalendarOptions): CalendarState {
   const seed = options.date ?? options.defaultDate
   const date = seed && isISODate(seed) ? clampDate(seed, options) : ""
   const inheritedLocale = "en-US"
+  const selectedEventId = options.selectedEventId === undefined ? options.defaultSelectedEventId ?? null : options.selectedEventId
   return {
     ...rangeOf(date, view, false, options, inheritedLocale), options, date, inheritedLocale,
-    selectedEventId: options.selectedEventId === undefined ? options.defaultSelectedEventId ?? null : options.selectedEventId,
+    selectedEventId,
     visibleCalendarIds: options.visibleCalendarIds === undefined ? options.defaultVisibleCalendarIds ?? null : options.visibleCalendarIds,
     compact: false, now: options.initialNow ? parseInstant(options.initialNow) : NaN,
     events: options.events ?? options.defaultEvents ?? emptyEvents,
-    active: null, yearDay: null, selectedKeys: [], overlay: null, error: undefined, direction: "none", sequence: 0,
+    active: null, yearDay: null, selectedKeys: selectedEventId ? [selectedEventId] : [], overlay: null, error: undefined, direction: "none", sequence: 0,
     keyboardDraft: null, keyboardEdit: null,
   }
 }
@@ -264,8 +265,10 @@ export const eventCalendar = definePrimitive({
       const direction = previousView !== state.view ? "view" : previousDate < state.date ? "forward" : "backward"
       previousDate = state.date
       previousView = state.view
-      if (changed || next.timeZone !== state.timeZone || !sameRange(next.visibleRange, state.visibleRange) || !sameRange(next.fetchRange, state.fetchRange)) {
+      const selectionChanged = state.selectedKeys[0] !== (state.selectedEventId ?? undefined)
+      if (selectionChanged || changed || next.timeZone !== state.timeZone || !sameRange(next.visibleRange, state.visibleRange) || !sameRange(next.fetchRange, state.fetchRange)) {
         store.set({
+          ...(selectionChanged ? { selectedKeys: state.selectedEventId ? [state.selectedEventId] : [] } : {}),
           visibleRange: next.visibleRange, fetchRange: next.fetchRange, timeZone: next.timeZone,
           ...(changed ? { direction, sequence: state.sequence + 1, active: null, yearDay: null, keyboardDraft: null } : {}),
         })
@@ -430,7 +433,6 @@ export const eventCalendar = definePrimitive({
       set: (keys, details) => {
         const changed = change("selectedEventId", keys[0] ?? null, details)
         selectionAccepted = changed
-        if (changed) store.set({ selectedKeys: keys })
         return changed
       },
       order: () => visibleEvents().map((event) => event.id),
@@ -575,7 +577,7 @@ export const eventCalendar = definePrimitive({
       event.preventDefault()
       const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-slot="event-calendar-day-button"]:not([aria-disabled="true"])'))
       const button = buttons.find((item) => item.dataset.date === next)
-        ?? (forward ? buttons.find((item) => (item.dataset.date ?? "") > next) : buttons.findLast((item) => (item.dataset.date ?? "") < next))
+        ?? (forward ? buttons.find((item) => (item.dataset.date ?? "") > next) : buttons.reverse().find((item) => (item.dataset.date ?? "") < next))
       const target = button?.dataset.date
       if (button && target) {
         store.set({ yearDay: target })

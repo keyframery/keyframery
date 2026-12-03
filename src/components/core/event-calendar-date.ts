@@ -10,9 +10,8 @@ const SAMPLE = 6 * 60 * MINUTE
 const INSTANT = /^(\d{4}-\d{2}-\d{2})[Tt]((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(?:\.(\d+))?([Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/
 
 export function parseInstant(value: string): number {
-  const match = INSTANT.exec(value)
-  if (!match || !isISODate(match[1])) return NaN
-  const [, date, clock, fraction = "", offset] = match
+  const [, date, clock, fraction = "", offset] = INSTANT.exec(value) ?? []
+  if (!date || !clock || !offset || !isISODate(date)) return NaN
   const milliseconds = fraction.slice(0, 3).padEnd(3, "0")
   return Date.parse(`${date}T${clock}.${milliseconds}${offset.toUpperCase()}`)
 }
@@ -79,8 +78,9 @@ function project(instant: number, formatter: Intl.DateTimeFormat) {
   wall.setUTCFullYear(fields.era === "BC" ? 1 - year : year, Number(fields.month) - 1, Number(fields.day))
   const milliseconds = ((instant % 1000) + 1000) % 1000
   wall.setUTCHours(Number(fields.hour), Number(fields.minute), Number(fields.second), milliseconds)
+  const timestamp = wall.toISOString()
   return {
-    date: wall.toISOString().split("T")[0],
+    date: timestamp.slice(0, timestamp.indexOf("T")),
     minute: Number(fields.hour) * 60 + Number(fields.minute) + (Number(fields.second) * 1000 + milliseconds) / MINUTE,
     offset: wall.getTime() - instant,
   }
@@ -179,23 +179,28 @@ export function timeAxis(days: readonly string[], snap: number, zone: string): T
   })
 
   const result: TimeAxisRow[] = []
-  const append = (index: number, repeat: number) => {
-    const { minute, candidates } = rows[index]
+  const append = ({ minute, candidates }: (typeof rows)[number], repeat: number) => {
     result.push({ minute, repeat, instants: candidates.map((instants) => instants[repeat] ?? null) })
   }
 
   for (let index = 0; index < rows.length;) {
+    const first = rows[index]
+    if (!first) break
+    if (first.count === 1) {
+      append(first, 0)
+      index++
+      continue
+    }
     // Repeat an entire clock block so its rows stay in elapsed-time order.
     let end = index + 1
-    let count = rows[index].count
-    if (count > 1) {
-      while (end < rows.length && rows[end].count > 1) {
-        count = Math.max(count, rows[end].count)
-        end++
-      }
+    let count = first.count
+    for (let next = rows[end]; next && next.count > 1; next = rows[end]) {
+      count = Math.max(count, next.count)
+      end++
     }
+    const block = rows.slice(index, end)
     for (let repeat = 0; repeat < count; repeat++) {
-      for (let row = index; row < end; row++) append(row, repeat)
+      for (const row of block) append(row, repeat)
     }
     index = end
   }
@@ -205,8 +210,8 @@ export function timeAxis(days: readonly string[], snap: number, zone: string): T
 export function axisPosition(rows: readonly TimeAxisRow[], column: number, instant: number, snap: number): number {
   let precedingRow = -1
   let precedingInstant = 0
-  for (let index = 0; index < rows.length; index++) {
-    const slot = rows[index].instants[column]
+  for (const [index, { instants }] of rows.entries()) {
+    const slot = instants[column]
     if (slot == null) continue
     if (slot > instant) return precedingRow < 0 ? index : precedingRow + Math.min(1, (instant - precedingInstant) / (snap * MINUTE))
     precedingRow = index
@@ -243,7 +248,10 @@ export function periodRange(date: string, view: View, weekStartsOn: number, agen
   }
   if (view === "month") {
     const weeks = monthGrid(date, { weekStartsOn, fixedWeeks })
-    return { start: weeks[0][0], end: addDays(weeks[weeks.length - 1][6], 1) }
+    const start = weeks[0]?.[0]
+    const last = weeks.at(-1)?.[6]
+    if (!start || !last) throw new RangeError("The calendar month is unavailable.")
+    return { start, end: addDays(last, 1) }
   }
   const start = view === "week" ? startOfWeek(date, weekStartsOn) : date
   const count = view === "week" ? 7 : view === "agenda" ? agendaDays : 1
