@@ -1,0 +1,24 @@
+<script lang="ts">
+  import { EventCalendar, type CalendarEvent, type Mutation } from "$lib/components/keyframery/event-calendar"
+  import { clinicDate, clinicOptions } from "./fixtures"
+
+  const visits: CalendarEvent[] = [
+    { id: "hearing", title: "Hearing assessment", allDay: false, start: "2026-12-03T14:00:00Z", end: "2026-12-03T15:00:00Z" },
+    { id: "referral", title: "Referral consultation", allDay: false, start: "2026-12-03T16:15:00Z", end: "2026-12-03T17:00:00Z" },
+  ]
+
+  function validateHours(mutation: Mutation) {
+    if (mutation.kind === "remove" || mutation.after.allDay) return true as const
+    const start = Date.parse(mutation.after.start)
+    const end = Date.parse(mutation.after.end)
+    const day = new Date(start).toISOString().slice(0, 10)
+    if (start < Date.parse(day + "T14:00:00Z") || end > Date.parse(day + "T23:00:00Z")) {
+      return { message: "Appointments must be within the 9 AM to 6 PM clinic day." }
+    }
+    return true as const
+  }
+</script>
+
+<EventCalendar {...clinicOptions} label="Consultation bookings" defaultView="day"
+  defaultEvents={visits} defaultSelectedEventId={null} minDate={clinicDate} maxDate="2026-12-04"
+  allowOverlap={false} snapMinutes={15} validate={validateHours} />

@@ -13,6 +13,8 @@
   import { Badge } from "$lib/components/keyframery/badge"
   import { Stepper, StepperList } from "$lib/components/keyframery/stepper"
 
+  import EventCalendarDemo from "./EventCalendarDemo.svelte"
+
   let { keepMounted = false }: { keepMounted?: boolean } = $props()
   let slug = $state("")
   $effect(() => {
@@ -179,6 +181,12 @@
       >
         <StepperList />
       </Stepper>
+    </section>
+  {/if}
+
+  {#if slug === "event-calendar" || slug.startsWith("event-calendar/")}
+    <section data-demo="event-calendar" class="w-full max-w-[1180px]">
+      <EventCalendarDemo example={slug.split("/")[1] || "01-week"} />
     </section>
   {/if}
 </main>
