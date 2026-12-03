@@ -489,7 +489,7 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
   }, [test])
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-2">
+      <header className={`flex flex-wrap items-center justify-between gap-3 pb-2${story ? " @max-[400px]:pe-9" : ""}`}>
         <div className="min-w-0">
           <h2 className="text-xl font-semibold tracking-tight @min-[620px]:text-2xl">{label}</h2>
           <p className="text-xs text-muted-foreground">{fixture === "large" ? "5,000 shipment checks" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
