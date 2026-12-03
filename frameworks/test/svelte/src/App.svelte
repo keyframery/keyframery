@@ -13,13 +13,32 @@
   import { Badge } from "$lib/components/keyframery/badge"
   import { Stepper, StepperList } from "$lib/components/keyframery/stepper"
 
+  import KanbanBoard from "./kanban/board.svelte"
+  import { readFixture } from "./kanban/fixture"
+  const kanbanFixture = readFixture(typeof location === "undefined" ? null : new URLSearchParams(location.search).get("fixture"))
+
   let { keepMounted = false }: { keepMounted?: boolean } = $props()
-  let slug = $state("")
+  let slug = $state(typeof location === "undefined" ? "" : location.hash.replace(/^#\/?/, ""))
   $effect(() => {
     const onHash = () => (slug = window.location.hash.replace(/^#\/?/, ""))
     onHash()
     window.addEventListener("hashchange", onHash)
     return () => window.removeEventListener("hashchange", onHash)
+  })
+  $effect(() => {
+    if (slug !== "kanban") return
+    const params = new URLSearchParams(location.search)
+    const html = document.documentElement
+    const previous = { dark: html.classList.contains("dark"), dir: html.dir, motion: html.dataset.motion }
+    if (params.get("theme") === "dark") html.classList.add("dark")
+    if (params.get("dir") === "rtl") html.dir = "rtl"
+    html.dataset.motion = params.get("motion") ?? "subtle"
+    return () => {
+      html.classList.toggle("dark", previous.dark)
+      html.dir = previous.dir
+      if (previous.motion === undefined) delete html.dataset.motion
+      else html.dataset.motion = previous.motion
+    }
   })
   const show = (s: string) => !slug || slug === s
 </script>
@@ -179,6 +198,11 @@
       >
         <StepperList />
       </Stepper>
+    </section>
+  {/if}
+  {#if show("kanban")}
+    <section data-demo="kanban" class="w-full min-w-0 max-w-[1220px]">
+      <KanbanBoard fixture={kanbanFixture} />
     </section>
   {/if}
 </main>
