@@ -84,7 +84,7 @@ function isChoice<T extends string>(value: unknown, choices: readonly T[]): valu
 }
 function preset(type: StyledMark, value: unknown): string | null {
   if (typeof value !== "string" || !Object.hasOwn(stylePresets[type], value)) return null
-  return (stylePresets[type] as Record<string, string>)[value]
+  return (stylePresets[type] as Record<string, string>)[value] ?? null
 }
 function validId(value: unknown): value is string {
   return typeof value === "string" && idPattern.test(value)
@@ -223,7 +223,10 @@ function styledMark(type: StyledMark): MarkSpec {
     toDOM: ({ attrs }) => ["span", { [attr]: attrs.value, style: `${styleProperties[type]}:${preset(type, attrs.value)}` }, 0],
   }
 }
-export const editorSchema = new Schema({ nodes: nodeSpecs, marks: markSpecs })
+type EditorNodeType = "doc" | "paragraph" | "heading" | "text" | "blockquote" | "hard_break" | "horizontal_rule" |
+  "code_block" | "image" | "bullet_list" | "ordered_list" | "task_list" | "list_item" | "mention" | "upload" |
+  "table" | "table_row" | "table_header" | "table_cell"
+export const editorSchema = new Schema<EditorNodeType, Mark["type"]>({ nodes: nodeSpecs, marks: markSpecs })
 export const emptyDocument: DocumentV1 = { version: 1, type: "doc", blocks: [{ type: "paragraph", content: [] }] }
 
 function badDocument(): never {
@@ -363,7 +366,7 @@ export function readJSON(input: unknown, policy?: EditorPolicies): PMNode {
           const id = validateId(plain(item.id), ids)
           if (item.checked !== undefined && (kind !== "task" || typeof item.checked !== "boolean")) badDocument()
           const content = blocks(item.blocks, depth + 2)
-          if (content[0].type !== editorSchema.nodes.paragraph) content.unshift(editorSchema.nodes.paragraph.create())
+          if (content[0]?.type !== editorSchema.nodes.paragraph) content.unshift(editorSchema.nodes.paragraph.create())
           return editorSchema.nodes.list_item.createChecked({ id, checked: kind === "task" ? item.checked ?? false : null }, content)
         })
         if (!children.length) badDocument()
@@ -694,8 +697,7 @@ export function rectangularTables(doc: PMNode): PMNode {
       const width = children.reduce((max, row) => Math.max(max, row.childCount), 0)
       // Bound the size of a ragged imported table before padding it.
       if (width * children.length > MAX_ITEMS) badDocument()
-      for (let index = 0; index < children.length; index += 1) {
-        const row = children[index]
+      for (const [index, row] of children.entries()) {
         if (row.childCount === width) continue
         const type = row.firstChild?.type ?? editorSchema.nodes.table_cell
         const padding = Array.from({ length: width - row.childCount }, () => type.createAndFill()!)
@@ -768,7 +770,7 @@ function serializeHTML(node: PMNode, preview = false): string {
     if (spec) html = htmlSpec(spec, html)
   }
   for (let index = node.marks.length - 1; index >= 0; index--) {
-    const mark = node.marks[index]
+    const mark = node.marks[index]!
     const spec = mark.type.spec.toDOM?.(mark, node.isInline)
     if (spec) html = htmlSpec(spec, html)
   }

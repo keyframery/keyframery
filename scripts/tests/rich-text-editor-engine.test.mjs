@@ -100,6 +100,16 @@ test("M05 tables stay rectangular with unique keys when rows and columns are ins
   assert.deepEqual(writeJSON(readJSON(writeJSON(row.doc))), writeJSON(row.doc))
 })
 
+test("M02 quoting a task wraps the list and unquoting retains its checked item", () => {
+  const list = { type: "list", kind: "task", items: [{ id: "verified", checked: true, blocks: [p(t("Verify changes"))] }] }
+  const state = setup([list], 3)
+  const quoted = command(state, { type: "block", block: "quote" })
+  assert.deepEqual(writeJSON(quoted.doc).blocks, [{ type: "quote", blocks: [list] }])
+  const unquoted = command(quoted, { type: "block", block: "quote" })
+  assert.deepEqual(writeJSON(unquoted.doc).blocks, [list])
+  assert.equal(unquoted.selection.anchor, state.selection.anchor)
+})
+
 test("M06 inline suggestions require caret boundaries and exclude links, code, and ranges", () => {
   assert.deepEqual(editorQuery(setup([p(t("Hello @Min"))], 11), 3), {
     kind: "mention", query: "Min", from: 7, to: 11, revision: 3,

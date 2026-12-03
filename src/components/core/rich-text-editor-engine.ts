@@ -19,10 +19,10 @@ import {
   type Direction, type DocumentV1, type EditorPolicies, type Mark, type RichTextValue,
 } from "@/components/core/rich-text-editor-model"
 import {
-  createUploads, type ImageUploadState, type UploadImage, type UploadOptions,
+  createUploads, type ImageUploadState, type UploadImage, type UploadOptions as ImageUploadOptions,
 } from "@/components/core/rich-text-editor-uploads"
 
-export type { EditorCommand, MarkState, ImageUploadState, UploadImage, UploadOptions }
+export type { EditorCommand, MarkState, ImageUploadState, UploadImage }
 
 export type ChangeReason =
   | "input" | "composition-commit" | "format" | "input-rule" | "paste" | "drop"
@@ -33,6 +33,7 @@ export type EditorValue = DocumentV1 | string
 export type EditorBookmark = { anchor: number; head: number; revision: number }
 export type EditorTarget = "start" | "end" | EditorBookmark
 export type EditorQuery = { kind: "mention" | "slash"; query: string; from: number; to: number; revision: number }
+export type UploadOptions = ImageUploadOptions & { replaceQuery?: EditorQuery }
 export type ImportWarning = { format: RichTextValue["format"]; loss: string }
 export type ExecutionOptions = {
   reason?: ChangeReason
@@ -121,9 +122,10 @@ export function editorQuery(state: EditorState, revision: number): EditorQuery |
   const before = $head.parent.textBetween(Math.max(0, $head.parentOffset - 82), $head.parentOffset, "", "\ufffc")
   const match = /(?:^|\s)([@/])([^\s@/\ufffc]{0,80})$/u.exec(before)
   if (!match || ($head.parentOffset > 82 && match.index === 0 && before[0] === match[1])) return null
+  const query = match[2] ?? ""
   return {
     kind: match[1] === "@" ? "mention" : "slash",
-    query: match[2], from: $head.pos - match[2].length - 1, to: $head.pos, revision,
+    query, from: $head.pos - query.length - 1, to: $head.pos, revision,
   }
 }
 
@@ -340,6 +342,8 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
   let lastDispatch = false
   function deliver(tr: Transaction) {
     const current = view.state
+    // Appending ID fixes as another document change would clear the input-rule undo record.
+    if (tr.docChanged && tr.getMeta(typingRules)) ensureStructuralIds(tr)
     let result = current.applyTransaction(tr)
     if (tr.docChanged && (tr.getMeta(changeMeta)?.reason === "paste" || tr.getMeta("uiEvent") === "paste" || tr.getMeta("uiEvent") === "drop")) {
       const close = closeHistory(result.state.tr)
@@ -523,6 +527,15 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
 
   const taskItem: NodeViewConstructor = (node, _view, getPos) => {
     const dom = owner.createElement("li")
+    dom.dataset.rteId = node.attrs.id ?? ""
+    if (node.attrs.checked == null) return {
+      dom, contentDOM: dom,
+      update(next) {
+        if (next.type !== node.type || next.attrs.checked != null) return false
+        dom.dataset.rteId = next.attrs.id ?? ""
+        return true
+      },
+    }
     const contentDOM = owner.createElement("div")
     const checkbox = owner.createElement("input")
     checkbox.type = "checkbox"
@@ -530,20 +543,12 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     checkbox.dataset.taskControl = ""
     function paint(state: PMNode) {
       dom.dataset.rteId = state.attrs.id ?? ""
-      const task = state.attrs.checked != null
-      if (task) {
-        dom.dataset.slot = "rich-text-editor-task-item"
-        dom.dataset.rteChecked = String(state.attrs.checked)
-        checkbox.checked = state.attrs.checked
-        checkbox.disabled = !canRun()
-        checkbox.setAttribute("aria-label", state.firstChild?.textContent.trim() || "Task")
-        if (!checkbox.isConnected) dom.prepend(checkbox)
-      } else {
-        delete dom.dataset.slot
-        delete dom.dataset.rteChecked
-        checkbox.remove()
-      }
+      dom.dataset.rteChecked = String(state.attrs.checked)
+      checkbox.checked = state.attrs.checked
+      checkbox.disabled = !canRun()
+      checkbox.setAttribute("aria-label", state.firstChild?.textContent.trim() || "Task")
     }
+    dom.dataset.slot = "rich-text-editor-task-item"
     paint(node)
     function toggle(event: Event) {
       const pos = getPos()
@@ -559,13 +564,14 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       if (!lastDispatch) paint(previous)
     }
     checkbox.addEventListener("change", toggle)
-    dom.append(contentDOM)
+    dom.append(checkbox, contentDOM)
     return {
       dom, contentDOM,
-      stopEvent: (event) => event.target === checkbox,
+      stopEvent: (event) => event.target === checkbox && !(event instanceof KeyboardEvent && event.type === "keydown" &&
+        (event.metaKey || event.ctrlKey) && /^[zy]$/i.test(event.key)),
       ignoreMutation: (mutation) => mutation.type !== "selection" && !contentDOM.contains(mutation.target),
       update(next) {
-        if (next.type !== node.type) return false
+        if (next.type !== node.type || next.attrs.checked == null) return false
         paint(next)
         return true
       },
@@ -634,8 +640,14 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       },
       blur: (_view, event) => {
         focused = false
-        options.onFocusChange?.(false, event)
-        publish()
+        const notify = () => {
+          if (destroyed || focused || !view.dom.isConnected) return
+          options.onFocusChange?.(false, event)
+          publish()
+        }
+        // Removing the focused editor also fires blur, before adapter teardown has finished.
+        if (event.relatedTarget) notify()
+        else queueMicrotask(notify)
         return false
       },
       paste: (_view, event) => rememberEvent(event),
