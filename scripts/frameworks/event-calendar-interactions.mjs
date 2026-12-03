@@ -44,7 +44,48 @@ const ports = { react: 4742, vue: 4747, svelte: 4745 }
 const button = (page, name) => page.getByRole("button", { name, exact: true })
 const event = (page, id) => page.locator(slot("event") + '[data-event-id="' + id + '"]').first()
 const cell = (page, date, label) => part(page, "cell").and(page.locator('[data-date="' + date + '"]')).and(page.getByRole("gridcell", { name: label })).first()
-const view = (page, name) => page.getByRole("combobox", { name: "Calendar view", exact: true }).selectOption(name)
+/* The views switch on a segmented control (a Select when compact); older ports use a native select. */
+async function view(page, name) {
+  const label = name[0].toUpperCase() + name.slice(1)
+  const segmented = part(page, "view-trigger").getByRole("radio", { name: label, exact: true })
+  if (await segmented.isVisible()) return segmented.click()
+  const field = page.getByRole("combobox", { name: "Calendar view", exact: true }).first()
+  if (await field.evaluate((el) => el instanceof HTMLSelectElement)) return field.selectOption(name)
+  return choose(page, field, label)
+}
+/* Picks an option in a native select or a Keyframery Select. */
+async function choose(page, field, label, value = label) {
+  if (await field.evaluate((el) => el instanceof HTMLSelectElement)) return field.selectOption(value)
+  await field.click()
+  await page.getByRole("option", { name: label, exact: true }).click()
+}
+/* An event action: a button, or an item in the details "More actions" menu. */
+async function action(page, name) {
+  const direct = button(page, name)
+  if (await direct.count()) return direct
+  await page.getByRole("button", { name: /^More actions/ }).last().click()
+  return page.getByRole("menuitem", { name, exact: true })
+}
+const editButton = (page) => page.getByRole("button", { name: /^Edit( time)?$/ })
+/* Sets an editor endpoint ("2026-12-03T07:00"): a datetime field, or a date picker and a time input. */
+async function setEndpoint(page, name, value) {
+  const native = page.locator('input[name="' + name + '"]:not([type="hidden"])')
+  if (await native.count()) return native.fill(value)
+  const label = name === "start" ? "Starts" : "Ends"
+  const [hour24, minute] = value.slice(11, 16).split(":").map(Number)
+  const time = page.locator('[aria-label="' + label + ' time"]').first()
+  const segment = (type) => time.locator('[data-slot="time-input-segment"][data-type="' + type + '"]')
+  const twelve = await segment("dayPeriod").count()
+  await segment("hour").click()
+  await page.keyboard.type(String(twelve ? (hour24 % 12 || 12) : hour24).padStart(2, "0"))
+  await segment("minute").click()
+  await page.keyboard.type(String(minute).padStart(2, "0"))
+  if (twelve) {
+    await segment("dayPeriod").click()
+    await page.keyboard.type(hour24 < 12 ? "A" : "P")
+  }
+  await page.waitForFunction(({ name, value }) => document.querySelector('input[name="' + name + '"]')?.value === value, { name, value })
+}
 const dialog = (page, name) => page.getByRole("dialog", { name }).last()
 const changes = (page) => page.evaluate(() => window.__kfCalendarProof?.changes ?? [])
 const track = (framework, key, value) => {
@@ -94,7 +135,7 @@ async function picture(page, title, selector) {
 
 async function enterEditor(page, id) {
   await event(page, id).click()
-  await clickAndWait(button(page, "Edit time"), dialog(page, "Edit event"))
+  await clickAndWait(editButton(page), dialog(page, "Edit event"))
 }
 
 async function clickAndWait(trigger, target) {
@@ -227,12 +268,12 @@ const cases = [
     const renamed = part(page, "event").filter({ hasText: "Diagnostic imaging consult" }).first()
     await renamed.click()
     const confirm = page.getByRole("alertdialog")
-    await clickAndWait(button(page, "Delete"), confirm)
+    await clickAndWait(await action(page, "Delete"), confirm)
     await picture(page, prefix + "-delete")
     await checkPattern(page, confirm, "alertdialog")
     if (!await confirm.isVisible()) {
       await renamed.click()
-      await button(page, "Delete").click()
+      await (await action(page, "Delete")).click()
     }
     await button(page, "Confirm event removal").click()
     await renamed.waitFor({ state: "detached" })
@@ -242,7 +283,7 @@ const cases = [
     const first = empty("10")
     const last = empty("11")
     await drag(page, last, first, { during: async () => {
-      await part(page, "preview").waitFor({ state: "visible" })
+      await part(page, "preview").or(page.locator(slot("ghost"))).first().waitFor({ state: "visible" })
       await picture(page, prefix + "-drag")
     } })
     await dialog(page, "New event").waitFor({ state: "visible" })
@@ -308,7 +349,7 @@ const cases = [
     assert.notEqual(await event(page, "first-rounds").evaluate((el) => el.closest('[role="gridcell"]')?.dataset.calendarCoordinate),
       await event(page, "second-rounds").evaluate((el) => el.closest('[role="gridcell"]')?.dataset.calendarCoordinate))
     const original = await event(page, "night-shift").evaluate((el) => el.closest('[role="gridcell"]')?.dataset.date)
-    await page.getByRole("combobox", { name: "Display zone" }).selectOption("Asia/Kolkata")
+    await choose(page, page.getByRole("combobox", { name: "Display zone" }), "Kolkata", "Asia/Kolkata")
     await attr(calendar(page), "data-zone", "Asia/Kolkata")
     assert.equal(await event(page, "night-shift").evaluate((el) => el.closest('[role="gridcell"]')?.dataset.date), original)
     const converted = await event(page, "first-rounds").getAttribute("aria-label")
@@ -329,7 +370,7 @@ const cases = [
   }],
   ["M10", "Stable recurrence exceptions and edit series hook", examples.recurrence, async ({ page }) => {
     await event(page, "rounds-2026-11-26").click()
-    assert.equal(await button(page, "Edit time").count(), 0)
+    assert.equal(await editButton(page).count(), 0)
     await button(page, "Close event details").click()
     await enterEditor(page, "rounds-2026-12-03")
     await fillTitle(page, "Clinic rounds exception")
@@ -337,7 +378,7 @@ const cases = [
     for (const day of ["2026-11-26", "2026-12-10"])
       assert.match(await event(page, "rounds-" + day).getAttribute("aria-label") ?? "", /Weekly care rounds/)
     await event(page, "rounds-2026-12-03").click()
-    await button(page, "Edit series").click()
+    await (await action(page, "Edit series")).click()
     await dialog(page, "Weekly care rounds").waitFor({ state: "visible" })
   }],
   ["M11", "Policy, pending save, scoped rollback and retry", examples.rollback, async ({ page, framework }) => {
@@ -369,8 +410,8 @@ const cases = [
     assert.match(await record.getAttribute("aria-label") ?? "", /Clinic imaging follow-up/)
     await loaded(page, framework, examples.edits)
     await enterEditor(page, "hearing")
-    await page.locator('input[name="start"]').fill("2026-12-03T07:00")
-    await page.locator('input[name="end"]').fill("2026-12-03T08:00")
+    await setEndpoint(page, "start", "2026-12-03T07:00")
+    await setEndpoint(page, "end", "2026-12-03T08:00")
     await clickAndWait(button(page, "Save event"), page.getByRole("alert").filter({ hasText: "Appointments must be within" }))
   }],
   ["M12", "Dense week and live frame sampling", examples.dense, async ({ page, framework }) => {
@@ -482,10 +523,11 @@ const cases = [
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)
     assert.equal(overflow, false)
     await event(page, "visit-rao-1203").tap()
-    await button(page, "Edit time").tap()
+    await editButton(page).tap()
     await dialog(page, "Edit event").waitFor({ state: "visible" })
     await picture(page, prefix + "-compact-dark-editor")
     await button(page, "Cancel").tap()
+    await dialog(page, "Edit event").waitFor({ state: "hidden" })
     await view(page, "month")
     await attr(root, "data-view", "month")
     assert.equal(await part(page, "agenda-group").count(), 1)
@@ -514,7 +556,7 @@ const cases = [
     assert.ok(await band.count() > 0)
     assert.match(await band.first().getAttribute("aria-label") ?? "", /Room 3 unavailable/)
     await loaded(page, framework, examples.recurrence)
-    await page.getByRole("combobox", { name: "Clinician" }).selectOption("rao")
+    await choose(page, page.getByRole("combobox", { name: "Clinician" }), "Dr. Anika Rao", "rao")
     await event(page, "service-window").waitFor({ state: "detached" })
     for (const day of ["2026-11-26", "2026-12-03", "2026-12-10"])
       await event(page, "rounds-" + day).waitFor({ state: "visible" })

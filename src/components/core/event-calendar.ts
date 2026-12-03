@@ -261,7 +261,7 @@ export const eventCalendar = definePrimitive({
           const fallback = root?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"],[data-slot="event-calendar-date-trigger"]')
           if (!root?.contains(root.ownerDocument.activeElement)) (target.isConnected ? target : again ?? fallback)?.focus({ preventScroll: true })
           // Frameworks that render a task later get one more chance to land on the event itself.
-          if (eventId) keepFocus(() => eventElement(eventId) ?? undefined)
+          if (again === undefined && eventId && !target.isConnected) keepFocus(() => eventElement(eventId) ?? undefined)
         })
       }
     }
@@ -716,7 +716,6 @@ export const eventCalendar = definePrimitive({
             copy.move(start.clientX, start.clientY)
           }
           element.dataset.dragging = ""
-          store.set({ lifted: before?.id ?? null })
         },
         onMove: ({ x, y }) => {
           copy?.move(x, y)

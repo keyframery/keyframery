@@ -286,14 +286,15 @@ export function calendarModel(state: ModelState) {
     }
 
     for (const [col, date] of dates.entries()) {
-      const layout = layoutTimed(inventory.get(date) ?? [], date, zone, options.timeEventLimit ?? 4, Math.max(30, snapMinutes * 2))
+      const layout = layoutTimed(inventory.get(date) ?? [], date, zone, options.timeEventLimit ?? 4, Math.max(15, snapMinutes))
       const endOfDay = dayStart(addDays(date, 1), zone)
       for (const segment of layout.segments) {
         const position = axisPosition(axis, col, segment.start, snapMinutes)
         const bottom = segment.end >= endOfDay ? axis.length : axisPosition(axis, col, segment.end, snapMinutes)
         const owner = rows[1 + Math.floor(position)]?.cells[col]
         if (!owner) continue
-        const indent = segment.depth === undefined ? undefined : Math.min(segment.depth, 3) * 14
+        // The later event sits on top, offset a third of the column, so it keeps most of the width.
+        const indent = segment.depth === undefined ? undefined : [0, 30, 48, 60][Math.min(segment.depth, 3)]
         owner.cards.push({
           ...card(segment.event, segment.key), top: position % 1, height: Math.max(0.55, bottom - position),
           offset: indent ?? segment.column / segment.columns * 100, width: indent === undefined ? segment.span / segment.columns * 100 : 100 - indent,
