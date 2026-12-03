@@ -569,6 +569,8 @@ const initialSelection: string[] = ["CHK-171", "CHK-176"]
 const initialCollapse: string[] = ["shipped"]
 const largeWindow = { estimatedCardHeight: 86, overscan: 4 }
 const idleSave: SaveState = { status: "idle" }
+const triageLayout = "[&_[data-slot=kanban-column]:not([data-collapsed])]:rounded-none [&_[data-slot=kanban-column]:not([data-collapsed])]:border-s [&_[data-slot=kanban-column]:not([data-collapsed])]:border-border [&_[data-slot=kanban-column]:not([data-collapsed])]:shadow-none! [&_[data-slot=kanban-card]]:rounded-none [&_[data-slot=kanban-card]]:border-b [&_[data-slot=kanban-card]]:border-border [&_[data-slot=kanban-card]]:shadow-none! [&_[data-slot=kanban-list]]:gap-0!"
+const triageWidth = "max(15rem, calc((100cqi - 4rem - 3 * var(--kanban-gap, .875rem) - 2px) / 3))"
 
 function DemoBoard({ fixture: initialFixture, density, controlsStyle, progressLimit, allowCardDrag, allowColumnDrag, selectable, readOnly, wipMode, counts, metadata, covers, autoplay }: {
   fixture?: Fixture
@@ -657,7 +659,8 @@ function ControlledBoard({ fixture, initialValue, density, controlsStyle, progre
         wipMode={wipMode}
         revision={fixture === "save" ? revision : undefined}
         saveState={saveState}
-        style={controlsStyle}
+        className={fixture === "triage" ? triageLayout : undefined}
+        style={fixture === "triage" ? { "--kanban-column-width": triageWidth, ...controlsStyle } as React.CSSProperties : controlsStyle}
       >
         <BoardMount board={board} label={label} fixture={fixture} counts={counts} metadata={metadata} covers={covers} filter={filter} setFilter={setFilter} story={autoplay} replay={() => setReplay((old) => old + 1)} onRetry={(event) => {
           const command = retry.current
