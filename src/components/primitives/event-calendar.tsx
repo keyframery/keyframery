@@ -73,6 +73,10 @@ export const eventCalendarMotion = `
   transform-origin: 50% 0;
   animation: kf-event-enter calc(320ms * var(--kf-speed,1)) var(--ease-spring) both;
 }
+/* On a phone the delete question and the details trade places inside one sheet. */
+[data-ec-swap] {
+  animation: kf-event-view calc(220ms * var(--kf-speed,1)) var(--ease-house) both;
+}
 [data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] {
   transition-property: inset-inline-start, width, top, height, opacity, background-color;
   transition-duration: calc(320ms * var(--kf-speed,1));
@@ -82,7 +86,12 @@ export const eventCalendarMotion = `
   [data-slot="event-calendar"] [data-period-motion],
   [data-slot="event-calendar-event"][data-drag-preview],
   [data-slot="event-calendar-event"][data-entering],
-  [data-slot="event-calendar-leaving"] { animation: none; }
-  [data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] { transition: none; }
+  [data-slot="event-calendar-leaving"],
+  [data-ec-swap] { animation: none; }
+  /* On a phone the delete question and the details trade places inside one sheet. */
+[data-ec-swap] {
+  animation: kf-event-view calc(220ms * var(--kf-speed,1)) var(--ease-house) both;
+}
+[data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] { transition: none; }
 }
 `

@@ -533,8 +533,8 @@ function addDaysIso(date: string, days: number) {
 type DetailsHeading = (props: { id?: string; className: string; children: React.ReactNode }) => React.ReactNode
 
 /* Colour and title, the time, the calendar and category, then what you can do. */
-function Details({ state, model, Heading, onClose }: {
-  state: EventCalendarState; model: Model; Heading?: DetailsHeading; onClose?: () => void
+function Details({ state, model, Heading, onClose, inlineRemove = false }: {
+  state: EventCalendarState; model: Model; Heading?: DetailsHeading; onClose?: () => void; inlineRemove?: boolean
 }) {
   const event = model.overlayEvent
   if (!event) return null
@@ -573,20 +573,22 @@ function Details({ state, model, Heading, onClose }: {
       {href && <a href={href} className="underline underline-offset-2">Event link</a>}
     </div>
     {status && <EventCalendarStatus className="text-xs">{status.message ?? (status.status === "pending" ? "Saving…" : "Couldn't save the event.")}</EventCalendarStatus>}
-    {editable && <DetailsActions state={state} model={model} event={event} input={input} />}
+    {editable && <DetailsActions state={state} model={model} event={event} input={input} indent={Boolean(Heading)} inlineRemove={inlineRemove} />}
   </EventCalendarDetails>
 }
 
 /* Edit and Move stay one press away; the rarer actions sit in a menu, with Delete last. */
-function DetailsActions({ state, model, event, input }: {
+function DetailsActions({ state, model, event, input, indent, inlineRemove }: {
   state: EventCalendarState; model: Model; event: CalendarEvent; input: (nativeEvent: Event) => { reason: string; event: Event }
+  indent: boolean; inlineRemove: boolean
 }) {
   const more = React.useRef<HTMLButtonElement>(null)
   const can = (kind: Parameters<NonNullable<EventCalendarOptions["canEditEvent"]>>[0]) => state.options.canEditEvent?.(kind, event) !== false
   const series = Boolean(event.occurrence && state.options.onEditSeriesRequest)
   const hasMore = can("resize") || can("remove") || series
   const removing = state.overlay?.kind === "remove" && state.overlay.from === "details" ? state.overlay : null
-  return <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+  /* Under a heading, the actions start on the same edge as the time and chips. */
+  return <div className={cn("flex flex-wrap items-center gap-2 border-t border-border pt-3", indent && "ms-5")}>
     {can("update") && <Button type="button" variant="primary" size="sm" onClick={() => state.api.edit(event.id)}>Edit</Button>}
     {can("move") && <Button type="button" size="sm" onClick={() => state.api.editOnGrid(event.id, "move")}>Move</Button>}
     {hasMore && <Menu>
@@ -598,7 +600,7 @@ function DetailsActions({ state, model, event, input }: {
         {can("remove") && <><MenuSeparator /><MenuItem value="delete" className="text-destructive" onSelect={(select) => state.api.requestRemove(event, input(select), "details")}>Delete</MenuItem></>}
       </MenuContent>
     </Menu>}
-    {removing && <RemoveConfirm state={state} model={model} anchor={more} returnTo={() => more.current}
+    {removing && !inlineRemove && <RemoveConfirm state={state} model={model} anchor={more} returnTo={() => more.current}
       onCancel={() => requestAnimationFrame(() => more.current?.focus())} />}
   </div>
 }
@@ -652,13 +654,12 @@ function RemoveConfirm({ state, model, anchor, onCancel, returnTo }: {
   const overlay = state.overlay?.kind === "remove" ? state.overlay : null
   const cancel = React.useRef<HTMLButtonElement>(null)
   const content = React.useRef<HTMLDivElement>(null)
+  void model
   const target = React.useMemo<Rectish>(() => "current" in anchor
     ? { getBoundingClientRect: () => anchor.current?.getBoundingClientRect() ?? new DOMRect() } : anchor, [anchor])
   const sheet = state.compact
   const place = useAnchoredPlace(target, content, Boolean(overlay) && !sheet)
   if (!overlay) return null
-  const event = overlay.event
-  const time = longWhen(event, state.timeZone, model.locale, state.options.hourCycle)
   /* A task later, so the Escape that closes this has already passed the details under it. */
   const close = () => { setTimeout(() => { state.api.cancelRemove(); onCancel?.() }) }
   return <AlertDialog open onOpenChange={(open) => { if (!open) close() }}>
@@ -674,23 +675,55 @@ function RemoveConfirm({ state, model, anchor, onCancel, returnTo }: {
         place?.side === "top" ? "-bottom-1.5 shadow-[1px_1px_0_0_rgb(0_0_0/0.06)] dark:shadow-[1px_1px_0_0_rgb(255_255_255/0.08)]"
           : "-top-1.5 shadow-[-1px_-1px_0_0_rgb(0_0_0/0.06)] dark:shadow-[-1px_-1px_0_0_rgb(255_255_255/0.08)]",
       )} />}
-      <AlertDialogTitle className="text-[14px] leading-5 break-words">Delete “{event.title}”?</AlertDialogTitle>
-      <AlertDialogDescription className="mt-1 text-[12.5px] leading-[1.35] tabular-nums" dir="auto">{time}</AlertDialogDescription>
-      {event.occurrence && <RadioGroup aria-label="Which events to delete" value={overlay.scope}
-        onValueChange={(scope) => state.api.setRemoveScope(scope as RemoveScope)} className="mt-3 grid gap-1.5">
-        {scopes.map((scope) => <label key={scope.value} className="flex cursor-pointer items-center gap-2.5 text-[13px] leading-5">
-          <Radio value={scope.value} />{scope.label}
-        </label>)}
-      </RadioGroup>}
-      {state.error && <p role="alert" className="mt-3 text-[12.5px] text-destructive">{state.error}</p>}
-      <div className="mt-4 flex justify-end gap-2">
-        <Button ref={cancel} type="button" size="md" onClick={close}>Cancel</Button>
-        <Button type="button" variant="primary" size="md" data-agent-confirm={`Remove ${event.title}, ${time}?`}
-          style={controlStyle({ "--button-face": "var(--destructive)", "--button-ink": "white" })}
-          onClick={(click) => state.api.confirmRemove({ reason: "remove-confirm", event: click.nativeEvent })}>Delete event</Button>
-      </div>
+      <RemoveBody state={state} model={model} cancel={cancel} onCancel={close}
+        Title={({ children }) => <AlertDialogTitle className="text-[14px] leading-5 break-words">{children}</AlertDialogTitle>}
+        Description={({ children }) => <AlertDialogDescription className="mt-1 text-[12.5px] leading-[1.35] tabular-nums" dir="auto">{children}</AlertDialogDescription>} />
     </AlertDialogContent>
   </AlertDialog>
+}
+
+/* The question, the day and time, the series choice and the two keys, shared by every place that asks. */
+function RemoveBody({ state, model, cancel, onCancel, Title, Description }: {
+  state: EventCalendarState; model: Model; cancel: React.RefObject<HTMLButtonElement | null>; onCancel: () => void
+  Title: (props: { children: React.ReactNode }) => React.ReactNode; Description: (props: { children: React.ReactNode }) => React.ReactNode
+}) {
+  const overlay = state.overlay?.kind === "remove" ? state.overlay : null
+  if (!overlay) return null
+  const event = overlay.event
+  const time = longWhen(event, state.timeZone, model.locale, state.options.hourCycle)
+  return <>
+    <Title>Delete “{event.title}”?</Title>
+    <Description>{time}</Description>
+    {event.occurrence && <RadioGroup aria-label="Which events to delete" value={overlay.scope}
+      onValueChange={(scope) => state.api.setRemoveScope(scope as RemoveScope)} className="mt-3 grid gap-1.5">
+      {scopes.map((scope) => <label key={scope.value} className="flex cursor-pointer items-center gap-2.5 text-[13px] leading-5">
+        <Radio value={scope.value} />{scope.label}
+      </label>)}
+    </RadioGroup>}
+    {state.error && <p role="alert" className="mt-3 text-[12.5px] text-destructive">{state.error}</p>}
+    <div className="mt-4 flex justify-end gap-2">
+      <Button ref={cancel} type="button" size="md" onClick={onCancel}>Cancel</Button>
+      <Button type="button" variant="primary" size="md" data-agent-confirm={`Remove ${event.title}, ${time}?`}
+        style={controlStyle({ "--button-face": "var(--destructive)", "--button-ink": "white" })}
+        onClick={(click) => state.api.confirmRemove({ reason: "remove-confirm", event: click.nativeEvent })}>Delete event</Button>
+    </div>
+  </>
+}
+
+/* On a phone the question takes the details' place in the same sheet; Cancel brings the details back. */
+function SheetRemove({ state, model }: { state: EventCalendarState; model: Model }) {
+  const cancel = React.useRef<HTMLButtonElement>(null)
+  const id = React.useId()
+  React.useEffect(() => { const frame = requestAnimationFrame(() => cancel.current?.focus()); return () => cancelAnimationFrame(frame) }, [])
+  return <div role="alertdialog" aria-modal="true" aria-labelledby={id + "-title"} aria-describedby={id + "-time"} data-ec-swap="">
+    <RemoveBody state={state} model={model} cancel={cancel} onCancel={() => {
+      const sheet = cancel.current?.closest<HTMLElement>('[data-slot="popover-content"]')
+      state.api.cancelRemove()
+      requestAnimationFrame(() => sheet?.querySelector<HTMLElement>('[aria-label^="More actions"]')?.focus())
+    }}
+      Title={({ children }) => <h2 id={id + "-title"} className="text-[14px] leading-5 font-semibold tracking-tight break-words">{children}</h2>}
+      Description={({ children }) => <p id={id + "-time"} className="mt-1 text-[12.5px] leading-[1.35] text-muted-foreground tabular-nums" dir="auto">{children}</p>} />
+  </div>
 }
 
 /* Points a popover at an event's card, read on every check, so it follows the grid as it scrolls. */
@@ -710,16 +743,21 @@ function DetailsPopover({ state, model, frame }: { state: EventCalendarState; mo
   const current = React.useRef(state.overlay)
   current.current = state.overlay
   /* Focus that drops to the page because a confirmation above closed is not the reader leaving. */
+  const asking = state.compact && state.overlay?.kind === "remove" && state.overlay.from === "details"
   const close = (reason?: string) => {
+    const now = current.current
     const lost = reason === "focus-out" && (!document.activeElement || document.activeElement === document.body)
-    if (current.current?.kind === "details" && !lost) state.api.setOverlay(null)
+    if (now?.kind === "remove" && now.from === "details" && state.compact) { if (reason !== "focus-out") state.api.cancelRemove() }
+    else if (now?.kind === "details" && !lost) state.api.setOverlay(null)
   }
   return <Popover open presentation={state.compact ? "sheet" : "popover"}
     onOpenChange={(open, details) => { if (!open) close((details as { reason?: string } | undefined)?.reason) }}>
     <PopoverContent anchor={anchor} side="end" align="start" sideOffset={10} initialFocus="content"
       className="w-[18.5rem] p-4 data-[presentation=sheet]:px-4">
-      <Details state={state} model={model} onClose={() => state.api.setOverlay(null)}
-        Heading={({ className, children }) => <PopoverTitle className={className}>{children}</PopoverTitle>} />
+      {asking ? <SheetRemove state={state} model={model} /> : <div key="details" data-ec-swap={state.compact ? "" : undefined}>
+        <Details state={state} model={model} onClose={() => state.api.setOverlay(null)} inlineRemove={state.compact}
+          Heading={({ className, children }) => <PopoverTitle className={className}>{children}</PopoverTitle>} />
+      </div>}
     </PopoverContent>
   </Popover>
 }
