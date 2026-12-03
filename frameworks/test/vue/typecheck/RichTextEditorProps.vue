@@ -13,7 +13,7 @@ const changed: RichTextEditorProps["onValueChange"] = (next, details) => {
 </script>
 
 <template>
-  <RichTextEditor v-model:value="draft" label="Delivery draft" format="json" speed="slow" @value-change="changed">
+  <RichTextEditor v-model:value="draft" label="Delivery draft" format="json" speed="slow" :on-value-change="changed">
     <RichTextEditorViewport />
     <RichTextEditorCommand value="bold">
       <template #render="{ props }">

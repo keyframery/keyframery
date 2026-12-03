@@ -80,7 +80,7 @@ const parser = new MarkdownParser(importSchema, tokenizer, {
     getAttrs: (token) => ({ checked: token.attrGet("data-task-checked") === null ? null : token.attrGet("data-task-checked") === "true" }),
   },
   fence: { block: "code_block", noCloseToken: true, getAttrs: (token) => {
-    const language = token.info.trim().split(/\s+/, 1)[0]
+    const language = token.info.trim().split(/\s+/, 1)[0] ?? ""
     return { language: /^[\w+-]{1,32}$/.test(language) ? language : null }
   } },
   image: { node: "image", getAttrs: (token) => ({
@@ -107,7 +107,15 @@ export function readMarkdown(input: string, policy?: EditorPolicies): PMNode {
     if (++nodes > 50_000) throw new RangeError("Invalid rich text document")
     const name = node.type.name
     const type = editorSchema.nodes[name]
-    if (node.isText) return [editorSchema.text(node.text!, node.marks.map((mark) => editorSchema.marks[mark.type.name as keyof typeof editorSchema.marks].create(mark.attrs)))]
+    if (!type) throw new RangeError("Unsupported Markdown document structure")
+    if (node.isText) {
+      const marks = node.marks.map((mark) => {
+        const target = editorSchema.marks[mark.type.name]
+        if (!target) throw new RangeError("Unsupported Markdown text formatting")
+        return target.create(mark.attrs)
+      })
+      return [editorSchema.text(node.textContent, marks)]
+    }
     const children: PMNode[] = []
     node.forEach((child) => children.push(...convert(child)))
     if (name === "paragraph" || name === "heading") {
@@ -131,27 +139,31 @@ export function readMarkdown(input: string, policy?: EditorPolicies): PMNode {
       const lists: PMNode[] = []
       let group: PMNode[] = []
       for (const child of children) {
-        if (group.length && (group[0].attrs.checked === null) !== (child.attrs.checked === null)) {
-          lists.push((group[0].attrs.checked === null ? type : editorSchema.nodes.task_list).create(null, group))
+        const first = group[0]
+        if (first && (first.attrs.checked === null) !== (child.attrs.checked === null)) {
+          lists.push((first.attrs.checked === null ? type : editorSchema.nodes.task_list).create(null, group))
           group = []
         }
         group.push(child)
       }
-      if (group.length) lists.push((group[0].attrs.checked === null ? type : editorSchema.nodes.task_list).create(null, group))
+      const first = group[0]
+      if (first) lists.push((first.attrs.checked === null ? type : editorSchema.nodes.task_list).create(null, group))
       return lists
     }
     const result = type.createAndFill(node.attrs, Fragment.fromArray(children))
     if (!result) throw new RangeError("Unsupported Markdown document structure")
     return [result]
   }
-  return ensureDocumentIds(rectangularTables(convert(imported)[0]))
+  const [document] = convert(imported)
+  if (!document) throw new RangeError("Unsupported Markdown document structure")
+  return ensureDocumentIds(rectangularTables(document))
 }
 
 const baseNodes = defaultMarkdownSerializer.nodes
 const baseMarks = defaultMarkdownSerializer.marks
 const transparent = { open: "", close: "" }
 const markdownMarks = {
-  bold: baseMarks.strong, italic: baseMarks.em, code: baseMarks.code, link: baseMarks.link,
+  bold: baseMarks.strong!, italic: baseMarks.em!, code: baseMarks.code!, link: baseMarks.link!,
   strike: { open: "~~", close: "~~", mixable: true, expelEnclosingWhitespace: true },
   underline: transparent, subscript: transparent, superscript: transparent,
   color: transparent, highlight: transparent, font: transparent, size: transparent,
@@ -163,7 +175,7 @@ const cellSerializer = new MarkdownSerializer({
 const serializer = new MarkdownSerializer({
   ...baseNodes,
   image(state, node, parent, index) {
-    baseNodes.image(state, node, parent, index)
+    baseNodes.image!(state, node, parent, index)
     state.closeBlock(node)
   },
   code_block(state, node) {

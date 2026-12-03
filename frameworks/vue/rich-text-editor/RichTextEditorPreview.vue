@@ -18,7 +18,7 @@ defineProps<OwnProps & /* @vue-ignore */ RichTextEditorPreviewProps>()
     <template #render="scope" v-if="$slots.render"><slot name="render" v-bind="scope" /></template>
     <template #default="scope">
       <slot v-bind="scope">
-        <div v-html="scope.state.html" />
+        <div data-agent-hidden="" data-agent-secret="" v-html="scope.state.html" />
       </slot>
     </template>
   </parts.Preview>

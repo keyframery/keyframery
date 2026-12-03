@@ -18,7 +18,8 @@ defineProps<OwnProps & /* @vue-ignore */ RichTextEditorViewportProps>()
     <template #render="scope" v-if="$slots.render"><slot name="render" v-bind="scope" /></template>
     <template #default="scope">
       <slot v-bind="scope">
-        <div v-if="!scope.state.ready && scope.state.html" class="kf-editor-server" role="document" v-html="scope.state.html" />
+        <div v-if="!scope.state.ready && scope.state.html" class="kf-editor-server" role="document"
+          data-agent-hidden="" data-agent-secret="" v-html="scope.state.html" />
       </slot>
     </template>
   </parts.Viewport>

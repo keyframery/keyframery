@@ -1,6 +1,5 @@
 import { Decoration, DecorationSet } from "prosemirror-view"
 import type { EditorState, Transaction } from "prosemirror-state"
-import type { EditorQuery } from "@/components/keyframery/core/rich-text-editor-engine-core"
 import { newStructuralId, safeImage, type UrlPolicy } from "@/components/keyframery/core/rich-text-editor-model-core"
 
 export type UploadResult = { src: string; alt?: string; title?: string }
@@ -15,7 +14,7 @@ export type ImageUploadState = {
   state: "needs-alt" | "uploading" | "error"
   progress: number
 }
-export type UploadOptions = { alt?: string; decorative?: boolean; event?: Event; position?: number; reason?: "drop" | "paste" | "insert-image"; replaceQuery?: EditorQuery }
+export type UploadOptions = { alt?: string; decorative?: boolean; event?: Event; position?: number; reason?: "drop" | "paste" | "insert-image" }
 
 type Replacement = { from: number; to: number; text: string }
 

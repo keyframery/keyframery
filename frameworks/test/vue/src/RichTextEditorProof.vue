@@ -8,7 +8,10 @@ import { createRichTextFixture, editorFixtureProps } from "../../../../scripts/t
 
 const fixture = createRichTextFixture()
 const state = shallowRef(fixture.state())
-const props = computed(() => editorFixtureProps(fixture, state.value))
+const props = computed(() => {
+  const { onValueChange: _onValueChange, ...options } = editorFixtureProps(fixture, state.value)
+  return options
+})
 onBeforeUnmount(fixture.subscribe(() => { state.value = fixture.state() }))
 Object.assign(window, { kfRichTextProof: {
   ...fixture, agent: createAgent(), approvedAgent: createAgent({ allow: () => true }),
@@ -17,7 +20,7 @@ Object.assign(window, { kfRichTextProof: {
 
 <template>
   <section class="w-full max-w-[680px]" data-rich-text-proof>
-    <RichTextEditor :key="state.epoch" v-bind="props" />
+    <RichTextEditor :key="state.epoch" v-bind="props" :on-value-change="fixture.onValueChange" />
     <div class="mt-3 flex flex-wrap gap-3">
       <Button @click="fixture.save()">Save draft</Button>
       <Button @click="fixture.rollback">Rollback failed draft</Button>

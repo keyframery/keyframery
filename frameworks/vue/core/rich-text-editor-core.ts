@@ -48,11 +48,12 @@ type Tool = {
 }
 type Choice = Tool & { mention?: MentionItem; keywords?: string[] }
 
+const linkTool: Tool = { id: "link", label: "Link", glyph: "Link", panel: "link" }
 const fixedTools: Tool[] = [
   { id: "bold", label: "Bold", glyph: "B", command: { type: "mark", mark: "bold" } },
   { id: "italic", label: "Italic", glyph: "I", command: { type: "mark", mark: "italic" } },
   { id: "underline", label: "Underline", glyph: "U", command: { type: "mark", mark: "underline" } },
-  { id: "link", label: "Link", glyph: "Link", panel: "link" },
+  linkTool,
   { id: "insert", label: "Insert", glyph: "+", panel: "insert" },
   { id: "table-tools", label: "Table tools", glyph: "Table", panel: "table" },
   { id: "more", label: "More", panel: "more" },
@@ -74,7 +75,7 @@ const insertTools: Tool[] = [
   { id: "image", label: "Image", panel: "image" },
   { id: "rule", label: "Divider", command: { type: "rule" } },
   { id: "hard-break", label: "Line break", command: { type: "hardBreak" } },
-  fixedTools[3],
+  linkTool,
 ]
 const tableTools: Tool[] = ([
   ["addRowBefore", "Insert row above"], ["addRowAfter", "Insert row below"], ["deleteRow", "Delete row"],
@@ -91,7 +92,7 @@ const moreTools: Tool[] = [
     command: { type: "direction", value },
   })),
   ...(Object.keys(stylePresets) as (keyof typeof stylePresets)[]).flatMap(mark => Object.keys(stylePresets[mark]).map((value): Tool => ({
-    id: `${mark}-${value}`, label: `${mark[0].toUpperCase()}${mark.slice(1)} · ${value}`, command: { type: "mark", mark, value },
+    id: `${mark}-${value}`, label: `${mark.charAt(0).toUpperCase()}${mark.slice(1)} · ${value}`, command: { type: "mark", mark, value },
   }))),
   ...["typescript", "tsx", "javascript", "jsx", "json", "css", "html", "bash"].map((language): Tool => ({
     id: `code-${language}`, label: `Code · ${language}`, command: { type: "block", block: "codeBlock", language },
@@ -213,8 +214,8 @@ const richTextEditor = definePrimitive({
     expanded: "boolean", defaultExpanded: "boolean", onExpandedChange: "callback",
     floatingToolbar: "boolean", markdownShortcuts: "boolean", spellCheck: "boolean", autoCorrect: "string",
     autoCapitalize: "string", enableTables: "boolean", enableMentions: "boolean", enableSlashMenu: "boolean",
-    linkPolicy: "value", imagePolicy: "value", uploadImage: "callback", maxImageBytes: "number",
-    searchMentions: "callback", slashCommands: "value", searchSlashCommands: "callback",
+    linkPolicy: "value", imagePolicy: "value", uploadImage: "action", maxImageBytes: "number",
+    searchMentions: "action", slashCommands: "value", searchSlashCommands: "action",
     onFocusChange: "callback", onSelectionChange: "callback", onUploadStateChange: "callback",
     onImportWarning: "callback", agentExcerpt: "boolean",
   },
@@ -478,6 +479,7 @@ const richTextEditor = definePrimitive({
     const bindPanel = (el: HTMLElement, panel?: Panel, selected = false) => {
       // The modal slots live inside the SDK Dialog or AlertDialog content.
       const modal = panel === "image" || panel === "clear"
+      if (panel === "mention" || panel === "slash") queueActiveDescendant()
       if (panel === "link" || panel === "image") {
         const form = el.querySelector("form")
         form?.setAttribute("data-agent-hidden", "")
@@ -563,9 +565,10 @@ const richTextEditor = definePrimitive({
             const { choices, highlight } = store.get()
             const current = choices.findIndex(choice => choice.id === highlight)
             const match = menuTypeahead(event.key, choices.map(choice => choice.label), current)
-            if (match >= 0) {
+            const choice = choices[match]
+            if (choice) {
               event.preventDefault()
-              list.highlight(choices[match].id, { event })
+              list.highlight(choice.id, { event })
             }
           } else list.keydown(event)
         }
@@ -595,18 +598,19 @@ const richTextEditor = definePrimitive({
         }
     }
     let queued = false
-    context.onDestroy(store.subscribe(() => {
+    const queueActiveDescendant = () => {
       if (queued) return
       queued = true
       queueMicrotask(() => {
         queued = false
         updateActiveDescendant()
       })
-    }))
+    }
+    context.onDestroy(store.subscribe(queueActiveDescendant))
     context.onOptions(updateOptions)
     context.onDestroy(stopSearch)
     return {
-      toolbar, floating, list, bindPanel, choose, runTool, dismissPanel: close, modalFinalFocus,
+      toolbar, floating, list, bindPanel, choose, runTool, dismissPanel: close, modalFinalFocus, queueActiveDescendant,
       bindRoot(el: HTMLElement) {
         prepareAnnouncements(el.ownerDocument)
         let lastSave = store.get().saveState
@@ -733,7 +737,7 @@ const richTextEditor = definePrimitive({
     }),
     placeholder: slot({
       state: (state) => ({ text: state.placeholder }),
-      attrs: (state) => ({ "aria-hidden": "true", hidden: flag(!(state.view?.empty ?? true) || state.readOnly || state.preview) }),
+      attrs: (state) => ({ "aria-hidden": "true", hidden: flag(!(state.view?.empty ?? true) || state.readOnly || state.preview || state.uploads.length > 0) }),
     }),
     toolbar: slot({
       role: "toolbar",
@@ -840,7 +844,11 @@ const richTextEditor = definePrimitive({
       }),
       press: ({ api, key }, event) => api.choose(key, event),
       on: { mousedown: event => event.preventDefault(), pointermove: (event, { api, key }) => api.list.highlight(key, { event }) },
-      bind: (el, part) => part.api.list.bind(el, part),
+      bind: (el, part) => {
+        const unbind = part.api.list.bind(el, part)
+        part.api.queueActiveDescendant()
+        return unbind
+      },
     }),
     "mention-list": slot({
       role: "listbox", focus: "active-descendant",
@@ -855,7 +863,11 @@ const richTextEditor = definePrimitive({
       attrs: (state, part) => ({ ...part.api.list.attrs(state, part), "aria-selected": String(state.highlight === part.key) }),
       press: ({ api, key }, event) => api.choose(key, event),
       on: { mousedown: event => event.preventDefault(), pointermove: (event, { api, key }) => api.list.highlight(key, { event }) },
-      bind: (el, part) => part.api.list.bind(el, part),
+      bind: (el, part) => {
+        const unbind = part.api.list.bind(el, part)
+        part.api.queueActiveDescendant()
+        return unbind
+      },
     }),
     "table-menu": slot({
       role: "menu", focus: "active-descendant",

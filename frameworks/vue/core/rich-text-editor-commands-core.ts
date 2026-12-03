@@ -20,6 +20,7 @@ import {
 } from "@/components/keyframery/core/rich-text-editor-model-core"
 
 const { nodes, marks } = editorSchema
+const listTypes = [nodes.bullet_list, nodes.ordered_list, nodes.task_list]
 
 export type EditorCommand =
   | { type: "mark"; mark: Mark["type"]; value?: string }
@@ -149,7 +150,7 @@ function toggleList(kind: "bullet_list" | "ordered_list" | "task_list"): Command
     const { $from, $to } = state.selection
     for (let depth = $from.depth - 1; depth > 0; depth--) {
       const list = $from.node(depth)
-      if (![nodes.bullet_list, nodes.ordered_list, nodes.task_list].includes(list.type)) continue
+      if (!listTypes.includes(list.type)) continue
       if (depth > $to.depth || $from.start(depth) !== $to.start(depth)) break
       if (list.type === nodes[kind]) return outdentList(state, dispatch, view)
       const pos = $from.before(depth)
@@ -223,9 +224,22 @@ function blockCommand(command: Extract<EditorCommand, { type: "block" }>): Comma
       return undefined
     }
     case "quote": return (state, dispatch, view) => {
-      const { $from } = state.selection
-      for (let i = $from.depth - 1; i > 0; i--) if ($from.node(i).type === nodes.blockquote) return lift(state, dispatch, view)
-      return wrapIn(nodes.blockquote)(state, dispatch, view)
+      const { $from, $to } = state.selection
+      const quote = $from.blockRange($to, parent => parent.type === nodes.blockquote)
+      if (quote && quote.depth > 0) {
+        const depth = quote.depth - 1
+        const index = $from.index(depth)
+        const content = state.doc.slice(quote.start, quote.end).content
+        if (!$from.node(depth).canReplace(index, index + 1, content)) return lift(state, dispatch, view)
+        dispatch?.(state.tr.lift(quote, depth).scrollIntoView())
+        return true
+      }
+      if (wrapIn(nodes.blockquote)(state, dispatch, view)) return true
+      // The first block in a list item must stay a paragraph. Quote the containing list.
+      const range = $from.blockRange($to, parent => parent.type !== nodes.list_item && !listTypes.includes(parent.type))
+      if (!range || !range.parent.canReplaceWith(range.startIndex, range.endIndex, nodes.blockquote)) return false
+      dispatch?.(state.tr.wrap(range, [{ type: nodes.blockquote }]).scrollIntoView())
+      return true
     }
     case "codeBlock":
       if (command.language !== undefined && (typeof command.language !== "string" || !/^[\w+-]{1,30}$/.test(command.language))) return undefined
@@ -237,7 +251,8 @@ function blockCommand(command: Extract<EditorCommand, { type: "block" }>): Comma
 }
 
 export function emptyDocument(doc: PMNode) {
-  return doc.childCount === 1 && doc.firstChild?.type === nodes.paragraph && doc.firstChild.childCount === 0
+  const first = doc.firstChild
+  return doc.childCount === 1 && first?.type === nodes.paragraph && first.childCount === 0
 }
 
 export function resolveCommand(command: EditorCommand, policy: EditorPolicies = {}, insertOnly = false): Command | undefined {
@@ -304,20 +319,21 @@ export function resolveCommand(command: EditorCommand, policy: EditorPolicies = 
 function inlineRule(match: RegExp, type: MarkType) {
   return new InputRule(match, (state, found, start, end) => {
     const [, delimiters, text] = found
+    if (delimiters === undefined || text === undefined) return null
     const from = start + found[0].length - delimiters.length
     return state.tr.insertText(text, from, end).addMark(from, from + text.length, type.create()).removeStoredMark(type)
   }, { inCodeMark: false })
 }
 
 export const editorInputRules = [
-  textblockTypeInputRule(/^(#{1,6}) $/, nodes.heading, (match) => ({ level: match[1].length })),
+  textblockTypeInputRule(/^(#{1,6}) $/, nodes.heading, (match) => ({ level: match[1]!.length })),
   textblockTypeInputRule(/^```([a-zA-Z0-9_+-]{1,30})? $/, nodes.code_block, (match) => ({ language: match[1] ?? null })),
   wrappingInputRule(/^([-+*]) $/, nodes.bullet_list),
   wrappingInputRule(/^(\d{1,6})[.)] $/, nodes.ordered_list, (match) => ({ order: Number(match[1]) }), (match, previous) => previous.childCount + previous.attrs.order === Number(match[1])),
   new InputRule(/^-?\s*\[([ xX])\] $/, (state, match, start, end) => {
     const adjusted = state.tr.delete(start, end)
     const $from = adjusted.selection.$from
-    const checked = match[1].toLowerCase() === "x"
+    const checked = match[1]?.toLowerCase() === "x"
     if ($from.depth >= 3 && $from.node(-1).type === nodes.list_item && $from.node(-2).childCount === 1) {
       const list = $from.node(-2)
       if (list.type !== nodes.task_list) adjusted.setNodeMarkup($from.before(-2), nodes.task_list)

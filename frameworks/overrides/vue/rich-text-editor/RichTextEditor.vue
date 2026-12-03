@@ -3,9 +3,22 @@
    --rich-text-editor-toolbar, --rich-text-editor-selection, --rich-text-editor-radius,
    --rich-text-editor-measure and --rich-text-editor-min-height. */
 import type { PartProps, Speed as SpeedValue } from "@/lib/keyframery"
+import type { RichTextEditorOptions } from "@/components/keyframery/core/rich-text-editor-core"
 import { editorKey, editorPanel, parts } from "./parts"
 
-type OwnProps = { speed?: SpeedValue; subtitle?: string }
+type OwnProps = {
+  speed?: SpeedValue
+  subtitle?: string
+  onValueChange?: RichTextEditorOptions["onValueChange"]
+  onExpandedChange?: RichTextEditorOptions["onExpandedChange"]
+  onFocusChange?: RichTextEditorOptions["onFocusChange"]
+  onSelectionChange?: RichTextEditorOptions["onSelectionChange"]
+  onUploadStateChange?: RichTextEditorOptions["onUploadStateChange"]
+  onImportWarning?: RichTextEditorOptions["onImportWarning"]
+  uploadImage?: RichTextEditorOptions["uploadImage"]
+  searchMentions?: RichTextEditorOptions["searchMentions"]
+  searchSlashCommands?: RichTextEditorOptions["searchSlashCommands"]
+}
 export type RichTextEditorProps = Omit<PartProps<typeof parts.Root>, keyof OwnProps> & OwnProps
 </script>
 
@@ -42,7 +55,18 @@ function showFileName(event: Event) {
 
 <template>
   <Speed :speed="props.speed">
-    <parts.Root v-bind="$attrs">
+    <parts.Root v-bind="{
+      ...$attrs,
+      onValueChange: props.onValueChange,
+      onExpandedChange: props.onExpandedChange,
+      onFocusChange: props.onFocusChange,
+      onSelectionChange: props.onSelectionChange,
+      onUploadStateChange: props.onUploadStateChange,
+      onImportWarning: props.onImportWarning,
+      uploadImage: props.uploadImage,
+      searchMentions: props.searchMentions,
+      searchSlashCommands: props.searchSlashCommands,
+    }">
       <template #render="scope" v-if="$slots.render"><slot name="render" v-bind="scope" /></template>
       <template #default="scope">
         <slot v-bind="scope">
