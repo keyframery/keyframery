@@ -121,4 +121,3 @@ export function entryLabel(event: CalendarEvent, zone: string, locale: string, h
   const endLabel = endDate === date ? "" : formatDate(endDate, locale, { dateStyle: "medium" }) + ", "
   return `${formatDate(date, locale, { dateStyle: "full" })}, ${formatClock(start, zone, locale, hourCycle, true)}–${endLabel}${formatClock(end, zone, locale, hourCycle, true)} · ${event.title}`
 }
-
