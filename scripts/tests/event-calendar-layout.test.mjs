@@ -173,3 +173,21 @@ test("M04 same-day timed month events pack in instant order even with different 
   assert.equal(result.segments[0].event.id, earlier.id)
   assert.equal(result.hidden.get(day)[0].id, later.id)
 })
+
+test("one event starting close to another sends its whole group back to lanes", () => {
+  const { segments } = layoutTimed([timed("long", "09:00", "11:00"), timed("inner", "10:00", "10:30"), timed("deep", "10:15", "11:30")], day, "UTC")
+  assert.ok(segments.every((segment) => segment.depth === undefined))
+  assert.deepEqual(segments.map((segment) => segment.columns), [3, 3, 3])
+})
+
+test("cascade needs every overlap to start at least the gap later; otherwise lanes stay", () => {
+  const cascaded = layoutTimed([timed("a", "09:00", "12:00"), timed("b", "10:00", "11:00"), timed("c", "10:30", "11:30")], day, "UTC")
+  assert.deepEqual(cascaded.segments.map((segment) => [segment.event.id, segment.depth]), [["a", 0], ["b", 1], ["c", 2]])
+  const side = layoutTimed([timed("dr-rao", "15:00", "16:00"), timed("intake", "15:15", "16:15")], day, "UTC")
+  assert.deepEqual(side.segments.map((segment) => [segment.event.id, segment.depth, segment.column, segment.columns]),
+    [["dr-rao", undefined, 0, 2], ["intake", undefined, 1, 2]])
+  const off = layoutTimed([timed("a", "09:00", "12:00"), timed("b", "10:00", "11:00")], day, "UTC", 4, 0)
+  assert.deepEqual(off.segments.map((segment) => segment.depth), [undefined, undefined])
+  const separate = layoutTimed([timed("a", "09:00", "10:00"), timed("b", "10:00", "11:00")], day, "UTC")
+  assert.deepEqual(separate.segments.map((segment) => [segment.depth, segment.columns]), [[undefined, 1], [undefined, 1]])
+})

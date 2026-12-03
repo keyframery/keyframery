@@ -23,7 +23,7 @@ function loadCalendarModule(name) {
 }
 
 const {
-  applyMutation, calendarSettings, clampDate, dateList, displayDates, entryLabel, eventCalendar,
+  applyMutation, calendarSettings, clampDate, dateList, describeChange, displayDates, entryLabel, eventCalendar,
   isDateAvailable, moveTiming, rangeOf, shiftCivil, validateMutation,
 } = loadCalendarModule("event-calendar")
 
@@ -219,4 +219,87 @@ test("M11 and M16 render the current controlled feed and predicate", (t) => {
   })
   const titles = rendered.rows.flatMap((row) => row.cells.flatMap((cell) => cell.cards.map((card) => card.event.title)))
   assert.deepEqual(titles, [visit.title])
+})
+
+const huddle = {
+  id: "huddle", title: "Clinic huddle", allDay: false, calendarId: "clinic",
+  start: "2026-12-03T14:00:00.000Z", end: "2026-12-03T15:00:00.000Z",
+}
+const ny = { defaultDate: date, locale: "en-US", timeZone: "America/New_York", weekStartsOn: 1 }
+const later = (event, minutes, edge) => ({
+  ...event,
+  ...(edge !== "end" ? { start: new Date(Date.parse(event.start) + minutes * 60_000).toISOString() } : {}),
+  ...(edge !== "start" ? { end: new Date(Date.parse(event.end) + minutes * 60_000).toISOString() } : {}),
+})
+
+test("the change readout names the new range, its length and how far it moved", () => {
+  const moved = describeChange(huddle, later(huddle, 30), "move", ny.timeZone, "en-US")
+  assert.match(moved.range, /^9:30\s?\u2013\s?10:30\sAM$/)
+  assert.equal(moved.detail, "1 h · +30 min")
+  assert.match(moved.sentence, /^Clinic huddle moved to Thursday, 9:30.*10:30\sAM, \+30 min\.$/)
+  const longer = describeChange(huddle, later(huddle, 30, "end"), "end", ny.timeZone, "en-US")
+  assert.equal(longer.detail, "1 h 30 min · +30 min")
+  assert.match(longer.sentence, /now ends Thursday, 9:00.*10:30\sAM, 1 h 30 min \(\+30 min\)/)
+  const shorter = describeChange(huddle, later(huddle, 15, "start"), "start", ny.timeZone, "en-US")
+  assert.equal(shorter.detail, "45 min · \u221215 min")
+  const nextDay = describeChange(huddle, later(huddle, 24 * 60), "move", ny.timeZone, "en-US")
+  assert.match(nextDay.range, /^Fri/)
+  assert.equal(nextDay.delta, "+1 day")
+  const fresh = describeChange(null, { ...huddle, title: "" }, "create", ny.timeZone, "en-US")
+  assert.equal(fresh.detail, "1 h")
+  assert.match(fresh.sentence, /^New event/)
+})
+
+test("a published drag preview becomes one landing ghost at the real range, with its readout", (t) => {
+  const { calendarModel } = loadCalendarModule("event-calendar")
+  const instance = calendar(t, { ...ny, events: [huddle], defaultView: "week" })
+  const state = instance.get()
+  const after = later(huddle, 90)
+  const model = calendarModel({ ...state, dragPreview: { id: huddle.id, mode: "move", before: huddle, after, message: "" } })
+  const ghosts = model.rows.flatMap((row) => row.cells.filter((cell) => cell.ghost).map((cell) => ({ cell, row })))
+  assert.equal(ghosts.length, 1)
+  assert.equal(ghosts[0].cell.date, date)
+  assert.equal(ghosts[0].cell.ghost.first, true)
+  assert.equal(ghosts[0].cell.ghost.height, 4, "one hour at a 15-minute snap is four steps")
+  assert.equal(model.ghostAnchor, ghosts[0].cell.value)
+  assert.equal(model.ghost.readout.detail, "1 h · +1 h 30 min")
+  const invalid = calendarModel({ ...state, dragPreview: { id: huddle.id, mode: "move", before: huddle, after, message: "Overlaps Dr. Rao" } })
+  assert.equal(invalid.ghost.message, "Overlaps Dr. Rao")
+  assert.equal(calendarModel(state).ghost, null)
+})
+
+test("keyboard move shows the candidate as the ghost and commits one move on Enter", (t) => {
+  const { calendarModel } = loadCalendarModule("event-calendar")
+  const changes = []
+  const instance = calendar(t, { ...ny, events: [huddle], defaultView: "week", onEventsChange: (events, details) => changes.push(details.mutation) })
+  instance.api.editOnGrid(huddle.id, "move")
+  const key = (name) => ({ key: name, defaultPrevented: false, preventDefault() { this.defaultPrevented = true } })
+  instance.api.keydown(key("ArrowDown"))
+  instance.api.keydown(key("ArrowDown"))
+  const editing = instance.get().keyboardEdit
+  assert.equal(editing.candidate.start, "2026-12-03T14:30:00.000Z")
+  const model = calendarModel(instance.get())
+  assert.equal(model.ghost.keyboard, true)
+  assert.equal(model.ghost.readout.delta, "+30 min")
+  instance.api.keydown(key("Enter"))
+  assert.equal(instance.get().keyboardEdit, null)
+  assert.equal(changes.length, 1)
+  assert.equal(changes[0].kind, "move")
+  assert.equal(changes[0].after.start, "2026-12-03T14:30:00.000Z")
+  instance.api.editOnGrid(huddle.id, "end")
+  instance.api.keydown(key("Enter"))
+  assert.equal(changes.length, 1, "Enter without a change applies nothing")
+})
+
+test("the model marks today, splits the heading and labels hours without minutes", (t) => {
+  const { calendarModel } = loadCalendarModule("event-calendar")
+  const instance = calendar(t, { ...ny, events: [huddle], defaultView: "week", initialNow: "2026-12-03T18:45:00.000Z" })
+  const model = calendarModel(instance.get())
+  assert.equal(model.todayDate, date)
+  assert.deepEqual(model.headers.filter((day) => day.today).map((day) => day.date), [date])
+  assert.equal(model.headingParts.year, "2026")
+  assert.match(model.headingParts.main, /^Nov 30\s?\u2013\s?Dec 6$/)
+  const nine = model.rows.find((row) => row.hourText?.hour === "9")
+  assert.equal(nine.hourText.period, "AM")
+  assert.equal(model.zoneLabel, "EST")
 })

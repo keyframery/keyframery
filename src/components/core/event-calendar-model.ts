@@ -1,10 +1,12 @@
 import { addDays, daysBetween, formatDate, formatDateRange, isISODate } from "@ui-sdk/core/date"
 
 import {
-  calendarSettings, displayDates, entryLabel, isDateAvailable, type EventCalendarOptions, type RangeChange,
+  calendarSettings, describeChange, displayDates, entryLabel, isDateAvailable,
+  type ChangeMode, type ChangeReadout, type EventCalendarOptions, type RangeChange,
 } from "@/components/core/event-calendar-settings"
 import {
-  axisPosition, civilAt, dayStart, formatClock, isTimeZone, parseClock, parseInstant, periodRange, resolveWall, timeAxis, wallAt,
+  axisPosition, civilAt, dayStart, formatClock, formatHour, isTimeZone, parseClock, parseInstant, periodRange,
+  resolveWall, timeAxis, wallAt, zoneLabel,
 } from "@/components/core/event-calendar-date"
 import { eventCivilRange, layoutSpans, layoutTimed, normalizeEvent, visibleEventsInRange, type CalendarEvent, type EventInput } from "@/components/core/event-calendar-layout"
 
@@ -18,7 +20,15 @@ type ModelState = RangeChange & {
   events: readonly CalendarEvent[]
   visibleCalendarIds: readonly string[] | null
   overlay: { kind: "details"; id: string } | { kind: "overflow"; date: string; ids: readonly string[] } | { kind: "editor" | "remove" | "date" | "filters" } | null
+  dragPreview?: DragPreview | null
+  keyboardEdit?: { original: CalendarEvent; candidate: CalendarEvent; mode: "move" | "start" | "end" } | null
 }
+
+/** A change in progress: a pointer drag (once per snap) or a keyboard move or resize. */
+export type DragPreview = { id: string | null; mode: ChangeMode; before: CalendarEvent | null; after: CalendarEvent; message: string }
+/** Where the landing ghost sits inside a cell, in grid steps like a card. */
+export type GhostPlace = { top: number; height: number; first: boolean }
+export type Ghost = DragPreview & { readout: ChangeReadout; keyboard: boolean }
 
 export type CalendarCard = {
   key: string
@@ -32,6 +42,7 @@ export type CalendarCard = {
   width?: number
   offset?: number
   span?: number
+  depth?: number
   continuesBefore?: boolean
   continuesAfter?: boolean
 }
@@ -46,9 +57,12 @@ export type CalendarCell = ScheduleCell & {
   background?: string
   now?: number
   nowLabel?: string
+  ghost?: GhostPlace
+  ghostCover?: boolean
+  today?: boolean
 }
-type Row = { key: string; cells: CalendarCell[]; label?: string; hour?: boolean; weekNumber?: number }
-type Day = { date: string; label: string; weekday: string; number: string }
+type Row = { key: string; cells: CalendarCell[]; label?: string; hour?: boolean; weekNumber?: number; hourText?: { hour: string; period: string } }
+type Day = { date: string; label: string; weekday: string; number: string; today?: boolean; weekend?: boolean }
 type Group = { day: Day; cards: CalendarCard[] }
 
 const dateFormat = new Map<string, Intl.DateTimeFormat>()
@@ -71,6 +85,21 @@ function dayOf(date: string, locale: string): Day {
   }
 }
 
+function captionParts(state: ModelState, locale: string): { main: string; year: string } {
+  const { date, view, fetchRange } = state
+  if (!date) return { main: "Schedule", year: "" }
+  const year = date.slice(0, 4)
+  const yearText = formatDate(date, locale, { year: "numeric" })
+  if (view === "year") return { main: yearText, year: "" }
+  if (view === "month") return { main: formatDate(date, locale, { month: "long" }), year: yearText }
+  if (view === "day") return { main: formatDate(date, locale, { weekday: "long", month: "long", day: "numeric" }), year: yearText }
+  const last = addDays(fetchRange.end, -1)
+  if (fetchRange.start.slice(0, 4) !== last.slice(0, 4) || last.slice(0, 4) !== year) {
+    return { main: formatDateRange(fetchRange.start, last, locale, { month: "short", day: "numeric", year: "numeric" }), year: "" }
+  }
+  return { main: formatDateRange(fetchRange.start, last, locale, { month: "short", day: "numeric" }), year: yearText }
+}
+
 function caption(state: ModelState, locale: string) {
   const { date, view, fetchRange } = state
   if (!date) return "Schedule"
@@ -84,13 +113,20 @@ export function calendarModel(state: ModelState) {
   const { locale, snapMinutes, weekStartsOn } = calendarSettings(state.options, state.inheritedLocale)
   const { options, timeZone: zone, view } = state
   const heading = caption(state, locale)
+  const headingParts = captionParts(state, locale)
   const invalidZone = !isTimeZone(zone)
   const ready = Boolean(state.date && !invalidZone)
   const timed = view === "week" || view === "day"
   const strip = ready && state.compact && view === "week" ? displayDates(state, state.fetchRange).map((date) => dayOf(date, locale)) : []
   const dates = ready ? displayDates(state) : []
   const source = ready ? visibleEventsInRange(state.events, state.visibleRange, zone, state.visibleCalendarIds, options.eventFilter) : []
-  const dayMap = new Map(dates.map((date) => [date, dayOf(date, locale)]))
+  const todayDate = ready && Number.isFinite(state.now) ? civilAt(state.now, zone) : ""
+  const weekendDays = (() => {
+    const info = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?: () => { weekend: number[] }; weekInfo?: { weekend: number[] } }
+    return info.getWeekInfo?.().weekend ?? info.weekInfo?.weekend ?? [6, 7]
+  })()
+  const mark = (day: Day): Day => ({ ...day, today: day.date === todayDate, weekend: weekendDays.includes(new Date(day.date + "T00:00:00Z").getUTCDay() || 7) })
+  const dayMap = new Map(dates.map((date) => [date, mark(dayOf(date, locale))]))
   const inventory = new Map<string, CalendarEvent[]>()
   const colors = new Map(options.categories?.map((category) => [category.id, category.color]))
   for (const event of source) {
@@ -119,7 +155,7 @@ export function calendarModel(state: ModelState) {
   function cell(date: string, row: number, col: number, key: string, instant?: number): CalendarCell {
     return {
       value: `${key}/${date}`, row, col, date, instant, label: dayMap.get(date)?.label ?? date,
-      unavailable: !isDateAvailable(date, options), cards: [], ids: [], more: [],
+      unavailable: !isDateAvailable(date, options), cards: [], ids: [], more: [], today: date === todayDate,
     }
   }
   const selectedDay = dayMap.get(state.date)
@@ -128,6 +164,22 @@ export function calendarModel(state: ModelState) {
       const day = dayMap.get(date)
       return day ? [{ day, cards: (inventory.get(date) ?? []).map((event) => card(event, `agenda/${date}/${event.id}`)) }] : []
     }) : []
+
+  const change: DragPreview | null = state.dragPreview ?? (state.keyboardEdit ? {
+    id: state.keyboardEdit.original.id, mode: state.keyboardEdit.mode, before: state.keyboardEdit.original,
+    after: state.keyboardEdit.candidate, message: "",
+  } : null)
+  const ghost: Ghost | null = change && ready ? {
+    ...change, keyboard: !state.dragPreview,
+    readout: describeChange(change.before, change.after, change.mode, zone, locale, options.hourCycle),
+  } : null
+  const ghostDays = ghost ? eventCivilRange(ghost.after, zone) : undefined
+  let ghostAnchor = ""
+  function cover(item: CalendarCell) {
+    if (!ghostDays || item.date < ghostDays.start || item.date >= ghostDays.end) return
+    item.ghostCover = true
+    if (!ghostAnchor) ghostAnchor = item.value
+  }
 
   const rows: Row[] = []
   const groups: { month: string; label: string; days: { day: Day; count: number }[]; columns: number }[] = []
@@ -140,7 +192,7 @@ export function calendarModel(state: ModelState) {
       groups.push({
         month: anchor, label: formatDate(anchor, locale, { month: "long" }), columns,
         days: monthDays.map((date) => ({
-          day: dayMap.get(date) ?? dayOf(date, locale),
+          day: dayMap.get(date) ?? mark(dayOf(date, locale)),
           count: date.slice(0, 7) === anchor.slice(0, 7) ? inventory.get(date)?.length ?? 0 : 0,
         })),
       })
@@ -156,6 +208,7 @@ export function calendarModel(state: ModelState) {
         item.text = dayMap.get(day)?.number
         item.ids = (inventory.get(day) ?? []).map((event) => event.id)
         item.more = (layout.hidden.get(day) ?? []).map((event) => event.id)
+        cover(item)
         return item
       })
       for (const item of layout.segments) {
@@ -187,6 +240,7 @@ export function calendarModel(state: ModelState) {
         continuesBefore: span.continuesBefore, continuesAfter: span.continuesAfter,
       })
     }
+    if (ghost?.after.allDay) for (const item of allDay) cover(item)
     laneCount = shelf.lanes + Number(allDay.some((day) => day.more.length > 0))
     rows.push({ key: "all-day", cells: allDay, label: "All day" })
 
@@ -204,6 +258,8 @@ export function calendarModel(state: ModelState) {
       const firstTime = row.instants.find((time): time is number => time !== null)
       const hour = row.minute % 60 === 0 || row.repeat > 0 && axis[index - 1]?.repeat !== row.repeat
       const label = hour && firstTime !== undefined ? formatClock(firstTime, zone, locale, options.hourCycle, row.repeat > 0) : undefined
+      const hourText = hour && firstTime !== undefined && row.repeat === 0 && row.minute % 60 === 0
+        ? formatHour(firstTime, zone, locale, options.hourCycle) : undefined
       const cells = dates.map((date, col) => {
         const timestamp = row.instants[col] ?? null
         const item = cell(date, index + 1, col, `time/${row.minute}/${row.repeat}`, timestamp ?? undefined)
@@ -221,26 +277,41 @@ export function calendarModel(state: ModelState) {
           : timestamp !== null && parseInstant(range.start) < timestamp + snapMinutes * 60_000 && parseInstant(range.end) > timestamp)?.title
         return item
       })
-      rows.push({ key: `${row.minute}:${row.repeat}`, cells, label, hour })
+      rows.push({ key: `${row.minute}:${row.repeat}`, cells, label, hour, hourText })
     }
 
     for (const [col, date] of dates.entries()) {
-      const layout = layoutTimed(inventory.get(date) ?? [], date, zone, options.timeEventLimit ?? 4)
+      const layout = layoutTimed(inventory.get(date) ?? [], date, zone, options.timeEventLimit ?? 4, Math.max(30, snapMinutes * 2))
       const endOfDay = dayStart(addDays(date, 1), zone)
       for (const segment of layout.segments) {
         const position = axisPosition(axis, col, segment.start, snapMinutes)
         const bottom = segment.end >= endOfDay ? axis.length : axisPosition(axis, col, segment.end, snapMinutes)
         const owner = rows[1 + Math.floor(position)]?.cells[col]
         if (!owner) continue
+        const indent = segment.depth === undefined ? undefined : Math.min(segment.depth, 3) * 14
         owner.cards.push({
           ...card(segment.event, segment.key), top: position % 1, height: Math.max(0.55, bottom - position),
-          offset: segment.column / segment.columns * 100, width: segment.span / segment.columns * 100,
+          offset: indent ?? segment.column / segment.columns * 100, width: indent === undefined ? segment.span / segment.columns * 100 : 100 - indent,
+          depth: segment.depth,
         })
       }
       for (const overflow of layout.overflow) {
         const position = axisPosition(axis, col, overflow.start, snapMinutes)
         const owner = rows[1 + Math.floor(position)]?.cells[col]
         if (owner) owner.more.push(...overflow.events.map((event) => event.id))
+      }
+      if (ghost && !ghost.after.allDay) {
+        const from = Math.max(parseInstant(ghost.after.start), dayStart(date, zone))
+        const to = Math.min(parseInstant(ghost.after.end), endOfDay)
+        if (from < to) {
+          const position = axisPosition(axis, col, from, snapMinutes)
+          const bottom = to >= endOfDay ? axis.length : axisPosition(axis, col, to, snapMinutes)
+          const owner = rows[1 + Math.floor(position)]?.cells[col]
+          if (owner) {
+            owner.ghost = { top: position % 1, height: Math.max(0.55, bottom - position), first: !ghostAnchor }
+            if (!ghostAnchor) ghostAnchor = owner.value
+          }
+        }
       }
       const intervals = (inventory.get(date) ?? []).filter((event) => !event.allDay).map((event) => ({
         id: event.id, start: parseInstant(event.start), end: parseInstant(event.end),
@@ -270,7 +341,11 @@ export function calendarModel(state: ModelState) {
   }) : []
   const headers = view === "month" ? dates.slice(0, rows[0]?.cells.length ?? 0) : dates
   return {
-    heading, locale, ready, invalidZone, timed, strip, headers: headers.map((date) => dayMap.get(date)!),
+    heading, headingParts, todayDate, zoneLabel: ready ? zoneLabel(Number.isFinite(state.now) ? state.now : dayStart(state.date, zone), zone, locale) : "",
+    ghost, ghostAnchor, weekdays: groups[0]?.days.slice(0, groups[0].columns).map(({ day }) => ({
+      date: day.date, narrow: formatDate(day.date, locale, { weekday: "narrow" }), label: formatDate(day.date, locale, { weekday: "long" }),
+    })) ?? [],
+    locale, ready, invalidZone, timed, strip, headers: headers.map((date) => dayMap.get(date)!),
     columns: rows[0]?.cells.length ?? 0, rows, laneCount, scrollRow, agenda, groups, selectedDay,
     overlayEvent, overlayCards, snapMinutes, hasEvents: source.length > 0,
     invalidCount: ready ? state.events.length - state.events.filter((event) => normalizeEvent(event)).length : 0,

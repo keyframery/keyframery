@@ -15,8 +15,8 @@ const moduleUrl = "data:text/javascript;base64," + Buffer.from(outputText.replac
   `from ${JSON.stringify(pathToFileURL(require.resolve("@ui-sdk/core/date")).href)}`,
 )).toString("base64")
 const {
-  axisPosition, civilAt, dayStart, formatClock, isTimeZone, parseClock, parseInstant, periodRange,
-  resolveWall, safeLink, stepDate, timeAxis, wallAt,
+  axisPosition, civilAt, dayStart, formatClock, formatDelta, formatDuration, formatHour, formatRange, isTimeZone,
+  parseClock, parseInstant, periodRange, resolveWall, safeLink, stepDate, timeAxis, wallAt, zoneLabel,
 } = await import(moduleUrl)
 
 const toIso = (instants) => instants.map((instant) => new Date(instant).toISOString())
@@ -128,4 +128,27 @@ test("link projection only permits HTTP and HTTPS", () => {
   for (const value of [undefined, "", "/relative", "javascript:alert(1)", "data:text/plain,hi", "file:///etc/passwd"]) {
     assert.equal(safeLink(value), undefined)
   }
+})
+
+test("hour labels split the number from the day period and keep 24-hour locales plain", () => {
+  const nine = Date.UTC(2026, 11, 3, 14)
+  assert.deepEqual(formatHour(nine, "America/New_York", "en-US"), { hour: "9", period: "AM" })
+  assert.deepEqual(formatHour(nine, "America/New_York", "en-US", "h23"), { hour: "09", period: "" })
+  assert.equal(formatHour(nine, "Asia/Kolkata", "en-GB").period, "")
+  assert.match(zoneLabel(nine, "America/New_York", "en-US"), /^EST$/)
+})
+
+test("ranges, durations and deltas read the way the drag readout shows them", () => {
+  const start = Date.UTC(2026, 11, 3, 20)
+  const end = start + 90 * 60_000
+  assert.match(formatRange(start, end, "America/New_York", "en-US"), /^3:00\s?\u2013\s?4:30\sPM$/)
+  assert.match(formatRange(start, end, "America/New_York", "en-US", "locale", true), /^Thu/)
+  assert.equal(formatDuration(90 * 60_000, "en-US"), "1 h 30 min")
+  assert.equal(formatDuration(45 * 60_000, "en-US"), "45 min")
+  assert.equal(formatDuration(2 * 60 * 60_000, "en-US"), "2 h")
+  assert.equal(formatDuration(1440 * 60_000, "en-US"), "1 day")
+  assert.equal(formatDelta(30 * 60_000, "en-US"), "+30 min")
+  assert.equal(formatDelta(-75 * 60_000, "en-US"), "\u22121 h 15 min")
+  assert.equal(formatDelta(0, "en-US"), "")
+  assert.match(formatDuration(90 * 60_000, "de-DE"), /1 Std\.? 30 Min\./)
 })

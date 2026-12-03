@@ -1,6 +1,6 @@
 import {
-  announce, bindDrag, createChange, createGridFocus, createSelection, css, definePrimitive,
-  dispatch, dragThreshold, pageLocale, prepareAnnouncements, type GridCell,
+  announce, bindDrag, bindDragPreview, createChange, createGridFocus, createSelection, css, definePrimitive,
+  dispatch, dragThreshold, keepFocus, pageLocale, prepareAnnouncements, type DragPreview as PointerCopy, type GridCell,
 } from "@ui-sdk/core"
 import { addDays, daysBetween, isISODate } from "@ui-sdk/core/date"
 import {
@@ -13,13 +13,15 @@ import {
 } from "@/components/core/event-calendar-layout"
 
 import {
-  calendarSettings, clampDate, entryLabel, isDateAvailable, type EventCalendarOptions, type LedgerOptions,
+  calendarSettings, clampDate, describeChange, entryLabel, isDateAvailable, type EventCalendarOptions, type LedgerOptions,
   type RangeChange,
 } from "@/components/core/event-calendar-settings"
+import type { DragPreview } from "@/components/core/event-calendar-model"
 
 export type * from "@/components/core/event-calendar-layout"
 export type * from "@/components/core/event-calendar-settings"
-export { calendarSettings, clampDate, dateList, displayDates, entryLabel, isDateAvailable } from "@/components/core/event-calendar-settings"
+export { calendarSettings, clampDate, dateList, describeChange, displayDates, entryLabel, isDateAvailable } from "@/components/core/event-calendar-settings"
+export type { DragPreview, Ghost, GhostPlace } from "@/components/core/event-calendar-model"
 export type { CivilRange, View } from "@/components/core/event-calendar-date"
 
 export const calendarViews = ["month", "week", "day", "agenda", "year"] as const
@@ -145,6 +147,8 @@ type CalendarState = RangeChange & {
   selectedKeys: string[]
   keyboardDraft: { anchor: ScheduleCell; target: ScheduleCell } | null
   keyboardEdit: { original: CalendarEvent; candidate: CalendarEvent; mode: EditMode } | null
+  dragPreview: DragPreview | null
+  lifted: string | null
 }
 
 function emptyDraft(anchor: ScheduleCell, target: ScheduleCell, duration: number, snap: number): EventInput {
@@ -181,7 +185,7 @@ function initialState(options: EventCalendarOptions): CalendarState {
     compact: false, now: options.initialNow ? parseInstant(options.initialNow) : NaN,
     events: options.events ?? options.defaultEvents ?? emptyEvents,
     active: null, yearDay: null, selectedKeys: selectedEventId ? [selectedEventId] : [], overlay: null, error: undefined, direction: "none", sequence: 0,
-    keyboardDraft: null, keyboardEdit: null,
+    keyboardDraft: null, keyboardEdit: null, dragPreview: null, lifted: null,
   }
 }
 
@@ -343,7 +347,9 @@ export const eventCalendar = definePrimitive({
       if (!valid.accepted) return report(valid.message)
       if (!privateLedger.api.commit(mutation, input)) return report("The application declined the change.")
       store.set({ events: privateLedger.get().events, error: undefined })
-      say(mutation.kind === "remove" ? "Event removed from the schedule." : "Schedule change requested.")
+      if (mutation.kind === "remove" || mutation.kind === "create" || mutation.kind === "update") {
+        say(mutation.kind === "remove" ? "Event removed from the schedule." : "Schedule change requested.")
+      }
       return accepted
     }
     function create(draft: EventInput, input: Input) {
@@ -352,9 +358,24 @@ export const eventCalendar = definePrimitive({
       const after = normalizeEvent({ ...draft, id })
       return after ? commit({ kind: "create", id, after }, input) : report("Enter a title and a valid start and end.")
     }
-    function update(before: CalendarEvent, after: CalendarEvent | null, kind: "update" | "move" | "resize", input: Input) {
+    function eventElement(id: string) {
+      return Array.from(root?.querySelectorAll<HTMLElement>('[data-slot="event-calendar-event"]') ?? [])
+        .find((element) => element.dataset.eventId === id)
+    }
+    function update(before: CalendarEvent, after: CalendarEvent | null, kind: "update" | "move" | "resize", input: Input, mode?: EditMode) {
       if (!after) return report("Choose a valid start and end for the event.")
-      return commit({ kind, id: before.id, before, after }, input)
+      const focused = root?.ownerDocument.activeElement
+      const hadFocus = Boolean(focused && (focused === root || root?.contains(focused)))
+      const result = commit({ kind, id: before.id, before, after }, input)
+      if (result.accepted && kind !== "update") {
+        const state = store.get()
+        const { locale } = calendarSettings(state.options, state.inheritedLocale)
+        const change = mode ?? (kind === "move" ? "move" : parseInstant(after.start) !== parseInstant(before.start) ? "start" : "end")
+        say(describeChange(before, after, change, state.timeZone, locale, state.options.hourCycle).sentence)
+      }
+      // Focus follows the event to its new day and time, and comes back to it after a rollback.
+      if (hadFocus) keepFocus(() => eventElement(before.id))
+      return result
     }
     function requestRemove(event: CalendarEvent, _input: Input) {
       const result = validateMutation({ kind: "remove", id: event.id, before: event }, store.get().events, context.options(), "preview")
@@ -499,9 +520,11 @@ export const eventCalendar = definePrimitive({
       if (state.view === "agenda" || state.view === "year") return edit(id, kind)
       setOverlay(null)
       store.set({ keyboardEdit: { original: event, candidate: event, mode } })
-      const focus = root?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
-      focus?.focus()
-      say(`${mode === "move" ? "Move" : "Resize"} ${event.title}. Use arrows and press Enter to apply.`)
+      if (root) {
+        eventElement(id)?.focus({ preventScroll: true })
+        keepFocus(() => eventElement(id) ?? root?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]') ?? undefined)
+      }
+      say(`${mode === "move" ? "Move" : mode === "start" ? "Change the start of" : "Change the end of"} ${event.title}. Arrows change it, Enter applies, Escape cancels.`)
     }
     function keydown(event: KeyboardEvent) {
       const state = store.get()
@@ -509,15 +532,24 @@ export const eventCalendar = definePrimitive({
       if (!draft || event.defaultPrevented) return
       if (event.key === "Escape" || event.key === "Tab") {
         store.set({ keyboardEdit: null })
-        say("Schedule change cancelled.")
-        if (event.key === "Escape") event.preventDefault()
+        say("Change cancelled.")
+        if (event.key === "Escape") {
+          event.preventDefault()
+          if (root) keepFocus(() => eventElement(draft.original.id))
+        }
         return
       }
       const { mode, original, candidate } = draft
       const kind = mode === "move" ? "move" : "resize"
       if (event.key === "Enter") {
         const reason = mode === "move" ? "keyboard-move" : `keyboard-resize-${mode}`
-        const result = update(original, candidate, kind, { reason, event })
+        if (candidate === original) {
+          store.set({ keyboardEdit: null })
+          say("No change.")
+          event.preventDefault()
+          return
+        }
+        const result = update(original, candidate, kind, { reason, event }, mode)
         if (result.accepted) store.set({ keyboardEdit: null })
         event.preventDefault()
         return
@@ -540,7 +572,8 @@ export const eventCalendar = definePrimitive({
         const preview = validateMutation({ kind, id: original.id, before: original, after }, state.events, state.options, "preview")
         if (preview.accepted) {
           store.set({ keyboardEdit: { ...draft, candidate: after }, error: undefined })
-          say(entryLabel(after, state.timeZone, state.options.locale ?? state.inheritedLocale, state.options.hourCycle))
+          const readout = describeChange(original, after, mode, state.timeZone, state.options.locale ?? state.inheritedLocale, state.options.hourCycle)
+          say(`${readout.range}, ${readout.detail}`)
         } else report(preview.message)
       } else report("Choose a valid start and end for the event.")
       event.preventDefault()
@@ -577,30 +610,109 @@ export const eventCalendar = definePrimitive({
       return key ? { element, cell: coordinates.get(key) } : undefined
     }
 
+    const holdMs = 350
+    const holdSlop = 6
+    let stopHold: (() => void) | undefined
+    function speed() {
+      const value = root ? parseFloat(getComputedStyle(root).getPropertyValue("--kf-speed")) : NaN
+      return Number.isFinite(value) && value > 0 ? value : 1
+    }
+
+    // A touch on an event waits for a press-and-hold before it picks the event up, so a swipe still
+    // scrolls the schedule. Handles and a mouse or pen start at once.
     function drag(event: PointerEvent, element: HTMLElement, source: ScheduleCell, id?: string, mode: EditMode = "move") {
+      if (event.button !== 0) return
+      const handle = element.matches('[data-slot*="resize"],[data-event-drag-handle]')
+      if (event.pointerType !== "touch" || handle || !id) {
+        if (event.pointerType === "touch" && !handle) return
+        startDrag(event, element, source, id, mode)
+        return
+      }
+      stopHold?.()
+      const doc = element.ownerDocument
+      const view = doc.defaultView ?? globalThis
+      const x = event.clientX
+      const y = event.clientY
+      const cancel = () => {
+        view.clearTimeout(timer)
+        doc.removeEventListener("pointermove", moved, true)
+        doc.removeEventListener("pointerup", cancel, true)
+        doc.removeEventListener("pointercancel", cancel, true)
+        stopHold = undefined
+      }
+      function moved(next: PointerEvent) {
+        if (next.pointerId === event.pointerId && Math.hypot(next.clientX - x, next.clientY - y) > holdSlop) cancel()
+      }
+      const timer = view.setTimeout(() => {
+        cancel()
+        const blockScroll = (touch: Event) => { if (touch.cancelable) touch.preventDefault() }
+        const blockMenu = (menu: Event) => menu.preventDefault()
+        element.addEventListener("touchmove", blockScroll, { passive: false })
+        element.addEventListener("contextmenu", blockMenu)
+        store.set({ lifted: id })
+        ;(view.navigator as Navigator | undefined)?.vibrate?.(8)
+        say("Picked up. Drag to move, lift to drop.")
+        startDrag(event, element, source, id, mode, 0, () => {
+          element.removeEventListener("touchmove", blockScroll)
+          element.removeEventListener("contextmenu", blockMenu)
+        })
+      }, holdMs * speed())
+      doc.addEventListener("pointermove", moved, true)
+      doc.addEventListener("pointerup", cancel, true)
+      doc.addEventListener("pointercancel", cancel, true)
+      stopHold = cancel
+    }
+
+    function startDrag(
+      event: PointerEvent, element: HTMLElement, source: ScheduleCell, id?: string, mode: EditMode = "move",
+      threshold = dragThreshold, cleanup?: () => void,
+    ) {
       const underPointer = cellAt(element.ownerDocument, event.clientX, event.clientY)?.cell
       const origin = mode === "move" && id ? underPointer ?? source : source
-      if (event.button !== 0 || origin.unavailable || context.options().editable === false) return
+      if (origin.unavailable || context.options().editable === false) { cleanup?.(); store.set({ lifted: null }); return }
       const state = store.get()
       const before = id ? find(id) : undefined
       const kind = !before ? "create" : mode === "move" ? "move" : "resize"
-      if (state.options.canEditEvent?.(kind, before) === false) return
-      if (event.pointerType === "touch" && !element.matches('[data-slot*="resize"],[data-event-drag-handle]')) return
+      if (state.options.canEditEvent?.(kind, before) === false) { cleanup?.(); store.set({ lifted: null }); return }
       const { snapMinutes, duration } = calendarSettings(state.options, state.inheritedLocale)
       let target: ScheduleCell | undefined
       let proposed: CalendarEvent | null = null
       let started = false
       let invalid = ""
+      let shown = ""
+      let copy: PointerCopy | undefined
       const canvas = root?.querySelector<HTMLElement>('[data-slot="event-calendar-preview"]')
       function clear() {
         if (canvas) canvas.hidden = true
+        copy?.remove()
+        copy = undefined
         delete element.dataset.dragging
+        shown = ""
+        store.set({ dragPreview: null, lifted: null })
+      }
+      // The readout changes once per snap: the preview is published only when the snapped range or its
+      // verdict changes, never on every pointer move.
+      function publish(after: CalendarEvent | null) {
+        const key = after ? JSON.stringify([after.start, after.end, after.allDay, invalid]) : ""
+        if (key === shown) return
+        shown = key
+        store.set({ dragPreview: after ? { id: before?.id ?? null, mode: before ? mode : "create", before: before ?? null, after, message: invalid } : null })
       }
       stopDrag?.()
       stopDrag = bindDrag(element, event, {
-        threshold: dragThreshold, cancelOnEscape: true,
-        onStart: () => { started = true; element.dataset.dragging = "" },
+        threshold, cancelOnEscape: true,
+        onStart: (start) => {
+          started = true
+          element.dataset.dragging = ""
+          if (!copy && before && mode === "move" && element.matches('[data-slot="event-calendar-event"]')) {
+            copy = bindDragPreview(element, { x: event.clientX, y: event.clientY })
+            copy.el.dataset.lifted = ""
+            copy.move(start.clientX, start.clientY)
+          }
+          store.set({ lifted: before?.id ?? null })
+        },
         onMove: ({ x, y }) => {
+          copy?.move(x, y)
           const hit = cellAt(element.ownerDocument, x, y)
           const cell = hit?.element
           target = hit?.cell
@@ -612,7 +724,12 @@ export const eventCalendar = definePrimitive({
           }
           invalid = ""
           proposed = null
-          if (!target || target.unavailable) { clear(); return }
+          if (!target || target.unavailable) {
+            if (canvas) canvas.hidden = true
+            if (copy) copy.el.dataset.invalid = "true"
+            publish(null)
+            return
+          }
           if (before) {
             const targetAnchor = target
             const originTime = origin.instant
@@ -638,8 +755,16 @@ export const eventCalendar = definePrimitive({
             }
             const result = proposed && validateMutation({ kind: mode === "move" ? "move" : "resize", id: before.id, before, after: proposed }, state.events, state.options, "preview")
             invalid = !result ? "Choose an available interval." : result.accepted ? "" : result.message
+            if (copy) copy.el.dataset.invalid = invalid ? "true" : "false"
+            publish(proposed ?? null)
+          } else {
+            const draft = emptyDraft(origin, target, duration, snapMinutes)
+            publish({ ...draft, id: "", title: "" } as CalendarEvent)
           }
-          if (canvas && cell) {
+          // Month cells and the all-day shelf still mark the cell under the pointer; timed views draw the
+          // landing ghost at the event's real new range instead.
+          const timedGhost = proposed ? !(proposed as CalendarEvent).allDay && state.view !== "month" : !before && target.instant !== undefined
+          if (canvas && cell && !timedGhost) {
             const rect = cell.getBoundingClientRect()
             canvas.hidden = false
             canvas.dataset.invalid = invalid ? "true" : "false"
@@ -647,21 +772,32 @@ export const eventCalendar = definePrimitive({
             canvas.style.setProperty("--event-calendar-preview-y", `${rect.top}px`)
             canvas.style.setProperty("--event-calendar-preview-width", `${rect.width}px`)
             canvas.style.setProperty("--event-calendar-preview-height", `${Math.max(12, rect.height)}px`)
-          }
+          } else if (canvas) canvas.hidden = true
         },
         onEnd: (end, canceled) => {
+          const settled = proposed
           clear()
+          cleanup?.()
           stopDrag = undefined
           if (!started) return
           suppressClick = true
           setTimeout(() => { suppressClick = false }, 0)
-          if (canceled || !target || target.unavailable) return
+          if (canceled) { say("Change cancelled."); return }
+          if (!target || target.unavailable) return
           if (invalid) { report(invalid); return }
-          if (before && find(before.id) === before) update(before, proposed, mode === "move" ? "move" : "resize",
-            { reason: mode === "move" ? "drag-move" : `drag-resize-${mode}`, event: end })
+          if (before && find(before.id) === before) update(before, settled, mode === "move" ? "move" : "resize",
+            { reason: mode === "move" ? "drag-move" : `drag-resize-${mode}`, event: end }, mode)
           if (!before) newEvent(origin, target)
         },
       })
+      if (threshold === 0) {
+        started = true
+        element.dataset.dragging = ""
+        if (before && mode === "move") {
+          copy = bindDragPreview(element, { x: event.clientX, y: event.clientY })
+          copy.el.dataset.lifted = ""
+        }
+      }
     }
 
     function bindRoot(el: HTMLElement) {
@@ -684,7 +820,7 @@ export const eventCalendar = definePrimitive({
       observer?.observe(el)
       syncRange()
       const clock = setInterval(tick, 60_000)
-      return () => { root = undefined; clearInterval(clock); observer?.disconnect(); stopDrag?.() }
+      return () => { root = undefined; clearInterval(clock); observer?.disconnect(); stopDrag?.(); stopHold?.() }
     }
 
     const unlisten = store.subscribe(syncRange)
@@ -834,6 +970,8 @@ export const eventCalendar = definePrimitive({
       attrs: (state, { props }) => ({
         type: "button", tabindex: props.cell ? "-1" : "0",
         "data-event-id": props.eventId, "aria-pressed": String(state.selectedEventId === props.eventId),
+        "data-lifted": state.lifted === props.eventId ? "" : undefined,
+        "data-editing": state.keyboardEdit?.original.id === props.eventId || state.dragPreview?.id === props.eventId ? "" : undefined,
         "data-status": state.options.eventStatuses?.[props.eventId]?.status,
       }),
       press: ({ props, api }, event) => api.clickEvent(props.eventId, event),
