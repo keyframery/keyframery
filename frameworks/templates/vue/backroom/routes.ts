@@ -8,13 +8,23 @@
 import { Blocks, Boxes, CircleHelp, CreditCard, Inbox, Landmark, LayoutGrid, Package, Settings, ShoppingBag, Star, TicketPercent, UserRound, Users } from "@lucide/vue"
 import { h, type Component } from "vue"
 
+import * as seed from "./data"
 import { ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage, VerifyPage } from "./auth"
+import { CustomerPage, CustomersPage } from "./customers"
 import { Dashboard } from "./dashboard"
+import { InventoryPage } from "./inventory"
+import { NewOrderPage } from "./order-new"
+import { OrderPage, OrdersPage } from "./orders"
+import { ProductPage, ProductsPage } from "./products"
 import { ErrorPage, type ErrorCode, errorCodes } from "./errors"
 import type { RouteDef } from "./router"
 import type { State } from "./store"
 import { inboxUnread, reviewState, unfulfilledCount } from "./store"
 
+/* Names for titles and the breadcrumb. Seed names are enough: a product renamed this session keeps its
+   first name in the tab title until the next visit, which the page heading shows correctly anyway. */
+const productName = (id: string) => seed.products.find((p) => p.id === id)?.name
+const customerName = (id: string) => seed.customers.find((c) => c.id === id)?.name
 /** Reviews waiting for the shop to answer, for the sidebar's badge. */
 export const reviewsWaiting = (state: State) => state.reviews.filter((r) => reviewState(r) === "needs_reply").length
 
@@ -24,6 +34,52 @@ export const routes: RouteDef[] = [
     title: "Dashboard",
     crumbs: () => [{ label: "Dashboard" }],
     render: () => h(Dashboard),
+  },
+  {
+    pattern: "/orders",
+    title: "Orders",
+    render: () => h(OrdersPage),
+  },
+  {
+    pattern: "/orders/new",
+    title: "Create order",
+    crumbs: () => [{ label: "Orders", to: "/orders" }, { label: "Create order" }],
+    render: () => h(NewOrderPage),
+  },
+  {
+    pattern: "/orders/:number",
+    title: ({ params }) => `Order #${params.number}`,
+    crumbs: ({ params }) => [{ label: "Orders", to: "/orders" }, { label: `#${params.number}` }],
+    render: ({ params }) => h(OrderPage, { key: params.number, number: Number(params.number) }),
+  },
+  {
+    pattern: "/products",
+    title: "Products",
+    render: () => h(ProductsPage),
+  },
+  {
+    pattern: "/products/new",
+    title: "Add product",
+    crumbs: () => [{ label: "Products", to: "/products" }, { label: "Add product" }],
+    render: () => h(ProductPage, { id: null }),
+  },
+  {
+    pattern: "/products/:id",
+    title: ({ params }) => productName(params.id) ?? "Product",
+    crumbs: ({ params }) => [{ label: "Products", to: "/products" }, { label: productName(params.id) ?? "Product" }],
+    render: ({ params }) => h(ProductPage, { key: params.id, id: params.id }),
+  },
+  { pattern: "/inventory", title: "Inventory", render: () => h(InventoryPage) },
+  {
+    pattern: "/customers",
+    title: "Customers",
+    render: () => h(CustomersPage),
+  },
+  {
+    pattern: "/customers/:id",
+    title: ({ params }) => customerName(params.id) ?? "Customer",
+    crumbs: ({ params }) => [{ label: "Customers", to: "/customers" }, { label: customerName(params.id) ?? "Customer" }],
+    render: ({ params }) => h(CustomerPage, { key: params.id, id: params.id }),
   },
   /* Signing in, outside the shell. */
   { pattern: "/sign-in", title: "Sign in", layout: "bare", auth: false, render: () => h(SignInPage) },
