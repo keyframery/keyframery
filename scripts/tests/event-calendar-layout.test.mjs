@@ -183,8 +183,9 @@ test("one event starting close to another sends its whole group back to lanes", 
 test("cascade needs every overlap to start at least the gap later; otherwise lanes stay", () => {
   const cascaded = layoutTimed([timed("a", "09:00", "12:00"), timed("b", "10:00", "11:00"), timed("c", "10:30", "11:30")], day, "UTC")
   assert.deepEqual(cascaded.segments.map((segment) => [segment.event.id, segment.depth]), [["a", 0], ["b", 1], ["c", 2]])
-  const stacked = layoutTimed([timed("dr-rao", "15:00", "16:00"), timed("intake", "15:15", "16:15")], day, "UTC")
-  assert.deepEqual(stacked.segments.map((segment) => [segment.event.id, segment.depth]), [["dr-rao", 0], ["intake", 1]])
+  const close = layoutTimed([timed("dr-rao", "15:00", "16:00"), timed("intake", "15:15", "16:15")], day, "UTC")
+  assert.deepEqual(close.segments.map((segment) => [segment.event.id, segment.depth, segment.column, segment.columns]),
+    [["dr-rao", undefined, 0, 2], ["intake", undefined, 1, 2]], "15 minutes apart sit side by side")
   const side = layoutTimed([timed("dr-rao", "15:00", "16:00"), timed("intake", "15:00", "16:15")], day, "UTC")
   assert.deepEqual(side.segments.map((segment) => [segment.event.id, segment.depth, segment.column, segment.columns]),
     [["intake", undefined, 0, 2], ["dr-rao", undefined, 1, 2]], "equal starts sit side by side, the longer first")
@@ -192,4 +193,12 @@ test("cascade needs every overlap to start at least the gap later; otherwise lan
   assert.deepEqual(off.segments.map((segment) => segment.depth), [undefined, undefined])
   const separate = layoutTimed([timed("a", "09:00", "10:00"), timed("b", "10:00", "11:00")], day, "UTC")
   assert.deepEqual(separate.segments.map((segment) => [segment.depth, segment.columns]), [[undefined, 1], [undefined, 1]])
+})
+
+test("cascade starts at a 30 minute gap: 29 minutes apart stay side by side, 30 stack", () => {
+  const near = layoutTimed([timed("a", "15:00", "16:00"), timed("b", "15:29", "16:15")], day, "UTC")
+  assert.deepEqual(near.segments.map((segment) => [segment.event.id, segment.depth, segment.column, segment.columns]),
+    [["a", undefined, 0, 2], ["b", undefined, 1, 2]])
+  const far = layoutTimed([timed("a", "15:00", "16:00"), timed("b", "15:30", "16:15")], day, "UTC")
+  assert.deepEqual(far.segments.map((segment) => [segment.event.id, segment.depth, segment.columns]), [["a", 0, 1], ["b", 1, 1]])
 })

@@ -57,7 +57,20 @@ async function view(page, name) {
 async function choose(page, field, label, value = label) {
   if (await field.evaluate((el) => el instanceof HTMLSelectElement)) return field.selectOption(value)
   await field.click()
-  await page.getByRole("option", { name: label, exact: true }).click()
+  /* On small touch screens the list is a bottom sheet that slides in, and Playwright's scroll-into-view
+     step dismisses it. Wait for the sheet to settle, then press the option where it sits, as a finger would. */
+  const option = page.getByRole("option", { name: label, exact: true })
+  if (!(await option.evaluate((el) => el.closest("[data-presentation=sheet]")))) return option.click()
+  const sheet = page.getByRole("listbox", { name: await field.getAttribute("aria-label") ?? undefined }).last()
+  const height = page.viewportSize()?.height ?? Infinity
+  for (let tries = 0, last = null; tries < 40; tries++) {
+    const box = await sheet.boundingBox()
+    if (box && last && box.y === last.y && box.y >= 0 && box.y + box.height <= height + 1) break
+    last = box
+    await page.waitForTimeout(80)
+  }
+  const box = await option.boundingBox()
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
 }
 /* An event action: a button, or an item in the details "More actions" menu. */
 async function action(page, name) {

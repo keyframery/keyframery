@@ -188,7 +188,7 @@ function laneOverlaps(lane: readonly Clip[], event: Clip) {
   return next !== undefined && next.start < event.end
 }
 
-export function layoutTimed(events: readonly CalendarEvent[], day: string, zone: string, limit = 4, cascadeMinutes = 15) {
+export function layoutTimed(events: readonly CalendarEvent[], day: string, zone: string, limit = 4, cascadeMinutes = 30) {
   const first = dayStart(day, zone)
   const last = dayStart(addDays(day, 1), zone)
   const segments: TimedSegment[] = []

@@ -286,7 +286,7 @@ export function calendarModel(state: ModelState) {
     }
 
     for (const [col, date] of dates.entries()) {
-      const layout = layoutTimed(inventory.get(date) ?? [], date, zone, options.timeEventLimit ?? 4, Math.max(15, snapMinutes))
+      const layout = layoutTimed(inventory.get(date) ?? [], date, zone, options.timeEventLimit ?? 4, Math.max(30, snapMinutes))
       const endOfDay = dayStart(addDays(date, 1), zone)
       for (const segment of layout.segments) {
         const position = axisPosition(axis, col, segment.start, snapMinutes)
