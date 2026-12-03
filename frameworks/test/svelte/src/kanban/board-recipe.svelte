@@ -44,6 +44,7 @@
   const removalKind = $derived(removal?.kind ?? "card")
   const removalId = $derived(removal?.id ?? "")
   const removalTitle = $derived((removalKind === "card" ? value.cards[removalId]?.title : value.columns[removalId]?.title) ?? removalId)
+  const statusText = $derived($model.saveState.status === "saving" ? "Saving…" : $model.saveState.status === "saved" ? "Saved" : $model.saveState.status === "rejected" ? $model.saveState.message : $model.message)
   const filters = ["", "Payments", "Delivery", "Receipts"]
 
   onMount(() => {
@@ -132,10 +133,7 @@
   {#if writable}<KanbanAddTrigger kind="column"><Icon name="Plus" />Add column</KanbanAddTrigger>{/if}
 </footer>
 {#if $model.editor?.kind === "column" && !$model.editor.columnId}<InlineEditor />{/if}
-<KanbanStatus>
-  {$model.saveState.status === "saving" ? "Saving…" : $model.saveState.status === "saved" ? "Saved" : $model.saveState.status === "rejected" ? $model.saveState.message : $model.message}
-  {#if $model.saveState.status === "rejected"}<Button size="sm" variant="ghost" onclick={(event) => onRetry(board, event)}>Retry</Button>{/if}
-</KanbanStatus>
+<KanbanStatus>{statusText}{#if $model.saveState.status === "rejected"}<Button size="sm" variant="ghost" onclick={(event) => onRetry(board, event)}>Retry</Button>{/if}</KanbanStatus>
 {#if move}<MoveDialog ids={move} close={() => { move = null }} />{/if}
 {#if detailId && value.cards[detailId]}
   {#key detailId}

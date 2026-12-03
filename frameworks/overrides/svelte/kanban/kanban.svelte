@@ -120,9 +120,16 @@
         animation: none !important;
       }
     }
+
     [data-slot=kanban] {
       container: kf-kanban / inline-size;
       --kanban-card-radius: calc(var(--kanban-radius,.75rem) * .75);
+    }
+    .dark [data-slot=kanban], .dark [data-drag-preview][data-kanban-preview] {
+      --kanban-card-default: color-mix(in srgb,var(--card) 93%,var(--foreground));
+    }
+    [data-slot=kanban-card] {
+      background: var(--kanban-card-face,var(--kanban-card-default,var(--card)));
     }
     [data-slot=kanban-viewport] {
       --kanban-single-column: 0;
@@ -166,7 +173,7 @@
       background: color-mix(in srgb, var(--kanban-column-face,var(--muted)) 36%, transparent);
     }
     [data-slot=kanban-card][data-selected] {
-      background: color-mix(in srgb,var(--kanban-drop-accent,var(--ring)) 13%,var(--kanban-card-face,var(--card)));
+      background: color-mix(in srgb,var(--kanban-drop-accent,var(--ring)) 13%,var(--kanban-card-face,var(--kanban-card-default,var(--card))));
       outline: 1px solid color-mix(in srgb,var(--kanban-drop-accent,var(--ring)) 45%,transparent);
     }
     [data-slot=kanban-card][data-dragging] { opacity: .35; }
@@ -175,7 +182,7 @@
       padding: .75rem;
       max-inline-size: min(18rem,calc(100vw - 2rem));
       max-block-size: 5.5rem;
-      background: var(--kanban-card-face,var(--card));
+      background: var(--kanban-card-face,var(--kanban-card-default,var(--card)));
       color: var(--kanban-card-ink,var(--card-foreground));
       border-radius: calc(var(--kanban-radius,.75rem) * .75);
       box-shadow: 0 0 0 1px rgb(0 0 0 / 12%), 0 14px 30px -10px rgb(0 0 0 / 35%);

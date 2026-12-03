@@ -49,6 +49,13 @@ const removal = computed(() => state.value.removal)
 const removing = computed(() => removal.value?.id ?? "")
 const removedTitle = computed(() => (removal.value?.kind === "column" ? value.value.columns[removing.value]?.title : value.value.cards[removing.value]?.title) ?? removing.value)
 const goToCard = ref("")
+const statusText = computed(() => {
+  const { message, saveState } = state.value
+  if (saveState.status === "saving") return "Saving…"
+  if (saveState.status === "saved") return "Saved"
+  if (saveState.status === "rejected") return saveState.message
+  return message
+})
 
 function retryMove(event: Event) {
   if (props.retry?.type !== "move-cards") return
@@ -117,8 +124,7 @@ function saveDetails(detail: Detail) {
   </footer>
   <InlineEditor v-if="state.editor?.kind === 'column' && !state.editor.columnId" />
   <KanbanStatus>
-    {{ state.saveState.status === "saving" ? "Saving…" : state.saveState.status === "saved" ? "Saved" : state.saveState.status === "rejected" ? state.saveState.message : state.message }}
-    <Button v-if="state.saveState.status === 'rejected'" size="sm" variant="ghost" @click="retryMove($event)">Retry</Button>
+    <template v-if="statusText" #default>{{ statusText }}<Button v-if="state.saveState.status === 'rejected'" size="sm" variant="ghost" @click="retryMove($event)">Retry</Button></template>
   </KanbanStatus>
   <MoveDialog v-if="move" :ids="move" @close="move = null" />
   <DetailsDialog v-if="detailId && value.cards[detailId]" :key="detailId" :id="detailId" :detail="details[detailId]" @save="saveDetails" @close="detailId = ''" />
