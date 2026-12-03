@@ -1,13 +1,25 @@
 import { addDays, daysBetween, formatDate, formatDateRange, isISODate } from "@ui-sdk/core/date"
 
 import {
-  calendarSettings, dateList, displayDates, entryLabel, isDateAvailable,
-  type CalendarEvent, type EventCalendarState, type EventInput, type ScheduleCell,
-} from "@/components/core/event-calendar"
+  calendarSettings, displayDates, entryLabel, isDateAvailable, type EventCalendarOptions, type RangeChange,
+} from "@/components/core/event-calendar-settings"
 import {
   axisPosition, civilAt, dayStart, formatClock, isTimeZone, parseClock, parseInstant, periodRange, resolveWall, timeAxis, wallAt,
 } from "@/components/core/event-calendar-date"
-import { eventCivilRange, layoutSpans, layoutTimed, normalizeEvent } from "@/components/core/event-calendar-layout"
+import { eventCivilRange, layoutSpans, layoutTimed, normalizeEvent, type CalendarEvent, type EventInput } from "@/components/core/event-calendar-layout"
+
+type ScheduleCell = { value: string; row: number; col: number; date: string; instant?: number; unavailable?: boolean }
+type ModelState = RangeChange & {
+  options: EventCalendarOptions
+  date: string
+  compact: boolean
+  inheritedLocale: string
+  now: number
+  events: readonly CalendarEvent[]
+  visibleCalendarIds: readonly string[] | null
+  overlay: { kind: "details"; id: string } | { kind: "overflow"; date: string; ids: readonly string[] } | { kind: "editor" | "remove" | "date" | "filters" } | null
+  api: { visibleEvents: () => readonly CalendarEvent[] }
+}
 
 export type CalendarCard = {
   key: string
@@ -34,6 +46,7 @@ export type CalendarCell = ScheduleCell & {
   offHours?: boolean
   background?: string
   now?: number
+  nowLabel?: string
 }
 type Row = { key: string; cells: CalendarCell[]; label?: string; hour?: boolean; weekNumber?: number }
 type Day = { date: string; label: string; weekday: string; number: string }
@@ -59,7 +72,7 @@ function dayOf(date: string, locale: string): Day {
   }
 }
 
-function caption(state: EventCalendarState, locale: string) {
+function caption(state: ModelState, locale: string) {
   const { date, view, fetchRange } = state
   if (!date) return "Schedule"
   if (view === "year") return formatDate(date, locale, { year: "numeric" })
@@ -68,7 +81,7 @@ function caption(state: EventCalendarState, locale: string) {
   return formatDateRange(fetchRange.start, addDays(fetchRange.end, -1), locale, { month: "long", day: "numeric", year: "numeric" })
 }
 
-export function calendarModel(state: EventCalendarState) {
+export function calendarModel(state: ModelState) {
   const { locale, snapMinutes, weekStartsOn } = calendarSettings(state.options, state.inheritedLocale)
   const { options, timeZone: zone, view } = state
   const heading = caption(state, locale)
@@ -179,6 +192,7 @@ export function calendarModel(state: EventCalendarState) {
     rows.push({ key: "all-day", cells: allDay, label: "All day" })
 
     const axis = timeAxis(dates, snapMinutes, zone)
+    const repeatedMinutes = new Set(axis.filter((row) => row.repeat > 0).map((row) => row.minute))
     const working = options.workingHours ?? []
     const background = (options.backgroundRanges ?? []).flatMap((range) => {
       if (state.visibleCalendarIds !== null && range.calendarId && !state.visibleCalendarIds.includes(range.calendarId)) return []
@@ -195,7 +209,7 @@ export function calendarModel(state: EventCalendarState) {
         const timestamp = row.instants[col]
         const item = cell(date, index + 1, col, `time/${row.minute}/${row.repeat}`, timestamp ?? undefined)
         item.unavailable ||= timestamp === null
-        item.label += timestamp === null ? " · Unavailable" : " · " + formatClock(timestamp, zone, locale, options.hourCycle, axis.some((other) => other.repeat > 0 && other.minute === row.minute))
+        item.label += timestamp === null ? " · Unavailable" : " · " + formatClock(timestamp, zone, locale, options.hourCycle, repeatedMinutes.has(row.minute))
         const weekday = new Date(date + "T00:00:00Z").getUTCDay()
         item.offHours = working.length > 0 && !working.some((window) => {
           const start = parseClock(window.start)
@@ -240,7 +254,10 @@ export function calendarModel(state: EventCalendarState) {
       if (options.showNow !== false && Number.isFinite(state.now) && civilAt(state.now, zone) === date) {
         const position = axisPosition(axis, col, state.now, snapMinutes)
         const owner = rows[1 + Math.floor(position)]?.cells[col]
-        if (owner) owner.now = position % 1
+        if (owner) {
+          owner.now = position % 1
+          owner.nowLabel = formatClock(state.now, zone, locale, options.hourCycle)
+        }
       }
     }
   }

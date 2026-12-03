@@ -1,85 +1,28 @@
 import {
   announce, bindDrag, createChange, createGridFocus, createSelection, css, definePrimitive,
-  dispatch, dragThreshold, pageLocale, prepareAnnouncements, type ChangeDetails, type GridCell,
+  dispatch, dragThreshold, pageLocale, prepareAnnouncements, type GridCell,
 } from "@ui-sdk/core"
-import { addDays, daysBetween, firstDayOfWeek, formatDate, isISODate } from "@ui-sdk/core/date"
+import { addDays, daysBetween, isISODate } from "@ui-sdk/core/date"
 import {
-  civilAt, dayStart, formatClock, isTimeZone, parseInstant, periodRange, resolveWall,
+  civilAt, dayStart, isTimeZone, parseInstant, periodRange, resolveWall,
   stepDate, wallAt, type CivilRange, type View,
 } from "@/components/core/event-calendar-date"
 import {
   createEventIndex, eventsIntersect, normalizeEvent,
-  type CalendarChoice, type CalendarEvent, type ChangeResult, type EventInput, type Mutation,
-  type Timing, type Validate, type WorkingInterval,
+  type CalendarEvent, type ChangeResult, type EventInput, type Mutation,
 } from "@/components/core/event-calendar-layout"
 
+import {
+  calendarSettings, clampDate, entryLabel, isDateAvailable, type EventCalendarOptions, type LedgerOptions,
+  type RangeChange,
+} from "@/components/core/event-calendar-settings"
+
 export type * from "@/components/core/event-calendar-layout"
+export type * from "@/components/core/event-calendar-settings"
+export { calendarSettings, clampDate, dateList, displayDates, entryLabel, isDateAvailable } from "@/components/core/event-calendar-settings"
 export type { CivilRange, View } from "@/components/core/event-calendar-date"
 
 export const calendarViews = ["month", "week", "day", "agenda", "year"] as const
-export type CalendarChange = ChangeDetails & { mutation: Mutation }
-export type RangeChange = { visibleRange: CivilRange; fetchRange: CivilRange; view: View; timeZone: string }
-export type BackgroundRange = Timing & { id: string; label: string; color?: string; calendarId?: string }
-export type EventStatus = { status: "pending" | "failed"; message?: string }
-
-type LedgerOptions = {
-  events?: readonly CalendarEvent[]
-  defaultEvents?: readonly CalendarEvent[]
-  onEventsChange?: (events: readonly CalendarEvent[], details: CalendarChange) => void
-}
-
-export type EventCalendarOptions = LedgerOptions & {
-  view?: View
-  defaultView?: View
-  onViewChange?: (view: View, details: ChangeDetails) => void
-  date?: string
-  defaultDate?: string
-  onDateChange?: (date: string, details: ChangeDetails) => void
-  selectedEventId?: string | null
-  defaultSelectedEventId?: string | null
-  onSelectedEventIdChange?: (id: string | null, details: ChangeDetails) => void
-  visibleCalendarIds?: readonly string[] | null
-  defaultVisibleCalendarIds?: readonly string[] | null
-  onVisibleCalendarIdsChange?: (ids: readonly string[] | null, details: ChangeDetails) => void
-  label?: string
-  timeZone?: string
-  locale?: string
-  hourCycle?: "locale" | "h12" | "h23"
-  weekStartsOn?: number
-  availableViews?: readonly View[]
-  calendars?: readonly CalendarChoice[]
-  categories?: readonly CalendarChoice[]
-  workingHours?: readonly WorkingInterval[]
-  backgroundRanges?: readonly BackgroundRange[]
-  minDate?: string
-  maxDate?: string
-  initialScrollTime?: string
-  snapMinutes?: number
-  defaultDurationMinutes?: number
-  agendaDays?: number
-  eventLimit?: number
-  timeEventLimit?: number
-  showNow?: boolean
-  showWeekends?: boolean
-  showWeekNumbers?: boolean
-  fixedWeeks?: boolean
-  allowOverlap?: boolean
-  editable?: boolean
-  density?: "comfortable" | "compact"
-  presentation?: "auto" | "popover" | "dialog" | "panel"
-  busy?: boolean
-  initialNow?: string
-  eventStatuses?: Readonly<Record<string, EventStatus>>
-  validate?: Validate
-  canEditEvent?: (kind: Mutation["kind"], event?: CalendarEvent) => boolean
-  getEventId?: () => string
-  eventFilter?: (event: CalendarEvent) => boolean
-  onVisibleRangeChange?: (range: RangeChange, details: ChangeDetails) => void
-  onEventActivate?: (event: CalendarEvent, details: ChangeDetails) => void
-  onEditSeriesRequest?: (event: CalendarEvent, details: ChangeDetails) => void
-  agentEventLabel?: (event: CalendarEvent) => string | null
-}
-
 type Input = { reason: string; event?: Event }
 const imperative: Input = { reason: "imperative" }
 const emptyEvents: readonly CalendarEvent[] = []
@@ -89,32 +32,6 @@ const initialView = (options: EventCalendarOptions) => {
   const views = allowed(options)
   const preferred = options.view ?? options.defaultView ?? "week"
   return views.includes(preferred) ? preferred : views[0] ?? "week"
-}
-
-export function clampDate(date: string, { minDate, maxDate }: EventCalendarOptions) {
-  if (minDate && isISODate(minDate) && date < minDate) return minDate
-  if (maxDate && isISODate(maxDate) && date > maxDate) return maxDate
-  return date
-}
-
-export function calendarSettings(options: EventCalendarOptions, inheritedLocale: string) {
-  const snap = options.snapMinutes
-  const snapMinutes = snap && snap > 0 && 60 % snap === 0 && Number.isInteger(snap) ? snap : 15
-  const locale = options.locale ?? inheritedLocale
-  const weekStartsOn = options.weekStartsOn
-  return {
-    timeZone: options.timeZone ?? "UTC",
-    locale,
-    weekStartsOn: weekStartsOn !== undefined && Number.isInteger(weekStartsOn) && weekStartsOn >= 0 && weekStartsOn <= 6
-      ? weekStartsOn : firstDayOfWeek(locale),
-    snapMinutes,
-    agendaDays: positiveInt(options.agendaDays, 7),
-    duration: Math.max(snapMinutes, positiveInt(options.defaultDurationMinutes, 30)),
-  }
-}
-
-function positiveInt(value: number | undefined, fallback: number) {
-  return value !== undefined && Number.isFinite(value) && value >= 1 ? Math.floor(value) : fallback
 }
 
 export function rangeOf(date: string, view: View, compact: boolean, options: EventCalendarOptions, inheritedLocale: string): RangeChange {
@@ -220,41 +137,14 @@ type CalendarState = RangeChange & {
   options: EventCalendarOptions
   events: readonly CalendarEvent[]
   active: GridCell | null
+  yearDay: string | null
   overlay: Overlay | null
-  error: string
+  error?: string
   direction: "forward" | "backward" | "view" | "none"
   sequence: number
   selectedKeys: string[]
   keyboardDraft: { anchor: ScheduleCell; target: ScheduleCell } | null
   keyboardEdit: { original: CalendarEvent; candidate: CalendarEvent; mode: EditMode } | null
-}
-
-export function isDateAvailable(date: string, options: EventCalendarOptions) {
-  return Boolean(date) && clampDate(date, options) === date
-}
-
-export function dateList(range: CivilRange) {
-  return range.start ? Array.from({ length: Math.max(0, daysBetween(range.start, range.end)) }, (_, i) => addDays(range.start, i)) : []
-}
-
-export function displayDates(state: CalendarState, range = state.visibleRange) {
-  const days = dateList(range)
-  if (state.options.showWeekends !== false || !["month", "week", "year"].includes(state.view)) return days
-  if (state.compact && state.view === "week" && range === state.visibleRange) return days
-  const locale = state.options.locale ?? state.inheritedLocale
-  const info = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?: () => { weekend: number[] }; weekInfo?: { weekend: number[] } }
-  const weekend = info.getWeekInfo?.().weekend ?? info.weekInfo?.weekend ?? [6, 7]
-  return days.filter((date) => !weekend.includes(new Date(date + "T00:00:00Z").getUTCDay() || 7))
-}
-
-export function entryLabel(event: CalendarEvent, zone: string, locale: string, hourCycle?: EventCalendarOptions["hourCycle"]) {
-  if (event.allDay) return `${formatDate(event.start, locale, { dateStyle: "full" })} · All day · ${event.title}`
-  const start = parseInstant(event.start)
-  const end = parseInstant(event.end)
-  const date = civilAt(start, zone)
-  const endDate = civilAt(end, zone)
-  const endLabel = endDate === date ? "" : formatDate(endDate, locale, { dateStyle: "medium" }) + ", "
-  return `${formatDate(date, locale, { dateStyle: "full" })}, ${formatClock(start, zone, locale, hourCycle, true)}–${endLabel}${formatClock(end, zone, locale, hourCycle, true)} · ${event.title}`
 }
 
 function emptyDraft(anchor: ScheduleCell, target: ScheduleCell, duration: number, snap: number): EventInput {
@@ -268,6 +158,16 @@ function emptyDraft(anchor: ScheduleCell, target: ScheduleCell, duration: number
   return { title: "", allDay: false, start: new Date(start).toISOString(), end: new Date(end).toISOString() }
 }
 
+function selectedRange(cell: ScheduleCell, draft: CalendarState["keyboardDraft"]) {
+  if (!draft) return undefined
+  const { anchor, target } = draft
+  const { instant } = cell
+  if (anchor.instant !== undefined && target.instant !== undefined) return String(instant !== undefined
+    && instant >= Math.min(anchor.instant, target.instant) && instant <= Math.max(anchor.instant, target.instant))
+  return String(instant === undefined && cell.date >= (anchor.date < target.date ? anchor.date : target.date)
+    && cell.date <= (anchor.date > target.date ? anchor.date : target.date))
+}
+
 function initialState(options: EventCalendarOptions): CalendarState {
   const view = initialView(options)
   const seed = options.date ?? options.defaultDate
@@ -275,11 +175,11 @@ function initialState(options: EventCalendarOptions): CalendarState {
   const inheritedLocale = "en-US"
   return {
     ...rangeOf(date, view, false, options, inheritedLocale), options, date, inheritedLocale,
-    selectedEventId: options.selectedEventId ?? options.defaultSelectedEventId ?? null,
+    selectedEventId: options.selectedEventId === undefined ? options.defaultSelectedEventId ?? null : options.selectedEventId,
     visibleCalendarIds: options.visibleCalendarIds === undefined ? options.defaultVisibleCalendarIds ?? null : options.visibleCalendarIds,
     compact: false, now: options.initialNow ? parseInstant(options.initialNow) : NaN,
     events: options.events ?? options.defaultEvents ?? emptyEvents,
-    active: null, selectedKeys: [], overlay: null, error: "", direction: "none", sequence: 0,
+    active: null, yearDay: null, selectedKeys: [], overlay: null, error: undefined, direction: "none", sequence: 0,
     keyboardDraft: null, keyboardEdit: null,
   }
 }
@@ -335,6 +235,7 @@ export const eventCalendar = definePrimitive({
     const cellKey = ({ row, col }: GridCell) => `${row}:${col}`
     let dimension = { rows: 1, cols: 1 }
     let actionCell: HTMLElement | undefined
+    let selectionAccepted = false
 
     function say(message: string) {
       if (root) announce(message, { doc: root.ownerDocument })
@@ -346,7 +247,7 @@ export const eventCalendar = definePrimitive({
     }
     function setOverlay(overlay: Overlay | null) {
       if (overlay && !store.get().overlay) restoreTo = root?.ownerDocument.activeElement as HTMLElement | null
-      store.set({ overlay, error: "" })
+      store.set({ overlay, error: undefined })
       if (!overlay && restoreTo) {
         const target = restoreTo
         restoreTo = null
@@ -366,7 +267,7 @@ export const eventCalendar = definePrimitive({
       if (changed || next.timeZone !== state.timeZone || !sameRange(next.visibleRange, state.visibleRange) || !sameRange(next.fetchRange, state.fetchRange)) {
         store.set({
           visibleRange: next.visibleRange, fetchRange: next.fetchRange, timeZone: next.timeZone,
-          ...(changed ? { direction, sequence: state.sequence + 1, active: null, keyboardDraft: null } : {}),
+          ...(changed ? { direction, sequence: state.sequence + 1, active: null, yearDay: null, keyboardDraft: null } : {}),
         })
       }
       if (root && next.visibleRange.start && (!lastRange || lastRange.view !== next.view || lastRange.timeZone !== next.timeZone
@@ -409,12 +310,17 @@ export const eventCalendar = definePrimitive({
       const event = find(id)
       if (!event || !visibleEvents().some((item) => item.id === id)) return reject("Navigate to the event’s date first.")
       if (store.get().selectedEventId !== id) {
+        selectionAccepted = false
         selection.choose(id, input)
-        if (store.get().selectedEventId !== id && context.options().selectedEventId === undefined) return reject("Selection was declined.")
+        if (!selectionAccepted) return reject("Selection was declined.")
       }
       if (dispatch(context, "onEventActivate", event, input)) return reject("Opening this event was declined.")
       setOverlay({ kind: "details", id })
       return accepted
+    }
+    function request(action: () => ChangeResult) {
+      if (store.get().error !== undefined) store.set({ error: undefined })
+      return action()
     }
     function setView(view: View, input = imperative) {
       if (!allowed(context.options()).includes(view)) return reject("Choose an available calendar view.")
@@ -437,7 +343,7 @@ export const eventCalendar = definePrimitive({
     }
     function today(input = imperative) {
       const { timeZone, now } = store.get()
-      return isTimeZone(timeZone) ? setDate(civilAt(context.options().initialNow ? now : Date.now(), timeZone), input)
+      return isTimeZone(timeZone) ? setDate(civilAt(context.options().initialNow && Number.isFinite(now) ? now : Date.now(), timeZone), input)
         : reject("The calendar’s time zone is unavailable.")
     }
     function drill(date: string, input: Input) {
@@ -448,7 +354,7 @@ export const eventCalendar = definePrimitive({
       const valid = validateMutation(mutation, store.get().events, context.options(), "commit")
       if (!valid.accepted) return report(valid.message)
       if (!privateLedger.api.commit(mutation, input)) return report("The application declined the change.")
-      store.set({ events: privateLedger.get().events, error: "" })
+      store.set({ events: privateLedger.get().events, error: undefined })
       say(mutation.kind === "remove" ? "Event removed from the schedule." : "Schedule change requested.")
       return accepted
     }
@@ -462,7 +368,7 @@ export const eventCalendar = definePrimitive({
       if (!after) return report("Choose a valid start and end for the event.")
       return commit({ kind, id: before.id, before, after }, input)
     }
-    function requestRemove(event: CalendarEvent, input: Input) {
+    function requestRemove(event: CalendarEvent, _input: Input) {
       const result = validateMutation({ kind: "remove", id: event.id, before: event }, store.get().events, context.options(), "preview")
       if (result.accepted) setOverlay({ kind: "remove", event })
       return result
@@ -523,6 +429,7 @@ export const eventCalendar = definePrimitive({
       key: "selectedKeys",
       set: (keys, details) => {
         const changed = change("selectedEventId", keys[0] ?? null, details)
+        selectionAccepted = changed
         if (changed) store.set({ selectedKeys: keys })
         return changed
       },
@@ -568,6 +475,8 @@ export const eventCalendar = definePrimitive({
         return
       }
       if (event.target !== el || event.defaultPrevented) return
+      keydown(event)
+      if (event.defaultPrevented) return
       const state = store.get()
       const draft = state.keyboardDraft
       if (event.key === "Escape" && draft) {
@@ -643,14 +552,47 @@ export const eventCalendar = definePrimitive({
       if (after) {
         const preview = validateMutation({ kind, id: original.id, before: original, after }, state.events, state.options, "preview")
         if (preview.accepted) {
-          store.set({ keyboardEdit: { ...draft, candidate: after }, error: "" })
+          store.set({ keyboardEdit: { ...draft, candidate: after }, error: undefined })
           say(entryLabel(after, state.timeZone, state.options.locale ?? state.inheritedLocale, state.options.hourCycle))
         } else report(preview.message)
       } else report("Choose a valid start and end for the event.")
       event.preventDefault()
     }
 
-    function drag(event: PointerEvent, element: HTMLElement, origin: ScheduleCell, id?: string, mode: EditMode = "move") {
+    function yearKeydown(event: KeyboardEvent, date: string) {
+      const state = store.get()
+      if (state.view !== "year" || !root) return
+      const rtl = getComputedStyle(root).direction === "rtl"
+      const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight"
+      const forward = horizontal ? (event.key === "ArrowRight") !== rtl : event.key === "ArrowDown" || event.key === "PageDown"
+      let next: string
+      if (horizontal) next = addDays(date, forward ? 1 : -1)
+      else if (event.key === "ArrowDown" || event.key === "ArrowUp") next = addDays(date, forward ? 7 : -7)
+      else if (event.key === "PageDown" || event.key === "PageUp") next = stepDate(date, "month", forward ? 1 : -1, 7)
+      else if (event.key === "Home") next = state.fetchRange.start
+      else if (event.key === "End") next = addDays(state.fetchRange.end, -1)
+      else return
+      event.preventDefault()
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-slot="event-calendar-day-button"]:not([aria-disabled="true"])'))
+      const button = buttons.find((item) => item.dataset.date === next)
+        ?? (forward ? buttons.find((item) => (item.dataset.date ?? "") > next) : buttons.findLast((item) => (item.dataset.date ?? "") < next))
+      const target = button?.dataset.date
+      if (button && target) {
+        store.set({ yearDay: target })
+        button.focus()
+      }
+    }
+
+    function cellAt(document: Document, x: number, y: number) {
+      const element = document.elementsFromPoint(x, y).find((node) =>
+        node instanceof HTMLElement && node.hasAttribute("data-calendar-coordinate") && root?.contains(node)) as HTMLElement | undefined
+      const key = element?.dataset.calendarCoordinate
+      return key ? { element, cell: coordinates.get(key) } : undefined
+    }
+
+    function drag(event: PointerEvent, element: HTMLElement, source: ScheduleCell, id?: string, mode: EditMode = "move") {
+      const underPointer = cellAt(element.ownerDocument, event.clientX, event.clientY)?.cell
+      const origin = mode === "move" && id ? underPointer ?? source : source
       if (event.button !== 0 || origin.unavailable || context.options().editable === false) return
       const state = store.get()
       const before = id ? find(id) : undefined
@@ -672,9 +614,9 @@ export const eventCalendar = definePrimitive({
         threshold: dragThreshold, cancelOnEscape: true,
         onStart: () => { started = true; element.dataset.dragging = "" },
         onMove: ({ x, y }) => {
-          const cell = element.ownerDocument.elementFromPoint(x, y)?.closest<HTMLElement>('[data-calendar-coordinate]')
-          const key = cell?.dataset.calendarCoordinate
-          target = key && root?.contains(cell ?? null) ? coordinates.get(key) : undefined
+          const hit = cellAt(element.ownerDocument, x, y)
+          const cell = hit?.element
+          target = hit?.cell
           const viewport = root?.querySelector<HTMLElement>('[data-slot="event-calendar-viewport"]')
           const bounds = viewport?.getBoundingClientRect()
           if (viewport && bounds && y >= bounds.top && y <= bounds.bottom) {
@@ -762,11 +704,15 @@ export const eventCalendar = definePrimitive({
     context.onDestroy(unlisten)
 
     return {
-      bindRoot, bindCell, grid, cellActions, keydown, drag,
+      bindRoot, bindCell, grid, cellActions, keydown, yearKeydown, drag,
       gridSize: (rows: number, cols: number) => { dimension = { rows, cols } },
-      setView, setDate, goTo: setDate, next: () => step(1), previous: () => step(-1), today, step, drill,
-      selectEvent: (id: string) => agentFind(id) ? select(id, imperative) : reject("Navigate to the event’s date first."),
-      createEvent: (draft: EventInput) => {
+      setView: (view: View, input = imperative) => request(() => setView(view, input)),
+      setDate: (date: string, input = imperative) => request(() => setDate(date, input)),
+      goTo: (date: string) => request(() => setDate(date)),
+      next: () => request(() => step(1)), previous: () => request(() => step(-1)),
+      today: (input = imperative) => request(() => today(input)), step, drill,
+      selectEvent: (id: string) => request(() => agentFind(id) ? select(id, imperative) : reject("Navigate to the event’s date first.")),
+      createEvent: (draft: EventInput) => request(() => {
         // Agent draft fields are deliberately restricted to the public scheduling data.
         if (!draft || typeof draft.title !== "string") return reject("Provide an event title.")
         const { title, start, end, calendarId, categoryId } = draft
@@ -774,21 +720,21 @@ export const eventCalendar = definePrimitive({
         if (draft.allDay === true) return create({ ...publicFields, allDay: true }, imperative)
         if (draft.allDay === false) return create({ ...publicFields, allDay: false, timeZone: draft.timeZone }, imperative)
         return reject("Specify whether the event is all day.")
-      },
-      moveEvent: (id: string, start: string, end?: string) => {
+      }),
+      moveEvent: (id: string, start: string, end?: string) => request(() => {
         const before = agentFind(id)
         return before ? update(before, moveTiming(before, start, end), "move", imperative) : reject("Navigate to the event’s date first.")
-      },
-      resizeEvent: (id: string, edges: { start?: string; end?: string }) => {
+      }),
+      resizeEvent: (id: string, edges: { start?: string; end?: string }) => request(() => {
         const before = agentFind(id)
         if (!before) return reject("Navigate to the event’s date first.")
         if (!edges || (edges.start === undefined && edges.end === undefined)) return reject("Provide a start or end.")
         return update(before, normalizeEvent({ ...before, start: edges.start ?? before.start, end: edges.end ?? before.end }), "resize", imperative)
-      },
-      removeEvent: (id: string) => {
+      }),
+      removeEvent: (id: string) => request(() => {
         const event = agentFind(id)
         return event ? requestRemove(event, imperative) : reject("Navigate to the event’s date first.")
-      },
+      }),
       visibleAgentItems, visibleEvents,
       setOverlay, select, requestRemove, confirmRemove, edit, editOnGrid, save, showOverflow, newEvent, toggleCalendar, report,
       editSeries: (event: CalendarEvent, input: Input) => dispatch(context, "onEditSeriesRequest", event, input),
@@ -831,13 +777,13 @@ export const eventCalendar = definePrimitive({
       role: "button", focus: "native", attrs: () => ({ type: "button" }),
       press: ({ api }, event) => api.today({ reason: "today-press", event }),
     }),
-    dateTrigger: slot({
+    "date-trigger": slot({
       role: "button", focus: "native",
       attrs: () => ({ type: "button", "aria-label": "Go to date", "aria-haspopup": "dialog" }),
       press: ({ api }) => api.setOverlay({ kind: "date" }),
     }),
-    viewTrigger: slot({}),
-    filtersTrigger: slot({
+    "view-trigger": slot({}),
+    "filters-trigger": slot({
       role: "button", focus: "native", attrs: () => ({ type: "button", "aria-haspopup": "dialog" }),
       press: ({ api }) => api.setOverlay({ kind: "filters" }),
     }),
@@ -847,14 +793,16 @@ export const eventCalendar = definePrimitive({
       press: ({ api }) => api.newEvent(),
     }),
     viewport: slot({ attrs: (state) => ({ "aria-busy": state.options.busy ? "true" : undefined }) }),
-    dayStrip: slot({}),
-    dayButton: slot<{ value: string }>({ props: { value: "string" },
+    "day-strip": slot({}),
+    "day-button": slot<{ value: string }>({ props: { value: "string" },
       role: "button", focus: "native",
       attrs: (state, { props }) => ({
-        type: "button", "aria-pressed": String(state.date === props.value), "data-date": props.value,
+        type: "button", "aria-pressed": String(state.date === props.value),
+        tabindex: state.view === "year" ? String(props.value === (state.yearDay ?? state.date) ? 0 : -1) : undefined, "data-date": props.value,
         "aria-current": Number.isFinite(state.now) && isTimeZone(state.timeZone) && civilAt(state.now, state.timeZone) === props.value ? "date" : undefined,
         "aria-disabled": isDateAvailable(props.value, state.options) ? undefined : "true",
       }),
+      on: { keydown: (event, { props, api }) => api.yearKeydown(event as KeyboardEvent, props.value) },
       press: ({ props, api, store }, event) => {
         const state = store.get()
         if (!isDateAvailable(props.value, state.options)) return
@@ -863,14 +811,14 @@ export const eventCalendar = definePrimitive({
         else api.drill(props.value, input)
       },
     }),
-    timeRail: slot({ attrs: () => ({ "aria-hidden": "true" }) }),
+    "time-rail": slot({ attrs: () => ({ "aria-hidden": "true" }) }),
     grid: slot<{ value: string; rows: number; cols: number }>({
       props: { value: "string", rows: "number", cols: "number" }, role: "grid", keys: { none: "The calendar cells handle grid navigation." },
       attrs: (_state, { props }) => ({ "aria-rowcount": String(props.rows + 1), "aria-colcount": String(props.cols) }),
       bind: (_el, part) => part.api.gridSize(part.props.rows, part.props.cols),
     }),
     row: slot<{ value: string }>({ props: { value: "string" }, role: "row" }),
-    columnHeader: slot<{ value: string }>({ props: { value: "string" }, role: "columnheader" }),
+    "column-header": slot<{ value: string }>({ props: { value: "string" }, role: "columnheader" }),
     cell: slot<ScheduleCell>({
       props: { value: "string", row: "number", col: "number", date: "string", instant: "number", unavailable: "boolean" },
       role: "gridcell", focus: "roving",
@@ -878,9 +826,7 @@ export const eventCalendar = definePrimitive({
         tabindex: String(props.unavailable ? -1 : api.grid.tabIndex(state, props)),
         "data-calendar-coordinate": `${props.row}:${props.col}`,
         "data-date": props.date, "aria-disabled": props.unavailable ? "true" : undefined,
-        "aria-selected": state.keyboardDraft ?
-          String(props.date >= [state.keyboardDraft.anchor.date, state.keyboardDraft.target.date].sort()[0]
-            && props.date <= [state.keyboardDraft.anchor.date, state.keyboardDraft.target.date].sort()[1]) : undefined,
+        "aria-selected": selectedRange(props, state.keyboardDraft),
       }),
       bind: (el, part) => part.api.bindCell(el, part.props),
       on: {
@@ -889,7 +835,7 @@ export const eventCalendar = definePrimitive({
         click: (event, { props, api, el }) => { if (event.target === el) api.clickCell(props, event) },
       },
     }),
-    dateButton: slot<{ value: string }>({ props: { value: "string" },
+    "date-button": slot<{ value: string }>({ props: { value: "string" },
       role: "button", focus: "native",
       attrs: (state, { props }) => ({ type: "button", tabindex: "-1", "data-date": props.value,
         "aria-current": Number.isFinite(state.now) && isTimeZone(state.timeZone) && civilAt(state.now, state.timeZone) === props.value ? "date" : undefined }),
@@ -910,12 +856,12 @@ export const eventCalendar = definePrimitive({
         },
       },
     }),
-    resizeStart: slot<{ value: string; eventId: string; cell: ScheduleCell }>({
+    "resize-start": slot<{ value: string; eventId: string; cell: ScheduleCell }>({
       props: { value: "string", eventId: "string", cell: "value" },
       attrs: () => ({ "aria-hidden": "true" }),
       on: { pointerdown: (event, { props, api, el }) => { if (el) api.drag(event as PointerEvent, el, props.cell, props.eventId, "start") } },
     }),
-    resizeEnd: slot<{ value: string; eventId: string; cell: ScheduleCell }>({
+    "resize-end": slot<{ value: string; eventId: string; cell: ScheduleCell }>({
       props: { value: "string", eventId: "string", cell: "value" },
       attrs: () => ({ "aria-hidden": "true" }),
       on: { pointerdown: (event, { props, api, el }) => { if (el) api.drag(event as PointerEvent, el, props.cell, props.eventId, "end") } },
@@ -932,9 +878,9 @@ export const eventCalendar = definePrimitive({
     }),
     preview: slot({ attrs: () => ({ "aria-hidden": "true", hidden: "" }) }),
     agenda: slot({}),
-    agendaGroup: slot<{ value: string }>({ props: { value: "string" }, role: "region" }),
-    agendaList: slot<{ value: string }>({ props: { value: "string" },}),
-    agendaItem: slot<{ value: string }>({ props: { value: "string" },}),
+    "agenda-group": slot<{ value: string }>({ props: { value: "string" }, role: "region" }),
+    "agenda-list": slot<{ value: string }>({ props: { value: "string" },}),
+    "agenda-item": slot<{ value: string }>({ props: { value: "string" },}),
     details: slot({}),
     overflow: slot({}),
     editor: slot({}),
@@ -948,3 +894,5 @@ export const eventCalendar = definePrimitive({
 })
 
 export type EventCalendarState = CalendarState & { api: ReturnType<typeof eventCalendar>["api"] }
+
+export { calendarModel, editorValues, editorInstants, readEditor } from "@/components/core/event-calendar-model"
