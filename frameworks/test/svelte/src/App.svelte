@@ -12,6 +12,7 @@
   import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "$lib/components/keyframery/slider"
   import { Badge } from "$lib/components/keyframery/badge"
   import { Stepper, StepperList } from "$lib/components/keyframery/stepper"
+  import RichTextEditorProof from "./RichTextEditorProof.svelte"
 
   let { keepMounted = false }: { keepMounted?: boolean } = $props()
   let slug = $state("")
@@ -180,5 +181,8 @@
         <StepperList />
       </Stepper>
     </section>
+  {/if}
+  {#if slug === "rich-text-editor-proof"}
+    <RichTextEditorProof />
   {/if}
 </main>

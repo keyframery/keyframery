@@ -22,7 +22,10 @@
     "preserveConstEnums": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "paths": { "$lib/*": ["./src/lib/*"] }
+    "paths": {
+      "$lib/*": ["./src/lib/*"],
+      "@/components/core/*": ["../../../src/components/core/*"]
+    }
   },
   "include": ["src", "vite.config.ts", "typecheck"]
 }
