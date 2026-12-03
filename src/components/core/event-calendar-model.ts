@@ -120,7 +120,6 @@ export function calendarModel(state: ModelState) {
   const invalidZone = !isTimeZone(zone)
   const ready = Boolean(state.date && !invalidZone)
   const timed = view === "week" || view === "day"
-  const strip = ready && state.compact && view === "week" ? displayDates(state, state.fetchRange).map((date) => dayOf(date, locale)) : []
   const dates = ready ? displayDates(state) : []
   const source = ready ? visibleEventsInRange(state.events, state.visibleRange, zone, state.visibleCalendarIds, options.eventFilter) : []
   const todayDate = ready && Number.isFinite(state.now) ? civilAt(state.now, zone) : ""
@@ -130,6 +129,8 @@ export function calendarModel(state: ModelState) {
   })()
   const mark = (day: Day): Day => ({ ...day, today: day.date === todayDate, weekend: weekendDays.includes(new Date(day.date + "T00:00:00Z").getUTCDay() || 7) })
   const dayMap = new Map(dates.map((date) => [date, mark(dayOf(date, locale))]))
+  /* The phone week's day strip: today and the weekend marked like the full week's headers. */
+  const strip = ready && state.compact && view === "week" ? displayDates(state, state.fetchRange).map((date) => mark(dayOf(date, locale))) : []
   const inventory = new Map<string, CalendarEvent[]>()
   const colors = new Map(options.categories?.map((category) => [category.id, category.color]))
   for (const event of source) {

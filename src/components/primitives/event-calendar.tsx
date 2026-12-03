@@ -88,10 +88,6 @@ export const eventCalendarMotion = `
   [data-slot="event-calendar-event"][data-entering],
   [data-slot="event-calendar-leaving"],
   [data-ec-swap] { animation: none; }
-  /* On a phone the delete question and the details trade places inside one sheet. */
-[data-ec-swap] {
-  animation: kf-event-view calc(220ms * var(--kf-speed,1)) var(--ease-house) both;
-}
-[data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] { transition: none; }
+  [data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] { transition: none; }
 }
 `
