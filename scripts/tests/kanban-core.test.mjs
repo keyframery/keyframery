@@ -155,3 +155,91 @@ test("M09 the server and first client paint have the same bounded starting windo
   assert.equal(first.items[8].start, 640)
   assert.equal(kanbanItems(value).length, 505)
 })
+
+const key = (name) => ({ key: name, altKey: false, metaKey: false, ctrlKey: false, shiftKey: false, defaultPrevented: false, preventDefault() { this.defaultPrevented = true } })
+const look = (app, slot, value) => {
+  const part = app.part(slot, { value })
+  const definition = part.owner.slots[slot]
+  return { attrs: definition.attrs?.(app.get(), part) ?? {}, state: definition.state?.(app.get(), part) }
+}
+
+test("P01 counts project live while a card is aimed, in both columns", () => {
+  const { kanbanProjection } = module.exports
+  const app = kanban({ defaultValue: board(), wipMode: "warn" })
+  app.api.keyCard(key(" "), "a")
+  assert.equal(app.get().drag.target.columnId, "ready")
+  assert.equal(look(app, "column-count", "ready").state.text, "2", "picking up leaves the count alone")
+  app.api.keyCard(key("ArrowRight"), "a")
+  assert.deepEqual(app.get().drag.target, { columnId: "review", index: 0, blocked: undefined })
+  const target = kanbanProjection(app.get(), "review")
+  assert.equal(target.projected, 3)
+  assert.equal(target.over, true)
+  assert.equal(look(app, "column-count", "review").state.text, "3 / 2")
+  assert.equal(look(app, "column-count", "review").attrs["data-wip"], "over")
+  assert.equal(look(app, "column-count", "review").attrs["data-projected"], "up")
+  assert.equal(look(app, "column-count", "ready").state.text, "1")
+  assert.equal(look(app, "column-count", "ready").attrs["data-projected"], "down")
+  assert.equal(look(app, "column-reason", "review").state.text, "Over limit by 1 · 3 of 2")
+  assert.equal(look(app, "column", "review").attrs["data-drop-over"], "")
+  assert.match(app.get().message, /Review, position 1 of 3\. Review will be over its limit, 3 of 2\./)
+  app.api.keyCard(key("Escape"), "a")
+  assert.equal(app.get().drag, null)
+  assert.equal(look(app, "column-count", "review").state.text, "2 / 2")
+  assert.equal(look(app, "column-count", "review").attrs["data-wip"], "full", "full stays a neutral state")
+  assert.equal(look(app, "column-reason", "review").attrs["data-open"], undefined)
+})
+
+test("P02 hard limits say why the drop is blocked, where it is aimed", () => {
+  const app = kanban({ defaultValue: board() })
+  app.api.keyCard(key(" "), "a")
+  app.api.keyCard(key("ArrowRight"), "a")
+  assert.match(app.get().drag.target.blocked, /capacity/)
+  assert.equal(look(app, "column", "review").attrs["data-drop-state"], "blocked")
+  assert.equal(look(app, "column-reason", "review").state.text, "Over limit · Review allows 2. Drop blocked.")
+  assert.equal(look(app, "column-reason", "review").attrs["data-tone"], "blocked")
+  assert.equal(app.get().message, "Review is full, 2 of 2. Drop blocked.")
+  assert.equal(look(app, "list", "review").attrs["data-drop-open"], undefined, "a blocked column makes no room")
+  assert.equal(look(app, "card", "c").attrs["data-drop-after"], undefined)
+  app.api.keyCard(key("ArrowRight"), "a")
+  assert.match(app.get().message, /Shipped is full, 0 of 0/)
+})
+
+test("P03 the aimed slot opens for keyboard moves and stays shut at home", () => {
+  const value = board()
+  value.columns.review.wipLimit = 4
+  const app = kanban({ defaultValue: value })
+  app.api.keyCard(key(" "), "a")
+  assert.equal(look(app, "card", "a").attrs["data-dragging"], "keyboard")
+  assert.equal(look(app, "list", "ready").attrs["data-drop-open"], undefined, "no gap where the card already is")
+  assert.equal(look(app, "card", "b").attrs["data-drop-after"], undefined)
+  app.api.keyCard(key("ArrowRight"), "a")
+  assert.equal(look(app, "list", "review").attrs["data-drop-open"], "")
+  assert.equal(look(app, "card", "c").attrs["data-drop-before"], "")
+  assert.equal(look(app, "card", "c").attrs["data-drop-after"], "")
+  app.api.keyCard(key("ArrowDown"), "a")
+  assert.equal(look(app, "card", "c").attrs["data-drop-after"], undefined)
+  assert.equal(look(app, "card", "d").attrs["data-drop-before"], "")
+  assert.equal(look(app, "card", "d").attrs["data-drop-after"], "")
+  app.api.keyCard(key("End"), "a")
+  assert.equal(look(app, "list", "review").attrs["data-drop-end"], "")
+  assert.equal(look(app, "card", "d").attrs["data-drop-after"], undefined)
+  app.api.keyCard(key("Enter"), "a")
+  assert.deepEqual(app.get().value.cardOrder.review, ["c", "d", "a"])
+  assert.equal(app.get().message, "Moved Retry to Review, position 3. Review has 3 of 4.")
+})
+
+test("P04 the whole card is a pointer drag source, but not its controls or touch", () => {
+  const app = kanban({ defaultValue: board() })
+  const part = app.part("card", { value: "a" })
+  const pointerdown = part.owner.slots.card.on.pointerdown
+  const calls = []
+  const api = { pointerDown: (...args) => calls.push(args) }
+  const target = (blocked) => ({ closest: (selector) => blocked && selector.includes(blocked) ? {} : null })
+  pointerdown({ pointerType: "mouse", target: target() }, { api, key: "a" })
+  pointerdown({ pointerType: "pen", target: target() }, { api, key: "a" })
+  pointerdown({ pointerType: "touch", target: target() }, { api, key: "a" })
+  pointerdown({ pointerType: "mouse", target: target("kanban-card-handle") }, { api, key: "a" })
+  pointerdown({ pointerType: "mouse", target: target("kanban-actions") }, { api, key: "a" })
+  pointerdown({ pointerType: "mouse", target: target("input") }, { api, key: "a" })
+  assert.deepEqual(calls.map(call => [call[1], call[2]]), [["a", "card"], ["a", "card"]])
+})
