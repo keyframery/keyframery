@@ -4,7 +4,8 @@
     ["Direction", "The incoming period follows the direction of navigation while the toolbar stays in place."],
     ["Fade", "A new view settles in. Reduced motion switches views immediately."],
     ["Press", "Calendar controls respond to a press and keep the focus ring visible."],
-    ["Preview", "A snapped outline follows the pointer when drafting or editing an interval."]
+    ["Preview", "A snapped outline follows the pointer when drafting or editing an interval."],
+    ["Remove", "A deleted event collapses where it stood and its neighbours glide into the room. Undo plays it in reverse. Reduced motion removes it at once."]
   ],
   "keyboard": [
     ["Tab", "Enter or leave the schedule grid. Tab through the event buttons in Agenda."],
@@ -14,6 +15,7 @@
     ["Enter", "Open an event, the cell’s event list, or a new event editor."],
     ["F2", "Enter or leave the cell’s controls. Use arrows to move between them."],
     ["Escape", "Cancel a range, move, resize or open dialog."],
+    ["Delete or Backspace", "Ask to delete the focused event. Cancel has focus; Escape keeps the event."],
     ["Move or Resize", "Choose an event action, adjust it with the arrows and press Enter to apply."]
   ],
   "propDocs": {
@@ -31,6 +33,7 @@
     "EventCalendar.timeEventLimit": "Visible collision columns per timed overlap group. Defaults to 4.",
     "EventCalendar.validate": "A synchronous policy for preview and commit, with access to the supplied events.",
     "EventCalendar.canEditEvent": "Permissions for each operation and event.",
+    "EventCalendar.presentation": "How event details open: a popover beside the event (auto or popover, a sheet on phones), a dialog, or a side panel (panel).",
     "EventCalendar.onVisibleRangeChange": "Receives the visible range and logical fetch range when they change.",
     "EventCalendar.calendars": "Named calendar choices used in the filter. Category colours are supplied separately.",
     "EventCalendar.categories": "Named event categories with optional CSS colours.",

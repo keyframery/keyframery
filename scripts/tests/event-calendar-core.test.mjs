@@ -207,6 +207,32 @@ test("remove requests wait for confirmation and reject a changed record", (t) =>
   assert.equal(local.api.confirmRemove({ reason: "remove-confirm" }).accepted, false)
 })
 
+test("a series removal takes this, the following or all loaded occurrences, and undo puts them back", (t) => {
+  const occurrence = (day) => ({ ...visit, id: "rounds-" + day, start: day + "T09:00:00Z", end: day + "T10:00:00Z",
+    occurrence: { seriesId: "rounds", recurrenceId: day, originalStart: day + "T09:00:00Z" } })
+  const series = ["2026-12-01", "2026-12-03", "2026-12-08"].map(occurrence)
+  for (const [scope, left] of [["this", ["rounds-2026-12-01", "rounds-2026-12-08"]], ["following", ["rounds-2026-12-01"]], ["all", []]]) {
+    const local = calendar(t, { defaultEvents: series })
+    assert.equal(local.api.requestRemove(series[1], { reason: "test" }, "details").accepted, true)
+    local.api.setRemoveScope(scope)
+    assert.equal(local.get().overlay.scope, scope)
+    assert.equal(local.api.confirmRemove({ reason: "remove-confirm" }).accepted, true)
+    assert.deepEqual(local.get().events.map((event) => event.id), left)
+    assert.equal(local.get().removal.events.length, 3 - left.length)
+    assert.equal(local.api.undoRemove().accepted, true)
+    assert.deepEqual(local.get().events.map((event) => event.id).sort(), series.map((event) => event.id))
+    assert.equal(local.get().removal, null)
+    assert.equal(local.api.undoRemove().accepted, false)
+  }
+  const { occurrence: _, ...plain } = visit
+  const single = calendar(t, { defaultEvents: [plain] })
+  single.api.requestRemove(plain, { reason: "test" }, "details")
+  single.api.setRemoveScope("all")
+  assert.equal(single.get().overlay.scope, "this", "an event outside a series has no scope to choose")
+  single.api.cancelRemove()
+  assert.deepEqual(single.get().overlay, { kind: "details", id: plain.id }, "cancelling returns to the details it came from")
+})
+
 test("M11 and M16 render the current controlled feed and predicate", (t) => {
   const { calendarModel } = loadCalendarModule("event-calendar")
   const optimistic = { ...visit, title: "Moved consultation" }

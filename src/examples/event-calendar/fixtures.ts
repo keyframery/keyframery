@@ -65,7 +65,7 @@ export const clinicOptions = {
   label: "Clinic schedule", defaultDate: clinicDate, initialNow: clinicNow,
   defaultView: "week", timeZone: clinicZone, locale: "en-US",
   weekStartsOn: 1, initialScrollTime: "09:00",
-  presentation: "panel", defaultSelectedEventId: followUpId,
+  defaultSelectedEventId: followUpId,
   calendars: clinicCalendars, categories: clinicCategories, defaultEvents: clinicEvents,
   workingHours: ([1, 2, 3, 4, 5] as const).map((weekday) => ({ weekday, start: "09:00", end: "18:00" })),
   backgroundRanges: [

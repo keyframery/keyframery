@@ -79,6 +79,8 @@ async function action(page, name) {
   await page.getByRole("button", { name: /^More actions/ }).last().click()
   return page.getByRole("menuitem", { name, exact: true })
 }
+/* The removal confirmation's destructive key: "Delete event", or "Confirm event removal" in older ports. */
+const confirmRemoval = (page) => page.getByRole("alertdialog").getByRole("button", { name: /^(Delete event|Confirm event removal)$/ })
 const editButton = (page) => page.getByRole("button", { name: /^Edit( time)?$/ })
 /* Sets an editor endpoint ("2026-12-03T07:00"): a datetime field, or a date picker and a time input. */
 async function setEndpoint(page, name, value) {
@@ -288,7 +290,7 @@ const cases = [
       await renamed.click()
       await (await action(page, "Delete")).click()
     }
-    await button(page, "Confirm event removal").click()
+    await confirmRemoval(page).click()
     await renamed.waitFor({ state: "detached" })
   }],
   ["M06", "Pointer draft, move, resize both edges and cancel", examples.edits, async ({ page, prefix }) => {
@@ -579,9 +581,10 @@ const cases = [
 async function confirmWithAgent(page, approve) {
   return page.evaluate(async (approve) => {
     const agent = window.__kfCalendarProof.createAgent({ allow: (step) => !step.confirm || approve })
-    const confirmation = agent.snapshot().find((entry) => entry.label?.startsWith("Remove Dr. Rao"))
-    const ref = confirmation?.ref ?? "Confirm event removal"
-    return agent.act({ steps: [{ ref, action: "press", args: ["Confirm event removal"] }] })
+    const confirmation = agent.snapshot().find((entry) => /^(Remove Dr\. Rao|Delete “Dr\. Rao)/.test(entry.label ?? ""))
+    const key = [...document.querySelectorAll('[role="alertdialog"] button')].find((el) => /^(Delete event|Confirm event removal)$/.test(el.textContent.trim()))
+    const name = key?.textContent.trim() ?? "Confirm event removal"
+    return agent.act({ steps: [{ ref: confirmation?.ref ?? name, action: "press", args: [name] }] })
   }, approve)
 }
 

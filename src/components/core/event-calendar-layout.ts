@@ -26,7 +26,10 @@ export type WorkingInterval = { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; start: strin
 export type Mutation =
   | { kind: "create"; id: string; after: CalendarEvent }
   | { kind: "update" | "move" | "resize"; id: string; before: CalendarEvent; after: CalendarEvent }
-  | { kind: "remove"; id: string; before: CalendarEvent }
+  | { kind: "remove"; id: string; before: CalendarEvent; scope?: RemoveScope }
+
+/* Which loaded occurrences a removal takes: the one event, it and the later ones in its series, or the whole series. */
+export type RemoveScope = "this" | "following" | "all"
 
 export type ChangeResult = { accepted: true } | { accepted: false; message: string }
 export type Validate = (mutation: Mutation, context: {

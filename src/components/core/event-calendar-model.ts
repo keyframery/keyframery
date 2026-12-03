@@ -19,7 +19,8 @@ type ModelState = RangeChange & {
   now: number
   events: readonly CalendarEvent[]
   visibleCalendarIds: readonly string[] | null
-  overlay: { kind: "details"; id: string } | { kind: "overflow"; date: string; ids: readonly string[] } | { kind: "editor" | "remove" | "date" | "filters" } | null
+  overlay: { kind: "details"; id: string } | { kind: "overflow"; date: string; ids: readonly string[] }
+    | { kind: "remove"; event: CalendarEvent; from: "details" | "event" } | { kind: "editor" | "date" | "filters" } | null
   dragPreview?: DragPreview | null
   keyboardEdit?: { original: CalendarEvent; candidate: CalendarEvent; mode: "move" | "start" | "end" } | null
 }
@@ -340,7 +341,9 @@ export function calendarModel(state: ModelState) {
   }
 
   const overlay = state.overlay
-  const overlayEvent = overlay?.kind === "details" ? source.find((event) => event.id === overlay.id) : undefined
+  /* The details stay open under a removal asked for from them, so its confirmation can point at their menu. */
+  const detailsId = overlay?.kind === "details" ? overlay.id : overlay?.kind === "remove" && overlay.from === "details" ? overlay.event.id : undefined
+  const overlayEvent = detailsId === undefined ? undefined : source.find((event) => event.id === detailsId)
   const overlayCards = overlay?.kind === "overflow" ? overlay.ids.flatMap((id) => {
     const event = source.find((record) => record.id === id)
     return event ? [card(event, `overflow/${overlay.date}/${id}`)] : []

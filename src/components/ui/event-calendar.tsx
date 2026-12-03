@@ -16,9 +16,9 @@ export * from "@/components/primitives/event-calendar"
 import * as React from "react"
 
 import {
-  calendarSettings, calendarViews, entryLabel, type EventCalendarOptions, type EventCalendarState, type EventInput, type ScheduleCell, type View,
+  calendarSettings, calendarViews, entryLabel, type CalendarEvent, type EventCalendarOptions, type RemoveScope, type EventCalendarState, type EventInput, type ScheduleCell, type View,
 } from "@/components/core/event-calendar"
-import { formatClock, formatDuration, formatRange, parseInstant, safeLink } from "@/components/core/event-calendar-date"
+import { civilAt, formatClock, formatDuration, formatRange, parseInstant, safeLink } from "@/components/core/event-calendar-date"
 import {
   calendarModel, editorInstants, editorValues, readEditor, type CalendarCard, type CalendarCell, type Ghost,
 } from "@/components/core/event-calendar-model"
@@ -31,7 +31,6 @@ import {
   EventCalendarAgenda, EventCalendarAgendaGroup, EventCalendarAgendaList, EventCalendarAgendaItem, EventCalendarDetails,
   EventCalendarOverflow, EventCalendarEditor, EventCalendarEmpty, EventCalendarStatus, eventCalendarMotion, eventCalendarPress,
 } from "@/components/primitives/event-calendar"
-import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -39,12 +38,15 @@ import { DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePi
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Popover, PopoverContent, PopoverTitle } from "@/components/ui/popover"
+import { Radio, RadioGroup } from "@/components/ui/radio"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { TimeInput } from "@/components/ui/time-input"
+import { createToaster, ToastRegion } from "@/components/ui/toast"
 import { Speed, type SpeedProps } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
@@ -81,6 +83,8 @@ const cardClass = cn(
   "text-[color:color-mix(in_oklab,var(--ec-c)_var(--ec-tone),var(--event-calendar-ink,var(--foreground)))]",
   /* Selected: the solid category colour with white text. */
   "aria-pressed:bg-[var(--ec-c)] aria-pressed:text-white aria-pressed:before:bg-white/75",
+  /* A removal waiting for its answer: the event dims in place, its stripe untouched. */
+  "data-pending-delete:opacity-45",
   "data-dragging:opacity-40 data-editing:opacity-45 data-[status=pending]:opacity-60 data-[status=failed]:ring-1 data-[status=failed]:ring-inset data-[status=failed]:ring-destructive",
   /* The lifted copy that follows the pointer. */
   "data-drag-preview:cursor-grabbing data-drag-preview:shadow-[0_14px_30px_-10px_rgb(0_0_0/0.4),0_3px_8px_-2px_rgb(0_0_0/0.16)] data-drag-preview:[scale:calc(1.015+0.01*var(--kf-flourish,1))]",
@@ -507,7 +511,31 @@ function when(event: NonNullable<Model["overlayEvent"]>, zone: string, locale: s
   return entryLabel({ ...event, title: "" }, zone, locale, hourCycle).replace(/ · $/, "").replace(/^ · /, "")
 }
 
-function Details({ state, model }: { state: EventCalendarState; model: Model }) {
+/* "Fri, Dec 4 · 11:30 AM – 12:30 PM", or "Thu, Dec 3 · All day": the day, then the time. */
+function longWhen(event: CalendarEvent, zone: string, locale: string, hourCycle: EventCalendarOptions["hourCycle"]) {
+  const day = (date: string) => new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
+    .format(new Date(date + "T12:00:00Z"))
+  if (event.allDay) {
+    const last = addDaysIso(event.end, -1)
+    return (last > event.start ? `${day(event.start)} – ${day(last)}` : day(event.start)) + " · All day"
+  }
+  const start = parseInstant(event.start)
+  const end = parseInstant(event.end)
+  const range = formatRange(start, end, zone, locale, hourCycle)
+  return civilAt(start, zone) === civilAt(Math.max(start, end - 1), zone) ? `${day(civilAt(start, zone))} · ${range}` : range
+}
+function addDaysIso(date: string, days: number) {
+  const next = new Date(date + "T00:00:00Z")
+  next.setUTCDate(next.getUTCDate() + days)
+  return next.toISOString().slice(0, 10)
+}
+
+type DetailsHeading = (props: { id?: string; className: string; children: React.ReactNode }) => React.ReactNode
+
+/* Colour and title, the time, the calendar and category, then what you can do. */
+function Details({ state, model, Heading, onClose }: {
+  state: EventCalendarState; model: Model; Heading?: DetailsHeading; onClose?: () => void
+}) {
   const event = model.overlayEvent
   if (!event) return null
   const input = (nativeEvent: Event) => ({ reason: "event-press", event: nativeEvent })
@@ -515,46 +543,185 @@ function Details({ state, model }: { state: EventCalendarState; model: Model }) 
   const editable = state.options.editable !== false
   const category = state.options.categories?.find((item) => item.id === event.categoryId)
   const calendar = state.options.calendars?.find((item) => item.id === event.calendarId)
+  const color = category?.color ?? calendar?.color
   const status = state.options.eventStatuses?.[event.id]
-  return <EventCalendarDetails className="grid gap-3 text-[13px]">
-    {(category || calendar) && <div className="flex flex-wrap gap-1.5 text-[11px] font-medium text-muted-foreground">
-      {[category, calendar].filter(Boolean).map((label) => <span key={label!.id + label!.label} className="rounded-full bg-accent px-2 py-0.5">{label!.label}</span>)}
+  const sourceZone = !event.allDay && event.timeZone && event.timeZone !== state.timeZone ? event.timeZone : undefined
+  return <EventCalendarDetails className="grid gap-3 text-[13px]" style={controlStyle({ "--ec-c": color || "var(--muted-foreground)" })}>
+    {Heading && <div className="flex items-start gap-2.5">
+      <span aria-hidden className="mt-[6px] size-2.5 shrink-0 rounded-full bg-[var(--ec-c)]" />
+      <Heading className="min-w-0 flex-1 text-[15px] leading-[1.35] font-semibold tracking-[-0.01em] break-words">{event.title}</Heading>
+      {onClose && <button type="button" aria-label="Close event details" onClick={onClose} className={cn(
+        "-me-1.5 -mt-1 inline-grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground", eventCalendarPress)}>
+        <svg aria-hidden viewBox="0 0 16 16" className="size-3.5"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+      </button>}
     </div>}
-    <p className="text-[13px] font-medium tabular-nums">{when(event, state.timeZone, model.locale, state.options.hourCycle)}
-      {!event.allDay && <span className="ms-1.5 text-xs font-normal text-muted-foreground">{model.zoneLabel}</span>}</p>
-    {!event.allDay && event.timeZone && event.timeZone !== state.timeZone && <p className="-mt-2 text-xs text-muted-foreground tabular-nums">
-      {when(event, event.timeZone, model.locale, state.options.hourCycle)} · {event.timeZone.split("/").pop()?.replaceAll("_", " ")}</p>}
-    <div data-agent-hidden className="grid gap-2 empty:hidden">
+    <div className={cn("grid gap-1", Heading && "ps-5")}>
+      <p className="text-[13px] leading-[1.35] font-medium tabular-nums" dir="auto">{longWhen(event, state.timeZone, model.locale, state.options.hourCycle)}
+        {!event.allDay && <span className="ms-1.5 text-xs font-normal text-muted-foreground">{model.zoneLabel}</span>}</p>
+      {sourceZone && <p className="text-xs text-muted-foreground tabular-nums" dir="auto">
+        {when(event, sourceZone, model.locale, state.options.hourCycle)} · {sourceZone.split("/").pop()?.replaceAll("_", " ")}</p>}
+    </div>
+    {(category || calendar) && <div className={cn("flex flex-wrap gap-1.5", Heading && "ps-5")}>
+      {calendar && <span className="inline-flex h-6 items-center rounded-full bg-accent px-2.5 text-[11.5px] font-medium text-muted-foreground">{calendar.label}</span>}
+      {category && <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--ec-c)_14%,transparent)] px-2.5 text-[11.5px] font-medium text-[color:color-mix(in_oklab,var(--ec-c)_60%,var(--foreground))]">
+        <span aria-hidden className="size-1.5 rounded-full bg-[var(--ec-c)]" />{category.label}</span>}
+    </div>}
+    <div data-agent-hidden className={cn("grid gap-2 empty:hidden", Heading && "ps-5")}>
       {event.location && <p>{event.location}</p>}
       {event.description && <p className="whitespace-pre-wrap break-words text-muted-foreground">{event.description}</p>}
       {event.guests?.length ? <ul className="grid gap-1">{event.guests.map((guest) => <li key={guest.id}>{guest.label}</li>)}</ul> : null}
       {href && <a href={href} className="underline underline-offset-2">Event link</a>}
     </div>
     {status && <EventCalendarStatus className="text-xs">{status.message ?? (status.status === "pending" ? "Saving…" : "Couldn't save the event.")}</EventCalendarStatus>}
-    {editable && <DetailsActions state={state} event={event} input={input} />}
+    {editable && <DetailsActions state={state} model={model} event={event} input={input} />}
   </EventCalendarDetails>
 }
 
 /* Edit and Move stay one press away; the rarer actions sit in a menu, with Delete last. */
-function DetailsActions({ state, event, input }: {
-  state: EventCalendarState; event: NonNullable<Model["overlayEvent"]>; input: (nativeEvent: Event) => { reason: string; event: Event }
+function DetailsActions({ state, model, event, input }: {
+  state: EventCalendarState; model: Model; event: CalendarEvent; input: (nativeEvent: Event) => { reason: string; event: Event }
 }) {
+  const more = React.useRef<HTMLButtonElement>(null)
   const can = (kind: Parameters<NonNullable<EventCalendarOptions["canEditEvent"]>>[0]) => state.options.canEditEvent?.(kind, event) !== false
   const series = Boolean(event.occurrence && state.options.onEditSeriesRequest)
-  const more = can("resize") || can("remove") || series
-  return <div className="flex flex-wrap items-center gap-2">
+  const hasMore = can("resize") || can("remove") || series
+  const removing = state.overlay?.kind === "remove" && state.overlay.from === "details" ? state.overlay : null
+  return <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
     {can("update") && <Button type="button" variant="primary" size="sm" onClick={() => state.api.edit(event.id)}>Edit</Button>}
     {can("move") && <Button type="button" size="sm" onClick={() => state.api.editOnGrid(event.id, "move")}>Move</Button>}
-    {more && <Menu>
-      <MenuTrigger aria-label={`More actions for ${event.title}`} className="h-8 w-8 px-0"><span aria-hidden className="text-base leading-none">⋯</span></MenuTrigger>
-      <MenuContent align="start" className="w-48">
+    {hasMore && <Menu>
+      <MenuTrigger ref={more} aria-label={`More actions for ${event.title}`} className="ms-auto h-7 w-7 px-0"><span aria-hidden className="text-base leading-none">⋯</span></MenuTrigger>
+      <MenuContent align="end" className="w-48">
         {can("resize") && <MenuItem value="start" onSelect={() => state.api.editOnGrid(event.id, "start")}>Change start</MenuItem>}
         {can("resize") && <MenuItem value="end" onSelect={() => state.api.editOnGrid(event.id, "end")}>Change end</MenuItem>}
         {series && <MenuItem value="series" onSelect={(select) => state.api.editSeries(event, input(select))}>Edit series</MenuItem>}
-        {can("remove") && <><MenuSeparator /><MenuItem value="delete" className="text-destructive" onSelect={(select) => state.api.requestRemove(event, input(select))}>Delete</MenuItem></>}
+        {can("remove") && <><MenuSeparator /><MenuItem value="delete" className="text-destructive" onSelect={(select) => state.api.requestRemove(event, input(select), "details")}>Delete</MenuItem></>}
       </MenuContent>
     </Menu>}
+    {removing && <RemoveConfirm state={state} model={model} anchor={more} returnTo={() => more.current}
+      onCancel={() => requestAnimationFrame(() => more.current?.focus())} />}
   </div>
+}
+
+const scopes: { value: RemoveScope; label: string }[] = [
+  { value: "this", label: "This event" }, { value: "following", label: "This and following" }, { value: "all", label: "All events" },
+]
+
+type Rectish = { getBoundingClientRect: () => DOMRect }
+
+/* Where an anchored confirmation sits: under its anchor, end-aligned, above it when there's no room
+   below, kept 8px inside the viewport. The arrow points back at the anchor's centre. */
+function useAnchoredPlace(anchor: Rectish, content: React.RefObject<HTMLElement | null>, active: boolean) {
+  const [place, setPlace] = React.useState<{ x: number; y: number; arrow: number; side: "top" | "bottom" } | null>(null)
+  React.useLayoutEffect(() => {
+    if (!active) return
+    const measure = () => {
+      const box = anchor.getBoundingClientRect()
+      const panel = content.current
+      if (!panel) return
+      const width = panel.offsetWidth
+      const height = panel.offsetHeight
+      const view = { width: document.documentElement.clientWidth, height: window.innerHeight }
+      const rtl = getComputedStyle(panel).direction === "rtl"
+      const below = box.bottom + 10 + height <= view.height - 8 || box.top - 10 - height < 8
+      const ideal = rtl ? box.left : box.right - width
+      const x = Math.min(Math.max(8, ideal), view.width - width - 8)
+      const y = below ? box.bottom + 10 : box.top - 10 - height
+      const arrow = Math.min(Math.max(14, box.left + box.width / 2 - x), width - 14)
+      setPlace((last) => last && last.x === x && last.y === y && last.arrow === arrow ? last : { x, y, arrow, side: below ? "bottom" : "top" })
+    }
+    measure()
+    const frame = requestAnimationFrame(measure)
+    window.addEventListener("resize", measure)
+    window.addEventListener("scroll", measure, true)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener("resize", measure)
+      window.removeEventListener("scroll", measure, true)
+    }
+  }, [anchor, content, active])
+  return place
+}
+
+/* Asks before a removal, beside what asked for it: the details' menu, or the event itself; a sheet
+   on phones. Cancel has focus, so Enter deletes only from the Delete key itself; Escape goes back. */
+function RemoveConfirm({ state, model, anchor, onCancel, returnTo }: {
+  state: EventCalendarState; model: Model; anchor: React.RefObject<HTMLElement | null> | Rectish; onCancel?: () => void
+  returnTo?: () => HTMLElement | null | undefined
+}) {
+  const overlay = state.overlay?.kind === "remove" ? state.overlay : null
+  const cancel = React.useRef<HTMLButtonElement>(null)
+  const content = React.useRef<HTMLDivElement>(null)
+  const target = React.useMemo<Rectish>(() => "current" in anchor
+    ? { getBoundingClientRect: () => anchor.current?.getBoundingClientRect() ?? new DOMRect() } : anchor, [anchor])
+  const sheet = state.compact
+  const place = useAnchoredPlace(target, content, Boolean(overlay) && !sheet)
+  if (!overlay) return null
+  const event = overlay.event
+  const time = longWhen(event, state.timeZone, model.locale, state.options.hourCycle)
+  /* A task later, so the Escape that closes this has already passed the details under it. */
+  const close = () => { setTimeout(() => { state.api.cancelRemove(); onCancel?.() }) }
+  return <AlertDialog open onOpenChange={(open) => { if (!open) close() }}>
+    <AlertDialogContent ref={content} initialFocus={() => cancel.current} finalFocus={returnTo ?? "none"} data-side={sheet ? undefined : place?.side}
+      data-presentation={sheet ? "sheet" : "popover"}
+      style={controlStyle({ "--ec-confirm-x": `${place?.x ?? -9999}px`, "--ec-confirm-y": `${place?.y ?? -9999}px`, "--ec-confirm-arrow": `${place?.arrow ?? 0}px` })}
+      className={cn("overflow-visible rounded-[14px] p-4",
+        sheet ? "inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-b-none pt-6 pb-[calc(1rem+env(safe-area-inset-bottom))] after:absolute after:top-2 after:left-1/2 after:h-1 after:w-9 after:-translate-x-1/2 after:rounded-full after:bg-foreground/15"
+          : "inset-auto start-auto m-0 w-[19rem] [left:var(--ec-confirm-x)] [top:var(--ec-confirm-y)] data-[side=bottom]:origin-top-right data-[side=top]:origin-bottom-right",
+      )}>
+      {!sheet && <span aria-hidden className={cn(
+        "absolute left-[calc(var(--ec-confirm-arrow)-6px)] size-3 rotate-45 bg-[var(--alert-dialog-face,var(--popover))]",
+        place?.side === "top" ? "-bottom-1.5 shadow-[1px_1px_0_0_rgb(0_0_0/0.06)] dark:shadow-[1px_1px_0_0_rgb(255_255_255/0.08)]"
+          : "-top-1.5 shadow-[-1px_-1px_0_0_rgb(0_0_0/0.06)] dark:shadow-[-1px_-1px_0_0_rgb(255_255_255/0.08)]",
+      )} />}
+      <AlertDialogTitle className="text-[14px] leading-5 break-words">Delete “{event.title}”?</AlertDialogTitle>
+      <AlertDialogDescription className="mt-1 text-[12.5px] leading-[1.35] tabular-nums" dir="auto">{time}</AlertDialogDescription>
+      {event.occurrence && <RadioGroup aria-label="Which events to delete" value={overlay.scope}
+        onValueChange={(scope) => state.api.setRemoveScope(scope as RemoveScope)} className="mt-3 grid gap-1.5">
+        {scopes.map((scope) => <label key={scope.value} className="flex cursor-pointer items-center gap-2.5 text-[13px] leading-5">
+          <Radio value={scope.value} />{scope.label}
+        </label>)}
+      </RadioGroup>}
+      {state.error && <p role="alert" className="mt-3 text-[12.5px] text-destructive">{state.error}</p>}
+      <div className="mt-4 flex justify-end gap-2">
+        <Button ref={cancel} type="button" size="md" onClick={close}>Cancel</Button>
+        <Button type="button" variant="primary" size="md" data-agent-confirm={`Remove ${event.title}, ${time}?`}
+          style={controlStyle({ "--button-face": "var(--destructive)", "--button-ink": "white" })}
+          onClick={(click) => state.api.confirmRemove({ reason: "remove-confirm", event: click.nativeEvent })}>Delete event</Button>
+      </div>
+    </AlertDialogContent>
+  </AlertDialog>
+}
+
+/* Points a popover at an event's card, read on every check, so it follows the grid as it scrolls. */
+function useEventAnchor(frame: React.RefObject<HTMLElement | null>, id: string | undefined) {
+  return React.useMemo(() => ({
+    getBoundingClientRect: () => {
+      const card = Array.from(frame.current?.querySelectorAll<HTMLElement>('[data-slot="event-calendar-event"]') ?? [])
+        .find((element) => element.dataset.eventId === id)
+      return card?.getBoundingClientRect() ?? frame.current?.getBoundingClientRect() ?? new DOMRect()
+    },
+  }), [frame, id])
+}
+
+/* The details float beside the event, on whichever side has room, so the week keeps its width. */
+function DetailsPopover({ state, model, frame }: { state: EventCalendarState; model: Model; frame: React.RefObject<HTMLElement | null> }) {
+  const anchor = useEventAnchor(frame, model.overlayEvent?.id)
+  const current = React.useRef(state.overlay)
+  current.current = state.overlay
+  /* Focus that drops to the page because a confirmation above closed is not the reader leaving. */
+  const close = (reason?: string) => {
+    const lost = reason === "focus-out" && (!document.activeElement || document.activeElement === document.body)
+    if (current.current?.kind === "details" && !lost) state.api.setOverlay(null)
+  }
+  return <Popover open presentation={state.compact ? "sheet" : "popover"}
+    onOpenChange={(open, details) => { if (!open) close((details as { reason?: string } | undefined)?.reason) }}>
+    <PopoverContent anchor={anchor} side="end" align="start" sideOffset={10} initialFocus="content"
+      className="w-[18.5rem] p-4 data-[presentation=sheet]:px-4">
+      <Details state={state} model={model} onClose={() => state.api.setOverlay(null)}
+        Heading={({ className, children }) => <PopoverTitle className={className}>{children}</PopoverTitle>} />
+    </PopoverContent>
+  </Popover>
 }
 
 /* The calendar opens these popovers itself, so move focus in once they show: to the current day, or the first box. */
@@ -572,9 +739,22 @@ function FocusInside({ children }: { children: React.ReactNode }) {
 
 type Anchors = { date: React.RefObject<HTMLButtonElement | null>; filters: React.RefObject<HTMLButtonElement | null> }
 
-function Overlay({ state, model, editorFields, anchors }: { state: EventCalendarState; model: Model; editorFields?: (draft: EventInput) => React.ReactNode; anchors: Anchors }) {
+/* A removal asked for on the event itself (the Delete key, or an agent) asks beside its card. */
+function RemoveFromEvent({ state, model, frame }: { state: EventCalendarState; model: Model; frame: React.RefObject<HTMLElement | null> }) {
+  const anchor = useEventAnchor(frame, state.overlay?.kind === "remove" ? state.overlay.event.id : undefined)
+  return <RemoveConfirm state={state} model={model} anchor={anchor} />
+}
+
+function Overlay({ state, model, editorFields, anchors, frame }: {
+  state: EventCalendarState; model: Model; editorFields?: (draft: EventInput) => React.ReactNode; anchors: Anchors; frame: React.RefObject<HTMLElement | null>
+}) {
   const overlay = state.overlay
-  if (!overlay || (overlay.kind === "details" && (!model.overlayEvent || state.options.presentation === "panel"))) return null
+  if (!overlay) return null
+  const presentation = state.options.presentation
+  const details = overlay.kind === "details" || overlay.kind === "remove" && overlay.from === "details"
+  if (details && (!model.overlayEvent || presentation === "panel")) return null
+  if (details && presentation !== "dialog") return <DetailsPopover state={state} model={model} frame={frame} />
+  if (overlay.kind === "remove" && overlay.from === "event") return <RemoveFromEvent state={state} model={model} frame={frame} />
   const close = () => state.api.setOverlay(null)
   if (overlay.kind === "date" || overlay.kind === "filters") {
     const trigger = overlay.kind === "date" ? anchors.date : anchors.filters
@@ -598,34 +778,38 @@ function Overlay({ state, model, editorFields, anchors }: { state: EventCalendar
       </PopoverContent>
     </Popover>
   }
-  if (overlay.kind === "remove") {
-    const question = `Remove ${overlay.event.title} on ${overlay.event.start.slice(0, 10)}?`
-    return <AlertDialog open onOpenChange={(open) => { if (!open) close() }}>
-      <AlertDialogContent>
-        <AlertDialogTitle>{question}</AlertDialogTitle>
-        <AlertDialogDescription>This removes the event from the schedule.</AlertDialogDescription>
-        {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
-        <div className="flex justify-end gap-2">
-          <AlertDialogClose value="cancel" className={keyClass}>Cancel</AlertDialogClose>
-          <Button type="button" variant="destructive" data-agent-confirm={question} onClick={(event) => state.api.confirmRemove({ reason: "remove-confirm", event: event.nativeEvent })}>Confirm event removal</Button>
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
-  }
   const title = overlay.kind === "details" ? model.overlayEvent?.title
         : overlay.kind === "overflow" ? `Events on ${overlay.date}` : overlay.kind === "editor" && overlay.editor.id ? "Edit event" : "New event"
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) close() }} modal={overlay.kind !== "details" || state.compact || state.options.presentation === "dialog"}>
+    <Dialog open onOpenChange={(open) => { if (!open && state.overlay?.kind !== "remove") close() }} modal={!details || state.compact || presentation === "dialog"}>
       <DialogContent className="max-h-[90dvh] max-w-[32rem] overflow-y-auto">
         <DialogTitle>{title}</DialogTitle>
         {overlay.kind === "overflow" && <EventCalendarOverflow className="grid max-h-72 gap-1.5 overflow-y-auto">
           {model.overlayCards.map((item) => <Card key={item.key} item={item} state={state} />)}
         </EventCalendarOverflow>}
-        {overlay.kind === "details" && <Details state={state} model={model} />}
+        {details && <Details state={state} model={model} />}
         {overlay.kind === "editor" && <Editor state={state} editorFields={editorFields} />}
       </DialogContent>
     </Dialog>
   )
+}
+
+/* "Event deleted · Undo" for six seconds after each removal; Undo puts it back where it was. */
+function useRemovalToast(state: EventCalendarState) {
+  const [toaster] = React.useState(() => createToaster({ duration: 6000 }))
+  const shown = React.useRef<string | undefined>(undefined)
+  const api = state.api
+  const removal = state.removal
+  React.useEffect(() => {
+    if (!removal) return
+    if (shown.current) toaster.dismiss(shown.current)
+    const count = removal.events.length
+    shown.current = toaster(count === 1 ? "Event deleted" : `${count} events deleted`, {
+      action: { label: "Undo", onAction: () => { api.undoRemove({ reason: "remove-undo" }) } },
+    })
+  }, [removal, toaster, api])
+  React.useEffect(() => () => toaster.dismiss(), [toaster])
+  return toaster
 }
 
 function Content({ state, editorFields, events, eventFilter }: {
@@ -644,6 +828,8 @@ function Content({ state, editorFields, events, eventFilter }: {
   const views = state.options.availableViews?.filter((view) => calendarViews.includes(view)) ?? calendarViews
   const panel = state.options.presentation === "panel" && model.overlayEvent
   const anchors = { date: React.useRef<HTMLButtonElement>(null), filters: React.useRef<HTMLButtonElement>(null) }
+  const frame = React.useRef<HTMLDivElement>(null)
+  const toaster = useRemovalToast(state)
   return (
     <>
       <style href="kf-event-calendar" precedence="default">{eventCalendarMotion}</style>
@@ -684,7 +870,7 @@ function Content({ state, editorFields, events, eventFilter }: {
           </EventCalendarViewTrigger>
         </div>
       </EventCalendarToolbar>
-      <div className={cn("overflow-hidden rounded-xl border", border)}>
+      <div ref={frame} className={cn("overflow-hidden rounded-xl border", border)}>
         {model.strip.length > 0 && <EventCalendarDayStrip className={cn("flex border-b", border)}>
           {model.strip.map((day) => <EventCalendarDayButton key={day.date} value={day.date}
             aria-label={day.label} className={cn("grid min-h-12 min-w-0 flex-1 place-items-center content-center gap-0.5 border-e text-[11px] last:border-e-0 aria-pressed:bg-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_6%,transparent)]", rule, day.weekend && weekend, eventCalendarPress)}>
@@ -719,7 +905,8 @@ function Content({ state, editorFields, events, eventFilter }: {
           <kbd className="rounded-[4px] border border-border bg-background px-1 font-sans text-[10px] leading-4 text-foreground shadow-xs">{key}</kbd>{label}</span>)}
       </p>}
       <EventCalendarPreview className="pointer-events-none fixed start-[var(--event-calendar-preview-x)] top-[var(--event-calendar-preview-y)] z-50 h-[var(--event-calendar-preview-height)] w-[var(--event-calendar-preview-width)] rounded-[var(--event-calendar-event-radius,6px)] border-[1.5px] border-dashed border-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_45%,transparent)] data-[invalid=true]:border-destructive" />
-      <Overlay state={state} model={model} editorFields={editorFields} anchors={anchors} />
+      <Overlay state={state} model={model} editorFields={editorFields} anchors={anchors} frame={frame} />
+      <ToastRegion toaster={toaster} side="bottom" align="end" aria-label="Calendar notifications" />
     </>
   )
 }

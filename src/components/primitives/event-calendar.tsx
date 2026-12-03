@@ -57,8 +57,32 @@ export const eventCalendarMotion = `
 [data-slot="event-calendar-event"][data-drag-preview] {
   animation: kf-event-lift calc(180ms * var(--kf-speed,1)) var(--ease-spring) both;
 }
+/* Removing: the card collapses where it stood and fades; the cards beside it glide into the room it
+   leaves. Undo plays the same collapse in reverse. Subtle keeps only the fade and the glide. */
+@keyframes kf-event-leave {
+  to { opacity: 0; scale: calc(1 - 0.06 * var(--kf-flourish,1)) calc(1 - 0.35 * var(--kf-flourish,1)); filter: blur(calc(2px * var(--kf-flourish,1))); }
+}
+@keyframes kf-event-enter {
+  from { opacity: 0; scale: calc(1 - 0.06 * var(--kf-flourish,1)) calc(1 - 0.35 * var(--kf-flourish,1)); filter: blur(calc(2px * var(--kf-flourish,1))); }
+}
+[data-slot="event-calendar-leaving"] {
+  pointer-events: none; transform-origin: 50% 0;
+  animation: kf-event-leave calc(220ms * var(--kf-speed,1)) var(--ease-house) both;
+}
+[data-slot="event-calendar-event"][data-entering] {
+  transform-origin: 50% 0;
+  animation: kf-event-enter calc(320ms * var(--kf-speed,1)) var(--ease-spring) both;
+}
+[data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] {
+  transition-property: inset-inline-start, width, top, height, opacity, background-color;
+  transition-duration: calc(320ms * var(--kf-speed,1));
+  transition-timing-function: var(--ease-house);
+}
 @media (prefers-reduced-motion: reduce) {
   [data-slot="event-calendar"] [data-period-motion],
-  [data-slot="event-calendar-event"][data-drag-preview] { animation: none; }
+  [data-slot="event-calendar-event"][data-drag-preview],
+  [data-slot="event-calendar-event"][data-entering],
+  [data-slot="event-calendar-leaving"] { animation: none; }
+  [data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] { transition: none; }
 }
 `
