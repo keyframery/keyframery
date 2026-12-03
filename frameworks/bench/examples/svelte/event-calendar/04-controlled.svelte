@@ -54,7 +54,7 @@
 </script>
 
 <div class="grid w-full gap-3">
-  <EventCalendar {...clinicOptions} label="Clinic schedule with saving" {events} {eventStatuses} {busy}
+  <EventCalendar {...clinicOptions} defaultEvents={undefined} label="Clinic schedule with saving" {events} {eventStatuses} {busy}
     canEditEvent={(_, event) => !event || !saves.has(event.id)}
     onEventsChange={(_, details) => { if (!persist(details.mutation)) details.cancel() }}
     onVisibleRangeChange={loadRange} />

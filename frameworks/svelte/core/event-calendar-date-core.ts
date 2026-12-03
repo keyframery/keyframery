@@ -264,3 +264,81 @@ export function stepDate(date: string, view: View, delta: number, agendaDays: nu
   const count = view === "week" ? 7 : view === "agenda" ? agendaDays : 1
   return addDays(date, count * delta)
 }
+
+const hours = new Map<string, Intl.DateTimeFormat>()
+const ranges = new Map<string, Intl.DateTimeFormat>()
+const units = new Map<string, Intl.NumberFormat>()
+const zoneNames = new Map<string, Intl.DateTimeFormat>()
+
+/** An hour label split into the number and its day period: "9" + "AM", or "09" + "" in 24-hour locales. */
+export function formatHour(instant: number, zone: string, locale: string, hourCycle: HourCycle = "locale"): { hour: string; period: string } {
+  const key = JSON.stringify([zone, locale, hourCycle])
+  let formatter = hours.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "numeric", hourCycle: hourCycle === "locale" ? undefined : hourCycle })
+    hours.set(key, formatter)
+  }
+  const parts = formatter.formatToParts(instant)
+  const hour = parts.filter((part) => part.type === "hour").map((part) => part.value).join("")
+  const period = parts.filter((part) => part.type === "dayPeriod").map((part) => part.value).join("")
+  return hour ? { hour, period } : { hour: formatter.format(instant), period: "" }
+}
+
+/** "3:00 – 4:30 PM"; with the weekday when the range crosses a date or `withDay` is set. */
+export function formatRange(start: number, end: number, zone: string, locale: string, hourCycle: HourCycle = "locale", withDay = false): string {
+  const crosses = civilAt(start, zone) !== civilAt(Math.max(start, end - 1), zone)
+  const key = JSON.stringify([zone, locale, hourCycle, withDay, crosses])
+  let formatter = ranges.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      timeZone: zone, hour: "numeric", minute: "2-digit", hourCycle: hourCycle === "locale" ? undefined : hourCycle,
+      weekday: withDay || crosses ? "short" : undefined,
+      // A range over midnight names both days in full, so "Thu, Dec 3, 11 PM – Fri, Dec 4, 1 AM" reads plainly.
+      month: crosses ? "short" : undefined, day: crosses ? "numeric" : undefined,
+    })
+    ranges.set(key, formatter)
+  }
+  if (!(end > start)) return formatter.format(start)
+  return formatter.formatRange(start, end)
+}
+
+function unit(locale: string, name: "day" | "hour" | "minute") {
+  const key = locale + name
+  let formatter = units.get(key)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, { style: "unit", unit: name, unitDisplay: name === "day" ? "long" : "short" })
+    units.set(key, formatter)
+  }
+  return formatter
+}
+
+/** "1 h 30 min", "45 min", "2 days". English uses the compact "h"; other locales use their own short units. */
+export function formatDuration(ms: number, locale: string): string {
+  const minutes = Math.round(Math.abs(ms) / MINUTE)
+  if (minutes > 0 && minutes % 1440 === 0) return unit(locale, "day").format(minutes / 1440)
+  // Past a day, lead with the days: "1 day 1 h", not "25 h".
+  if (minutes > 1440) return unit(locale, "day").format(Math.floor(minutes / 1440)) + " " + formatDuration((minutes % 1440) * MINUTE, locale)
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  const english = /^en\b/i.test(locale)
+  const hourText = h === 0 ? "" : english ? `${h} h` : unit(locale, "hour").format(h)
+  const minuteText = m === 0 && h > 0 ? "" : unit(locale, "minute").format(m)
+  return [hourText, minuteText].filter(Boolean).join(" ")
+}
+
+/** "+30 min", "−1 h 15 min", "+1 day"; empty when nothing changed. */
+export function formatDelta(ms: number, locale: string): string {
+  if (Math.round(ms / MINUTE) === 0) return ""
+  return (ms > 0 ? "+" : "−") + formatDuration(ms, locale)
+}
+
+/** The zone's short name for a date, like "EST" or "GMT+5:30". */
+export function zoneLabel(instant: number, zone: string, locale: string): string {
+  const key = zone + locale
+  let formatter = zoneNames.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "short" })
+    zoneNames.set(key, formatter)
+  }
+  return formatter.formatToParts(instant).find((part) => part.type === "timeZoneName")?.value ?? zone
+}

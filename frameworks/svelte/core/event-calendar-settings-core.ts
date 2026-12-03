@@ -1,5 +1,7 @@
 import { addDays, daysBetween, firstDayOfWeek, formatDate, isISODate } from "@ui-sdk/core/date"
-import { civilAt, formatClock, parseInstant, type CivilRange, type View } from "$lib/components/keyframery/core/event-calendar-date-core"
+import {
+  civilAt, formatClock, formatDelta, formatDuration, formatRange, parseInstant, type CivilRange, type View,
+} from "$lib/components/keyframery/core/event-calendar-date-core"
 import type { CalendarChoice, CalendarEvent, Mutation, Timing, Validate, WorkingInterval } from "$lib/components/keyframery/core/event-calendar-layout-core"
 import type { ChangeDetails } from "@ui-sdk/core"
 
@@ -120,4 +122,50 @@ export function entryLabel(event: CalendarEvent, zone: string, locale: string, h
   const endDate = civilAt(end, zone)
   const endLabel = endDate === date ? "" : formatDate(endDate, locale, { dateStyle: "medium" }) + ", "
   return `${formatDate(date, locale, { dateStyle: "full" })}, ${formatClock(start, zone, locale, hourCycle, true)}–${endLabel}${formatClock(end, zone, locale, hourCycle, true)} · ${event.title}`
+}
+
+export type ChangeMode = "move" | "start" | "end" | "create"
+export type ChangeReadout = { range: string; duration: string; delta: string; detail: string; sentence: string }
+
+function span(event: Pick<CalendarEvent, "allDay" | "start" | "end">) {
+  if (event.allDay) return daysBetween(event.start, event.end) * 86_400_000
+  return parseInstant(event.end) - parseInstant(event.start)
+}
+
+/**
+ * What a move, resize or new range reads as while it happens: the new range ("3:00 – 4:30 PM"), the
+ * length ("1 h 30 min") and the change against `before` ("+30 min"). A move measures how far the start
+ * travelled; a resize measures how much longer or shorter the event became. `sentence` is the final
+ * announcement for screen readers.
+ */
+export function describeChange(
+  before: Pick<CalendarEvent, "allDay" | "start" | "end" | "title"> | null,
+  after: Pick<CalendarEvent, "allDay" | "start" | "end" | "title">,
+  mode: ChangeMode, zone: string, locale: string, hourCycle?: EventCalendarOptions["hourCycle"],
+): ChangeReadout {
+  const length = span(after)
+  let range: string
+  let shifted = 0
+  if (after.allDay) {
+    const last = addDays(after.end, -1)
+    range = last === after.start ? formatDate(after.start, locale, { weekday: "short", month: "short", day: "numeric" })
+      : `${formatDate(after.start, locale, { weekday: "short", month: "short", day: "numeric" })} \u2013 ${formatDate(last, locale, { weekday: "short", month: "short", day: "numeric" })}`
+    if (before?.allDay) shifted = daysBetween(before.start, after.start) * 86_400_000
+  } else {
+    const start = parseInstant(after.start)
+    const end = parseInstant(after.end)
+    const day = before && !before.allDay && civilAt(parseInstant(before.start), zone) !== civilAt(start, zone)
+    range = formatRange(start, end, zone, locale, hourCycle, Boolean(day))
+    if (before && !before.allDay) shifted = start - parseInstant(before.start)
+  }
+  const duration = formatDuration(length, locale)
+  const delta = !before ? "" : mode === "move" ? formatDelta(shifted, locale) : formatDelta(length - span(before), locale)
+  const detail = delta ? `${duration} · ${delta}` : duration
+  const title = after.title || before?.title || "Event"
+  const longRange = after.allDay ? range
+    : `${formatDate(civilAt(parseInstant(after.start), zone), locale, { weekday: "long" })}, ${range}`
+  const sentence = mode === "create" ? `New event, ${longRange}, ${duration}.`
+    : mode === "move" ? `${title} moved to ${longRange}${delta ? `, ${delta.replace("\u2212", "-")}` : ""}.`
+      : `${title} now ${mode === "start" ? "starts" : "ends"} ${longRange}, ${duration}${delta ? ` (${delta.replace("\u2212", "-")})` : ""}.`
+  return { range, duration, delta, detail, sentence }
 }

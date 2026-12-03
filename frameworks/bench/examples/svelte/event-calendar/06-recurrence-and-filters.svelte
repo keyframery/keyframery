@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Dialog, DialogClose, DialogContent, DialogTitle } from "$lib/components/keyframery/dialog"
   import { EventCalendar, type CalendarEvent } from "$lib/components/keyframery/event-calendar"
+  import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "$lib/components/keyframery/select"
   import { clinicOptions } from "./fixtures"
 
   const occurrences: CalendarEvent[] = ["2026-11-26", "2026-12-03", "2026-12-10"].map((day, index) => {
@@ -18,6 +19,7 @@
     start: "2026-12-03T16:45:00Z", end: "2026-12-03T18:00:00Z", guests: [{ id: "shah", label: "Dr. Lila Shah" }],
   })
 
+  const clinicians = [{ value: "all", label: "All clinicians" }, { value: "rao", label: "Dr. Anika Rao" }, { value: "shah", label: "Dr. Lila Shah" }]
   let assignee = $state("")
   let series = $state.raw<CalendarEvent | null>(null)
   const eventFilter = $derived.by(() => {
@@ -27,13 +29,15 @@
 </script>
 
 <div class="grid w-full gap-3">
-  <label class="flex w-fit items-center gap-3 text-sm">Clinician
-    <select class="rounded-md border bg-background p-2" bind:value={assignee}>
-      <option value="">All clinicians</option>
-      <option value="rao">Dr. Anika Rao</option>
-      <option value="shah">Dr. Lila Shah</option>
-    </select>
-  </label>
+  <div class="flex w-fit items-center gap-3 text-sm">
+    <span id="clinician">Clinician</span>
+    <Select value={assignee || "all"} items={clinicians} onValueChange={(value) => { assignee = !value || value === "all" ? "" : value as string }}>
+      <SelectTrigger aria-labelledby="clinician" class="w-44"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {#each clinicians as person (person.value)}<SelectItem value={person.value}><SelectItemText>{person.label}</SelectItemText><SelectItemIndicator /></SelectItem>{/each}
+      </SelectContent>
+    </Select>
+  </div>
   <EventCalendar {...clinicOptions} label="Care team schedule" defaultView="agenda" defaultDate="2026-11-26" agendaDays={15}
     defaultEvents={occurrences} defaultSelectedEventId={null} {eventFilter}
     canEditEvent={(_, event) => event?.id !== "rounds-2026-11-26"}

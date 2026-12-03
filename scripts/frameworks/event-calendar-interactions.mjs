@@ -282,6 +282,13 @@ const cases = [
     await fillTitle(page, "Diagnostic imaging consult")
     const renamed = part(page, "event").filter({ hasText: "Diagnostic imaging consult" }).first()
     await renamed.click()
+    /* The details beside the event are a dialog named by the event's title. */
+    const details = dialog(page, "Diagnostic imaging consult")
+    await details.waitFor({ state: "visible" })
+    /* Focus moves into the details a frame after they show. */
+    await page.waitForFunction((element) => element.contains(document.activeElement), await details.elementHandle())
+    await checkPattern(page, details, "dialog")
+    if (!await details.isVisible()) await clickAndWait(renamed, details)
     const confirm = page.getByRole("alertdialog")
     await clickAndWait(await action(page, "Delete"), confirm)
     await picture(page, prefix + "-delete")
@@ -292,6 +299,9 @@ const cases = [
     }
     await confirmRemoval(page).click()
     await renamed.waitFor({ state: "detached" })
+    /* "Event deleted" offers it back: Undo restores the same record. */
+    await clickAndWait(page.getByRole("button", { name: "Undo", exact: true }), renamed)
+    assert.equal(await renamed.getAttribute("data-event-id"), createdId)
   }],
   ["M06", "Pointer draft, move, resize both edges and cancel", examples.edits, async ({ page, prefix }) => {
     const empty = (hour) => cell(page, "2026-12-03", new RegExp(hour + "[:.]00.*AM", "i"))
@@ -571,7 +581,16 @@ const cases = [
     assert.ok(await band.count() > 0)
     assert.match(await band.first().getAttribute("aria-label") ?? "", /Room 3 unavailable/)
     await loaded(page, framework, examples.recurrence)
-    await choose(page, page.getByRole("combobox", { name: "Clinician" }), "Dr. Anika Rao", "rao")
+    const clinician = page.getByRole("combobox", { name: "Clinician" })
+    if (!await clinician.evaluate((el) => el instanceof HTMLSelectElement)) {
+      await clinician.click()
+      const list = page.getByRole("listbox").last()
+      await list.waitFor({ state: "visible" })
+      await checkPattern(page, list, "listbox")
+      if (await list.isVisible()) await page.keyboard.press("Escape")
+      await list.waitFor({ state: "hidden" })
+    }
+    await choose(page, clinician, "Dr. Anika Rao", "rao")
     await event(page, "service-window").waitFor({ state: "detached" })
     for (const day of ["2026-11-26", "2026-12-03", "2026-12-10"])
       await event(page, "rounds-" + day).waitFor({ state: "visible" })

@@ -26,7 +26,10 @@ export type WorkingInterval = { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; start: strin
 export type Mutation =
   | { kind: "create"; id: string; after: CalendarEvent }
   | { kind: "update" | "move" | "resize"; id: string; before: CalendarEvent; after: CalendarEvent }
-  | { kind: "remove"; id: string; before: CalendarEvent }
+  | { kind: "remove"; id: string; before: CalendarEvent; scope?: RemoveScope }
+
+/* Which loaded occurrences a removal takes: the one event, it and the later ones in its series, or the whole series. */
+export type RemoveScope = "this" | "following" | "all"
 
 export type ChangeResult = { accepted: true } | { accepted: false; message: string }
 export type Validate = (mutation: Mutation, context: {
@@ -158,7 +161,12 @@ export function createEventIndex(input: readonly CalendarEvent[], zone: string):
 }
 
 type Clip = { key: string; event: CalendarEvent; start: number; end: number }
-export type TimedSegment = Clip & { column: number; columns: number; span: number }
+/**
+ * `column`, `columns` and `span` place an event in side-by-side lanes. `depth` is set instead when the
+ * group cascades: every overlap in it starts at least `cascadeMinutes` after the event it overlaps, so a
+ * later event is drawn indented over the earlier one and keeps most of the column's width.
+ */
+export type TimedSegment = Clip & { column: number; columns: number; span: number; depth?: number }
 export type TimedOverflow = { start: number; end: number; events: CalendarEvent[] }
 
 function limitOf(value: number, fallback: number) {
@@ -183,7 +191,7 @@ function laneOverlaps(lane: readonly Clip[], event: Clip) {
   return next !== undefined && next.start < event.end
 }
 
-export function layoutTimed(events: readonly CalendarEvent[], day: string, zone: string, limit = 4) {
+export function layoutTimed(events: readonly CalendarEvent[], day: string, zone: string, limit = 4, cascadeMinutes = 30) {
   const first = dayStart(day, zone)
   const last = dayStart(addDays(day, 1), zone)
   const segments: TimedSegment[] = []
@@ -200,9 +208,37 @@ export function layoutTimed(events: readonly CalendarEvent[], day: string, zone:
   clips.sort(earlierThan)
 
   let lanes: Clip[][] = []
+  let group: Clip[] = []
   let groupEnd = -Infinity
   const maxLanes = limitOf(limit, 4)
+  const gap = Math.max(0, cascadeMinutes) * 60_000
+  // A group cascades when no two overlapping events start closer than `gap`. Depth is one more than the
+  // deepest earlier event it overlaps, capped so a long chain still leaves room for titles.
+  function cascade(clips: readonly Clip[]) {
+    if (clips.length < 2 || gap === 0 || lanes.flat().length !== clips.length) return null
+    const depths: number[] = []
+    for (const [index, clip] of clips.entries()) {
+      let depth = 0
+      for (let earlier = 0; earlier < index; earlier++) {
+        const other = clips[earlier]!
+        if (other.end <= clip.start) continue
+        if (clip.start - other.start < gap) return null
+        depth = Math.max(depth, depths[earlier]! + 1)
+      }
+      if (depth > 3) return null
+      depths.push(depth)
+    }
+    return depths
+  }
   function completeGroup() {
+    const depths = cascade(group)
+    if (depths) {
+      for (const [index, clip] of group.entries()) segments.push({ ...clip, column: 0, columns: 1, span: 1, depth: depths[index] })
+      lanes = []
+      group = []
+      return
+    }
+    group = []
     for (const [column, lane] of lanes.entries()) {
       for (const event of lane) {
         let span = 1
@@ -216,6 +252,7 @@ export function layoutTimed(events: readonly CalendarEvent[], day: string, zone:
   for (const clip of clips) {
     if (clip.start >= groupEnd) completeGroup()
     groupEnd = Math.max(groupEnd, clip.end)
+    group.push(clip)
     // Every lane is seeded with its first clip when it is allocated.
     const free = lanes.find((lane) => lane.at(-1)!.end <= clip.start)
     if (free) free.push(clip)

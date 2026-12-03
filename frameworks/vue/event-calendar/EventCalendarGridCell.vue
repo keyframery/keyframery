@@ -1,48 +1,92 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, type CSSProperties } from "vue"
 import type { EventCalendarState } from "@/components/keyframery/core/event-calendar-core"
-import type { CalendarCell } from "@/components/keyframery/core/event-calendar-model-core"
+import type { CalendarCell, Ghost } from "@/components/keyframery/core/event-calendar-model-core"
 import { cn } from "@/lib/utils"
 import EventCalendarCard from "./EventCalendarCard.vue"
 import EventCalendarCell from "./EventCalendarCell.vue"
 import EventCalendarDateButton from "./EventCalendarDateButton.vue"
 import EventCalendarMore from "./EventCalendarMore.vue"
 import EventCalendarNow from "./EventCalendarNow.vue"
-import { border, eventCalendarPress, muted } from "./styles"
+import EventCalendarReadout from "./EventCalendarReadout.vue"
+import { eventCalendarPress, hatch, muted, offHours, rule, weekend } from "./styles"
 
-const props = defineProps<{ item: CalendarCell; state: EventCalendarState; month: boolean; hour?: boolean }>()
+const props = defineProps<{
+  item: CalendarCell; state: EventCalendarState; month: boolean; hour?: boolean
+  ghost: Ghost | null; anchor: boolean; weekendDay?: boolean; bandStart?: boolean
+}>()
 const cell = computed(() => {
   const { value, row, col, date, instant, unavailable } = props.item
   return { value, row, col, date, instant, unavailable }
 })
+const color = computed(() => props.ghost ? props.state.options.categories?.find((choice) => choice.id === props.ghost?.after.categoryId)?.color : undefined)
+const tone = computed(() => {
+  const { item } = props
+  return (item.unavailable || item.background) ? cn(offHours, hatch) : item.outside ? muted : props.weekendDay ? weekend : item.offHours && offHours
+})
+const style = computed<CSSProperties>(() => ({
+  "--ec-ghost": props.item.ghostCover || props.item.ghost ? color.value ?? "var(--event-calendar-ink,var(--foreground))" : undefined,
+}))
+/* At the edge that moves: above for a move or a new start, below for a new end and for keyboard moves,
+   so the event being moved stays readable. */
+const readoutPlace = computed(() => props.ghost && (props.ghost.keyboard || props.ghost.mode === "end" || props.ghost.mode === "create")
+  ? "inset-s-0 top-[calc(100%+5px)]" : "inset-s-0 bottom-[calc(100%+5px)]")
 </script>
 
 <template>
   <EventCalendarCell
     v-bind="cell" :aria-label="item.label + (item.background ? ' · ' + item.background : '')"
-    :data-events="item.ids.length ? JSON.stringify(item.ids) : undefined" :data-background="item.background"
-    :class="cn('relative min-w-0 border-s outline-none hover:bg-accent/25 focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-      border, hour && 'border-t', (item.outside || item.offHours || cell.unavailable || item.background) && muted,
-      'aria-selected:bg-accent aria-disabled:cursor-not-allowed')"
+    :data-events="item.ids.length ? JSON.stringify(item.ids) : undefined"
+    :data-background="item.background" :title="item.background"
+    :data-ghost="item.ghostCover ? '' : undefined"
+    :class="cn(
+      'relative min-w-0 border-s outline-none hover:bg-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_3%,transparent)] focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+      rule, hour && 'border-t', tone,
+      'aria-selected:bg-accent aria-disabled:cursor-not-allowed',
+      /* A month or all-day landing: the covered days take a dashed outline. */
+      'data-ghost:bg-[color-mix(in_oklab,var(--ec-ghost)_10%,transparent)] data-ghost:outline-dashed data-ghost:outline-[1.5px] data-ghost:-outline-offset-[3px] data-ghost:outline-[color-mix(in_oklab,var(--ec-ghost)_70%,transparent)]',
+      ghost?.message && 'data-ghost:outline-destructive',
+    )"
+    :style="style"
   >
     <EventCalendarDateButton v-if="month" :value="cell.date" :aria-label="item.label" :class="cn(
-      'm-1 inline-grid size-6 place-items-center rounded-full text-[11px] font-medium hover:bg-accent aria-current:border aria-current:border-border',
-      cell.date === state.date && 'bg-primary text-primary-foreground hover:bg-primary', item.outside && 'opacity-55', eventCalendarPress
+      'm-1 inline-grid size-6 place-items-center rounded-full text-[11.5px] font-medium tabular-nums hover:bg-accent',
+      cell.date === state.date && !item.today && 'bg-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_9%,transparent)] font-semibold',
+      item.today && 'bg-[var(--ec-accent)] font-semibold text-white hover:bg-[var(--ec-accent)]',
+      item.outside && !item.today && 'opacity-50', eventCalendarPress,
     )">{{ item.text }}</EventCalendarDateButton>
+    <!-- A background range names itself once, at its top. -->
+    <span v-if="bandStart && item.background" aria-hidden="true" class="pointer-events-none absolute inset-x-1.5 top-0.5 truncate text-[10px] leading-3 font-medium text-muted-foreground">{{ item.background }}</span>
     <EventCalendarCard v-for="card in item.cards" :key="card.key" :item="card" :cell="cell" :state="state" />
     <EventCalendarMore
       v-if="item.more.length > 0" :value="cell.value + '/more'" :date="cell.date" :ids="item.more"
       :class="cn(
-        'absolute z-20 rounded border border-border bg-background px-1 text-[10px] leading-4 shadow-xs hover:bg-accent',
-        month ? 'inset-s-1 bottom-1' : 'inset-e-1 bottom-0',
-        month && '@max-[660px]:leading-3', eventCalendarPress
+        'absolute z-20 rounded-[5px] px-1 text-[10.5px] leading-4 font-medium text-muted-foreground hover:bg-accent hover:text-foreground',
+        month ? 'inset-s-1 bottom-1' : 'inset-e-1 bottom-0 border border-border bg-background shadow-xs',
+        month && '@max-[660px]:leading-3', eventCalendarPress,
       )"
     >+{{ item.more.length }}<span class="max-sm:sr-only"> more</span></EventCalendarMore>
+    <span
+      v-if="item.ghost" aria-hidden="true" data-slot="event-calendar-ghost" :data-invalid="ghost?.message ? 'true' : 'false'"
+      :class="cn(
+        'pointer-events-none absolute inset-s-[2px] z-[15] w-[calc(100%-8px)] rounded-[var(--event-calendar-event-radius,6px)] border-[1.5px] border-dashed',
+        'border-[color-mix(in_oklab,var(--ec-ghost)_75%,transparent)] bg-[color-mix(in_oklab,var(--ec-ghost)_9%,transparent)]',
+        'data-[invalid=true]:border-destructive data-[invalid=true]:bg-[color-mix(in_oklab,var(--destructive)_8%,transparent)]',
+      )"
+      :style="{ top: `calc(${item.ghost.top} * var(--ec-step))`, height: `calc(${item.ghost.height} * var(--ec-step) - 2px)` }"
+    >
+      <EventCalendarReadout v-if="item.ghost.first && ghost" :ghost="ghost" :class="readoutPlace" />
+    </span>
+    <EventCalendarReadout v-if="anchor && ghost && !item.ghost" :ghost="ghost" class="inset-e-1 top-1" />
     <EventCalendarNow
       v-if="item.now !== undefined" :value="cell.value + '/now'" :position="item.now"
-      class="pointer-events-none absolute inset-x-0 top-[calc(var(--event-calendar-now-position)*var(--ec-step))] z-10 h-px bg-[var(--event-calendar-accent,var(--primary))] before:absolute before:inset-s-0 before:-top-0.5 before:size-[5px] before:rounded-full before:bg-[var(--event-calendar-accent,var(--primary))]"
+      :class="cn(
+        'pointer-events-none absolute inset-s-0 inset-e-0 top-[calc(var(--event-calendar-now-position)*var(--ec-step))] z-[12] h-[1.5px] -translate-y-1/2 bg-[var(--ec-accent)]',
+        /* The keyframe diamond: the playhead on the day's timeline. */
+        'before:absolute before:-start-[4.5px] before:top-1/2 before:size-2 before:-translate-y-1/2 before:rotate-45 before:rounded-[1.5px] before:bg-[var(--ec-accent)]',
+      )"
     >
-      <span class="absolute inset-s-2 -top-2 whitespace-nowrap bg-background px-0.5 text-[10px] font-medium tabular-nums text-[color:var(--event-calendar-accent,var(--primary))]">{{ item.nowLabel }}</span>
+      <span class="sr-only">{{ item.nowLabel }}</span>
     </EventCalendarNow>
   </EventCalendarCell>
 </template>

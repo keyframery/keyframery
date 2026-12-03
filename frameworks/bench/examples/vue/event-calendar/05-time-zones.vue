@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { EventCalendar, type CalendarEvent } from "@/components/keyframery/event-calendar"
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "@/components/keyframery/select"
 import { clinicOptions } from "./fixtures"
 
 const events: CalendarEvent[] = [
@@ -10,17 +11,21 @@ const events: CalendarEvent[] = [
 ]
 import { ref } from "vue"
 
+const zones = [{ value: "America/New_York", label: "New York" }, { value: "Asia/Kolkata", label: "Kolkata" }]
 const timeZone = ref("America/New_York")
 </script>
 
 <template>
   <div class="grid w-full gap-3">
-    <label class="flex w-fit items-center gap-3 text-sm">Display zone
-      <select v-model="timeZone" class="rounded-md border bg-background p-2">
-        <option value="America/New_York">New York</option>
-        <option value="Asia/Kolkata">Kolkata</option>
-      </select>
-    </label>
+    <div class="flex w-fit items-center gap-3 text-sm">
+      <span id="display-zone">Display zone</span>
+      <Select :value="timeZone" :items="zones" @value-change="(zone) => { if (zone) timeZone = zone as string }">
+        <SelectTrigger aria-labelledby="display-zone" class="w-40"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="zone in zones" :key="zone.value" :value="zone.value"><SelectItemText>{{ zone.label }}</SelectItemText><SelectItemIndicator /></SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
     <EventCalendar
       :key="timeZone" label="Overnight care" default-date="2026-11-01" default-view="day" locale="en-US"
       hour-cycle="h23" :time-zone="timeZone" initial-now="2026-11-01T06:15:00Z"

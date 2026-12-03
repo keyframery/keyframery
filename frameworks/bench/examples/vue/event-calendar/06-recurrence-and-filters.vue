@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/keyframery/dialog"
 import { EventCalendar, type CalendarEvent } from "@/components/keyframery/event-calendar"
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "@/components/keyframery/select"
 import { clinicOptions } from "./fixtures"
 
 const occurrences: CalendarEvent[] = ["2026-11-26", "2026-12-03", "2026-12-10"].map((day, index) => {
@@ -19,6 +20,7 @@ occurrences.push({
 })
 import { computed, ref, shallowRef } from "vue"
 
+const clinicians = [{ value: "all", label: "All clinicians" }, { value: "rao", label: "Dr. Anika Rao" }, { value: "shah", label: "Dr. Lila Shah" }]
 const assignee = ref("")
 const series = shallowRef<CalendarEvent | null>(null)
 const filter = computed(() => {
@@ -29,13 +31,15 @@ const filter = computed(() => {
 
 <template>
   <div class="grid w-full gap-3">
-    <label class="flex w-fit items-center gap-3 text-sm">Clinician
-      <select v-model="assignee" class="rounded-md border bg-background p-2">
-        <option value="">All clinicians</option>
-        <option value="rao">Dr. Anika Rao</option>
-        <option value="shah">Dr. Lila Shah</option>
-      </select>
-    </label>
+    <div class="flex w-fit items-center gap-3 text-sm">
+      <span id="clinician">Clinician</span>
+      <Select :value="assignee || 'all'" :items="clinicians" @value-change="(value) => { assignee = !value || value === 'all' ? '' : value as string }">
+        <SelectTrigger aria-labelledby="clinician" class="w-44"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="person in clinicians" :key="person.value" :value="person.value"><SelectItemText>{{ person.label }}</SelectItemText><SelectItemIndicator /></SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
     <EventCalendar
       v-bind="clinicOptions" label="Care team schedule" default-view="agenda" default-date="2026-11-26" :agenda-days="15"
       :default-events="occurrences" :default-selected-event-id="null" :event-filter="filter"

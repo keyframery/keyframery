@@ -1,6 +1,6 @@
 import {
-  announce, bindDrag, createChange, createGridFocus, createSelection, css, definePrimitive,
-  dispatch, dragThreshold, pageLocale, prepareAnnouncements, type GridCell,
+  announce, bindDrag, bindDragPreview, createChange, createGridFocus, createSelection, css, definePrimitive,
+  dispatch, dragThreshold, keepFocus, pageLocale, prepareAnnouncements, type DragPreview as PointerCopy, type GridCell,
 } from "@ui-sdk/core"
 import { addDays, daysBetween, isISODate } from "@ui-sdk/core/date"
 import {
@@ -9,17 +9,19 @@ import {
 } from "@/components/keyframery/core/event-calendar-date-core"
 import {
   eventsIntersect, normalizeEvent, visibleEventsInRange,
-  type CalendarEvent, type ChangeResult, type EventInput, type Mutation,
+  type CalendarEvent, type ChangeResult, type EventInput, type Mutation, type RemoveScope,
 } from "@/components/keyframery/core/event-calendar-layout-core"
 
 import {
-  calendarSettings, clampDate, entryLabel, isDateAvailable, type EventCalendarOptions, type LedgerOptions,
+  calendarSettings, clampDate, describeChange, entryLabel, isDateAvailable, type EventCalendarOptions, type LedgerOptions,
   type RangeChange,
 } from "@/components/keyframery/core/event-calendar-settings-core"
+import type { DragPreview } from "@/components/keyframery/core/event-calendar-model-core"
 
 export type * from "@/components/keyframery/core/event-calendar-layout-core"
 export type * from "@/components/keyframery/core/event-calendar-settings-core"
-export { calendarSettings, clampDate, dateList, displayDates, entryLabel, isDateAvailable } from "@/components/keyframery/core/event-calendar-settings-core"
+export { calendarSettings, clampDate, dateList, describeChange, displayDates, entryLabel, isDateAvailable } from "@/components/keyframery/core/event-calendar-settings-core"
+export type { DragPreview, Ghost, GhostPlace } from "@/components/keyframery/core/event-calendar-model-core"
 export type { CivilRange, View } from "@/components/keyframery/core/event-calendar-date-core"
 
 export const calendarViews = ["month", "week", "day", "agenda", "year"] as const
@@ -71,9 +73,21 @@ export function validateMutation(
   return result === undefined || result === true ? accepted : reject(result.message)
 }
 
+/* The loaded events a removal takes. Without a series, or for "this", only the event itself. */
+export function removalTargets(events: readonly CalendarEvent[], event: CalendarEvent, scope: RemoveScope = "this") {
+  const series = event.occurrence
+  if (scope === "this" || !series) return events.filter((item) => item.id === event.id)
+  const from = parseInstant(series.originalStart)
+  return events.filter((item) => item.id === event.id || item.occurrence?.seriesId === series.seriesId
+    && (scope === "all" || parseInstant(item.occurrence.originalStart) >= from))
+}
+
 export function applyMutation(events: readonly CalendarEvent[], mutation: Mutation): readonly CalendarEvent[] {
   if (mutation.kind === "create") return [...events, mutation.after]
-  if (mutation.kind === "remove") return events.filter((event) => event.id !== mutation.id)
+  if (mutation.kind === "remove") {
+    const gone = new Set(removalTargets(events, mutation.before, mutation.scope).map((event) => event.id))
+    return events.filter((event) => event.id !== mutation.id && !gone.has(event.id))
+  }
   return events.map((event) => event.id === mutation.id ? mutation.after : event)
 }
 
@@ -123,7 +137,7 @@ export type EditMode = "move" | "start" | "end"
 type Editor = { draft: EventInput; id?: string; kind: "create" | "update" | "move" | "resize" }
 type Overlay =
   | { kind: "details"; id: string }
-  | { kind: "remove"; event: CalendarEvent }
+  | { kind: "remove"; event: CalendarEvent; scope: RemoveScope; from: "details" | "event" }
   | { kind: "overflow"; date: string; ids: readonly string[] }
   | { kind: "editor"; editor: Editor }
   | { kind: "date" | "filters" }
@@ -145,6 +159,10 @@ type CalendarState = RangeChange & {
   selectedKeys: string[]
   keyboardDraft: { anchor: ScheduleCell; target: ScheduleCell } | null
   keyboardEdit: { original: CalendarEvent; candidate: CalendarEvent; mode: EditMode } | null
+  dragPreview: DragPreview | null
+  lifted: string | null
+  /* The last confirmed removal, kept so it can be undone; `sequence` tells two removals apart. */
+  removal: { events: readonly CalendarEvent[]; sequence: number } | null
 }
 
 function emptyDraft(anchor: ScheduleCell, target: ScheduleCell, duration: number, snap: number): EventInput {
@@ -181,7 +199,7 @@ function initialState(options: EventCalendarOptions): CalendarState {
     compact: false, now: options.initialNow ? parseInstant(options.initialNow) : NaN,
     events: options.events ?? options.defaultEvents ?? emptyEvents,
     active: null, yearDay: null, selectedKeys: selectedEventId ? [selectedEventId] : [], overlay: null, error: undefined, direction: "none", sequence: 0,
-    keyboardDraft: null, keyboardEdit: null,
+    keyboardDraft: null, keyboardEdit: null, dragPreview: null, lifted: null, removal: null,
   }
 }
 
@@ -229,6 +247,8 @@ export const eventCalendar = definePrimitive({
     let previousView = store.get().view
     let pendingInput = imperative
     let restoreTo: HTMLElement | null = null
+    let settleTimer: ReturnType<typeof setTimeout> | undefined
+    context.onDestroy(() => clearTimeout(settleTimer))
     const coordinates = new Map<string, ScheduleCell>()
     const cellKey = ({ row, col }: GridCell) => `${row}:${col}`
     let dimension = { rows: 1, cols: 1 }
@@ -249,9 +269,15 @@ export const eventCalendar = definePrimitive({
       if (!overlay && restoreTo) {
         const target = restoreTo
         restoreTo = null
+        const eventId = target.dataset.eventId
         queueMicrotask(() => {
+          // An edited event renders anew at its new time, so look it up again by id; a removed one
+          // hands focus to the grid's roving cell.
+          const again = eventId && !target.isConnected ? eventElement(eventId) : undefined
           const fallback = root?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"],[data-slot="event-calendar-date-trigger"]')
-          if (!root?.contains(root.ownerDocument.activeElement)) (target.isConnected ? target : fallback)?.focus({ preventScroll: true })
+          if (!root?.contains(root.ownerDocument.activeElement)) (target.isConnected ? target : again ?? fallback)?.focus({ preventScroll: true })
+          // Frameworks that render a task later get one more chance to land on the event itself.
+          if (again === undefined && eventId && !target.isConnected) keepFocus(() => eventElement(eventId) ?? undefined)
         })
       }
     }
@@ -343,7 +369,9 @@ export const eventCalendar = definePrimitive({
       if (!valid.accepted) return report(valid.message)
       if (!privateLedger.api.commit(mutation, input)) return report("The application declined the change.")
       store.set({ events: privateLedger.get().events, error: undefined })
-      say(mutation.kind === "remove" ? "Event removed from the schedule." : "Schedule change requested.")
+      if (mutation.kind === "remove" || mutation.kind === "create" || mutation.kind === "update") {
+        say(mutation.kind === "remove" ? "Event removed from the schedule." : "Schedule change requested.")
+      }
       return accepted
     }
     function create(draft: EventInput, input: Input) {
@@ -352,26 +380,133 @@ export const eventCalendar = definePrimitive({
       const after = normalizeEvent({ ...draft, id })
       return after ? commit({ kind: "create", id, after }, input) : report("Enter a title and a valid start and end.")
     }
-    function update(before: CalendarEvent, after: CalendarEvent | null, kind: "update" | "move" | "resize", input: Input) {
-      if (!after) return report("Choose a valid start and end for the event.")
-      return commit({ kind, id: before.id, before, after }, input)
+    function eventElement(id: string) {
+      return Array.from(root?.querySelectorAll<HTMLElement>('[data-slot="event-calendar-event"]') ?? [])
+        .find((element) => element.dataset.eventId === id)
     }
-    function requestRemove(event: CalendarEvent, _input: Input) {
-      const result = validateMutation({ kind: "remove", id: event.id, before: event }, store.get().events, context.options(), "preview")
-      if (result.accepted) setOverlay({ kind: "remove", event })
+    function update(before: CalendarEvent, after: CalendarEvent | null, kind: "update" | "move" | "resize", input: Input, mode?: EditMode) {
+      if (!after) return report("Choose a valid start and end for the event.")
+      const focused = root?.ownerDocument.activeElement
+      const hadFocus = Boolean(focused && (focused === root || root?.contains(focused)))
+      const result = commit({ kind, id: before.id, before, after }, input)
+      if (result.accepted && kind !== "update") {
+        const state = store.get()
+        const { locale } = calendarSettings(state.options, state.inheritedLocale)
+        const change = mode ?? (kind === "move" ? "move" : parseInstant(after.start) !== parseInstant(before.start) ? "start" : "end")
+        say(describeChange(before, after, change, state.timeZone, locale, state.options.hourCycle).sentence)
+      }
+      // Focus follows the event to its new day and time, and comes back to it after a rollback.
+      if (hadFocus) keepFocus(() => eventElement(before.id))
       return result
     }
-    function confirmRemove(input: Input) {
+    /* Motion runs at the page's --kf-speed; reduced motion runs none of it. */
+    function motionSpeed() {
+      const view = root?.ownerDocument.defaultView
+      if (!root || !view || view.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return 0
+      const speed = Number.parseFloat(view.getComputedStyle(root).getPropertyValue("--kf-speed"))
+      return Number.isFinite(speed) && speed > 0 ? speed : 1
+    }
+    function eventElements(id: string) {
+      return Array.from(root?.querySelectorAll<HTMLElement>('[data-slot="event-calendar-event"]') ?? [])
+        .filter((element) => element.dataset.eventId === id)
+    }
+    /* While set, the cards beside a removed or restored event glide to their new lanes instead of jumping. */
+    function settle(speed: number) {
+      if (!root || !speed) return
+      root.setAttribute("data-settling", "")
+      clearTimeout(settleTimer)
+      settleTimer = setTimeout(() => root?.removeAttribute("data-settling"), 420 * speed)
+    }
+    /* A removed card leaves as a copy that collapses where it stood, so the change reads in place. */
+    function leave(ids: readonly string[], speed: number) {
+      if (!speed) return () => {}
+      const copies = ids.flatMap((id) => eventElements(id)).flatMap((element) => {
+        const parent = element.parentElement
+        if (!parent) return []
+        const copy = element.cloneNode(true) as HTMLElement
+        for (const name of ["data-event-id", "id"]) copy.removeAttribute(name)
+        copy.setAttribute("data-slot", "event-calendar-leaving")
+        copy.setAttribute("aria-hidden", "true")
+        copy.setAttribute("data-agent-hidden", "")
+        copy.tabIndex = -1
+        copy.inert = true
+        return [{ parent, copy }]
+      })
+      return () => {
+        for (const { parent, copy } of copies) {
+          parent.append(copy)
+          const drop = () => copy.remove()
+          copy.addEventListener("animationend", drop, { once: true })
+          setTimeout(drop, 600 * speed)
+        }
+      }
+    }
+    function arrive(ids: readonly string[], speed: number) {
+      if (!speed) return
+      requestAnimationFrame(() => {
+        for (const element of ids.flatMap((id) => eventElements(id))) {
+          element.setAttribute("data-entering", "")
+          element.addEventListener("animationend", () => element.removeAttribute("data-entering"), { once: true })
+        }
+      })
+    }
+    function requestRemove(shown: CalendarEvent, _input: Input, from: "details" | "event" = "event") {
+      // Hold the stored record, not the display copy, so a later edit by someone else is caught at confirm.
+      const event = find(shown.id) ?? shown
+      const result = validateMutation({ kind: "remove", id: event.id, before: event }, store.get().events, context.options(), "preview")
+      if (result.accepted) setOverlay({ kind: "remove", event, scope: "this", from })
+      return result
+    }
+    function setRemoveScope(scope: RemoveScope) {
       const { overlay } = store.get()
+      if (overlay?.kind === "remove" && overlay.event.occurrence && overlay.scope !== scope) store.set({ overlay: { ...overlay, scope } })
+    }
+    /* Cancelling a removal asked for from the details goes back to them. */
+    function cancelRemove() {
+      const { overlay } = store.get()
+      if (overlay?.kind !== "remove") return
+      if (overlay.from === "details" && find(overlay.event.id)) store.set({ overlay: { kind: "details", id: overlay.event.id }, error: undefined })
+      else setOverlay(null)
+    }
+    function confirmRemove(input: Input) {
+      const { overlay, events } = store.get()
       if (overlay?.kind !== "remove") return reject("Open an event removal request first.")
       const before = find(overlay.event.id)
       if (before !== overlay.event) return report("This event changed. Reopen it before removing it.")
-      const result = commit({ kind: "remove", id: before.id, before }, input)
+      const scope = overlay.event.occurrence ? overlay.scope : "this"
+      const gone = removalTargets(events, before, scope)
+      const speed = motionSpeed()
+      const place = leave(gone.map((event) => event.id), speed)
+      settle(speed)
+      const result = commit({ kind: "remove", id: before.id, before, ...(scope === "this" ? {} : { scope }) }, input)
       if (result.accepted) {
-        if (store.get().selectedEventId === before.id) change("selectedEventId", null, input)
+        place()
+        const { selectedEventId, removal } = store.get()
+        if (selectedEventId && gone.some((event) => event.id === selectedEventId)) change("selectedEventId", null, input)
+        store.set({ removal: { events: gone, sequence: (removal?.sequence ?? 0) + 1 } })
         setOverlay(null)
       }
       return result
+    }
+    /* Puts the last removal back where it was, with the same motion played in reverse. */
+    function undoRemove(input: Input = { reason: "remove-undo" }) {
+      const { removal } = store.get()
+      if (!removal) return reject("There is no removal to undo.")
+      const speed = motionSpeed()
+      settle(speed)
+      const restored: string[] = []
+      for (const event of removal.events) {
+        if (find(event.id)) continue
+        const valid = validateMutation({ kind: "create", id: event.id, after: event }, store.get().events, context.options(), "commit")
+        if (!valid.accepted) return report(valid.message)
+        if (!privateLedger.api.commit({ kind: "create", id: event.id, after: event }, input)) return report("The application declined the change.")
+        store.set({ events: privateLedger.get().events, error: undefined })
+        restored.push(event.id)
+      }
+      store.set({ removal: null })
+      say(restored.length === 1 ? "Event restored." : `${restored.length} events restored.`)
+      arrive(restored, speed)
+      return accepted
     }
     function newEvent(cell?: ScheduleCell, target = cell) {
       const state = store.get()
@@ -499,9 +634,11 @@ export const eventCalendar = definePrimitive({
       if (state.view === "agenda" || state.view === "year") return edit(id, kind)
       setOverlay(null)
       store.set({ keyboardEdit: { original: event, candidate: event, mode } })
-      const focus = root?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
-      focus?.focus()
-      say(`${mode === "move" ? "Move" : "Resize"} ${event.title}. Use arrows and press Enter to apply.`)
+      if (root) {
+        eventElement(id)?.focus({ preventScroll: true })
+        keepFocus(() => eventElement(id) ?? root?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]') ?? undefined)
+      }
+      say(`${mode === "move" ? "Move" : mode === "start" ? "Change the start of" : "Change the end of"} ${event.title}. Arrows change it, Enter applies, Escape cancels.`)
     }
     function keydown(event: KeyboardEvent) {
       const state = store.get()
@@ -509,15 +646,24 @@ export const eventCalendar = definePrimitive({
       if (!draft || event.defaultPrevented) return
       if (event.key === "Escape" || event.key === "Tab") {
         store.set({ keyboardEdit: null })
-        say("Schedule change cancelled.")
-        if (event.key === "Escape") event.preventDefault()
+        say("Change cancelled.")
+        if (event.key === "Escape") {
+          event.preventDefault()
+          if (root) keepFocus(() => eventElement(draft.original.id))
+        }
         return
       }
       const { mode, original, candidate } = draft
       const kind = mode === "move" ? "move" : "resize"
       if (event.key === "Enter") {
         const reason = mode === "move" ? "keyboard-move" : `keyboard-resize-${mode}`
-        const result = update(original, candidate, kind, { reason, event })
+        if (candidate === original) {
+          store.set({ keyboardEdit: null })
+          say("No change.")
+          event.preventDefault()
+          return
+        }
+        const result = update(original, candidate, kind, { reason, event }, mode)
         if (result.accepted) store.set({ keyboardEdit: null })
         event.preventDefault()
         return
@@ -540,7 +686,8 @@ export const eventCalendar = definePrimitive({
         const preview = validateMutation({ kind, id: original.id, before: original, after }, state.events, state.options, "preview")
         if (preview.accepted) {
           store.set({ keyboardEdit: { ...draft, candidate: after }, error: undefined })
-          say(entryLabel(after, state.timeZone, state.options.locale ?? state.inheritedLocale, state.options.hourCycle))
+          const readout = describeChange(original, after, mode, state.timeZone, state.options.locale ?? state.inheritedLocale, state.options.hourCycle)
+          say(`${readout.range}, ${readout.detail}`)
         } else report(preview.message)
       } else report("Choose a valid start and end for the event.")
       event.preventDefault()
@@ -577,32 +724,110 @@ export const eventCalendar = definePrimitive({
       return key ? { element, cell: coordinates.get(key) } : undefined
     }
 
+    const holdMs = 350
+    const holdSlop = 6
+    let stopHold: (() => void) | undefined
+    function speed() {
+      const value = root ? parseFloat(getComputedStyle(root).getPropertyValue("--kf-speed")) : NaN
+      return Number.isFinite(value) && value > 0 ? value : 1
+    }
+
+    // A touch on an event waits for a press-and-hold before it picks the event up, so a swipe still
+    // scrolls the schedule. Handles and a mouse or pen start at once.
     function drag(event: PointerEvent, element: HTMLElement, source: ScheduleCell, id?: string, mode: EditMode = "move") {
+      if (event.button !== 0) return
+      const handle = element.matches('[data-slot*="resize"],[data-event-drag-handle]')
+      if (event.pointerType !== "touch" || handle || !id) {
+        if (event.pointerType === "touch" && !handle) return
+        startDrag(event, element, source, id, mode)
+        return
+      }
+      stopHold?.()
+      const doc = element.ownerDocument
+      const view = doc.defaultView ?? globalThis
+      const x = event.clientX
+      const y = event.clientY
+      const cancel = () => {
+        view.clearTimeout(timer)
+        doc.removeEventListener("pointermove", moved, true)
+        doc.removeEventListener("pointerup", cancel, true)
+        doc.removeEventListener("pointercancel", cancel, true)
+        stopHold = undefined
+      }
+      function moved(next: PointerEvent) {
+        if (next.pointerId === event.pointerId && Math.hypot(next.clientX - x, next.clientY - y) > holdSlop) cancel()
+      }
+      const timer = view.setTimeout(() => {
+        cancel()
+        const blockScroll = (touch: Event) => { if (touch.cancelable) touch.preventDefault() }
+        const blockMenu = (menu: Event) => menu.preventDefault()
+        element.addEventListener("touchmove", blockScroll, { passive: false })
+        element.addEventListener("contextmenu", blockMenu)
+        store.set({ lifted: id })
+        ;(view.navigator as Navigator | undefined)?.vibrate?.(8)
+        say("Picked up. Drag to move, lift to drop.")
+        startDrag(event, element, source, id, mode, 0, () => {
+          element.removeEventListener("touchmove", blockScroll)
+          element.removeEventListener("contextmenu", blockMenu)
+        })
+      }, holdMs * speed())
+      doc.addEventListener("pointermove", moved, true)
+      doc.addEventListener("pointerup", cancel, true)
+      doc.addEventListener("pointercancel", cancel, true)
+      stopHold = cancel
+    }
+
+    function startDrag(
+      event: PointerEvent, element: HTMLElement, source: ScheduleCell, id?: string, mode: EditMode = "move",
+      threshold = dragThreshold, cleanup?: () => void,
+    ) {
       const underPointer = cellAt(element.ownerDocument, event.clientX, event.clientY)?.cell
       const origin = mode === "move" && id ? underPointer ?? source : source
-      if (event.button !== 0 || origin.unavailable || context.options().editable === false) return
+      if (origin.unavailable || context.options().editable === false) { cleanup?.(); store.set({ lifted: null }); return }
       const state = store.get()
       const before = id ? find(id) : undefined
       const kind = !before ? "create" : mode === "move" ? "move" : "resize"
-      if (state.options.canEditEvent?.(kind, before) === false) return
-      if (event.pointerType === "touch" && !element.matches('[data-slot*="resize"],[data-event-drag-handle]')) return
+      if (state.options.canEditEvent?.(kind, before) === false) { cleanup?.(); store.set({ lifted: null }); return }
       const { snapMinutes, duration } = calendarSettings(state.options, state.inheritedLocale)
       let target: ScheduleCell | undefined
       let proposed: CalendarEvent | null = null
       let started = false
       let invalid = ""
+      let shown = ""
+      let copy: PointerCopy | undefined
       const canvas = root?.querySelector<HTMLElement>('[data-slot="event-calendar-preview"]')
       function clear() {
         if (canvas) canvas.hidden = true
+        copy?.remove()
+        copy = undefined
         delete element.dataset.dragging
+        shown = ""
+        store.set({ dragPreview: null, lifted: null })
+      }
+      // The readout changes once per snap: the preview is published only when the snapped range or its
+      // verdict changes, never on every pointer move.
+      function publish(after: CalendarEvent | null) {
+        const key = after ? JSON.stringify([after.start, after.end, after.allDay, invalid]) : ""
+        if (key === shown) return
+        shown = key
+        store.set({ dragPreview: after ? { id: before?.id ?? null, mode: before ? mode : "create", before: before ?? null, after, message: invalid } : null })
       }
       stopDrag?.()
       stopDrag = bindDrag(element, event, {
-        threshold: dragThreshold, cancelOnEscape: true,
-        onStart: () => { started = true; element.dataset.dragging = "" },
+        threshold, cancelOnEscape: true,
+        onStart: (start) => {
+          started = true
+          // Copy first, so the lifted copy doesn't carry the faded source style.
+          if (!copy && before && mode === "move" && element.matches('[data-slot="event-calendar-event"]')) {
+            copy = bindDragPreview(element, { x: event.clientX, y: event.clientY })
+            copy.el.dataset.lifted = ""
+            copy.move(start.clientX, start.clientY)
+          }
+          element.dataset.dragging = ""
+        },
         onMove: ({ x, y }) => {
+          copy?.move(x, y)
           const hit = cellAt(element.ownerDocument, x, y)
-          const cell = hit?.element
           target = hit?.cell
           const viewport = root?.querySelector<HTMLElement>('[data-slot="event-calendar-viewport"]')
           const bounds = viewport?.getBoundingClientRect()
@@ -612,7 +837,12 @@ export const eventCalendar = definePrimitive({
           }
           invalid = ""
           proposed = null
-          if (!target || target.unavailable) { clear(); return }
+          if (!target || target.unavailable) {
+            if (canvas) canvas.hidden = true
+            if (copy) copy.el.dataset.invalid = "true"
+            publish(null)
+            return
+          }
           if (before) {
             const targetAnchor = target
             const originTime = origin.instant
@@ -638,30 +868,39 @@ export const eventCalendar = definePrimitive({
             }
             const result = proposed && validateMutation({ kind: mode === "move" ? "move" : "resize", id: before.id, before, after: proposed }, state.events, state.options, "preview")
             invalid = !result ? "Choose an available interval." : result.accepted ? "" : result.message
+            if (copy) copy.el.dataset.invalid = invalid ? "true" : "false"
+            publish(proposed ?? null)
+          } else {
+            const draft = emptyDraft(origin, target, duration, snapMinutes)
+            publish({ ...draft, id: "", title: "" } as CalendarEvent)
           }
-          if (canvas && cell) {
-            const rect = cell.getBoundingClientRect()
-            canvas.hidden = false
-            canvas.dataset.invalid = invalid ? "true" : "false"
-            canvas.style.setProperty("--event-calendar-preview-x", `${rect.left}px`)
-            canvas.style.setProperty("--event-calendar-preview-y", `${rect.top}px`)
-            canvas.style.setProperty("--event-calendar-preview-width", `${rect.width}px`)
-            canvas.style.setProperty("--event-calendar-preview-height", `${Math.max(12, rect.height)}px`)
-          }
+          // The landing ghost is drawn by the view from dragPreview, at the event's real new range.
+          if (canvas) canvas.hidden = true
         },
         onEnd: (end, canceled) => {
+          const settled = proposed
           clear()
+          cleanup?.()
           stopDrag = undefined
           if (!started) return
           suppressClick = true
           setTimeout(() => { suppressClick = false }, 0)
-          if (canceled || !target || target.unavailable) return
+          if (canceled) { say("Change cancelled."); return }
+          if (!target || target.unavailable) return
           if (invalid) { report(invalid); return }
-          if (before && find(before.id) === before) update(before, proposed, mode === "move" ? "move" : "resize",
-            { reason: mode === "move" ? "drag-move" : `drag-resize-${mode}`, event: end })
+          if (before && find(before.id) === before) update(before, settled, mode === "move" ? "move" : "resize",
+            { reason: mode === "move" ? "drag-move" : `drag-resize-${mode}`, event: end }, mode)
           if (!before) newEvent(origin, target)
         },
       })
+      if (threshold === 0) {
+        started = true
+        if (before && mode === "move") {
+          copy = bindDragPreview(element, { x: event.clientX, y: event.clientY })
+          copy.el.dataset.lifted = ""
+        }
+        element.dataset.dragging = ""
+      }
     }
 
     function bindRoot(el: HTMLElement) {
@@ -684,7 +923,7 @@ export const eventCalendar = definePrimitive({
       observer?.observe(el)
       syncRange()
       const clock = setInterval(tick, 60_000)
-      return () => { root = undefined; clearInterval(clock); observer?.disconnect(); stopDrag?.() }
+      return () => { root = undefined; clearInterval(clock); observer?.disconnect(); stopDrag?.(); stopHold?.() }
     }
 
     const unlisten = store.subscribe(syncRange)
@@ -723,12 +962,18 @@ export const eventCalendar = definePrimitive({
         return event ? requestRemove(event, imperative) : reject("Navigate to the event’s date first.")
       }),
       visibleAgentItems, visibleEvents,
-      setOverlay, select, requestRemove, confirmRemove, edit, editOnGrid, save, showOverflow, newEvent, toggleCalendar, report,
+      setOverlay, select, requestRemove, confirmRemove, cancelRemove, setRemoveScope, undoRemove, edit, editOnGrid, save, showOverflow, newEvent, toggleCalendar, report,
       editSeries: (event: CalendarEvent, input: Input) => dispatch(context, "onEditSeriesRequest", event, input),
       clickCell: (cell: ScheduleCell, event: Event) => {
         if (suppressClick || cell.unavailable) return
         grid.focus(cell, { reason: "item-press", event })
         newEvent(cell)
+      },
+      deleteKey: (id: string, event: Event) => {
+        const found = find(id)
+        if (!found || store.get().keyboardEdit) return
+        event.preventDefault()
+        request(() => requestRemove(found, { reason: "remove-key", event }, "event"))
       },
       clickEvent: (id: string, event?: Event) => {
         if (!suppressClick) select(id, { reason: "event-press", event })
@@ -834,10 +1079,18 @@ export const eventCalendar = definePrimitive({
       attrs: (state, { props }) => ({
         type: "button", tabindex: props.cell ? "-1" : "0",
         "data-event-id": props.eventId, "aria-pressed": String(state.selectedEventId === props.eventId),
+        "data-lifted": state.lifted === props.eventId ? "" : undefined,
+        "data-editing": state.keyboardEdit?.original.id === props.eventId || state.dragPreview?.id === props.eventId ? "" : undefined,
         "data-status": state.options.eventStatuses?.[props.eventId]?.status,
+        "data-pending-delete": state.overlay?.kind === "remove"
+          && removalTargets(state.events, state.overlay.event, state.overlay.scope).some((event) => event.id === props.eventId) ? "" : undefined,
       }),
       press: ({ props, api }, event) => api.clickEvent(props.eventId, event),
       on: {
+        keydown: (event, { props, api }) => {
+          const key = (event as KeyboardEvent).key
+          if ((key === "Delete" || key === "Backspace") && !event.defaultPrevented) api.deleteKey(props.eventId, event)
+        },
         pointerdown: (event, { props, api, el }) => {
           if (el && props.cell) api.drag(event as PointerEvent, el, props.cell, props.eventId)
         },

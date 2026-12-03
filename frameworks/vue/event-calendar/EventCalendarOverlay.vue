@@ -1,77 +1,94 @@
 <script setup lang="ts">
 import { computed, type VNodeChild } from "vue"
 import type { ChangeDetails } from "@ui-sdk/core"
-import type { EventCalendarState, EventInput } from "@/components/keyframery/core/event-calendar-core"
+import { calendarSettings, type EventCalendarState, type EventInput } from "@/components/keyframery/core/event-calendar-core"
 import type { calendarModel } from "@/components/keyframery/core/event-calendar-model-core"
-import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/keyframery/alert-dialog"
-import { Button } from "@/components/keyframery/button"
 import { Calendar } from "@/components/keyframery/calendar"
+import { Checkbox } from "@/components/keyframery/checkbox"
 import { Dialog, DialogContent, DialogTitle } from "@/components/keyframery/dialog"
+import { Popover, PopoverContent, PopoverTitle } from "@/components/keyframery/popover"
 import EventCalendarCard from "./EventCalendarCard.vue"
+import EventCalendarDetailsPopover from "./EventCalendarDetailsPopover.vue"
 import EventCalendarEventDetails from "./EventCalendarEventDetails.vue"
+import EventCalendarFocusInside from "./EventCalendarFocusInside.vue"
 import EventCalendarForm from "./EventCalendarForm.vue"
 import EventCalendarOverflow from "./EventCalendarOverflow.vue"
-import { keyClass } from "./styles"
+import EventCalendarRemoveConfirm from "./EventCalendarRemoveConfirm.vue"
+import { eventAnchor } from "./format"
 
-const props = defineProps<{ state: EventCalendarState; model: ReturnType<typeof calendarModel>; editorFields?: (draft: EventInput) => VNodeChild }>()
+type Anchors = { date: () => HTMLElement | null; filters: () => HTMLElement | null; frame: () => HTMLElement | null }
+const props = defineProps<{ state: EventCalendarState; model: ReturnType<typeof calendarModel>; editorFields?: (draft: EventInput) => VNodeChild; anchors: Anchors }>()
 const overlay = computed(() => props.state.overlay)
-const question = computed(() => overlay.value?.kind === "remove" ? `Remove ${overlay.value.event.title} on ${overlay.value.event.start.slice(0, 10)}?` : "")
+const presentation = computed(() => props.state.options.presentation)
+const details = computed(() => {
+  const layer = overlay.value
+  return layer?.kind === "details" || layer?.kind === "remove" && layer.from === "details"
+})
+const mode = computed(() => {
+  const layer = overlay.value
+  if (!layer) return null
+  if (details.value && (!props.model.overlayEvent || presentation.value === "panel")) return null
+  if (details.value && presentation.value !== "dialog") return "details"
+  if (layer.kind === "remove" && layer.from === "event") return "remove"
+  if (layer.kind === "date" || layer.kind === "filters") return "popover"
+  return "dialog"
+})
+/* A removal asked for on the event itself (the Delete key, or an agent) asks beside its card. */
+const eventCard = eventAnchor(() => props.anchors.frame(), () => props.state.overlay?.kind === "remove" ? props.state.overlay.event.id : undefined)
+const trigger = { getBoundingClientRect: () => (overlay.value?.kind === "date" ? props.anchors.date() : props.anchors.filters())?.getBoundingClientRect() ?? new DOMRect() }
+const weekStartsOn = computed(() => calendarSettings(props.state.options, props.state.inheritedLocale).weekStartsOn)
 const title = computed(() => {
   const layer = overlay.value
-  if (layer?.kind === "date") return "Go to date"
-  if (layer?.kind === "filters") return "Calendars"
   if (layer?.kind === "details") return props.model.overlayEvent?.title
   if (layer?.kind === "overflow") return `Events on ${layer.date}`
   return layer?.kind === "editor" && layer.editor.id ? "Edit event" : "New event"
 })
-function openChange(open: boolean) {
-  if (!open) props.state.api.setOverlay(null)
+function close() {
+  props.state.api.setOverlay(null)
 }
-function chooseDate(date: unknown, details: ChangeDetails) {
-  if (typeof date === "string" && props.state.api.setDate(date, { reason: "date-select", event: details.event }).accepted) openChange(false)
+function dialogChange(open: boolean) {
+  if (!open && props.state.overlay?.kind !== "remove") close()
+}
+function chooseDate(date: unknown, change: ChangeDetails) {
+  if (typeof date === "string" && props.state.api.setDate(date, { reason: "date-select", event: change.event }).accepted) close()
 }
 </script>
 
 <template>
-  <AlertDialog v-if="overlay?.kind === 'remove'" :open="true" @open-change="openChange">
-    <AlertDialogContent>
-      <AlertDialogTitle>{{ question }}</AlertDialogTitle>
-      <AlertDialogDescription>This removes the event from the schedule.</AlertDialogDescription>
-      <p v-if="state.error" role="alert" class="text-sm text-destructive">{{ state.error }}</p>
-      <div class="flex justify-end gap-2">
-        <AlertDialogClose value="cancel" :class="keyClass">Cancel</AlertDialogClose>
-        <Button
-          type="button" variant="destructive" :data-agent-confirm="question"
-          @click="state.api.confirmRemove({ reason: 'remove-confirm', event: $event })"
-        >Confirm event removal</Button>
-      </div>
-    </AlertDialogContent>
-  </AlertDialog>
+  <EventCalendarDetailsPopover v-if="mode === 'details'" :state="state" :model="model" :frame="anchors.frame" />
+  <EventCalendarRemoveConfirm v-else-if="mode === 'remove'" :state="state" :model="model" :anchor="eventCard" />
+  <Popover v-else-if="mode === 'popover' && overlay" :open="true" @open-change="(open: boolean) => { if (!open) close() }">
+    <PopoverContent :anchor="trigger" side="bottom" align="start" :class="overlay.kind === 'date' ? 'w-auto p-2' : 'w-60'">
+      <PopoverTitle :class="overlay.kind === 'date' ? 'sr-only' : 'text-[13px]'">{{ overlay.kind === "date" ? "Go to date" : "Calendars" }}</PopoverTitle>
+      <EventCalendarFocusInside v-if="overlay.kind === 'date'">
+        <Calendar
+          :value="state.date" :locale="model.locale" :min="state.options.minDate" :max="state.options.maxDate" :week-starts-on="weekStartsOn"
+          @value-change="chooseDate"
+        />
+      </EventCalendarFocusInside>
+      <EventCalendarFocusInside v-else>
+        <div class="grid gap-2.5 pt-1 text-[13px]">
+          <label v-for="choice in state.options.calendars" :key="choice.id" class="flex cursor-pointer items-center gap-2.5">
+            <Checkbox
+              :checked="state.visibleCalendarIds === null || state.visibleCalendarIds.includes(choice.id)"
+              @checked-change="(_: unknown, change: ChangeDetails) => state.api.toggleCalendar(choice.id, { reason: 'filter-change', event: change.event })"
+            />
+            {{ choice.label }}
+          </label>
+        </div>
+      </EventCalendarFocusInside>
+    </PopoverContent>
+  </Popover>
   <Dialog
-    v-else-if="overlay && (overlay.kind !== 'details' || model.overlayEvent && state.options.presentation !== 'panel')"
-    :open="true" @open-change="openChange"
-    :modal="overlay.kind !== 'details' || state.compact || state.options.presentation === 'dialog'"
+    v-else-if="mode === 'dialog' && overlay" :open="true" @open-change="dialogChange"
+    :modal="!details || state.compact || presentation === 'dialog'"
   >
     <DialogContent class="max-h-[90dvh] max-w-[32rem] overflow-y-auto">
       <DialogTitle>{{ title }}</DialogTitle>
-      <Calendar
-        v-if="overlay.kind === 'date'"
-        :value="state.date" :locale="model.locale" :min="state.options.minDate" :max="state.options.maxDate"
-        @value-change="chooseDate"
-      />
-      <div v-if="overlay.kind === 'filters'" class="grid gap-2 text-sm">
-        <label v-for="choice in state.options.calendars" :key="choice.id" class="flex items-center gap-2">
-          <input
-            type="checkbox" :checked="state.visibleCalendarIds === null || state.visibleCalendarIds.includes(choice.id)"
-            @change="state.api.toggleCalendar(choice.id, { reason: 'filter-change', event: $event })"
-          />
-          {{ choice.label }}
-        </label>
-      </div>
       <EventCalendarOverflow v-if="overlay.kind === 'overflow'" class="grid max-h-72 gap-1.5 overflow-y-auto">
         <EventCalendarCard v-for="item in model.overlayCards" :key="item.key" :item="item" :state="state" />
       </EventCalendarOverflow>
-      <EventCalendarEventDetails v-if="overlay.kind === 'details'" :state="state" :model="model" />
+      <EventCalendarEventDetails v-if="details" :state="state" :model="model" />
       <EventCalendarForm v-if="overlay.kind === 'editor'" :key="overlay.editor.id ?? 'new'" :state="state" :draft="overlay.editor.draft" :editor-fields="editorFields">
         <template v-if="$slots['editor-fields']" #editor-fields="{ draft }">
           <slot name="editor-fields" :draft="draft" />

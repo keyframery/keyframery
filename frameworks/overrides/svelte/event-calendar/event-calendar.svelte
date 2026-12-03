@@ -11,12 +11,13 @@
 
 <script lang="ts">
   import { onDestroy, setContext, untrack } from "svelte"
+  import { createSubscriber } from "svelte/reactivity"
   import { Part, usePart, type PrimitiveHandle } from "@ui-sdk/svelte/primitive"
   import { eventCalendar, type EventCalendarOptions, type EventCalendarState, type EventInput } from "$lib/components/keyframery/core/event-calendar-core"
   import { speedValue, useSpeed, withSpeedStyle } from "$lib/keyframery"
   import { cn } from "$lib/utils"
   import ScheduleContent from "./schedule-content.svelte"
-  import { surface } from "./styles"
+  import { accentDefaults, surface } from "./styles"
 
   let {
     speed, class: className, style, children: content, editorFields,
@@ -86,20 +87,33 @@
     untrack(() => instance.setOptions(next))
   })
   onDestroy(() => instance.destroy())
+  /* The schedule reads the whole state, nested options included, so it follows every change
+     rather than the keys a snippet happened to read last. */
+  const track = createSubscriber((update) => instance.subscribe(update))
+  let seen: unknown
+  let current: EventCalendarState
+  const live = () => {
+    track()
+    const raw = instance.get()
+    /* The root part's own state: the instance's, with its api. */
+    if (raw !== seen) current = { ...raw, api: instance.api } as EventCalendarState
+    seen = raw
+    return current
+  }
 </script>
 
 {#snippet renderContent(state: EventCalendarState)}
   {#if content}
     {@render content(state)}
   {:else}
-    <ScheduleContent {state} {editorFields} />
+    <ScheduleContent state={live()} {editorFields} {events} {eventFilter} />
   {/if}
 {/snippet}
 
 {#if root.present}
   <Part tag="section" part={root} props={{
     ...rest,
-    class: cn("@container min-w-0 w-full font-sans text-[13px]", surface, className),
+    class: cn("@container min-w-0 w-full font-sans text-[13px]", accentDefaults, surface, className),
     style: withSpeedStyle(style, speedValue(speed)),
     children: renderContent,
   }} />
@@ -126,8 +140,45 @@
 [data-slot="event-calendar"] [data-period-motion="view"] {
   animation: kf-event-view calc(220ms * var(--kf-speed,1)) var(--ease-house) both;
 }
+/* Picking an event up: it rises to its lifted scale and shadow, calm in Subtle, with a little overshoot in Springy. */
+@keyframes kf-event-lift {
+  from { scale: 1; box-shadow: 0 0 0 0 transparent; }
+}
+[data-slot="event-calendar-event"][data-drag-preview] {
+  animation: kf-event-lift calc(180ms * var(--kf-speed,1)) var(--ease-spring) both;
+}
+/* Removing: the card collapses where it stood and fades; the cards beside it glide into the room it
+   leaves. Undo plays the same collapse in reverse. Subtle keeps only the fade and the glide. */
+@keyframes kf-event-leave {
+  to { opacity: 0; scale: calc(1 - 0.06 * var(--kf-flourish,1)) calc(1 - 0.35 * var(--kf-flourish,1)); filter: blur(calc(2px * var(--kf-flourish,1))); }
+}
+@keyframes kf-event-enter {
+  from { opacity: 0; scale: calc(1 - 0.06 * var(--kf-flourish,1)) calc(1 - 0.35 * var(--kf-flourish,1)); filter: blur(calc(2px * var(--kf-flourish,1))); }
+}
+[data-slot="event-calendar-leaving"] {
+  pointer-events: none; transform-origin: 50% 0;
+  animation: kf-event-leave calc(220ms * var(--kf-speed,1)) var(--ease-house) both;
+}
+[data-slot="event-calendar-event"][data-entering] {
+  transform-origin: 50% 0;
+  animation: kf-event-enter calc(320ms * var(--kf-speed,1)) var(--ease-spring) both;
+}
+/* On a phone the delete question and the details trade places inside one sheet. */
+[data-ec-swap] {
+  animation: kf-event-view calc(220ms * var(--kf-speed,1)) var(--ease-house) both;
+}
+[data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] {
+  transition-property: inset-inline-start, width, top, height, opacity, background-color;
+  transition-duration: calc(320ms * var(--kf-speed,1));
+  transition-timing-function: var(--ease-house);
+}
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="event-calendar"] [data-period-motion] { animation: none; }
+  [data-slot="event-calendar"] [data-period-motion],
+  [data-slot="event-calendar-event"][data-drag-preview],
+  [data-slot="event-calendar-event"][data-entering],
+  [data-slot="event-calendar-leaving"],
+  [data-ec-swap] { animation: none; }
+  [data-slot="event-calendar"][data-settling] [data-slot="event-calendar-event"] { transition: none; }
 }
 }
 </style>
