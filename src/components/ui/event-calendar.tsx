@@ -18,7 +18,7 @@ import * as React from "react"
 import {
   calendarViews, entryLabel, type EventCalendarOptions, type EventCalendarState, type EventInput, type ScheduleCell, type View,
 } from "@/components/core/event-calendar"
-import { formatClock, formatRange, parseInstant, safeLink } from "@/components/core/event-calendar-date"
+import { formatClock, formatDuration, formatRange, parseInstant, safeLink } from "@/components/core/event-calendar-date"
 import {
   calendarModel, editorInstants, editorValues, readEditor, type CalendarCard, type CalendarCell, type Ghost,
 } from "@/components/core/event-calendar-model"
@@ -34,7 +34,17 @@ import {
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger } from "@/components/ui/date-picker"
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
+import { Popover, PopoverContent, PopoverTitle } from "@/components/ui/popover"
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import { TimeInput } from "@/components/ui/time-input"
 import { Speed, type SpeedProps } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
@@ -59,7 +69,8 @@ const keyClass = cn(
   eventCalendarPress,
 )
 const primary = cn(keyClass, "border-transparent bg-primary text-primary-foreground hover:bg-primary/90")
-const field = "h-9 w-full min-w-0 rounded-[10px] border border-input bg-background px-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+/* Previous, Today and Next share one key, split by hairlines. */
+const navKey = cn("inline-flex h-8 min-w-8 cursor-pointer items-center justify-center text-[13px] leading-none font-medium hover:bg-accent first:rounded-s-[9px] last:rounded-e-[9px] @max-[660px]:h-10 @max-[660px]:min-w-10", eventCalendarPress)
 const rowClass = "grid grid-cols-[var(--ec-columns)]"
 const cardClass = cn(
   "block min-w-0 cursor-pointer overflow-hidden rounded-[var(--event-calendar-event-radius,6px)] text-start [--ec-c:var(--ec-color,var(--muted-foreground))]",
@@ -346,66 +357,110 @@ function Editor({ state, editorFields }: { state: EventCalendarState; editorFiel
   return <EventForm key={state.overlay.editor.id ?? "new"} state={state} draft={state.overlay.editor.draft} editorFields={editorFields} />
 }
 
+type Choice = { id: string; label: string }
+
+/* A Keyframery Select that submits under `name`, with "Unassigned" as its empty choice. */
+function ChoiceSelect({ name, label, choices, defaultValue, placeholder = "Unassigned" }: {
+  name: string; label: string; choices: readonly Choice[]; defaultValue?: string; placeholder?: string
+}) {
+  const items = choices.map((choice) => ({ value: choice.id, label: choice.label }))
+  return <Select<string> name={name} items={items} defaultValue={defaultValue || null} placeholder={placeholder}>
+    <SelectTrigger aria-label={label} className="w-full"><SelectValue /></SelectTrigger>
+    <SelectContent>
+      {items.map((item) => <SelectItem key={item.value} value={item.value}><SelectItemText>{item.label}</SelectItemText><SelectItemIndicator /></SelectItem>)}
+    </SelectContent>
+  </Select>
+}
+
+const clocks = { h12: 12, h23: 24 } as const
+/* Minutes between two local "YYYY-MM-DDTHH:mm" (or "YYYY-MM-DD") values, read as wall time. */
+function wallMinutes(start: string, end: string) {
+  const read = (value: string) => Date.parse((value.length === 10 ? value + "T00:00" : value) + ":00Z")
+  return (read(end) - read(start)) / 60_000
+}
+
 function EventForm({ state, draft, editorFields }: { state: EventCalendarState; draft: EventInput; editorFields?: (draft: EventInput) => React.ReactNode }) {
   const initial = editorValues(draft, state.timeZone)
   const [allDay, setAllDay] = React.useState(draft.allDay)
   const [start, setStart] = React.useState(initial.start)
   const [end, setEnd] = React.useState(initial.end)
   const locale = state.options.locale ?? state.inheritedLocale
+  const hourCycle = state.options.hourCycle && state.options.hourCycle !== "locale" ? clocks[state.options.hourCycle] : undefined
+  const id = React.useId()
   function toggle(value: boolean) {
-    setStart((date) => value ? date.slice(0, 10) : date + "T09:00")
-    setEnd((date) => value ? date.slice(0, 10) : date + "T09:30")
+    setStart((date) => value ? date.slice(0, 10) : date.slice(0, 10) + "T09:00")
+    setEnd((date) => value ? date.slice(0, 10) : date.slice(0, 10) + "T09:30")
     setAllDay(value)
   }
+  const length = wallMinutes(start, end)
   const endpoints = [{ name: "start", label: "Starts", value: start, set: setStart }, { name: "end", label: "Ends", value: end, set: setEnd }] as const
+  const calendars = state.options.calendars ?? []
+  const categories = state.options.categories ?? []
+  const keep = (choices: readonly Choice[], value?: string) => value && !choices.some((choice) => choice.id === value) ? [...choices, { id: value, label: value }] : choices
   return (
     <EventCalendarEditor>
-      <form className="grid gap-3 text-[13px]" onSubmit={(event) => {
+      <form className="grid gap-4 text-[13px]" onSubmit={(event) => {
         event.preventDefault()
         const data = readEditor(new FormData(event.currentTarget), draft, state.timeZone)
         if (typeof data === "string") state.api.report(data)
         else state.api.save(data, event.nativeEvent)
       }}>
-        <label className="grid gap-1 font-medium">Title<input name="title" required defaultValue={draft.title} className={field} /></label>
-        <label className="flex items-center gap-2"><input name="allDay" type="checkbox" checked={allDay} onChange={(event) => toggle(event.target.checked)} /> All day</label>
-        <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+        <label className="grid gap-1.5 font-medium">Title<Input name="title" required defaultValue={draft.title} /></label>
+        <div className="grid gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={id + "-all-day"} className="font-medium">All day</label>
+            <Switch id={id + "-all-day"} name="allDay" checked={allDay} onCheckedChange={(checked) => toggle(checked)} />
+          </div>
           {endpoints.map(({ name, label, value, set }) => {
             const choices = allDay ? [] : editorInstants(value, state.timeZone)
-            return <div key={name} className="grid min-w-0 gap-1">
-              <label className="grid gap-1 font-medium">{label}
-                <input name={name} type={allDay ? "date" : "datetime-local"} step={allDay ? undefined : "any"} required value={value} onChange={(event) => set(event.target.value)} className={field} />
-              </label>
-              {choices.length > 1 && <label className="grid gap-1">{label} offset
-                <select name={name + "Choice"} key={value} className={field} defaultValue={initial[name === "start" ? "startChoice" : "endChoice"]}>
-                  <option value="">Choose offset</option>
-                  {choices.map((timestamp) => <option key={timestamp} value={new Date(timestamp).toISOString()}>{formatClock(timestamp, state.timeZone, locale, state.options.hourCycle, true)}</option>)}
-                </select>
-              </label>}
+            const date = value.slice(0, 10)
+            const time = value.slice(11, 16)
+            return <div key={name} className="grid gap-1.5">
+              <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-2 @max-[420px]:grid-cols-[3.25rem_minmax(0,1fr)]">
+                <span id={`${id}-${name}`} className="font-medium">{label}</span>
+                <DatePicker value={date} locale={locale} onValueChange={(next) => { if (typeof next === "string") set(allDay ? next : `${next}T${time || "09:00"}`) }}>
+                  <DatePickerField aria-labelledby={`${id}-${name}`}><DatePickerInput aria-label={`${label} date`} /><DatePickerTrigger /></DatePickerField>
+                  <DatePickerContent />
+                </DatePicker>
+                {!allDay && <TimeInput aria-label={`${label} time`} value={time || null} locale={locale} hourCycle={hourCycle}
+                  className="@max-[420px]:col-start-2"
+                  onValueChange={(next) => { if (next) set(`${date}T${next.slice(0, 5)}`) }} />}
+              </div>
+              <input type="hidden" name={name} value={value} />
+              {choices.length > 1 && <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2">
+                <span className="text-xs text-muted-foreground">Offset</span>
+                <Select<string> key={value} name={name + "Choice"} defaultValue={initial[name === "start" ? "startChoice" : "endChoice"] || null} placeholder="Choose offset"
+                  items={choices.map((timestamp) => ({ value: new Date(timestamp).toISOString(), label: formatClock(timestamp, state.timeZone, locale, state.options.hourCycle, true) }))}>
+                  <SelectTrigger aria-label={`${label} offset`} className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>{choices.map((timestamp) => <SelectItem key={timestamp} value={new Date(timestamp).toISOString()}>
+                    <SelectItemText>{formatClock(timestamp, state.timeZone, locale, state.options.hourCycle, true)}</SelectItemText><SelectItemIndicator /></SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>}
             </div>
           })}
+          <p aria-live="polite" className={cn("ps-[3.75rem] text-xs tabular-nums text-muted-foreground", length <= 0 && "text-destructive")}>
+            {length > 0 ? formatDuration(length * 60_000, locale) : "Ends before it starts"}
+          </p>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          {([{ name: "calendarId", label: "Calendar", choices: state.options.calendars }, { name: "categoryId", label: "Category", choices: state.options.categories }] as const).map(({ name, label, choices }) => (
-            <label key={name} className="grid gap-1 font-medium">{label}
-              <select name={name} className={field} defaultValue={draft[name] ?? ""}>
-                <option value="">Unassigned</option>
-                {draft[name] && !choices?.some((choice) => choice.id === draft[name]) && <option value={draft[name]}>{draft[name]}</option>}
-                {choices?.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
-              </select>
-            </label>
+        {(calendars.length > 0 || categories.length > 0 || draft.calendarId || draft.categoryId) && <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+          {([{ name: "calendarId", label: "Calendar", choices: keep(calendars, draft.calendarId) }, { name: "categoryId", label: "Category", choices: keep(categories, draft.categoryId) }] as const).map(({ name, label, choices }) => (
+            <div key={name} className="grid gap-1.5"><span className="font-medium">{label}</span>
+              <ChoiceSelect name={name} label={label} choices={choices} defaultValue={draft[name]} />
+            </div>
           ))}
-        </div>
-        <div data-agent-hidden className="grid gap-2">
-          <label className="grid gap-1">Location<input name="location" defaultValue={draft.location} className={field} /></label>
-          <label className="grid gap-1">Event link<input name="url" type="url" defaultValue={draft.url} className={field} /></label>
-          <label className="grid gap-1">Notes<textarea name="description" defaultValue={draft.description} className={cn(field, "h-auto min-h-14 py-1.5")} /></label>
+        </div>}
+        <div data-agent-hidden className="grid gap-2.5">
+          <label className="grid gap-1.5 font-medium">Location<Input name="location" defaultValue={draft.location} /></label>
+          <label className="grid gap-1.5 font-medium">Event link<Input name="url" type="url" defaultValue={draft.url} /></label>
+          <label className="grid gap-1.5 font-medium">Notes<Textarea name="description" defaultValue={draft.description} className="min-h-16" /></label>
           {editorFields?.(draft)}
         </div>
         {draft.occurrence && <p className="text-xs text-muted-foreground">This event only</p>}
         {state.error && <p role="alert" className="text-destructive">{state.error}</p>}
         <div className="flex justify-end gap-2">
           <DialogClose className={keyClass}>Cancel</DialogClose>
-          <Button type="submit">Save event</Button>
+          <Button type="submit" variant="primary">Save event</Button>
         </div>
       </form>
     </EventCalendarEditor>
@@ -442,20 +497,59 @@ function Details({ state, model }: { state: EventCalendarState; model: Model }) 
       {href && <a href={href} className="underline underline-offset-2">Event link</a>}
     </div>
     {status && <EventCalendarStatus className="text-xs">{status.message ?? (status.status === "pending" ? "Saving…" : "Couldn't save the event.")}</EventCalendarStatus>}
-    {editable && <div className="flex flex-wrap gap-2">
-      {state.options.canEditEvent?.("update", event) !== false && <button type="button" className={primary} onClick={() => state.api.edit(event.id)}>Edit time</button>}
-      {state.options.canEditEvent?.("move", event) !== false && <button type="button" className={keyClass} onClick={() => state.api.editOnGrid(event.id, "move")}>Move</button>}
-      {state.options.canEditEvent?.("resize", event) !== false && <><button type="button" className={keyClass} onClick={() => state.api.editOnGrid(event.id, "start")}>Resize start</button><button type="button" className={keyClass} onClick={() => state.api.editOnGrid(event.id, "end")}>Resize end</button></>}
-      {state.options.canEditEvent?.("remove", event) !== false && <button type="button" className={keyClass} onClick={(click) => state.api.requestRemove(event, input(click.nativeEvent))}>Delete</button>}
-      {event.occurrence && state.options.onEditSeriesRequest && <button type="button" className={keyClass} onClick={(click) => state.api.editSeries(event, input(click.nativeEvent))}>Edit series</button>}
-    </div>}
+    {editable && <DetailsActions state={state} event={event} input={input} />}
   </EventCalendarDetails>
 }
 
-function Overlay({ state, model, editorFields }: { state: EventCalendarState; model: Model; editorFields?: (draft: EventInput) => React.ReactNode }) {
+/* Edit and Move stay one press away; the rarer actions sit in a menu, with Delete last. */
+function DetailsActions({ state, event, input }: {
+  state: EventCalendarState; event: NonNullable<Model["overlayEvent"]>; input: (nativeEvent: Event) => { reason: string; event: Event }
+}) {
+  const can = (kind: Parameters<NonNullable<EventCalendarOptions["canEditEvent"]>>[0]) => state.options.canEditEvent?.(kind, event) !== false
+  const series = Boolean(event.occurrence && state.options.onEditSeriesRequest)
+  const more = can("resize") || can("remove") || series
+  return <div className="flex flex-wrap items-center gap-2">
+    {can("update") && <Button type="button" variant="primary" size="sm" onClick={() => state.api.edit(event.id)}>Edit</Button>}
+    {can("move") && <Button type="button" size="sm" onClick={() => state.api.editOnGrid(event.id, "move")}>Move</Button>}
+    {more && <Menu>
+      <MenuTrigger aria-label={`More actions for ${event.title}`} className="h-8 w-8 px-0"><span aria-hidden className="text-base leading-none">⋯</span></MenuTrigger>
+      <MenuContent align="start" className="w-48">
+        {can("resize") && <MenuItem value="start" onSelect={() => state.api.editOnGrid(event.id, "start")}>Change start</MenuItem>}
+        {can("resize") && <MenuItem value="end" onSelect={() => state.api.editOnGrid(event.id, "end")}>Change end</MenuItem>}
+        {series && <MenuItem value="series" onSelect={(select) => state.api.editSeries(event, input(select))}>Edit series</MenuItem>}
+        {can("remove") && <><MenuSeparator /><MenuItem value="delete" className="text-destructive" onSelect={(select) => state.api.requestRemove(event, input(select))}>Delete</MenuItem></>}
+      </MenuContent>
+    </Menu>}
+  </div>
+}
+
+type Anchors = { date: React.RefObject<HTMLButtonElement | null>; filters: React.RefObject<HTMLButtonElement | null> }
+
+function Overlay({ state, model, editorFields, anchors }: { state: EventCalendarState; model: Model; editorFields?: (draft: EventInput) => React.ReactNode; anchors: Anchors }) {
   const overlay = state.overlay
   if (!overlay || (overlay.kind === "details" && (!model.overlayEvent || state.options.presentation === "panel"))) return null
   const close = () => state.api.setOverlay(null)
+  if (overlay.kind === "date" || overlay.kind === "filters") {
+    const trigger = overlay.kind === "date" ? anchors.date : anchors.filters
+    return <Popover open onOpenChange={(open) => { if (!open) close() }}>
+      <PopoverContent anchor={{ getBoundingClientRect: () => trigger.current?.getBoundingClientRect() ?? new DOMRect() }} side="bottom" align="start"
+        className={overlay.kind === "date" ? "w-auto p-2" : "w-60"}>
+        <PopoverTitle className={overlay.kind === "date" ? "sr-only" : "text-[13px]"}>{overlay.kind === "date" ? "Go to date" : "Calendars"}</PopoverTitle>
+        {overlay.kind === "date" ? <Calendar
+          value={state.date} locale={model.locale} min={state.options.minDate} max={state.options.maxDate}
+          onValueChange={(date, details) => {
+            if (typeof date === "string" && state.api.setDate(date, { reason: "date-select", event: details.event }).accepted) close()
+          }}
+        /> : <div className="grid gap-2.5 pt-1 text-[13px]">
+          {state.options.calendars?.map((choice) => <label key={choice.id} className="flex cursor-pointer items-center gap-2.5">
+            <Checkbox checked={state.visibleCalendarIds === null || state.visibleCalendarIds.includes(choice.id)}
+              onCheckedChange={(_, details) => state.api.toggleCalendar(choice.id, { reason: "filter-change", event: details.event })} />
+            {choice.label}
+          </label>)}
+        </div>}
+      </PopoverContent>
+    </Popover>
+  }
   if (overlay.kind === "remove") {
     const question = `Remove ${overlay.event.title} on ${overlay.event.start.slice(0, 10)}?`
     return <AlertDialog open onOpenChange={(open) => { if (!open) close() }}>
@@ -470,27 +564,12 @@ function Overlay({ state, model, editorFields }: { state: EventCalendarState; mo
       </AlertDialogContent>
     </AlertDialog>
   }
-  const title = overlay.kind === "date" ? "Go to date"
-    : overlay.kind === "filters" ? "Calendars"
-      : overlay.kind === "details" ? model.overlayEvent?.title
+  const title = overlay.kind === "details" ? model.overlayEvent?.title
         : overlay.kind === "overflow" ? `Events on ${overlay.date}` : overlay.kind === "editor" && overlay.editor.id ? "Edit event" : "New event"
   return (
     <Dialog open onOpenChange={(open) => { if (!open) close() }} modal={overlay.kind !== "details" || state.compact || state.options.presentation === "dialog"}>
       <DialogContent className="max-h-[90dvh] max-w-[32rem] overflow-y-auto">
         <DialogTitle>{title}</DialogTitle>
-        {overlay.kind === "date" && <Calendar
-          value={state.date} locale={model.locale} min={state.options.minDate} max={state.options.maxDate}
-          onValueChange={(date, details) => {
-            if (typeof date === "string" && state.api.setDate(date, { reason: "date-select", event: details.event }).accepted) close()
-          }}
-        />}
-        {overlay.kind === "filters" && <div className="grid gap-2 text-sm">
-          {state.options.calendars?.map((choice) => <label key={choice.id} className="flex items-center gap-2">
-            <input type="checkbox" checked={state.visibleCalendarIds === null || state.visibleCalendarIds.includes(choice.id)}
-              onChange={(event) => state.api.toggleCalendar(choice.id, { reason: "filter-change", event: event.nativeEvent })} />
-            {choice.label}
-          </label>)}
-        </div>}
         {overlay.kind === "overflow" && <EventCalendarOverflow className="grid max-h-72 gap-1.5 overflow-y-auto">
           {model.overlayCards.map((item) => <Card key={item.key} item={item} state={state} />)}
         </EventCalendarOverflow>}
@@ -516,31 +595,44 @@ function Content({ state, editorFields, events, eventFilter }: {
     events, eventFilter])
   const views = state.options.availableViews?.filter((view) => calendarViews.includes(view)) ?? calendarViews
   const panel = state.options.presentation === "panel" && model.overlayEvent
+  const anchors = { date: React.useRef<HTMLButtonElement>(null), filters: React.useRef<HTMLButtonElement>(null) }
   return (
     <>
       <style href="kf-event-calendar" precedence="default">{eventCalendarMotion}</style>
-      <EventCalendarToolbar className="grid gap-2 px-0.5 pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <EventCalendarToolbar className="grid gap-2.5 px-0.5 pb-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="min-w-0">
             {state.options.label && <p className="text-xs font-medium text-muted-foreground">{state.options.label}</p>}
-            <EventCalendarHeading aria-label={model.heading} className="text-xl font-semibold tracking-[-0.02em] @min-[900px]:text-[1.65rem]">
-              <span aria-hidden>{model.headingParts.main}{model.headingParts.year && <span className="ms-[0.3em] text-muted-foreground">{model.headingParts.year}</span>}</span>
-            </EventCalendarHeading>
+            <div className="flex items-center gap-1">
+              <EventCalendarHeading aria-label={model.heading} className="text-xl font-semibold tracking-[-0.02em] @min-[900px]:text-[1.65rem]">
+                <span aria-hidden>{model.headingParts.main}{model.headingParts.year && <span className="ms-[0.3em] text-muted-foreground">{model.headingParts.year}</span>}</span>
+              </EventCalendarHeading>
+              <EventCalendarDateTrigger ref={anchors.date} className={cn("inline-grid size-7 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground", eventCalendarPress)}>
+                <svg aria-hidden viewBox="0 0 16 16" className="size-3.5"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </EventCalendarDateTrigger>
+            </div>
           </div>
           {model.ready && <EventCalendarCreate className={primary}><span aria-hidden className="text-base leading-3">+</span> New event</EventCalendarCreate>}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <EventCalendarPrevious className={keyClass}><span aria-hidden className="text-base rtl:rotate-180">‹</span></EventCalendarPrevious>
-          <EventCalendarNext className={keyClass}><span aria-hidden className="text-base rtl:rotate-180">›</span></EventCalendarNext>
-          <EventCalendarToday className={keyClass}>Today</EventCalendarToday>
-          <EventCalendarDateTrigger className={keyClass}>Go to date</EventCalendarDateTrigger>
-          {Boolean(state.options.calendars?.length) && <EventCalendarFiltersTrigger className={keyClass}>Calendars</EventCalendarFiltersTrigger>}
-          <span className="min-w-0 px-1 text-[11px] text-muted-foreground">{state.timeZone}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center rounded-[10px] border border-border bg-background shadow-xs">
+            <EventCalendarPrevious className={navKey}><span aria-hidden className="text-base rtl:rotate-180">‹</span></EventCalendarPrevious>
+            <EventCalendarToday className={cn(navKey, "border-x border-border px-3")}>Today</EventCalendarToday>
+            <EventCalendarNext className={navKey}><span aria-hidden className="text-base rtl:rotate-180">›</span></EventCalendarNext>
+          </div>
+          {Boolean(state.options.calendars?.length) && <EventCalendarFiltersTrigger ref={anchors.filters} className={keyClass}>Calendars</EventCalendarFiltersTrigger>}
           <EventCalendarViewTrigger className="ms-auto">
-            <select aria-label="Calendar view" value={state.view} className={cn(keyClass, "capitalize")}
-              onChange={(event) => state.api.setView(event.target.value as View, { reason: "view-select", event: event.nativeEvent })}>
-              {views.map((view) => <option key={view} value={view}>{view[0].toUpperCase() + view.slice(1)}</option>)}
-            </select>
+            <SegmentedControl aria-label="Calendar view" value={state.view} className="@max-[660px]:hidden"
+              onValueChange={(view, details) => { if (view) state.api.setView(view as View, { reason: "view-select", event: details.event }) }}>
+              {views.map((view) => <SegmentedControlItem key={view} value={view}>{view[0].toUpperCase() + view.slice(1)}</SegmentedControlItem>)}
+            </SegmentedControl>
+            <div className="hidden w-32 @max-[660px]:block">
+              <Select<string> value={state.view} items={views.map((view) => ({ value: view, label: view[0].toUpperCase() + view.slice(1) }))}
+                onValueChange={(view, details) => { if (view) state.api.setView(view as View, { reason: "view-select", event: details.event }) }}>
+                <SelectTrigger aria-label="Calendar view" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>{views.map((view) => <SelectItem key={view} value={view}><SelectItemText>{view[0].toUpperCase() + view.slice(1)}</SelectItemText><SelectItemIndicator /></SelectItem>)}</SelectContent>
+              </Select>
+            </div>
           </EventCalendarViewTrigger>
         </div>
       </EventCalendarToolbar>
@@ -579,7 +671,7 @@ function Content({ state, editorFields, events, eventFilter }: {
           <kbd className="rounded-[4px] border border-border bg-background px-1 font-sans text-[10px] leading-4 text-foreground shadow-xs">{key}</kbd>{label}</span>)}
       </p>}
       <EventCalendarPreview className="pointer-events-none fixed start-[var(--event-calendar-preview-x)] top-[var(--event-calendar-preview-y)] z-50 h-[var(--event-calendar-preview-height)] w-[var(--event-calendar-preview-width)] rounded-[var(--event-calendar-event-radius,6px)] border-[1.5px] border-dashed border-[color-mix(in_oklab,var(--event-calendar-ink,var(--foreground))_45%,transparent)] data-[invalid=true]:border-destructive" />
-      <Overlay state={state} model={model} editorFields={editorFields} />
+      <Overlay state={state} model={model} editorFields={editorFields} anchors={anchors} />
     </>
   )
 }

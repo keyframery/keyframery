@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { EventCalendar, type CalendarEvent } from "@/components/ui/event-calendar"
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { clinicOptions } from "./fixtures"
 
 const occurrences: CalendarEvent[] = ["2026-11-26", "2026-12-03", "2026-12-10"].map((day, index) => {
@@ -20,18 +21,20 @@ occurrences.push({
   start: "2026-12-03T16:45:00Z", end: "2026-12-03T18:00:00Z", guests: [{ id: "shah", label: "Dr. Lila Shah" }],
 })
 
+const clinicians = [{ value: "all", label: "All clinicians" }, { value: "rao", label: "Dr. Anika Rao" }, { value: "shah", label: "Dr. Lila Shah" }]
+
 export default function RecurrenceAndFilters() {
   const [assignee, setAssignee] = React.useState("")
   const [series, setSeries] = React.useState<CalendarEvent | null>(null)
   const filter = React.useCallback((event: CalendarEvent) => !assignee || Boolean(event.guests?.some((guest) => guest.id === assignee)), [assignee])
   return <div className="grid w-full gap-3">
-    <label className="flex w-fit items-center gap-3 text-sm">Clinician
-      <select className="rounded-md border bg-background p-2" value={assignee} onChange={(event) => setAssignee(event.target.value)}>
-        <option value="">All clinicians</option>
-        <option value="rao">Dr. Anika Rao</option>
-        <option value="shah">Dr. Lila Shah</option>
-      </select>
-    </label>
+    <div className="flex w-fit items-center gap-3 text-sm">
+      <span id="clinician">Clinician</span>
+      <Select<string> value={assignee || "all"} items={clinicians} onValueChange={(value) => setAssignee(!value || value === "all" ? "" : value)}>
+        <SelectTrigger aria-labelledby="clinician" className="w-44"><SelectValue /></SelectTrigger>
+        <SelectContent>{clinicians.map((person) => <SelectItem key={person.value} value={person.value}><SelectItemText>{person.label}</SelectItemText><SelectItemIndicator /></SelectItem>)}</SelectContent>
+      </Select>
+    </div>
     <EventCalendar {...clinicOptions} label="Care team schedule" defaultView="agenda" defaultDate="2026-11-26" agendaDays={15}
       defaultEvents={occurrences} defaultSelectedEventId={null} eventFilter={filter}
       canEditEvent={(_, event) => event?.id !== "rounds-2026-11-26"}

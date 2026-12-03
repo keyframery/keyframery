@@ -59,33 +59,23 @@ type DemoProps = {
 const weekStarts = { Sunday: 0, Monday: 1, Saturday: 6 } as const
 const slot = (name: string) => `[data-slot="event-calendar-${name}"]`
 
-function inputValue(element: HTMLInputElement | HTMLSelectElement, value: string) {
-  const prototype = element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype
-  Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(element, value)
-  element.dispatchEvent(new Event("input", { bubbles: true }))
-  element.dispatchEvent(new Event("change", { bubbles: true }))
-}
-
 function showStory(root: HTMLElement) {
   const click = (selector: string) => root.querySelector<HTMLElement>(selector)?.click()
-  const overlay = (selector: string) => document.querySelector<HTMLElement>(`[role="dialog"] ${selector}`)
+  const button = (text: string) => Array.from(document.querySelectorAll<HTMLElement>("button,[role=radio]"))
+    .find((element) => element.textContent?.trim() === text && (root.contains(element) || element.closest('[role="dialog"]')))
+  /* Keys go to whatever the calendar focused, the way a keyboard user's would. */
+  const key = (name: string) => (document.activeElement ?? root).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }))
   return [
     { action: () => click(slot("next")), hold: 1300 },
     { action: () => click(slot("previous")), hold: 900 },
-    { action: () => click(`${slot("event")}[data-event-id="${followUpId}"]`), hold: 2100 },
-    { action: () => Array.from(root.querySelectorAll("button")).find((button) => button.textContent === "Edit time")?.click(), hold: 450 },
-    { action: () => {
-      const start = overlay('input[name="start"]') as HTMLInputElement | null
-      const end = overlay('input[name="end"]') as HTMLInputElement | null
-      if (start) inputValue(start, "2026-12-04T15:00")
-      if (end) inputValue(end, "2026-12-04T16:00")
-    }, hold: 800 },
-    { action: () => overlay('button[type="submit"]')?.click(), hold: 500 },
+    { action: () => click(`${slot("event")}[data-event-id="${followUpId}"]`), hold: 1700 },
+    { action: () => button("Move")?.click(), hold: 700 },
+    { action: () => key("ArrowRight"), hold: 650 },
+    { action: () => key("ArrowDown"), hold: 450 },
+    { action: () => key("ArrowDown"), hold: 1100 },
+    { action: () => key("Enter"), hold: 900 },
     { action: () => click(`${slot("day-strip")} ${slot("day-button")}[data-date="2026-12-04"]`), hold: 1300 },
-    { action: () => {
-      const view = root.querySelector<HTMLSelectElement>('select[aria-label="Calendar view"]')
-      if (view) inputValue(view, "month")
-    }, hold: 1500 },
+    { action: () => Array.from(root.querySelectorAll<HTMLElement>(`${slot("view-trigger")} [data-slot="segmented-control-item"]`)).find((item) => item.textContent === "Month")?.click(), hold: 1500 },
     { action: () => click(slot("more")), hold: 2400 },
   ]
 }
