@@ -1,8 +1,8 @@
 /* The editor's UI SDK definition. ProseMirror owns the editable DOM and its history;
    this definition owns the surrounding commands, focus, status and agent surface. */
 import {
-  announce, bindLayer, createChange, createListbox, createRovingFocus, definePrimitive,
-  isComposing, position, prepareAnnouncements, type ChangeDetails,
+  announce, bindLayer, createChange, createListbox, createRovingFocus, createTypeahead, definePrimitive,
+  isComposing, isTypeaheadKey, position, prepareAnnouncements, type ChangeDetails,
 } from "@ui-sdk/core"
 
 import {
@@ -189,6 +189,7 @@ type EditorState = ReturnType<typeof editorSettings> & {
   initialHTML: string
   toolbarStop: string | null
   floatingStop: string | null
+  floatingFocused: boolean
   highlight: string | null
   panel: Panel | null
   choices: Choice[]
@@ -223,7 +224,7 @@ const richTextEditor = definePrimitive({
     return {
       ...editorSettings(options), value, expanded: options.expanded ?? options.defaultExpanded ?? false,
       view: null, initialHTML: options.readOnly ? initialHTML(value, options) : "",
-      toolbarStop: null, floatingStop: null, highlight: null, panel: null, choices: [], searchStatus: "",
+      toolbarStop: null, floatingStop: null, floatingFocused: false, highlight: null, panel: null, choices: [], searchStatus: "",
       preview: false, previewHTML: "", uploads: [], tools: fixedTools.filter(tool => available(tool, options)),
     }
   },
@@ -238,6 +239,7 @@ const richTextEditor = definePrimitive({
     const change = createChange(context)
     const toolbar = createRovingFocus(context, { slot: "command", key: "toolbarStop", orientation: () => "horizontal", loop: () => true })
     const floating = createRovingFocus(context, { slot: "floating-command", key: "floatingStop", orientation: () => "horizontal", loop: () => true })
+    const menuTypeahead = createTypeahead()
     const list = createListbox(context, {
       key: "highlight", focus: "virtual",
       onHighlight: key => {
@@ -253,9 +255,13 @@ const richTextEditor = definePrimitive({
     let activeQuery: EditorQuery | null = null
     let starting = false
     let changing = false
+    let updateQueued = false
     let dismissed = ""
     let proposedReplacement: RichTextValue | null = null
     let proposedQuery: EditorQuery | null = null
+    let confirmationRevision: number | undefined
+    let modalReturnsToEditor = false
+    const modalFinalFocus = () => modalReturnsToEditor || !opener?.isConnected ? editor?.view.dom : opener
 
     const queryToken = (query: EditorQuery | null) => query ? `${query.kind}:${query.revision}:${query.from}:${query.to}:${query.query}` : ""
     const stopSearch = () => {
@@ -265,7 +271,15 @@ const richTextEditor = definePrimitive({
       activeQuery = null
     }
     const updateOptions = () => {
-      if (!editor || starting || changing) return
+      if (starting || changing) {
+        if (!updateQueued) queueMicrotask(() => {
+          updateQueued = false
+          updateOptions()
+        })
+        updateQueued = true
+        return
+      }
+      if (!editor) return
       const options = context.options()
       editor.update({
         ...options, ...engineCallbacks, format: options.format ?? "json", value: options.value,
@@ -273,14 +287,17 @@ const richTextEditor = definePrimitive({
         labelledBy: options.labelledBy ?? context.element("label")?.id,
         describedBy: options.describedBy ?? context.element("description")?.id,
       })
+      if (store.get().readOnly && store.get().panel) close()
     }
     const close = (focus = false) => {
       if (activeQuery) dismissed = queryToken(activeQuery)
+      const panel = store.get().panel
       stopSearch()
       proposedReplacement = null
       proposedQuery = null
+      confirmationRevision = undefined
       store.set({ panel: null, choices: [], highlight: null, searchStatus: "" })
-      if (focus) {
+      if (focus && panel !== "image" && panel !== "clear") {
         const target = opener
         queueMicrotask(() => target?.isConnected ? target.focus() : editor?.focus())
       }
@@ -294,7 +311,13 @@ const richTextEditor = definePrimitive({
       if (!editor || store.get().readOnly || store.get().view?.composing) return false
       stopSearch()
       proposedQuery = query ?? null
+      confirmationRevision = panel === "clear" ? editor.read().revision : undefined
+      modalReturnsToEditor = false
+      menuTypeahead.reset()
       opener = event?.target instanceof HTMLElement ? event.target.closest<HTMLElement>("button") ?? undefined : undefined
+      const document = editor.view.dom.ownerDocument
+      const focused = document.activeElement
+      if ((panel === "image" || panel === "clear") && !opener && focused instanceof HTMLElement && focused !== document.body) opener = focused
       const tools = panel === "more" ? moreTools : panel === "table" ? tableTools : panel === "insert" ? insertTools : []
       showChoices(panel, (panel === "insert" ? [...tools, ...choicesFor(options.slashCommands)] : tools).filter(tool => available(tool, options)))
       return true
@@ -383,7 +406,7 @@ const richTextEditor = definePrimitive({
       if (event.key === "Escape" && state.expanded) return change("expanded", false, { reason: "escape-key", event })
       return false
     }
-    const engineCallbacks: Pick<EditorOptions, "onChange" | "onState" | "onKeyDown" | "onUploadStateChange"> = {
+    const engineCallbacks: Pick<EditorOptions, "onChange" | "onState" | "onFocusChange" | "onKeyDown" | "onUploadStateChange"> = {
       onChange(value, reason, event, source) {
         changing = true
         try {
@@ -397,8 +420,19 @@ const richTextEditor = definePrimitive({
         if (view.focused && !view.composing && !store.get().readOnly) suggestion(view.query)
         else if (activeQuery) close()
       },
+      onFocusChange(focused, event) {
+        const target = (event as FocusEvent).relatedTarget
+        if (!focused && target instanceof Node && context.element("floating-toolbar")?.contains(target)) {
+          store.set({ floatingFocused: true })
+        }
+        context.options().onFocusChange?.(focused, event)
+      },
       onKeyDown: keyboard,
       onUploadStateChange(uploads) {
+        const previous = store.get().uploads
+        if (uploads.some(job => job.state === "error" && !previous.some(old => old.id === job.id && old.state === "error"))) {
+          announce("Image upload failed. Retry available.")
+        }
         store.set({ uploads })
         context.options().onUploadStateChange?.(uploads)
       },
@@ -444,6 +478,10 @@ const richTextEditor = definePrimitive({
     const bindPanel = (el: HTMLElement, panel?: Panel, selected = false) => {
       // The modal slots live inside the SDK Dialog or AlertDialog content.
       const modal = panel === "image" || panel === "clear"
+      if (panel === "link" || panel === "image") {
+        const form = el.querySelector("form")
+        form?.setAttribute("data-agent-hidden", "")
+      }
       const unplace = modal ? undefined : position(() => anchor(panel, selected), el, {
         side: selected ? "top" : "bottom", align: selected ? "center" : "start", sideOffset: 7, collisionPadding: 10,
       })
@@ -467,14 +505,15 @@ const richTextEditor = definePrimitive({
           const file = form.get("file")
           if (file instanceof File && file.size && editor) {
             done = editor.upload([file], { alt: get("alt"), decorative: form.has("decorative"), event, replaceQuery: proposedQuery ?? undefined })
-            if (done) editor.focus()
           } else {
             done = editor?.execute({ type: "image", src: get("src"), alt: get("alt"), decorative: form.has("decorative") },
               { event, focus: true, replaceQuery: proposedQuery ?? undefined }) ?? false
           }
         }
-        if (done) close()
-        else {
+        if (done) {
+          modalReturnsToEditor = panel === "image"
+          close()
+        } else {
           const message = panel === "link" ? "Enter a valid link and display text or select text in the editor." : "Use a permitted image and supply alt text or mark it decorative."
           const error = el.querySelector<HTMLElement>("[data-editor-form-error]")
           if (error) error.textContent = message
@@ -486,13 +525,21 @@ const richTextEditor = definePrimitive({
         const action = button?.dataset.editorAction
         if (action === "cancel") close(true)
         if (action === "unlink" || action === "removeImage") {
-          if (editor?.execute({ type: action }, { event, focus: true })) close()
+          if (editor?.execute({ type: action }, { event, focus: true })) {
+            modalReturnsToEditor = action === "removeImage"
+            close()
+          }
         }
         if (action === "confirm-clear") {
+          if (editor?.read().revision !== confirmationRevision) {
+            announce("The draft changed. Review it before clearing.")
+            close(true)
+            return
+          }
           const replacement = proposedReplacement
-          proposedReplacement = null
           if (replacement) {
             void editor?.setValue(replacement, { event, source: "agent", confirmed: true }).then(done => {
+              if (proposedReplacement !== replacement) return
               if (done) close(true)
               else announce("The editor refused the change")
             })
@@ -512,6 +559,14 @@ const richTextEditor = definePrimitive({
           } else if (event.key === "Home" || event.key === "End") {
             event.preventDefault()
             list.move(event.key === "Home" ? "first" : "last", event)
+          } else if (isTypeaheadKey(event)) {
+            const { choices, highlight } = store.get()
+            const current = choices.findIndex(choice => choice.id === highlight)
+            const match = menuTypeahead(event.key, choices.map(choice => choice.label), current)
+            if (match >= 0) {
+              event.preventDefault()
+              list.highlight(choices[match].id, { event })
+            }
           } else list.keydown(event)
         }
       }
@@ -551,7 +606,7 @@ const richTextEditor = definePrimitive({
     context.onOptions(updateOptions)
     context.onDestroy(stopSearch)
     return {
-      toolbar, floating, list, bindPanel, choose, runTool, dismissPanel: close,
+      toolbar, floating, list, bindPanel, choose, runTool, dismissPanel: close, modalFinalFocus,
       bindRoot(el: HTMLElement) {
         prepareAnnouncements(el.ownerDocument)
         let lastSave = store.get().saveState
@@ -608,13 +663,21 @@ const richTextEditor = definePrimitive({
       async setValue(value: RichTextValue) {
         const active = ready()
         if (!value || !["json", "html", "markdown"].includes(value.format)) throw new Error("Invalid editor value")
-        if (!active.read().empty) {
-          if (value.format === "json" && JSON.stringify(value.content) === JSON.stringify(store.get().value)) return
-          setPanel("clear")
-          proposedReplacement = value
-          return
+        let candidate: RichTextValue
+        try {
+          candidate = structuredClone(value)
+        } catch {
+          throw new Error("Invalid editor value")
         }
-        if (!await active.setValue(value, { source: "agent" })) throw new Error("The editor refused the change")
+        const accepted = await active.setValue(candidate, {
+          source: "agent",
+          requestApproval() {
+            if (!setPanel("clear")) return false
+            proposedReplacement = candidate
+            return true
+          },
+        })
+        if (!accepted) throw new Error("The editor refused the change")
       },
       insertText(text: string, target: EditorTarget = "end") {
         if (typeof text !== "string" || !text || text.length > 250_000) throw new Error("Invalid editor text")
@@ -649,11 +712,12 @@ const richTextEditor = definePrimitive({
   slots: (slot) => ({
     root: slot({
       role: "group",
-      state: (state, { api }) => ({ ...state, dismissPanel: api.dismissPanel }),
+      state: (state, { api }) => ({ ...state, dismissPanel: api.dismissPanel, modalFinalFocus: api.modalFinalFocus }),
       attrs: (state) => ({
         "aria-label": state.label, dir: state.dir, "data-layout": state.layout, "data-toolbar": state.toolbar,
         "data-expanded": flag(state.expanded), "data-readonly": flag(state.readOnly), "data-invalid": flag(state.invalid),
         "data-disabled": flag(state.disabled), "data-preview": flag(state.preview),
+        "data-empty": flag(state.view?.empty), "data-composing": flag(state.view?.composing),
         "data-floating-toolbar": flag(state.floatingToolbar), "data-markdown-shortcuts": flag(state.markdownShortcuts),
         "data-enable-tables": flag(state.enableTables), "data-enable-mentions": flag(state.enableMentions),
         "data-enable-slash-menu": flag(state.enableSlashMenu),
@@ -664,7 +728,7 @@ const richTextEditor = definePrimitive({
     description: slot({ attrs: (_state, part) => ({ id: `${part.id}-description` }) }),
     viewport: slot({
       state: (state) => ({ html: state.initialHTML, ready: state.view?.ready ?? false }),
-      attrs: (state) => ({ hidden: flag(state.preview), "data-agent-secret": "", "data-agent-hidden": "" }),
+      attrs: (state) => ({ hidden: flag(state.preview) }),
       bind: (el, part) => part.api.mount(el),
     }),
     placeholder: slot({
@@ -718,9 +782,15 @@ const richTextEditor = definePrimitive({
     "floating-toolbar": slot({
       role: "toolbar", focus: { none: "The formatting buttons own the roving stop." },
       keys: { none: "The selection commands route arrow keys through roving focus." },
-      present: (state) => !!(state.floatingToolbar && state.view?.focused && state.view.bookmark.anchor !== state.view.bookmark.head &&
+      present: (state) => !!(state.floatingToolbar && state.view && (state.view.focused || state.floatingFocused) && state.view.bookmark.anchor !== state.view.bookmark.head &&
         !state.panel && !state.readOnly && !state.preview && !state.view.composing),
       attrs: () => ({ "aria-label": "Selection formatting", "data-open": "" }),
+      on: {
+        focusout: (event, { el, store }) => {
+          const target = (event as FocusEvent).relatedTarget
+          if (!(target instanceof Node) || !el?.contains(target)) store.set({ floatingFocused: false })
+        },
+      },
       bind: (el, { api }) => api.bindPanel(el, undefined, true),
     }),
     "floating-command": slot<ToolProps>({
@@ -756,7 +826,6 @@ const richTextEditor = definePrimitive({
         id: `${part.id}-slash`,
         tabindex: state.panel === "slash" ? undefined : "-1", "aria-label": panelLabels[state.panel ?? "slash"],
         "aria-activedescendant": state.panel === "slash" ? undefined : part.api.list.activeId(state), "data-open": "",
-        "data-agent-hidden": "",
       }),
       bind: (el, { api, store }) => api.bindPanel(el, store.get().panel ?? "slash"),
     }),
@@ -778,7 +847,7 @@ const richTextEditor = definePrimitive({
       keys: { none: "The editable textbox routes keys to the list behavior." },
       present: (state) => state.panel === "mention",
       state: (state) => ({ choices: state.choices, searchStatus: state.searchStatus }),
-      attrs: (_state, part) => ({ id: `${part.id}-mention`, "aria-label": "People", "data-open": "", "data-agent-hidden": "" }),
+      attrs: (_state, part) => ({ id: `${part.id}-mention`, "aria-label": "People", "data-open": "" }),
       bind: (el, { api }) => api.bindPanel(el, "mention"),
     }),
     "mention-option": slot<ChoiceProps>({
@@ -793,20 +862,20 @@ const richTextEditor = definePrimitive({
       keys: { none: "The mounted menu routes keys to the list behavior." },
       present: (state) => state.panel === "table",
       state: (state) => ({ choices: state.choices }),
-      attrs: (state, part) => ({ tabindex: "-1", "aria-label": panelLabels.table, "aria-activedescendant": part.api.list.activeId(state), "data-open": "", "data-agent-hidden": "" }),
+      attrs: (state, part) => ({ id: `${part.id}-table`, tabindex: "-1", "aria-label": panelLabels.table, "aria-activedescendant": part.api.list.activeId(state), "data-open": "" }),
       bind: (el, { api }) => api.bindPanel(el, "table"),
     }),
     "link-popover": slot({
       role: "dialog",
       present: (state) => state.panel === "link",
       state: (state) => ({ link: state.view?.link }),
-      attrs: () => ({ tabindex: "-1", "aria-label": panelLabels.link, "data-open": "", "data-agent-hidden": "" }),
+      attrs: () => ({ tabindex: "-1", "aria-label": panelLabels.link, "data-open": "" }),
       bind: (el, { api }) => api.bindPanel(el, "link"),
     }),
     "image-dialog": slot({
       present: (state) => state.panel === "image",
       state: (state) => ({ image: state.view?.image }),
-      attrs: () => ({ "data-open": "", "data-agent-hidden": "" }),
+      attrs: () => ({ "data-open": "" }),
       bind: (el, { api }) => api.bindPanel(el, "image"),
     }),
     "clear-dialog": slot({
@@ -817,7 +886,7 @@ const richTextEditor = definePrimitive({
     "upload-status": slot({
       role: "group",
       state: (state) => ({ uploads: state.uploads }),
-      attrs: () => ({ "aria-label": "Image uploads", "data-agent-hidden": "" }),
+      attrs: () => ({ "aria-label": "Image uploads" }),
       bind: (el, { api }) => {
         const onSubmit = (event: Event) => {
           if (!(event.target instanceof HTMLFormElement)) return
@@ -854,7 +923,10 @@ const richTextEditor = definePrimitive({
       role: "region",
       present: (state) => state.preview,
       state: (state) => ({ html: state.previewHTML }),
-      attrs: () => ({ "aria-label": "Document preview", "data-agent-hidden": "" }),
+      attrs: () => ({ "aria-label": "Document preview" }),
+      bind: (el) => {
+        for (const child of el.children) child.setAttribute("data-agent-hidden", "")
+      },
     }),
     "preview-trigger": slot({
       role: "button", focus: "native",

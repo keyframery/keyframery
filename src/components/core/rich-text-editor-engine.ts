@@ -98,7 +98,7 @@ export type EditorOptions = EditorPolicies & {
 export type EditorController = {
   view: EditorView
   execute(command: EditorCommand, options?: ExecutionOptions): boolean
-  setValue(value: RichTextValue, options?: ExecutionOptions): Promise<boolean>
+  setValue(value: RichTextValue, options?: ExecutionOptions & { requestApproval?: () => boolean }): Promise<boolean>
   update(options: EditorOptions): void
   read(): EditorViewState
   readDocument(): PMNode
@@ -157,6 +157,8 @@ function editorAttributes(options: EditorOptions, ready: boolean): Record<string
   const readonly = Boolean(options.readOnly || options.disabled || !ready)
   const attrs: Record<string, string> = {
     "data-slot": readonly ? "rich-text-editor-document" : "rich-text-editor-editable",
+    "data-agent-hidden": "",
+    "data-agent-secret": "",
     role: readonly ? "document" : "textbox",
     spellcheck: String(options.spellCheck ?? true),
     autocorrect: options.autoCorrect ?? "on",
@@ -748,7 +750,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       if (!canRun() || composing || view.composing || !value || typeof value !== "object") return false
       const before = revision
       let doc: PMNode
-      if (!["markdown", "html", "json"].includes(value.format)) return false
+      if (!["markdown", "html", "json"].includes(value.format) || value.content === undefined) return false
       try {
         if (value.format === "markdown" && !markdown) await loadMarkdown()
         if (before !== revision || !canRun() || composing || view.composing) return false
@@ -758,7 +760,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
         return false
       }
       if (view.state.doc.eq(doc)) return true
-      if (execution.source && !execution.confirmed && !emptyDocument(view.state.doc)) return false
+      if (execution.source && !execution.confirmed && !emptyDocument(view.state.doc)) return execution.requestApproval?.() ?? false
       const result = applyCommand((state, dispatch) => {
         const tr = state.tr.replaceWith(0, state.doc.content.size, doc.content)
         tr.setSelection(Selection.atStart(tr.doc))
