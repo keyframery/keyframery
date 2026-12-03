@@ -211,7 +211,7 @@ scenario('team-role', async ({ page, go }) => {
   assert.match(await role.innerText(), /Admin/)
 })
 
-scenario('appearance-command-history', async ({ page, go, shot }) => {
+scenario('appearance-command', async ({ page, go, shot }) => {
   await go('', 'Dashboard')
   await button(page, 'Appearance settings').click()
   const appearance = dialog(page, 'Appearance')
@@ -225,11 +225,17 @@ scenario('appearance-command-history', async ({ page, go, shot }) => {
   await page.keyboard.press('Meta+b')
   assert.notEqual(await page.locator('[data-slot=sidebar-provider]').getAttribute('data-collapsed'), null)
   await page.keyboard.press('Meta+k')
-  await page.getByPlaceholder('Search pages, orders and commands…').fill('1458')
+  const command = page.getByRole('combobox', { name: 'Search pages, orders and commands' })
+  await visible(command)
+  await command.pressSequentially('1458')
+  await visible(option(page, /1458/))
   await shot('command')
-  await page.getByRole('option', { name: /1458/ }).first().click()
+  await command.press('Enter')
   await visible(heading(page, '#1458'))
-  await page.getByRole('link', { name: 'Back to orders' }).click()
+})
+
+scenario('history', async ({ page, go }) => {
+  await go('/orders', 'Orders')
   const search = page.getByPlaceholder('Search by order, name or email')
   await search.fill('1458')
   await page.waitForURL((url) => url.searchParams.get('q') === '1458')
@@ -316,7 +322,7 @@ scenario('agent-confirm', async ({ page, go, shot }) => {
   const confirmation = page.getByRole('alertdialog', { name: 'Allow the assistant to do this?' })
   await visible(confirmation)
   await shot('approval')
-  await button(confirmation, "Don't allow").click()
+  await button(confirmation, "Don't allow").click({ noWaitAfter: true })
   assert.equal((await result).ok, false)
   await visible(text(page, 'Paid'))
   if (!(await refund.isVisible())) {
@@ -325,7 +331,7 @@ scenario('agent-confirm', async ({ page, go, shot }) => {
   }
   step = await agentStep(page, (await button(refund, /^Refund/).innerText()).trim(), 'press')
   result = act(page, [step])
-  await button(confirmation, 'Allow').click()
+  await button(confirmation, 'Allow').click({ noWaitAfter: true })
   assert.equal((await result).ok, true)
   await visible(text(page, 'Partly refunded'))
 })
@@ -343,22 +349,28 @@ try {
       hasTouch: mobile, isMobile: mobile, acceptDownloads: true,
     })
     await context.addInitScript(() => { window.print = () => { window.printedByBackroom = true } })
-    // Fresh installs use absolute asset URLs. Serve the same photos from the local reference when available.
-    const assetBase = process.env.KF_BACKROOM_ASSET_URL
-    await context.route('**/favicon.ico', (route) => route.fulfill({ status: 204, body: '' }))
-    if (assetBase) await context.route('https://keyframery.com/demo/**', async (route) => {
-      const local = new URL(new URL(route.request().url()).pathname, assetBase)
-      await route.fulfill({ response: await context.request.get(local.href) })
-    })
+    // Use matching local photos for an installed template when a fixture asset directory is supplied.
     const page = await context.newPage()
     const errors = []
+    const assetDir = process.env.KF_BACKROOM_ASSET_DIR
+    await context.route('**/favicon.ico', (route) => route.fulfill({ status: 204, body: '' }))
+    if (assetDir) await context.route('https://keyframery.com/demo/**', async (route) => {
+      const pathname = new URL(route.request().url()).pathname
+      const file = path.join(assetDir, pathname)
+      try {
+        await route.fulfill({ path: file, headers: { 'access-control-allow-origin': '*' } })
+      } catch (error) {
+        if (!page.isClosed()) errors.push(error.message)
+        await route.abort().catch(() => {})
+      }
+    })
     page.on('pageerror', (error) => errors.push(error.message))
     page.on('console', (message) => { if (message.type() === 'error' || /hydration/i.test(message.text())) errors.push(message.text()) })
     page.setDefaultTimeout(35_000)
     const shot = (suffix) => page.screenshot({ path: path.join(output, `${name}-${suffix}.png`), animations: 'disabled', timeout: 60_000 })
     try {
       await run({ page, shot, go: async (route, title) => {
-        await page.goto(`${base}${route}`, { waitUntil: 'domcontentloaded', timeout: 90_000 })
+        await page.goto(`${base}${route}`, { waitUntil: 'commit', timeout: 90_000 })
         await page.waitForFunction(() => window.__kfAgent && document.querySelector('[data-backroom]'))
         if (title) await visible(heading(page, title))
       } })
