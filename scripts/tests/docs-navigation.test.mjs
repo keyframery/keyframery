@@ -23,10 +23,19 @@ const { groupComponentPages } = loadTs("site/lib/docs-navigation.ts", (name) => 
   if (name === "./source") return { source: {} }
   throw new Error(`Unexpected navigation import: ${name}`)
 })
+const catalog = loadTs("site/lib/catalog.ts", (name) =>
+  name === "server-only" ? {} : require(name.startsWith("./") ? path.join(root, "site/lib", name) : name))
+const { isNewDocsPage, isNewRelease } = loadTs("site/lib/new-releases.ts", (name) => {
+  if (name === "server-only") return {}
+  if (name === "../../content/product.json") return {
+    new: { "agent-pointer": "2027-01-01", backroom: "2027-01-03" },
+  }
+  throw new Error(`Unexpected release import: ${name}`)
+})
 const page = (name, url) => ({ type: "page", name, url, $id: url })
 
 for (const nested of [false, true]) {
-  test(`${nested ? "nested" : "flat"} docs retain original pages and navigation through collapsed categories`, () => {
+  test(`${nested ? "nested" : "flat"} docs retain original pages and navigation through initially open categories`, () => {
     const intro = page("Introduction", "/docs")
     const index = page("All components", "/docs/components")
     const button = page("Button", "/docs/components/button")
@@ -72,7 +81,7 @@ for (const nested of [false, true]) {
     assert.deepEqual(folders.map((folder) => folder.name), ["Actions", "Forms", "Navigation"], "omit empty categories and use catalog order")
     assert.equal(new Set(folders.map((folder) => folder.$id)).size, folders.length)
     for (const folder of folders) {
-      assert.equal(folder.defaultOpen, false, "inactive categories start collapsed")
+      assert.equal(folder.defaultOpen, true, "every component category starts open")
       assert.ok(!folder.root, "categories must not create navigation root boundaries")
     }
     const repeated = groupComponentPages(tree, categories)
@@ -85,9 +94,6 @@ for (const nested of [false, true]) {
 }
 
 test("the live catalog retains every component once in its category with continuous previous/next navigation", () => {
-  // Avoid the server-only marker in this Node test; the catalog's actual filesystem data stays intact.
-  const catalog = loadTs("site/lib/catalog.ts", (name) =>
-    name === "server-only" ? {} : require(name.startsWith("./") ? path.join(root, "site/lib", name) : name))
   assert.ok(catalog.entries.length > 0)
   const index = page("All components", "/docs/components")
   const pages = catalog.entries.map((entry) => page(entry.name, `/docs/components/${entry.slug}`))
@@ -109,4 +115,33 @@ test("the live catalog retains every component once in its category with continu
     assert.equal(neighbours.previous, position === 0 ? index : actual[position - 1])
     assert.equal(neighbours.next, actual[position + 1])
   }
+})
+
+test("Workspace appears between Data and AI once it has a component", () => {
+  const fixture = { slug: "workspace-fixture", name: "Workspace fixture", group: "Workspace" }
+  const before = catalog.groups.some(({ group }) => group === "Workspace")
+  assert.equal(before, catalog.entries.some(({ group }) => group === "Workspace"))
+
+  const groups = catalog.groupEntries([...catalog.entries, fixture])
+  const categories = groups.map(({ group }) => group)
+  const position = categories.indexOf("Workspace")
+  assert.deepEqual(categories.slice(position - 1, position + 2), ["Data", "Workspace", "AI"])
+
+  const pages = [...catalog.entries, fixture].map(({ name, slug }) => page(name, `/docs/components/${slug}`))
+  const tree = groupComponentPages({ name: "Docs", children: pages }, groups)
+  const folder = tree.children.find((node) => node.name === "Workspace")
+  assert.equal(folder.type, "folder")
+  assert.equal(folder.defaultOpen, true)
+  assert.ok(folder.children.includes(pages.at(-1)))
+})
+
+test("New is shown on configured component and template pages through their expiry day", () => {
+  assert.equal(isNewRelease("agent-pointer", "2026-12-03"), true)
+  assert.equal(isNewRelease("agent-pointer", "2027-01-01"), true)
+  assert.equal(isNewRelease("agent-pointer", "2027-01-02"), false)
+  assert.equal(isNewRelease("toString", "2027-01-01"), false)
+  assert.equal(isNewDocsPage("/docs/components/agent-pointer", "2027-01-01"), true)
+  assert.equal(isNewDocsPage("/docs/templates/backroom", "2027-01-03"), true)
+  assert.equal(isNewDocsPage("/docs/templates/backroom", "2027-01-04"), false)
+  assert.equal(isNewDocsPage("/docs/guides/agent-pointer", "2027-01-01"), false)
 })

@@ -33,7 +33,7 @@ export function groupComponentPages(tree: Root, categories: readonly ComponentGr
           type: "folder",
           $id: `keyframery-${scope}-${group}`,
           name: group,
-          defaultOpen: false,
+          defaultOpen: true,
           children: members,
         }]
       })
