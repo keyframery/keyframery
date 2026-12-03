@@ -108,6 +108,33 @@ const states = [
     await button(page, "Add customer").click()
     await page.getByRole("dialog").waitFor()
   }],
+  ["stock-adjustment", "/inventory?product=p01", async (page) => {
+    await page.getByRole("button", { name: /^Adjust stock,/ }).first().click()
+    await page.getByRole("dialog", { name: "Adjust stock" }).waitFor()
+  }],
+  ["product-save-bar", "/products/" + products[0].id, async (page) => {
+    const price = page.locator('[data-slot="number-input-control"][aria-label^="Price,"]').first()
+    await price.fill("65")
+    await price.press("Tab")
+    await page.getByText("Unsaved changes", { exact: true }).waitFor()
+  }],
+  ["saved-replies", "/inbox/t1", async (page) => {
+    await button(page, "Saved replies").click()
+    await page.getByRole("menuitem", { name: "Frames", exact: true }).waitFor()
+  }],
+  ["team-role-menu", "/settings/team", async (page) => {
+    await page.getByLabel("Role for Tomás Reilly", { exact: true }).click()
+    await page.getByRole("option", { name: "Viewer", exact: true }).waitFor()
+  }],
+  ["app-connect", "/apps", async (page) => {
+    await page.getByRole("list", { name: "Apps" }).getByRole("listitem").filter({ hasText: "PayPal" })
+      .getByRole("button", { name: "Connect", exact: true }).click()
+    await page.getByRole("dialog", { name: "Connect PayPal" }).waitFor()
+  }],
+  ["hide-review", "/reviews/" + reviews.at(-1).id, async (page) => {
+    await button(page, "Hide from the shop").click()
+    await button(page, "Publish review").waitFor()
+  }],
   ["discount-drawer", "/discounts", async (page) => {
     await button(page, "Create discount").click()
     await page.getByRole("dialog").waitFor()
@@ -136,13 +163,12 @@ async function capture(page, url, scene) {
     await page.waitForFunction(() => window.__kfAgent && document.querySelector("[data-backroom]"), undefined, { timeout: 60000 })
     await setup?.(page)
     await page.evaluate(async () => {
-      await document.fonts.ready
       const images = [...document.images].filter((image) => {
         const rect = image.getBoundingClientRect()
         return rect.width && rect.height && rect.bottom > 0 && rect.right > 0 && rect.top < innerHeight && rect.left < innerWidth
       })
       await Promise.race([
-        Promise.all(images.map((image) => image.decode().catch(() => {}))),
+        Promise.all([document.fonts.ready, ...images.map((image) => image.decode().catch(() => {}))]),
         new Promise((resolve) => setTimeout(resolve, 2000)),
       ])
     })
