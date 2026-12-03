@@ -253,9 +253,15 @@ export const eventCalendar = definePrimitive({
       if (!overlay && restoreTo) {
         const target = restoreTo
         restoreTo = null
+        const eventId = target.dataset.eventId
         queueMicrotask(() => {
+          // An edited event renders anew at its new time, so look it up again by id; a removed one
+          // hands focus to the grid's roving cell.
+          const again = eventId && !target.isConnected ? eventElement(eventId) : undefined
           const fallback = root?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"],[data-slot="event-calendar-date-trigger"]')
-          if (!root?.contains(root.ownerDocument.activeElement)) (target.isConnected ? target : fallback)?.focus({ preventScroll: true })
+          if (!root?.contains(root.ownerDocument.activeElement)) (target.isConnected ? target : again ?? fallback)?.focus({ preventScroll: true })
+          // Frameworks that render a task later get one more chance to land on the event itself.
+          if (eventId) keepFocus(() => eventElement(eventId) ?? undefined)
         })
       }
     }

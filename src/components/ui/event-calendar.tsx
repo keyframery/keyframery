@@ -16,7 +16,7 @@ export * from "@/components/primitives/event-calendar"
 import * as React from "react"
 
 import {
-  calendarViews, entryLabel, type EventCalendarOptions, type EventCalendarState, type EventInput, type ScheduleCell, type View,
+  calendarSettings, calendarViews, entryLabel, type EventCalendarOptions, type EventCalendarState, type EventInput, type ScheduleCell, type View,
 } from "@/components/core/event-calendar"
 import { formatClock, formatDuration, formatRange, parseInstant, safeLink } from "@/components/core/event-calendar-date"
 import {
@@ -277,7 +277,8 @@ function ScheduleGrid({ state, model }: { state: EventCalendarState; model: Mode
         {model.timed && <EventCalendarRow value="all-day" data-all-day-row className={cn(rowClass,
           "sticky top-11 z-20 h-[var(--ec-all-day-height)] border-b", surface, border)}>
           <EventCalendarTimeRail className="self-center pe-1.5 text-end text-[10px] leading-tight text-muted-foreground">All day</EventCalendarTimeRail>
-          {model.rows[0].cells.map((item) => <Cells key={item.value} item={item} state={state} month={false}
+          {/* Keyed by coordinate too: a day that moves to another column (compact Week) binds again. */}
+          {model.rows[0].cells.map((item) => <Cells key={`${item.value}@${item.row}:${item.col}`} item={item} state={state} month={false}
             ghost={model.ghost} anchor={model.ghostAnchor === item.value} weekendDay={model.headers[item.col]?.weekend} />)}
         </EventCalendarRow>}
         <div key={state.sequence} role="presentation" data-period-motion={state.direction}>
@@ -296,7 +297,7 @@ function ScheduleGrid({ state, model }: { state: EventCalendarState; model: Mode
                   style={{ top: `calc(${now.now} * var(--ec-step))` }}>{now.nowLabel}</span>}
               </EventCalendarTimeRail>}
               {month && row.weekNumber !== undefined && <span aria-hidden className="p-1 text-[10px] text-muted-foreground">{row.weekNumber}</span>}
-              {row.cells.map((item) => <Cells key={item.value} item={item} state={state} month={month} hour={row.hour}
+              {row.cells.map((item) => <Cells key={`${item.value}@${item.row}:${item.col}`} item={item} state={state} month={month} hour={row.hour}
                 ghost={model.ghost} anchor={model.ghostAnchor === item.value} weekendDay={model.headers[item.col]?.weekend} />)}
             </EventCalendarRow>
           })}
@@ -523,6 +524,19 @@ function DetailsActions({ state, event, input }: {
   </div>
 }
 
+/* The calendar opens these popovers itself, so move focus in once they show: to the current day, or the first box. */
+function FocusInside({ children }: { children: React.ReactNode }) {
+  const box = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const find = (selector: string) => box.current?.querySelector<HTMLElement>(selector)
+      ;(find('[data-slot="calendar-day"][tabindex="0"]') ?? find('[role="checkbox"]'))?.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return <div ref={box} className="contents">{children}</div>
+}
+
 type Anchors = { date: React.RefObject<HTMLButtonElement | null>; filters: React.RefObject<HTMLButtonElement | null> }
 
 function Overlay({ state, model, editorFields, anchors }: { state: EventCalendarState; model: Model; editorFields?: (draft: EventInput) => React.ReactNode; anchors: Anchors }) {
@@ -535,18 +549,19 @@ function Overlay({ state, model, editorFields, anchors }: { state: EventCalendar
       <PopoverContent anchor={{ getBoundingClientRect: () => trigger.current?.getBoundingClientRect() ?? new DOMRect() }} side="bottom" align="start"
         className={overlay.kind === "date" ? "w-auto p-2" : "w-60"}>
         <PopoverTitle className={overlay.kind === "date" ? "sr-only" : "text-[13px]"}>{overlay.kind === "date" ? "Go to date" : "Calendars"}</PopoverTitle>
-        {overlay.kind === "date" ? <Calendar
+        {overlay.kind === "date" ? <FocusInside><Calendar
           value={state.date} locale={model.locale} min={state.options.minDate} max={state.options.maxDate}
+          weekStartsOn={calendarSettings(state.options, state.inheritedLocale).weekStartsOn}
           onValueChange={(date, details) => {
             if (typeof date === "string" && state.api.setDate(date, { reason: "date-select", event: details.event }).accepted) close()
           }}
-        /> : <div className="grid gap-2.5 pt-1 text-[13px]">
+        /></FocusInside> : <FocusInside><div className="grid gap-2.5 pt-1 text-[13px]">
           {state.options.calendars?.map((choice) => <label key={choice.id} className="flex cursor-pointer items-center gap-2.5">
             <Checkbox checked={state.visibleCalendarIds === null || state.visibleCalendarIds.includes(choice.id)}
               onCheckedChange={(_, details) => state.api.toggleCalendar(choice.id, { reason: "filter-change", event: details.event })} />
             {choice.label}
           </label>)}
-        </div>}
+        </div></FocusInside>}
       </PopoverContent>
     </Popover>
   }
