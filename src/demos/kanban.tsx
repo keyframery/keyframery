@@ -22,6 +22,9 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { Select, SelectContent, SelectItem, SelectItemText, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Toolbar, ToolbarButton } from "@/components/ui/toolbar"
 
+/* The lab and docs bundlers replace this development check. */
+declare const process: { env: { NODE_ENV?: string } }
+
 export const meta = { name: "Kanban", group: "Workspace" }
 
 /* Synthetic Replay starts the local board story. Real input can stop it at any beat. */

@@ -95,7 +95,10 @@ export function normalizeKanbanValue(value: KanbanValue): KanbanValue {
     }
   }
   const exact = sameOrder(value.columnOrder, columnOrder) &&
-    columnOrder.every(id => value.cardOrder[id] && sameOrder(value.cardOrder[id], cardOrder[id])) &&
+    columnOrder.every(id => {
+      const original = value.cardOrder[id]
+      return original !== undefined && sameOrder(original, cardOrder[id] ?? emptyIds)
+    }) &&
     Object.keys(value.columns).length === columnOrder.length &&
     Object.keys(value.cardOrder).length === columnOrder.length &&
     Object.keys(value.cards).length === Object.keys(cards).length
@@ -105,7 +108,7 @@ export function normalizeKanbanValue(value: KanbanValue): KanbanValue {
 export function cardLocations(value: KanbanValue) {
   const locations = new Map<string, Move["from"][number]>()
   for (const columnId of value.columnOrder) {
-    value.cardOrder[columnId].forEach((cardId, index) => locations.set(cardId, { cardId, columnId, index }))
+    (value.cardOrder[columnId] ?? emptyIds).forEach((cardId, index) => locations.set(cardId, { cardId, columnId, index }))
   }
   return locations
 }
@@ -120,7 +123,7 @@ export function proposeCardMove(
   const from = ids.map(id => locations.get(id)!)
   const columns = new Map(value.columnOrder.map((id, position) => [id, position]))
   from.sort((a, b) => columns.get(a.columnId)! - columns.get(b.columnId)! || a.index - b.index)
-  const count = value.cardOrder[columnId].length - from.filter(item => item.columnId === columnId).length
+  const count = (value.cardOrder[columnId]?.length ?? 0) - from.filter(item => item.columnId === columnId).length
   const position = index === undefined ? count : index
   if (!Number.isInteger(position) || position < 0 || position > count) return "Choose a position inside the destination column."
   return { cardIds: from.map(item => item.cardId), from, to: { columnId, index: position } }
@@ -128,7 +131,8 @@ export function proposeCardMove(
 
 export function capacityReason(value: KanbanValue, columnId: string, additions: number, mode: KanbanOptions["wipMode"]) {
   const column = value.columns[columnId]
-  const count = value.cardOrder[columnId].length
+  if (!column) return "Choose an existing destination column."
+  const count = value.cardOrder[columnId]?.length ?? 0
   const limit = column.wipLimit
   if (mode === "warn" || additions <= 0 || limit === undefined || count + additions <= limit) return
   return `${column.title} is at capacity (${count} of ${limit}).`
@@ -141,10 +145,13 @@ export function applyBoardCommand(value: KanbanValue, command: BoardCommand): Ka
       const moved = new Set(move.cardIds)
       const order = { ...value.cardOrder }
       for (const id of new Set([...move.from.map(item => item.columnId), move.to.columnId])) {
-        order[id] = value.cardOrder[id].filter(cardId => !moved.has(cardId))
+        order[id] = (value.cardOrder[id] ?? emptyIds).filter(cardId => !moved.has(cardId))
       }
-      order[move.to.columnId].splice(move.to.index, 0, ...move.cardIds)
-      return Object.keys(order).every(id => order[id] === value.cardOrder[id] || sameOrder(order[id], value.cardOrder[id]))
+      const destination = order[move.to.columnId] ?? []
+      destination.splice(move.to.index, 0, ...move.cardIds)
+      order[move.to.columnId] = destination
+      return Object.keys(order).every(id => order[id] === value.cardOrder[id] ||
+        sameOrder(order[id] ?? emptyIds, value.cardOrder[id] ?? emptyIds))
         ? value : { ...value, cardOrder: order }
     }
     case "move-column": {
@@ -160,7 +167,7 @@ export function applyBoardCommand(value: KanbanValue, command: BoardCommand): Ka
         cardOrder: { ...value.cardOrder, [command.columnId]: [] } }
     case "rename-column": {
       const column = value.columns[command.columnId]
-      return column.title === command.title ? value : { ...value, columns: { ...value.columns, [command.columnId]: { ...column, title: command.title } } }
+      return !column || column.title === command.title ? value : { ...value, columns: { ...value.columns, [command.columnId]: { ...column, title: command.title } } }
     }
     case "remove-column": {
       const { [command.columnId]: _column, ...columns } = value.columns
@@ -169,14 +176,14 @@ export function applyBoardCommand(value: KanbanValue, command: BoardCommand): Ka
     }
     case "add-card":
       return { ...value, cards: { ...value.cards, [command.cardId]: { id: command.cardId, title: command.title } },
-        cardOrder: { ...value.cardOrder, [command.columnId]: [...value.cardOrder[command.columnId], command.cardId] } }
+        cardOrder: { ...value.cardOrder, [command.columnId]: [...(value.cardOrder[command.columnId] ?? emptyIds), command.cardId] } }
     case "rename-card":
-      return value.cards[command.cardId].title === command.title ? value : {
+      return value.cards[command.cardId]?.title === command.title ? value : {
         ...value, cards: { ...value.cards, [command.cardId]: { id: command.cardId, title: command.title } },
       }
     case "remove-card": {
       const { [command.cardId]: _card, ...cards } = value.cards
-      return { ...value, cards, cardOrder: { ...value.cardOrder, [command.columnId]: value.cardOrder[command.columnId].filter(id => id !== command.cardId) } }
+      return { ...value, cards, cardOrder: { ...value.cardOrder, [command.columnId]: (value.cardOrder[command.columnId] ?? emptyIds).filter(id => id !== command.cardId) } }
     }
   }
 }
@@ -187,7 +194,7 @@ export function insertionAt(offset: number, ends: readonly number[]) {
   let high = ends.length - 1
   while (low < high) {
     const middle = (low + high) >>> 1
-    if (offset < (ends[middle] + ends[middle + 1]) / 2) high = middle
+    if (offset < (ends[middle]! + ends[middle + 1]!) / 2) high = middle
     else low = middle + 1
   }
   return low
@@ -289,7 +296,8 @@ const fullCount = (state: KanbanState, id: string) => state.value.cardOrder[id]?
 const activeColumn = (state: KanbanState) => state.value.columnOrder.includes(state.activeColumn) ? state.activeColumn : state.value.columnOrder[0]
 const focusedCard = (state: KanbanState, id: string) => {
   const visible = visibleKanbanCards(state, id)
-  return visible.includes(state.focus[id]) ? state.focus[id] : visible[0]
+  const previous = state.focus[id]
+  return previous && visible.includes(previous) ? previous : visible[0]
 }
 const wip = (state: KanbanState, id: string) => {
   const limit = state.value.columns[id]?.wipLimit
@@ -305,10 +313,10 @@ export function kanbanItems(value: KanbanValue) {
   let items = agentItems.get(value)
   if (!items) {
     items = value.columnOrder.flatMap(id => {
-      const column = value.columns[id].title
-      const order = value.cardOrder[id]
+      const column = value.columns[id]?.title ?? id
+      const order = value.cardOrder[id] ?? emptyIds
       return [{ value: id, label: `${column} · ${countLabel(order.length)}` }, ...order.map(card => ({
-        value: card, label: `${card} ${value.cards[card].title} · ${column}`,
+        value: card, label: `${card} ${value.cards[card]?.title ?? ""} · ${column}`,
       }))]
     })
     agentItems.set(value, items)
@@ -405,8 +413,11 @@ export const kanban = definePrimitive({
       const node = currentFocus()
       return !!root && (!node || node === root.ownerDocument.body || node === origin || root.contains(node))
     }
-    const cardControl = (id: string) => context.element("card-handle", id) ??
-      context.element("card", id)?.querySelector<HTMLElement>('[data-slot="kanban-actions"] button[aria-haspopup="menu"]') ?? undefined
+    const cardControl = (id: string | undefined) => {
+      if (!id) return
+      return context.element("card-handle", id) ??
+        context.element("card", id)?.querySelector<HTMLElement>('[data-slot="kanban-actions"] button[aria-haspopup="menu"]') ?? undefined
+    }
     const showColumn = (id: string) => {
       if (!has(store.get().value.columns, id)) return false
       if (activeColumn(store.get()) !== id) store.set({ activeColumn: id })
@@ -416,7 +427,8 @@ export const kanban = definePrimitive({
       showColumn(id)
       keepFocus(() => context.element("column-header", id) ?? context.element("add-trigger", ""))
     }
-    const focusCard = (id: string) => {
+    const focusCard = (id: string | undefined) => {
+      if (!id) return false
       const state = store.get()
       const location = positions(state.value).get(id)
       if (!location) return false
@@ -438,7 +450,7 @@ export const kanban = definePrimitive({
       const position = move.to.index + 1
       return move.cardIds.length > 1
         ? `Moved ${move.cardIds.length} cards to ${where}, positions ${position}–${position + move.cardIds.length - 1}.`
-        : `Moved ${cardName(state, move.cardIds[0])} to ${where}, position ${position}.`
+        : `Moved ${cardName(state, move.cardIds[0] ?? "")} to ${where}, position ${position}.`
     }
 
     const commit = (command: BoardCommand, reason: ValueReason, event?: Event, source?: ChangeSource) => {
@@ -473,7 +485,7 @@ export const kanban = definePrimitive({
           case "add-card": focusCard(command.cardId); break
           case "rename-card": focusCard(command.cardId); break
           case "remove-card": {
-            const order = state.value.cardOrder[command.columnId]
+            const order = state.value.cardOrder[command.columnId] ?? emptyIds
             const index = order.indexOf(command.cardId)
             if (!focusCard(order[index + 1] ?? order[index - 1])) focusHeader(command.columnId)
             break
@@ -513,14 +525,14 @@ export const kanban = definePrimitive({
         const id = cardId ?? allocate("card")
         if (!validId(id) || (!cardId && (has(value.cards, id) || has(value.columns, id)))) return blocked("The new card needs a unique ID.")
         const type = cardId ? "rename-card" : "add-card"
-        if (cardId && value.cards[cardId].title === name) return true
+        if (cardId && value.cards[cardId]?.title === name) return true
         return commit({ type, cardId: id, columnId: column, title: name }, type, event)
       }
       if (columnId !== undefined && !has(value.columns, columnId)) return blocked("This column no longer exists.")
       const id = columnId ?? allocate("column")
       if (!validId(id) || (columnId === undefined && (has(value.columns, id) || has(value.cards, id)))) return blocked("The new column needs a unique ID.")
       const type = columnId === undefined ? "add-column" : "rename-column"
-      if (columnId !== undefined && value.columns[columnId].title === name) return true
+      if (columnId !== undefined && value.columns[columnId]?.title === name) return true
       return commit({ type, columnId: id, title: name }, type, event)
     }
 
@@ -614,7 +626,7 @@ export const kanban = definePrimitive({
       const measured = heights.get(id)
       const estimate = state.windowing ? state.windowing.estimatedCardHeight : 76
       const ends = [0]
-      for (const key of ids) ends.push(ends[ends.length - 1] + (measured?.get(key) ?? estimate))
+      for (const key of ids) ends.push(ends[ends.length - 1]! + (measured?.get(key) ?? estimate))
       const result = { ids, ends }
       layouts.set(id, result)
       return result
@@ -629,8 +641,8 @@ export const kanban = definePrimitive({
         const ids = () => visibleKanbanCards(store.get(), id)
         const virtualizer = createVirtualizer({
           count: () => ids().length,
-          estimate: (index) => heights.get(id)?.get(ids()[index]) ?? option.estimatedCardHeight,
-          key: (index) => ids()[index],
+          estimate: (index) => heights.get(id)?.get(ids()[index] ?? "") ?? option.estimatedCardHeight,
+          key: (index) => ids()[index]!,
           overscan: option.overscan,
           keep: () => {
             const state = store.get()
