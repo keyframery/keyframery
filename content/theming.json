@@ -3590,5 +3590,47 @@
       "Target outline thickness",
       "2px"
     ]
+  ],
+  "kanban": [
+    [
+      "--kanban-column-face",
+      "Column surface",
+      "--muted"
+    ],
+    [
+      "--kanban-card-face",
+      "Card and drag copy surface",
+      "--card"
+    ],
+    [
+      "--kanban-card-ink",
+      "Card text",
+      "--card-foreground"
+    ],
+    [
+      "--kanban-drop-accent",
+      "Drop marker and selection tint",
+      "--ring"
+    ],
+    [
+      "--kanban-limit-ink",
+      "Capacity text",
+      "--destructive"
+    ],
+    [
+      "--kanban-column-width",
+      "Expanded column width",
+      "18rem"
+    ],
+    [
+      "--kanban-gap",
+      "Space between columns",
+      "0.875rem"
+    ],
+    [
+      "--kanban-radius",
+      "Column corner radius",
+      "0.75rem"
+    ]
   ]
 }
