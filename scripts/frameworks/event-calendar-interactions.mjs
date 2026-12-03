@@ -256,9 +256,9 @@ const cases = [
     const old = await visit.getAttribute("aria-label")
     await drag(page, visit, empty("11"), { cancel: true })
     assert.equal(await visit.getAttribute("aria-label"), old)
-    await drag(page, visit, cell(page, "2026-12-03", /2:30.*PM/i))
+    await drag(page, visit, cell(page, "2026-12-03", /\b2:30.*PM/i))
     assert.notEqual(await visit.getAttribute("aria-label"), old)
-    for (const [edge, time] of [["start", /1:30.*PM/i], ["end", /4:00.*PM/i]]) {
+    for (const [edge, time] of [["start", /\b1:30.*PM/i], ["end", /\b4:00.*PM/i]]) {
       const beforeResize = await visit.getAttribute("aria-label")
       const partName = "resize-" + edge
       const grip = visit.locator("..").locator(slot(partName)).first()
@@ -356,13 +356,14 @@ const cases = [
       observer.observe(calendar, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["data-status"] })
       window.__kfCalendarPending = pending
     })
-    await fillTitle(page, "Clinic imaging follow-up")
+    await page.getByRole("textbox", { name: "Title", exact: true }).fill("Clinic imaging follow-up")
+    const retry = button(page, "Retry save")
+    await clickAndWait(button(page, "Save event"), retry)
     const record = event(page, "visit-rao-1203")
     await page.waitForFunction(() => window.__kfCalendarPending.count > 0)
-    await button(page, "Retry save").waitFor({ state: "visible" })
-    assert.equal(await record.getAttribute("aria-label"), original)
+    await page.waitForFunction((label) => document.querySelector('[data-slot="event-calendar-event"][data-event-id="visit-rao-1203"]')?.getAttribute("aria-label") === label, original)
     const priorPending = await page.evaluate(() => window.__kfCalendarPending.count)
-    await button(page, "Retry save").click()
+    await clickAndWait(retry, record.filter({ hasText: "Clinic imaging follow-up" }))
     await page.waitForFunction((count) => window.__kfCalendarPending.count > count, priorPending)
     await record.and(page.locator(':not([data-status])')).waitFor({ state: "visible" })
     assert.match(await record.getAttribute("aria-label") ?? "", /Clinic imaging follow-up/)
@@ -370,8 +371,7 @@ const cases = [
     await enterEditor(page, "hearing")
     await page.locator('input[name="start"]').fill("2026-12-03T07:00")
     await page.locator('input[name="end"]').fill("2026-12-03T08:00")
-    await button(page, "Save event").click()
-    await page.getByRole("alert").filter({ hasText: "Appointments must be within" }).waitFor({ state: "visible" })
+    await clickAndWait(button(page, "Save event"), page.getByRole("alert").filter({ hasText: "Appointments must be within" }))
   }],
   ["M12", "Dense week and live frame sampling", examples.dense, async ({ page, framework }) => {
     assert.equal(await part(page, "column-header").count(), 7)

@@ -16,7 +16,7 @@ export * from "@/components/primitives/event-calendar"
 import * as React from "react"
 
 import {
-  calendarViews, entryLabel, type EventCalendarState, type EventInput, type ScheduleCell, type View,
+  calendarViews, entryLabel, type EventCalendarOptions, type EventCalendarState, type EventInput, type ScheduleCell, type View,
 } from "@/components/core/event-calendar"
 import { formatClock, safeLink } from "@/components/core/event-calendar-date"
 import {
@@ -393,9 +393,18 @@ function Overlay({ state, model, editorFields }: { state: EventCalendarState; mo
   )
 }
 
-function Content({ state, editorFields }: { state: EventCalendarState; editorFields?: (draft: EventInput) => React.ReactNode }) {
-  const model = React.useMemo(() => calendarModel(state), [state.options, state.date, state.view, state.compact, state.visibleRange,
-    state.fetchRange, state.events, state.now, state.visibleCalendarIds, state.overlay, state.inheritedLocale, state.timeZone, state.api])
+function Content({ state, editorFields, events, eventFilter }: {
+  state: EventCalendarState
+  editorFields?: (draft: EventInput) => React.ReactNode
+  events?: EventCalendarOptions["events"]
+  eventFilter?: EventCalendarOptions["eventFilter"]
+}) {
+  const model = React.useMemo(() => calendarModel({
+    ...state,
+    events: events ?? state.events,
+    options: { ...state.options, eventFilter },
+  }), [state.options, state.date, state.view, state.compact, state.visibleRange, state.fetchRange, state.events,
+    state.now, state.visibleCalendarIds, state.overlay, state.inheritedLocale, state.timeZone, events, eventFilter])
   const views = state.options.availableViews?.filter((view) => calendarViews.includes(view)) ?? calendarViews
   const panel = state.options.presentation === "panel" && model.overlayEvent
   return (
@@ -472,7 +481,7 @@ export function EventCalendar({ speed, className, children, editorFields, ...pro
         {...props}
         className={typeof className === "function" ? (state) => cn(base, className(state)) : cn(base, className)}
       >
-        {children ?? ((state) => <Content state={state} editorFields={editorFields} />)}
+        {children ?? ((state) => <Content state={state} editorFields={editorFields} events={props.events} eventFilter={props.eventFilter} />)}
       </EventCalendarRoot>
     </Speed>
   )

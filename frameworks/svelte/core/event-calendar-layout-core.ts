@@ -1,5 +1,5 @@
 import { addDays, isISODate } from "@ui-sdk/core/date"
-import { civilAt, dayStart, parseInstant, type CivilRange } from "$lib/components/keyframery/core/event-calendar-date-core"
+import { civilAt, dayStart, isTimeZone, parseInstant, type CivilRange } from "$lib/components/keyframery/core/event-calendar-date-core"
 
 export type Timing =
   | { allDay: true; start: string; end: string }
@@ -42,6 +42,7 @@ export function normalizeEvent(event: CalendarEvent): CalendarEvent | null {
     return isISODate(event.start) && isISODate(event.end) && event.start < event.end ? event : null
   }
   if (event.allDay !== false || typeof event.start !== "string" || typeof event.end !== "string") return null
+  if (event.timeZone !== undefined && (typeof event.timeZone !== "string" || !isTimeZone(event.timeZone))) return null
   const start = parseInstant(event.start)
   const end = parseInstant(event.end)
   if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) return null
@@ -64,6 +65,15 @@ export function coversDay(event: Timing, day: string, zone: string): boolean {
   const start = dayStart(day, zone)
   const end = dayStart(addDays(day, 1), zone)
   return start < end && parseInstant(event.start) < end && start < parseInstant(event.end)
+}
+
+export function visibleEventsInRange(
+  events: readonly CalendarEvent[], range: CivilRange, zone: string,
+  calendarIds: readonly string[] | null, eventFilter?: (event: CalendarEvent) => boolean,
+) {
+  if (!range.start || !isTimeZone(zone)) return []
+  return createEventIndex(events, zone).query(range).filter((event) =>
+    (calendarIds === null || calendarIds.includes(event.calendarId ?? "")) && eventFilter?.(event) !== false)
 }
 
 export function eventsIntersect(left: Timing, right: Timing): boolean {

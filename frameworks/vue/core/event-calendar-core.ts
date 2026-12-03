@@ -8,7 +8,7 @@ import {
   stepDate, wallAt, type CivilRange, type View,
 } from "@/components/keyframery/core/event-calendar-date-core"
 import {
-  createEventIndex, eventsIntersect, normalizeEvent,
+  eventsIntersect, normalizeEvent, visibleEventsInRange,
   type CalendarEvent, type ChangeResult, type EventInput, type Mutation,
 } from "@/components/keyframery/core/event-calendar-layout-core"
 
@@ -199,9 +199,9 @@ export const eventCalendar = definePrimitive({
     snapMinutes: "number", defaultDurationMinutes: "number", agendaDays: "number", eventLimit: "number", timeEventLimit: "number",
     showNow: "boolean", showWeekends: "boolean", showWeekNumbers: "boolean", fixedWeeks: "boolean",
     allowOverlap: "boolean", editable: "boolean", density: "string", presentation: "string", busy: "boolean",
-    initialNow: "string", eventStatuses: "value", validate: "callback", canEditEvent: "callback",
-    getEventId: "callback", eventFilter: "callback", onVisibleRangeChange: "callback",
-    onEventActivate: "callback", onEditSeriesRequest: "callback", agentEventLabel: "callback",
+    initialNow: "string", eventStatuses: "value", validate: "action", canEditEvent: "action",
+    getEventId: "action", eventFilter: "action", onVisibleRangeChange: "callback",
+    onEventActivate: "callback", onEditSeriesRequest: "callback", agentEventLabel: "action",
   },
   controlled: ["view", "date", "selectedEventId", "visibleRange", "timeZone"],
   state: initialState,
@@ -229,9 +229,6 @@ export const eventCalendar = definePrimitive({
     let previousView = store.get().view
     let pendingInput = imperative
     let restoreTo: HTMLElement | null = null
-    let eventIndex: ReturnType<typeof createEventIndex> | undefined
-    let indexedEvents: readonly CalendarEvent[] | undefined
-    let indexedZone = ""
     const coordinates = new Map<string, ScheduleCell>()
     const cellKey = ({ row, col }: GridCell) => `${row}:${col}`
     let dimension = { rows: 1, cols: 1 }
@@ -280,21 +277,9 @@ export const eventCalendar = definePrimitive({
       }
     }
 
-    function index() {
-      const { events, timeZone } = store.get()
-      if (!eventIndex || indexedEvents !== events || indexedZone !== timeZone) {
-        indexedEvents = events
-        indexedZone = timeZone
-        eventIndex = createEventIndex(events, timeZone)
-      }
-      return eventIndex
-    }
     function visibleEvents(range = store.get().visibleRange) {
       const state = store.get()
-      if (!range.start || !isTimeZone(state.timeZone)) return []
-      return index().query(range).filter((event) =>
-        (state.visibleCalendarIds === null || state.visibleCalendarIds.includes(event.calendarId ?? "")) &&
-        state.options.eventFilter?.(event) !== false)
+      return visibleEventsInRange(state.events, range, state.timeZone, state.visibleCalendarIds, context.options().eventFilter)
     }
     function visibleAgentItems() {
       const state = store.get()

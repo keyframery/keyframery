@@ -51,6 +51,7 @@ test("M08 rejects impossible or nonpositive boundaries and events without stable
     { ...timed("missing title"), title: "   " },
     { ...timed("missing offset"), start: "2026-12-03T09:00:00" },
     { ...timed("impossible instant"), start: "2026-11-31T07:00:00Z" },
+    { ...timed("invalid source zone"), timeZone: "Invalid/Zone" },
     timed("zero duration", "09:00", "09:00"),
     allDay("impossible date", "2026-02-29", "2026-03-01"),
     allDay("inverted", "2026-12-04", day),

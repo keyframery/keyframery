@@ -19,7 +19,9 @@
 </script>
 
 {#if overlay?.kind === "remove"}
-  {@const question = `Remove ${overlay.event.title} on ${overlay.event.start.slice(0, 10)}?`}
+  {@const question = overlay?.kind === "remove"
+    ? `Remove ${overlay.event.title} on ${overlay.event.start.slice(0, 10)}?`
+    : "Remove event?"}
   <AlertDialog open {onOpenChange}>
     <AlertDialogContent>
       <AlertDialogTitle>{question}</AlertDialogTitle>
@@ -31,15 +33,16 @@
       </div>
     </AlertDialogContent>
   </AlertDialog>
-{:else if overlay && (overlay.kind !== "details" || (model.overlayEvent && state.options.presentation !== "panel"))}
-  {@const title = overlay.kind === "date" ? "Go to date"
-    : overlay.kind === "filters" ? "Calendars"
-      : overlay.kind === "details" ? model.overlayEvent?.title
-        : overlay.kind === "overflow" ? `Events on ${overlay.date}` : overlay.kind === "editor" && overlay.editor.id ? "Edit event" : "New event"}
-  <Dialog open {onOpenChange} modal={overlay.kind !== "details" || state.compact || state.options.presentation === "dialog"}>
+{:else if overlay && (overlay?.kind !== "details" || (model.overlayEvent && state.options.presentation !== "panel"))}
+  <!-- Dialog content can read its snippets while the close transition is still mounted. -->
+  {@const title = overlay?.kind === "date" ? "Go to date"
+    : overlay?.kind === "filters" ? "Calendars"
+      : overlay?.kind === "details" ? model.overlayEvent?.title
+        : overlay?.kind === "overflow" ? `Events on ${overlay.date}` : overlay?.kind === "editor" && overlay.editor.id ? "Edit event" : "New event"}
+  <Dialog open {onOpenChange} modal={overlay?.kind !== "details" || state.compact || state.options.presentation === "dialog"}>
     <DialogContent class="max-h-[90dvh] max-w-[32rem] overflow-y-auto">
       <DialogTitle>{title}</DialogTitle>
-      {#if overlay.kind === "date"}
+      {#if overlay?.kind === "date"}
         <Calendar
           value={state.date} locale={model.locale} min={state.options.minDate} max={state.options.maxDate}
           onValueChange={(date, details) => {
@@ -47,18 +50,18 @@
           }}
         />
       {/if}
-      {#if overlay.kind === "filters"}<div class="grid gap-2 text-sm">
+      {#if overlay?.kind === "filters"}<div class="grid gap-2 text-sm">
         {#each state.options.calendars ?? [] as choice (choice.id)}<label class="flex items-center gap-2">
           <input type="checkbox" checked={state.visibleCalendarIds === null || state.visibleCalendarIds.includes(choice.id)}
             onchange={(event) => state.api.toggleCalendar(choice.id, { reason: "filter-change", event })} />
           {choice.label}
         </label>{/each}
       </div>{/if}
-      {#if overlay.kind === "overflow"}<EventCalendarOverflow class="grid max-h-72 gap-1.5 overflow-y-auto">
+      {#if overlay?.kind === "overflow"}<EventCalendarOverflow class="grid max-h-72 gap-1.5 overflow-y-auto">
         {#each model.overlayCards as item (item.key)}<ScheduleCard {item} {state} />{/each}
       </EventCalendarOverflow>{/if}
-      {#if overlay.kind === "details"}<ScheduleDetails {state} {model} />{/if}
-      {#if overlay.kind === "editor"}
+      {#if overlay?.kind === "details"}<ScheduleDetails {state} {model} />{/if}
+      {#if overlay?.kind === "editor"}
         {#key overlay.editor.id ?? "new"}<ScheduleEditor {state} draft={overlay.editor.draft} {editorFields} />{/key}
       {/if}
     </DialogContent>

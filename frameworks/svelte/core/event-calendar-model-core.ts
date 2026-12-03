@@ -6,7 +6,7 @@ import {
 import {
   axisPosition, civilAt, dayStart, formatClock, isTimeZone, parseClock, parseInstant, periodRange, resolveWall, timeAxis, wallAt,
 } from "$lib/components/keyframery/core/event-calendar-date-core"
-import { eventCivilRange, layoutSpans, layoutTimed, normalizeEvent, type CalendarEvent, type EventInput } from "$lib/components/keyframery/core/event-calendar-layout-core"
+import { eventCivilRange, layoutSpans, layoutTimed, normalizeEvent, visibleEventsInRange, type CalendarEvent, type EventInput } from "$lib/components/keyframery/core/event-calendar-layout-core"
 
 type ScheduleCell = { value: string; row: number; col: number; date: string; instant?: number; unavailable?: boolean }
 type ModelState = RangeChange & {
@@ -18,7 +18,6 @@ type ModelState = RangeChange & {
   events: readonly CalendarEvent[]
   visibleCalendarIds: readonly string[] | null
   overlay: { kind: "details"; id: string } | { kind: "overflow"; date: string; ids: readonly string[] } | { kind: "editor" | "remove" | "date" | "filters" } | null
-  api: { visibleEvents: () => readonly CalendarEvent[] }
 }
 
 export type CalendarCard = {
@@ -90,7 +89,7 @@ export function calendarModel(state: ModelState) {
   const timed = view === "week" || view === "day"
   const strip = ready && state.compact && view === "week" ? displayDates(state, state.fetchRange).map((date) => dayOf(date, locale)) : []
   const dates = ready ? displayDates(state) : []
-  const source = ready ? state.api.visibleEvents() : []
+  const source = ready ? visibleEventsInRange(state.events, state.visibleRange, zone, state.visibleCalendarIds, options.eventFilter) : []
   const dayMap = new Map(dates.map((date) => [date, dayOf(date, locale)]))
   const inventory = new Map<string, CalendarEvent[]>()
   const colors = new Map(options.categories?.map((category) => [category.id, category.color]))

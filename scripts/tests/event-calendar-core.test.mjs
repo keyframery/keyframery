@@ -206,3 +206,17 @@ test("remove requests wait for confirmation and reject a changed record", (t) =>
   assert.deepEqual(local.get().events, [maintenance])
   assert.equal(local.api.confirmRemove({ reason: "remove-confirm" }).accepted, false)
 })
+
+test("M11 and M16 render the current controlled feed and predicate", (t) => {
+  const { calendarModel } = loadCalendarModule("event-calendar")
+  const optimistic = { ...visit, title: "Moved consultation" }
+  const instance = calendar(t, { events: [optimistic, maintenance] })
+  const stale = instance.get()
+  const rendered = calendarModel({
+    ...stale,
+    events: [visit, maintenance],
+    options: { ...stale.options, eventFilter: (event) => event.calendarId === "clinic" },
+  })
+  const titles = rendered.rows.flatMap((row) => row.cells.flatMap((cell) => cell.cards.map((card) => card.event.title)))
+  assert.deepEqual(titles, [visit.title])
+})
