@@ -43,7 +43,7 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [keyframeryPaths(), vue(), tailwindcss()],
   resolve: { dedupe: ["vue", "@ui-sdk/vue", "@ui-sdk/core", "tailwind-merge", "clsx"] },
-  server: { port: 4715, strictPort: true, fs: { allow: [repo] } },
+  server: { port: Number(process.env.KF_VUE_BENCH_PORT || 4715), strictPort: true, fs: { allow: [repo] } },
   /* The repo's postcss.config.mjs belongs to the Next.js site; Tailwind runs through the Vite plugin here. */
   css: { postcss: { plugins: [] } },
   clearScreen: false,

@@ -30,7 +30,8 @@ const jsonOut = jsonIdx >= 0 ? args.splice(jsonIdx, 2)[1] : null
 const noPress = args.includes("--no-press")
 const motions = args.includes("--subtle") ? ["subtle"] : ["subtle", "springy"]
 const targets = args.filter((a) => !a.startsWith("--"))
-const REACT = "http://localhost:4716"
+const REACT_PORT = process.env.KF_REACT_BENCH_PORT || "4716"
+const REACT = `http://localhost:${REACT_PORT}`
 const VUE = "http://localhost:4711"
 
 async function up(url) {
@@ -122,7 +123,7 @@ async function main() {
     if (await up(REACT)) return
     if (reactServer) try { process.kill(-reactServer.pid) } catch {}
     const dir = path.join(root, "frameworks/bench/react")
-    reactServer = spawn(path.join(root, "node_modules/.bin/vite"), ["--config", "vite.config.ts", "--port", "4716", "--strictPort"], { cwd: dir, stdio: "ignore", detached: true })
+    reactServer = spawn(path.join(root, "node_modules/.bin/vite"), ["--config", "vite.config.ts", "--port", REACT_PORT, "--strictPort"], { cwd: dir, stdio: "ignore", detached: true })
     for (let i = 0; i < 160 && !(await up(REACT)); i++) await new Promise((r) => setTimeout(r, 250))
   }
   await ensureReact()

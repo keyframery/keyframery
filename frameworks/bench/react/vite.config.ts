@@ -11,7 +11,7 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": path.join(repo, "src") }, dedupe: ["react", "react-dom"] },
-  server: { port: 4716, strictPort: true, fs: { allow: [repo] } },
+  server: { port: Number(process.env.KF_REACT_BENCH_PORT || 4716), strictPort: true, fs: { allow: [repo] } },
   /* The repo's postcss.config.mjs belongs to the Next.js site; Tailwind runs through the Vite plugin here. */
   css: { postcss: { plugins: [] } },
   clearScreen: false,

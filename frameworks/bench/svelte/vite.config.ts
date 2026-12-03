@@ -16,7 +16,7 @@ export default defineConfig({
     ],
     dedupe: ["svelte", "@ui-sdk/svelte", "@ui-sdk/core", "tailwind-merge", "clsx", "@lucide/svelte"],
   },
-  server: { port: 4717, strictPort: true, fs: { allow: [repo] } },
+  server: { port: Number(process.env.KF_SVELTE_BENCH_PORT || 4717), strictPort: true, fs: { allow: [repo] } },
   css: { postcss: { plugins: [] } },
   clearScreen: false,
 })

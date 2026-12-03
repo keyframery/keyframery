@@ -22,7 +22,7 @@ const extra = get("--q", "")
     const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 })
     page.on("console", (m) => { if (m.type() === "error") errors.push(`[${theme}] ${m.text().slice(0, 300)}`) })
     page.on("pageerror", (e) => errors.push(`[${theme}] ${String(e).slice(0, 300)}`))
-    await page.goto(`http://localhost:4610/?theme=${theme}${play ? "" : "&play=off"}${extra ? "&" + extra : ""}#/${slug}`, { waitUntil: "networkidle" })
+    await page.goto(`http://localhost:${process.env.KF_LAB_PORT || 4610}/?theme=${theme}${play ? "" : "&play=off"}${extra ? "&" + extra : ""}#/${slug}`, { waitUntil: "networkidle" })
     await page.waitForTimeout(500)
     if (slow !== 1) {
       const cdp = await page.context().newCDPSession(page)

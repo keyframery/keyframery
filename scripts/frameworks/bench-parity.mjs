@@ -65,9 +65,10 @@ if (direction !== null && (!isSvelte || !["ltr", "rtl"].includes(direction)))
   throw new Error("--dir expects ltr or rtl for Svelte comparisons")
 const width = Number(opt("--width", "900"))
 if (!Number.isInteger(width) || width < 1) throw new Error("--width expects a positive integer")
-const targetPort = Number(opt("--port", isSvelte ? "4717" : "4715"))
-if (!Number.isInteger(targetPort) || targetPort < 1 || targetPort > 65535 || targetPort === 4716)
-  throw new Error("--port expects a TCP port from 1 to 65535 other than the React bench's 4716")
+const reactBenchPort = Number(process.env.KF_REACT_BENCH_PORT || "4716")
+const targetPort = Number(opt("--port", isSvelte ? (process.env.KF_SVELTE_BENCH_PORT || "4717") : (process.env.KF_VUE_BENCH_PORT || "4715")))
+if (!Number.isInteger(targetPort) || targetPort < 1 || targetPort > 65535 || targetPort === reactBenchPort)
+  throw new Error(`--port expects a TCP port from 1 to 65535 other than the React bench's ${reactBenchPort}`)
 const outOpt = opt("--out", null)
 const jobsN = Number(opt("--jobs", "4"))
 const flag = (n) => {
@@ -84,7 +85,7 @@ const narrowedName = filters.length ? `-${filters.map((f) => f.replace(/[^a-z0-9
 const captureName = `${theme === "dark" ? "-dark" : ""}${width !== 900 ? `-${width}px` : ""}${direction ? `-${direction}` : ""}`
 const outName = outOpt ?? `${outputPrefix}${narrowedName}${captureName}`.slice(0, 120)
 
-const REACT = { name: "react", port: 4716, dir: path.join(benchDir, "react") }
+const REACT = { name: "react", port: reactBenchPort, dir: path.join(benchDir, "react") }
 const TARGET = { name: framework, port: targetPort, dir: path.join(benchDir, framework) }
 const benches = [REACT, TARGET]
 const url = (b, id, motion) => `http://localhost:${b.port}/?motion=${motion}${theme === "dark" ? "&theme=dark" : ""}#/${id}`

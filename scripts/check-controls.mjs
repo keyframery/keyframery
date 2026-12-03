@@ -16,7 +16,7 @@ import ts from "typescript"
 const require = createRequire(import.meta.url)
 const { chromium } = require("playwright-core")
 const root = path.resolve(import.meta.dirname, "..")
-const LAB = process.env.LAB_URL ?? "http://localhost:4610"
+const LAB = process.env.LAB_URL ?? `http://localhost:${process.env.KF_LAB_PORT || 4610}`
 const WORKERS = Number(process.env.WORKERS ?? 3)
 
 /* The controls a demo exports, read from its source like scripts/check-customization.mjs does. */

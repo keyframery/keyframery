@@ -38,10 +38,12 @@ const slugs = args.filter((a) => !a.startsWith("--"))
 const components = slugs.length ? slugs : testSlugs
 fs.mkdirSync(outDir, { recursive: true })
 
+const LAB_PORT = Number(process.env.KF_LAB_PORT || "4610")
+const SVELTE_TEST_PORT = Number(process.env.KF_SVELTE_TEST_PORT || "4702")
 const targets = {
-  react: { port: 4610, url: (slug, motion) => `http://localhost:4610/?play=off&motion=${motion}#/${slug}`, scope: "[data-playback]" },
+  react: { port: LAB_PORT, url: (slug, motion) => `http://localhost:${LAB_PORT}/?play=off&motion=${motion}#/${slug}`, scope: "[data-playback]" },
   vue: { port: 4701, url: (slug, motion) => `http://localhost:4701/?motion=${motion}#/${slug}`, scope: (slug) => `[data-demo="${slug}"]` },
-  svelte: { port: 4702, url: (slug, motion) => `http://localhost:4702/?motion=${motion}#/${slug}`, scope: (slug) => `[data-demo="${slug}"]` },
+  svelte: { port: SVELTE_TEST_PORT, url: (slug, motion) => `http://localhost:${SVELTE_TEST_PORT}/?motion=${motion}#/${slug}`, scope: (slug) => `[data-demo="${slug}"]` },
   solid: { port: 4703, url: (slug, motion) => `http://localhost:4703/?motion=${motion}#/${slug}`, scope: (slug) => `[data-demo="${slug}"]` },
   web: { port: 4704, url: (slug, motion) => `http://localhost:4704/?motion=${motion}#/${slug}`, scope: (slug) => `[data-demo="${slug}"]` },
 }
