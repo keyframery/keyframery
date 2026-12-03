@@ -13,7 +13,13 @@
 
   let { class: className, children: content, colSpan, rowSpan, ...rest }: TableCellProps = $props()
 
-  /* React's `colSpan` / `rowSpan` names work too (`:col-span="3"`); they render as `colspan` / `rowspan`. */
+  /* React's span prop names also render as native Svelte table attributes. */
 </script>
 
-<TableCellPart {...rest} class={cn(cellClass, className)} children={content} />
+<TableCellPart
+  {...rest}
+  colspan={colSpan === undefined ? rest.colspan : Number(colSpan)}
+  rowspan={rowSpan === undefined ? rest.rowspan : Number(rowSpan)}
+  class={cn(cellClass, className)}
+  children={content}
+/>
