@@ -54,7 +54,7 @@ import { customerOf, toaster, useStore } from "./store"
 
 const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
 
-type Row = { value: string; label: string; keywords?: string[]; icon?: React.ReactNode; shortcut?: string; current?: boolean; detail?: string; confirm?: string; run: () => void }
+type Row = { value: string; label: string; keywords?: string[]; icon?: React.ReactNode; shortcut?: string; current?: boolean; detail?: string; run: () => void }
 type Group = { label: string; rows: Row[] }
 
 export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }) {
@@ -96,14 +96,13 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
         ["dark", "Dark theme", <Moon key="m" {...icon} />],
         ["system", "System theme", <Monitor key="o" {...icon} />],
       ] as const
-    ).map(([value, label, glyph]) => ({ value: `theme:${value}`, label, keywords: ["appearance", "mode"], icon: glyph, current: theme === value, confirm: `Switches to the ${value} theme`, run: () => actions.setAppearance({ theme: value }) }))
+    ).map(([value, label, glyph]) => ({ value: `theme:${value}`, label, keywords: ["appearance", "mode"], icon: glyph, current: theme === value, run: () => actions.setAppearance({ theme: value }) }))
     const motions: Row[] = (["subtle", "calm", "springy", "snappy", "playful"] as MotionStyleValue[]).map((value) => ({
       value: `motion:${value}`,
       label: `${value[0].toUpperCase()}${value.slice(1)} motion`,
       keywords: ["motion style", "animation"],
       icon: <Waves {...icon} />,
       current: motion === value,
-      confirm: `Switches to the ${value} motion style`,
       run: () => backroomMotion.set(value),
     }))
     const tools: Row[] = [
@@ -120,7 +119,7 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
           toaster.success(`Exported ${rows} orders`, { description: name })
         },
       },
-      { value: "do:read", label: "Mark all notifications as read", confirm: "Marks all notifications as read", icon: <Bell {...icon} />, run: () => actions.markNotificationsRead("all") },
+      { value: "do:read", label: "Mark all notifications as read", icon: <Bell {...icon} />, run: () => actions.markNotificationsRead("all") },
       { value: "do:shortcuts", label: "Keyboard shortcuts", icon: <Keyboard {...icon} />, shortcut: "shift+?", run: () => setOpen("shortcuts", true) },
       { value: "do:signout", label: "Sign out", icon: <LogOut {...icon} className="rtl:-scale-x-100" />, run: () => setOpen("signOut", true) },
     ]
@@ -158,7 +157,7 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
               <CommandGroup key={group.label}>
                 <CommandGroupLabel>{group.label}</CommandGroupLabel>
                 {group.rows.map((row) => (
-                  <CommandItem key={row.value} value={row.value} label={row.label} keywords={row.keywords} shortcut={row.shortcut} data-agent-confirm={row.confirm}>
+                  <CommandItem key={row.value} value={row.value} label={row.label} keywords={row.keywords} shortcut={row.shortcut}>
                     {row.icon && <CommandItemIcon>{row.icon}</CommandItemIcon>}
                     <CommandItemText>{row.label}</CommandItemText>
                     {row.detail && <span className="ms-auto shrink-0 ps-3 text-[12px] text-muted-foreground tabular-nums">{row.detail}</span>}

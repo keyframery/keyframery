@@ -287,7 +287,7 @@ export function NotificationsPage() {
               <SegmentedControlItem value="all">All</SegmentedControlItem>
               <SegmentedControlItem value="unread">Unread</SegmentedControlItem>
             </SegmentedControl>
-            <Button disabled={!unread} data-agent-confirm="Marks all notifications as read" onClick={() => actions.markNotificationsRead("all")}>
+            <Button disabled={!unread} onClick={() => actions.markNotificationsRead("all")}>
               <Check {...icon} />
               Mark all read
             </Button>
@@ -321,7 +321,7 @@ export function NotificationsPage() {
                   return (
                     <li key={n.id}>
                       {link ? (
-                        <Item size="sm" className="rounded-[10px] px-2.5 py-2.5 hover:bg-foreground/[0.04]" data-agent-confirm={n.read ? undefined : `Opens “${n.title}” and marks the notification as read`} render={<a {...linkProps(router, n.to!, () => !n.read && actions.markNotificationsRead([n.id]))} />}>
+                        <Item size="sm" className="rounded-[10px] px-2.5 py-2.5 hover:bg-foreground/[0.04]" render={<a {...linkProps(router, n.to!, () => !n.read && actions.markNotificationsRead([n.id]))} />}>
                           {content}
                         </Item>
                       ) : (

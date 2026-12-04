@@ -85,7 +85,7 @@ export function WorkspaceSwitcher() {
           <MenuGroupLabel>Stores</MenuGroupLabel>
           <MenuRadioGroup value={current.id} onValueChange={(id) => actions.switchWorkspace(id as string)}>
             {workspaces.map((w) => (
-              <MenuRadioItem key={w.id} value={w.id} label={w.name} data-agent-confirm={w.id === current.id ? undefined : `Switches to the ${w.name} store`} className="h-11 gap-2.5">
+              <MenuRadioItem key={w.id} value={w.id} label={w.name} className="h-11 gap-2.5">
                 <WorkspaceMark id={w.id} size="sm" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate leading-none">{w.name}</span>

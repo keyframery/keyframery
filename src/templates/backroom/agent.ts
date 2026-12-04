@@ -24,14 +24,7 @@ export const pointer = createAgentPointer({
     if (matching.length === 1) return matching[0]
   },
 })
-export const approvals = createApprovals({
-  describe(step) {
-    const value = step.args[0]
-    if (step.confirm === "Changes the Backroom motion speed" && typeof value === "number") return { title: `Sets Backroom motion speed to ${value}×` }
-    if (step.confirm === "Changes the Backroom motion style" && typeof value === "string") return { title: `Sets the Backroom motion style to ${value}` }
-    return {}
-  },
-})
+export const approvals = createApprovals()
 export const currentAsk = () => approvals.pending()[0]
 export const subscribeAsk = approvals.subscribe
 
@@ -48,9 +41,14 @@ let askPermission: AskPermission | undefined
 const grantedWithoutCard = new WeakSet<AgentAction>()
 let permission: { signal: AbortSignal; mark: Element | undefined; text: string; version: number } | undefined
 
+const unmarkedWrites = new Set(["period/set", "appearance/set", "workspace/switch", "notifications/read"])
+
+export function isAskAgentChange() {
+  return !!askSignal && currentAgentSource() === "agent"
+}
+
 export function checkStoreWrite(source: ChangeSource, action: string) {
-  // The dashboard period is a filter. All other reducer writes require a marked, approved step.
-  if (source === "agent" && action !== "period/set" && (
+  if (source === "agent" && !unmarkedWrites.has(action) && (
     !permission || permission.signal.aborted || permission.version !== storeVersion ||
     (permission.mark && (!permission.mark.isConnected || permission.mark.getAttribute("data-agent-confirm") !== permission.text))
   )) throw new Error("This change requires approval from the person.")

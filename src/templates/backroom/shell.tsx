@@ -405,15 +405,15 @@ function ThemeMenu() {
       </MenuTrigger>
       <MenuContent align="end" className="w-40">
         <MenuRadioGroup value={theme} onValueChange={(value) => actions.setAppearance({ theme: value as Appearance["theme"] })}>
-          <MenuRadioItem data-agent-confirm="Switches Backroom to light theme" value="light" label="Light">
+          <MenuRadioItem value="light" label="Light">
             <Sun {...icon} className="text-muted-foreground" />
             Light
           </MenuRadioItem>
-          <MenuRadioItem data-agent-confirm="Switches Backroom to dark theme" value="dark" label="Dark">
+          <MenuRadioItem value="dark" label="Dark">
             <Moon {...icon} className="text-muted-foreground" />
             Dark
           </MenuRadioItem>
-          <MenuRadioItem data-agent-confirm="Matches the system theme in Backroom" value="system" label="System">
+          <MenuRadioItem value="system" label="System">
             <Monitor {...icon} className="text-muted-foreground" />
             System
           </MenuRadioItem>

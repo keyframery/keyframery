@@ -4,13 +4,14 @@ import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai"
 import * as React from "react"
 
-import { askPermissionModes, pointer, runAskSteps, startAgent, type AskPermission, type AskPermissionMode } from "./agent"
+import { askPermissionModes, isAskAgentChange, pointer, runAskSteps, startAgent, type AskPermission, type AskPermissionMode } from "./agent"
+import { backroomMotion } from "./appearance"
 import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskError, type AskMetadata } from "./ask-contract"
 import { playReceipt } from "./ask-example"
 import { hostedAskEndpoint, unavailableMessage, useHostedAsk } from "./ask-hosted"
 import { compactObservation } from "./ask-observation"
 import { useRouter } from "./router"
-import { useStore, type StoreCheckpoint, type StoreWrite } from "./store"
+import { useStore, workspaceOf, type StoreCheckpoint, type StoreWrite } from "./store"
 
 const suggestions = [
   { id: "receive-stock", text: "Receive 12 Pebble shore frames" },
@@ -96,6 +97,22 @@ function answerOf(message?: Message) {
 
 function changeLine({ action, state, confirmation }: StoreWrite) {
   if (action.type === "order/fulfil") return `#${action.number} fulfilled`
+  if (action.type === "appearance/set") {
+    const { theme, sidebar, density, dir, speed } = action.patch
+    return [
+      theme && (theme === "system" ? "Theme follows the system" : `Theme set to ${theme}`),
+      sidebar && `Sidebar style set to ${sidebar}`,
+      density && `Density set to ${density}`,
+      dir && `Reading direction set to ${dir === "rtl" ? "right to left" : "left to right"}`,
+      speed !== undefined && `Motion speed set to ${speed}×`,
+    ].filter(Boolean).join(" · ")
+  }
+  if (action.type === "workspace/switch") return `Switched to ${workspaceOf(state).name}`
+  if (action.type === "notifications/read") {
+    if (action.ids === "all") return "Marked all notifications as read"
+    const titles = state.notifications.filter(({ id }) => action.ids.includes(id)).map(({ title }) => `“${title}”`)
+    return `Marked ${titles.join(", ")} as read`
+  }
   if (action.type === "inventory/adjust") {
     const { variantId, from, to } = action.adjustment
     const product = state.products.find((item) => item.variants.some((variant) => variant.id === variantId))
@@ -264,10 +281,14 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
     setUndoWarning(undefined)
     setWorking(true)
     setTurns((now) => [...now.slice(-19).map((turn) => ({ ...turn, undoLabel: undefined })), { id: task.id, request, changes: [] }])
+    const record = (line: string) => updateTurn(task.id, (turn) => ({ ...turn, changes: [...turn.changes, line] }))
     const unsubscribe = subscribeAskWrites((write) => {
       if (write.action.type === "period/set") return
       task.writes.push(write.action.type === "inventory/adjust" && write.action.adjustment.reason === "received" ? "receipt" : write.action.type)
-      updateTurn(task.id, (turn) => ({ ...turn, changes: [...turn.changes, changeLine(write)] }))
+      record(changeLine(write))
+    })
+    const unsubscribeMotion = backroomMotion.subscribe(({ value }) => {
+      if (isAskAgentChange()) record(`Motion style set to ${value}`)
     })
     pointer.resume()
     pointer.reset()
@@ -280,6 +301,7 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
       }
     } finally {
       unsubscribe()
+      unsubscribeMotion()
       const reversibleWrites = task.writes.filter(reversible)
       const [first] = reversibleWrites
       const label = reversibleWrites.length === 0 ? undefined
