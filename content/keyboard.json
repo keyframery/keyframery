@@ -1342,5 +1342,43 @@
       "Enter or Space",
       "Activates Approve, Deny, or Take over."
     ]
+  ],
+  "event-calendar": [
+    [
+      "Tab",
+      "Enter or leave the schedule grid. Tab through the event buttons in Agenda."
+    ],
+    [
+      "Arrow keys, Home, End",
+      "Move between rendered days and times. Horizontal arrows follow the reading direction."
+    ],
+    [
+      "Page Up, Page Down",
+      "Move by a month in Month or by a page of times in Week and Day."
+    ],
+    [
+      "Space or Shift+Arrow",
+      "Start an interval. Extend it with the arrow keys, then open the editor with Enter."
+    ],
+    [
+      "Enter",
+      "Open an event, the cell’s event list, or a new event editor."
+    ],
+    [
+      "F2",
+      "Enter or leave the cell’s controls. Use arrows to move between them."
+    ],
+    [
+      "Escape",
+      "Cancel a range, move, resize or open dialog."
+    ],
+    [
+      "Delete or Backspace",
+      "Ask to delete the focused event. Cancel has focus; Escape keeps the event."
+    ],
+    [
+      "Move or Resize",
+      "Choose an event action, adjust it with the arrows and press Enter to apply."
+    ]
   ]
 }

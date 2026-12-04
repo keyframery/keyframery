@@ -5,7 +5,11 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [svelte(), tailwindcss()],
-  resolve: { alias: { "$lib": path.resolve(import.meta.dirname, "src/lib") } },
+  resolve: {
+    alias: { "$lib": path.resolve(import.meta.dirname, "src/lib") },
+    // Calendar examples also run from the separate framework bench directory.
+    dedupe: ["@ui-sdk/svelte", "@ui-sdk/core"],
+  },
   server: { fs: { allow: [path.resolve(import.meta.dirname, "../../..")] } },
   css: { postcss: { plugins: [] } },
 })

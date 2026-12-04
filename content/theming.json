@@ -3590,5 +3590,47 @@
       "Target outline thickness",
       "2px"
     ]
+  ],
+  "event-calendar": [
+    [
+      "--event-calendar-surface",
+      "Calendar surface",
+      "--background"
+    ],
+    [
+      "--event-calendar-ink",
+      "Main text",
+      "--foreground"
+    ],
+    [
+      "--event-calendar-grid-line",
+      "Day and hour dividers",
+      "--border"
+    ],
+    [
+      "--event-calendar-off-hours",
+      "Non-working times and spill dates",
+      "--muted"
+    ],
+    [
+      "--event-calendar-accent",
+      "Today's date, the now line and its time",
+      "oklch(0.63 0.21 25), brighter in dark"
+    ],
+    [
+      "--event-calendar-event-surface",
+      "Fill of an event with no category colour",
+      "--accent"
+    ],
+    [
+      "--event-calendar-event-radius",
+      "Event corners",
+      "6px"
+    ],
+    [
+      "--event-calendar-hour-height",
+      "Hour row height",
+      "60px or 48px"
+    ]
   ]
 }

@@ -49,7 +49,7 @@ function TimeInput({
         className={withClass(
           cn(
             fieldBox,
-            "inline-flex h-[var(--time-input-height,2.25rem)] w-fit min-w-0 cursor-text items-center px-2 text-[color:var(--time-input-ink,var(--foreground))] tabular-nums",
+            "inline-flex h-[var(--time-input-height,2.25rem)] w-fit [direction:ltr] min-w-0 cursor-text items-center px-2 text-[color:var(--time-input-ink,var(--foreground))] tabular-nums",
             "has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/25 has-[input:focus-visible]:[--field-line:var(--ring)] dark:has-[input:focus-visible]:[--field-line:var(--ring)]",
             "data-invalid:ring-destructive/25! data-invalid:[--field-line:var(--destructive)]!",
             "data-readonly:bg-[var(--time-input-face,color-mix(in_oklab,var(--muted)_50%,transparent))]",

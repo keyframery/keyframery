@@ -1,0 +1,55 @@
+{
+  "description": "Schedule events across week, day, month, agenda and year views. Create, move and resize events with a pointer, keyboard or the editor.",
+  "moves": [
+    ["Direction", "The incoming period follows the direction of navigation while the toolbar stays in place."],
+    ["Fade", "A new view settles in. Reduced motion switches views immediately."],
+    ["Press", "Calendar controls respond to a press and keep the focus ring visible."],
+    ["Preview", "A snapped outline follows the pointer when drafting or editing an interval."],
+    ["Remove", "A deleted event collapses where it stood and its neighbours glide into the room. Undo plays it in reverse. Reduced motion removes it at once."]
+  ],
+  "keyboard": [
+    ["Tab", "Enter or leave the schedule grid. Tab through the event buttons in Agenda."],
+    ["Arrow keys, Home, End", "Move between rendered days and times. Horizontal arrows follow the reading direction."],
+    ["Page Up, Page Down", "Move by a month in Month or by a page of times in Week and Day."],
+    ["Space or Shift+Arrow", "Start an interval. Extend it with the arrow keys, then open the editor with Enter."],
+    ["Enter", "Open an event, the cell’s event list, or a new event editor."],
+    ["F2", "Enter or leave the cell’s controls. Use arrows to move between them."],
+    ["Escape", "Cancel a range, move, resize or open dialog."],
+    ["Delete or Backspace", "Ask to delete the focused event. Cancel has focus; Escape keeps the event."],
+    ["Move or Resize", "Choose an event action, adjust it with the arrows and press Enter to apply."]
+  ],
+  "propDocs": {
+    "EventCalendar.view": "The controlled view. Available values are month, week, day, agenda and year.",
+    "EventCalendar.defaultView": "The starting view for an uncontrolled calendar. Defaults to week.",
+    "EventCalendar.date": "The controlled civil date, in YYYY-MM-DD format.",
+    "EventCalendar.defaultDate": "The starting civil date. Supply a date on the server to render the initial schedule.",
+    "EventCalendar.events": "Controlled events. Timed records use RFC 3339 instants. All-day records use civil dates. All end dates and times are exclusive.",
+    "EventCalendar.defaultEvents": "The initial events for a local calendar.",
+    "EventCalendar.onEventsChange": "Receives the proposed array and a mutation with the affected ID and before or after images. The host can cancel or save the request.",
+    "EventCalendar.timeZone": "The IANA zone used for display and scheduling. Defaults to UTC.",
+    "EventCalendar.locale": "Locale for dates and times. Inherits the page language after mount when omitted.",
+    "EventCalendar.snapMinutes": "The pointer and keyboard edit increment. Defaults to 15 minutes.",
+    "EventCalendar.eventLimit": "Visible event lanes per week in Month and in the all-day shelf. Defaults to 3.",
+    "EventCalendar.timeEventLimit": "Visible collision columns per timed overlap group. Defaults to 4.",
+    "EventCalendar.validate": "A synchronous policy for preview and commit, with access to the supplied events.",
+    "EventCalendar.canEditEvent": "Permissions for each operation and event.",
+    "EventCalendar.presentation": "How event details open: a popover beside the event (auto or popover, a sheet on phones), a dialog, or a side panel (panel).",
+    "EventCalendar.onVisibleRangeChange": "Receives the visible range and logical fetch range when they change.",
+    "EventCalendar.calendars": "Named calendar choices used in the filter. Category colours are supplied separately.",
+    "EventCalendar.categories": "Named event categories with optional CSS colours.",
+    "EventCalendar.workingHours": "Informational working windows in the display zone.",
+    "EventCalendar.backgroundRanges": "Named availability and blocked bands.",
+    "EventCalendar.agentEventLabel": "Returns an agent-readable label or null to omit an event from discovery.",
+    "EventCalendar.speed": "Overrides animation speed for the calendar and its overlays."
+  },
+  "cssVars": [
+    ["--event-calendar-surface", "Calendar surface", "--background"],
+    ["--event-calendar-ink", "Main text", "--foreground"],
+    ["--event-calendar-grid-line", "Day and hour dividers", "--border"],
+    ["--event-calendar-off-hours", "Non-working times and spill dates", "--muted"],
+    ["--event-calendar-accent", "Today's date, the now line and its time", "oklch(0.63 0.21 25), brighter in dark"],
+    ["--event-calendar-event-surface", "Fill of an event with no category colour", "--accent"],
+    ["--event-calendar-event-radius", "Event corners", "6px"],
+    ["--event-calendar-hour-height", "Hour row height", "60px or 48px"]
+  ]
+}

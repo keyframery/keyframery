@@ -26,12 +26,13 @@ watchEffect(async () => {
   requestAnimationFrame(() => document.documentElement.setAttribute("data-bench-ready", "ok"))
 })
 const listed = computed(() => !hash.value)
+const schedule = computed(() => shown.value[0]?.id.startsWith("event-calendar/"))
 </script>
 
 <template>
   <!-- One example: the React bench's exact stage (frameworks/bench/react/src/main.tsx), so sizes compare. -->
-  <main v-if="!listed && shown.length === 1" data-bench-stage class="flex min-h-screen justify-center bg-background px-10 py-16 text-foreground">
-    <div :data-bench-example="shown[0].id" class="flex w-[640px] justify-center">
+  <main v-if="!listed && shown.length === 1" data-bench-stage class="flex min-h-screen justify-center bg-background text-foreground" :class="schedule ? 'px-4 py-8' : 'px-10 py-16'">
+    <div :data-bench-example="shown[0].id" class="flex justify-center" :class="schedule ? 'w-full max-w-[1200px]' : 'w-[640px]'">
       <component :is="shown[0].C" />
     </div>
   </main>

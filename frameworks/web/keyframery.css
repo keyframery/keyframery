@@ -3907,6 +3907,10 @@
     clip-path: inset(0 calc((1 - var(--rating-fill, 0)) * 100%) 0 0);
   }
 
+  [data-slot="time-input"] {
+    direction: ltr;
+  }
+
   [data-slot="field-error"] {
     interpolate-size: allow-keywords;
   }
@@ -8296,10 +8300,6 @@
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
 
-  :is(:where(.group\/kf-lb)[data-kf-ready] [data-slot="listbox-item-indicator"])[data-selected] {
-    animation: kf-pop-in calc(.38s * var(--kf-speed, 1) * var(--kf-flourish, 1)) var(--ease-pop);
-  }
-
   :is(:where(.group\/calendar)[data-mode="multiple"] [data-slot="calendar-day"])[data-selected] {
     background-color: var(--calendar-accent, var(--primary));
   }
@@ -9289,7 +9289,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :where([data-slot="alert-dialog-media"], [data-slot="color-picker-swatch-item"], [data-slot="listbox-item-indicator"], [data-slot="otp-input-slot"], [data-slot="password-input-control"], [data-slot="rating-item"], [data-slot="separator"], [data-slot="separator-label"], [data-slot="timeline-marker"], [data-slot="waterfall-mark"], [data-slot="waterfall-row"])[data-slot] {
+    :where([data-slot="alert-dialog-media"], [data-slot="color-picker-swatch-item"], [data-slot="otp-input-slot"], [data-slot="password-input-control"], [data-slot="rating-item"], [data-slot="separator"], [data-slot="separator-label"], [data-slot="timeline-marker"], [data-slot="waterfall-mark"], [data-slot="waterfall-row"])[data-slot] {
       animation: none !important;
     }
 
@@ -10439,7 +10439,7 @@
   }
 
   @starting-style {
-    [data-slot="menu-item-indicator"][data-checked] :is(path, polyline), :where([data-slot="listbox-item-indicator"], [data-slot="select-item-indicator"])[data-slot][data-selected] :is(path, polyline) {
+    [data-slot="menu-item-indicator"][data-checked] :is(path, polyline), [data-slot="select-item-indicator"][data-selected] :is(path, polyline), :is(:where(.group\/kf-lb)[data-kf-ready] [data-slot="listbox-item-indicator"])[data-selected] :is(path, polyline) {
       stroke-dashoffset: 24px;
     }
   }
@@ -10568,6 +10568,10 @@
     flex-shrink: 0;
   }
 
+  [data-slot="listbox-item-indicator"] svg {
+    scale: calc(1 - .4 * var(--kf-flourish, 1));
+  }
+
   [data-slot="timeline-marker"] svg {
     color: var(--color-white);
   }
@@ -10580,6 +10584,10 @@
     transition-duration: calc(.42s * var(--kf-speed, 1));
     --tw-ease: var(--ease-spring);
     transition-timing-function: var(--ease-spring);
+  }
+
+  [data-slot="listbox-item-indicator"] svg {
+    transition: scale calc(.2s * var(--kf-speed, 1)) var(--ease-house);
   }
 
   [data-slot="password-input-toggle"] svg {
@@ -10596,6 +10604,11 @@
     rotate: 180deg;
   }
 
+  [data-slot="listbox-item-indicator"][data-selected] svg {
+    transition: scale calc(.38s * var(--kf-speed, 1) * var(--kf-flourish, 1)) var(--ease-pop);
+    scale: 1;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :where([data-slot="autocomplete-trigger"], [data-slot="combobox-trigger"])[data-slot] svg {
       transition-property: none;
@@ -10604,6 +10617,10 @@
     [data-slot="password-input-toggle"] svg {
       transition: none;
     }
+
+    [data-slot="listbox-item-indicator"] svg {
+      transition: none !important;
+    }
   }
 
   @starting-style {
@@ -10611,6 +10628,10 @@
       scale: calc(1 - .6 * var(--kf-flourish, 1));
       rotate: calc(calc(90deg * var(--kf-flourish, 1)) * -1);
       opacity: 0;
+    }
+
+    :is(:where(.group\/kf-lb)[data-kf-ready] [data-slot="listbox-item-indicator"])[data-selected] svg {
+      scale: calc(1 - .4 * var(--kf-flourish, 1));
     }
   }
 
@@ -11654,8 +11675,6 @@
 @keyframes kf-cascade{from{opacity:0;translate:0 8px;filter:blur(4px)}}@media (prefers-reduced-motion:reduce){@keyframes kf-cascade{from{opacity:0}}}
 /* kf-pop */
 @keyframes kf-pop{from{scale:0.4}}
-/* kf-listbox-pop */
-@keyframes kf-pop-in{from{scale:0.6}}
 /* kf-stretch */
 @property --kf-la{syntax:"<length>";inherits:true;initial-value:0px}@property --kf-lb{syntax:"<length>";inherits:true;initial-value:0px}@property --kf-ra{syntax:"<length>";inherits:true;initial-value:0px}@property --kf-rb{syntax:"<length>";inherits:true;initial-value:0px}@property --kf-ta{syntax:"<length>";inherits:true;initial-value:0px}@property --kf-tb{syntax:"<length>";inherits:true;initial-value:0px}@property --kf-ba{syntax:"<length>";inherits:true;initial-value:0px}@property --kf-bb{syntax:"<length>";inherits:true;initial-value:0px}
 /* kf-otp-wave */

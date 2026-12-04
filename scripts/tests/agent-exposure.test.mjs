@@ -490,4 +490,126 @@ describe("real UI SDK agent bridge", { skip: process.env.KEYFRAMERY_AGENT_BROWSE
     assert.equal(result.ok, false)
     assert.ok(result.error?.message.includes("hover"))
   })
+
+  test("Event Calendar agents navigate, find, move and create without reading the ledger", async (t) => {
+    const page = await pageFor(t)
+    const result = await page.evaluate(async () => {
+      const fixture = window.agentFixture
+      const ids = { visit: "visit-rao", hidden: "private-visit", create: "follow-up" }
+      const visit = {
+        id: ids.visit, title: "Consultation with Dr. Rao", allDay: false,
+        start: "2026-12-03T09:30:00Z", end: "2026-12-03T10:00:00Z",
+        description: "private-note-5394", location: "private-room-3198", guests: [{ id: "g", label: "private-guest-2298" }],
+      }
+      const commits = []
+      const observed = []
+      const stop = fixture.agent.subscribe((change) => observed.push(change))
+      let controls
+      let controlsRoot
+      try {
+        fixture.mounted = fixture.mount(fixture.primitives.eventCalendar, {
+          label: "Clinic schedule", defaultDate: "2026-12-03", locale: "en-GB", weekStartsOn: 1,
+          timeZone: "Asia/Kolkata", initialNow: "2026-12-03T08:00:00Z",
+          defaultEvents: [visit, { ...visit, id: ids.hidden, title: "private-title-3351" }],
+          agentEventLabel: (event) => event.id === ids.hidden ? null : fixture.primitives.entryLabel(event, "Asia/Kolkata", "en-GB", "h23"),
+          getEventId: () => ids.create,
+          onEventsChange: (_events, details) => commits.push({ id: details.mutation.id, kind: details.mutation.kind, source: details.source }),
+        }, '<root style="width:900px">Clinic schedule</root>')
+        await fixture.mounted.settle()
+        const initial = fixture.agent.snapshot()
+        const compact = fixture.mounted.root.hasAttribute("data-compact")
+        const ref = initial.find((entry) => entry.component === "event-calendar")?.ref
+        if (!ref) throw new Error("Event Calendar was missing from the snapshot")
+        const act = (action, ...args) => fixture.agent.act({ steps: [{ ref, action, args }] })
+        const goto = await act("goTo", "2026-12-04")
+        const returned = await act("goTo", "2026-12-03")
+        const query = await fixture.agent.query({ within: ref, text: "Dr. Rao" })
+        const selected = await act("selectEvent", ids.visit)
+        const moved = await act("moveEvent", ids.visit, "2026-12-04T15:00:00+05:30")
+        const created = await act("createEvent", {
+          title: "Follow-up with Dr. Rao", allDay: false,
+          start: "2026-12-04T16:00:00+05:30", end: "2026-12-04T16:30:00+05:30",
+          description: "private-agent-input-2767",
+        })
+        const destination = await act("goTo", "2026-12-04")
+        const beforeRemovalCount = commits.length
+        const prepared = await act("removeEvent", ids.visit)
+        const preparedWithoutRemoval = fixture.mounted.state.events.some((event) => event.id === ids.visit)
+        // Use a real SDK Button to exercise the approval gate in the primitive fixture.
+        const confirmText = "Remove consultation with Dr. Rao?"
+        controls = document.createElement("div")
+        document.body.append(controls)
+        controlsRoot = fixture.createRoot(controls)
+        controlsRoot.render(fixture.createElement(fixture.Button, {
+          "data-agent-confirm": confirmText,
+          onClick: (event) => fixture.mounted.api.confirmRemove({ reason: "remove-confirm", event }),
+        }, "Confirm event removal"))
+        await fixture.mounted.settle()
+        const confirmation = { steps: [{ ref: "Confirm event removal", action: "press" }] }
+        const denied = await fixture.agent.act(confirmation)
+        const keptAfterDenied = fixture.mounted.state.events.some((event) => event.id === ids.visit)
+        const approved = await fixture.createAgent({ allow: ({ confirm }) => !confirm || confirm === confirmText }).act(confirmation)
+        const removedAfterApproval = !fixture.mounted.state.events.some((event) => event.id === ids.visit)
+        const current = fixture.agent.snapshot()
+        const hidden = await act("selectEvent", ids.hidden)
+        return {
+          initial, compact, query, goto, returned, selected, moved, created, destination, prepared, preparedWithoutRemoval,
+          denied, keptAfterDenied, approved, removedAfterApproval, beforeRemovalCount, current, hidden, observed, commits,
+          createdPrivateDetails: fixture.mounted.state.events.find((event) => event.id === ids.create)?.description,
+        }
+      } finally {
+        stop()
+        controlsRoot?.unmount()
+        controls?.remove()
+        fixture.mounted?.unmount()
+      }
+    })
+    const first = result.initial.find((entry) => entry.component === "event-calendar")
+    assert.equal(first.label, "Clinic schedule")
+    assert.equal(first.date, "2026-12-03")
+    assert.equal(first.view, "week")
+    assert.equal(first.timeZone, "Asia/Kolkata")
+    assert.equal(first.selectedEventId, null)
+    assert.deepEqual(first.visibleRange, result.compact
+      ? { start: "2026-12-03", end: "2026-12-04" }
+      : { start: "2026-11-30", end: "2026-12-07" })
+    assert.match(JSON.stringify(result.query), /visit-rao/)
+    assert.match(JSON.stringify(result.query), /15:00/)
+    for (const action of [result.goto, result.returned, result.selected, result.moved, result.created, result.destination, result.prepared, result.approved]) {
+      assert.equal(action.ok, true, action.error?.message)
+    }
+    assert.equal(result.denied.ok, false)
+    assert.equal(result.preparedWithoutRemoval, true)
+    assert.equal(result.keptAfterDenied, true)
+    assert.equal(result.removedAfterApproval, true)
+    assert.equal(result.beforeRemovalCount, 2)
+    assert.ok(!result.hidden.ok || result.hidden.steps[0]?.result?.accepted === false)
+    assert.equal(result.createdPrivateDetails, undefined)
+    assert.deepEqual(result.commits, [
+      { id: "visit-rao", kind: "move", source: "agent" },
+      { id: "follow-up", kind: "create", source: "agent" },
+      { id: "visit-rao", kind: "remove", source: "agent" },
+    ])
+    assert.ok(result.observed.some(({ key, source }) => key === "date" && source === "agent"))
+    assert.ok(![...result.initial, ...result.current].some(({ component }) => component === "event-calendar-ledger"))
+    for (const change of result.observed.filter(({ component }) => component === "event-calendar-ledger")) {
+      assert.equal(change.value, "[redacted]")
+      assert.equal(change.previous, "[redacted]")
+    }
+    const output = JSON.stringify(result)
+    for (const secret of ["private-visit", "private-note-5394", "private-room-3198", "private-guest-2298", "private-title-3351"]) {
+      assert.ok(!output.includes(secret), `Agent output leaked ${secret}`)
+    }
+  })
+})
+
+test("Event Calendar advertises only safe navigation state and public actions", () => {
+  const { eventCalendar } = loadLocal(path.join(coreDirectory, "event-calendar.ts"))
+  const definition = definitions.get(eventCalendar)
+  assert.deepEqual(definition.controlled, ["view", "date", "selectedEventId", "visibleRange", "timeZone"])
+  assert.deepEqual(definition.agent.actions, [
+    "setView", "setDate", "goTo", "next", "previous", "today", "createEvent", "moveEvent", "resizeEvent", "removeEvent", "selectEvent",
+  ])
+  assert.equal(definition.agent.closed, false)
+  assert.equal(definition.agent.reveals, false)
 })
