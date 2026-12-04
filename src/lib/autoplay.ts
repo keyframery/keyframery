@@ -150,7 +150,7 @@ export function useAutoplay(ref: React.RefObject<HTMLDivElement | null>, steps: 
     const start = () => {
       if (started || finished || disposed) return
       // A preview opened with Agent view already on (?agent=<slug>) belongs to the visitor from the start.
-      if (root.closest("[data-agent-on]")) return finish("stopped")
+      if (root.closest?.("[data-agent-on]")) return finish("stopped")
       started = true
       timer = setTimeout(advance, manual ? 0 : 900)
     }
