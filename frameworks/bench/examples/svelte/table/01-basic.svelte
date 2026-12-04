@@ -36,7 +36,7 @@ const euro = (n: number) => n.toLocaleString("en-GB", { style: "currency", curre
   </TableBody>
   <TableFooter>
     <TableRow>
-      <TableCell colspan={3}>Total</TableCell>
+      <TableCell colSpan={3}>Total</TableCell>
       <TableCell class="text-right">{euro(1200)}</TableCell>
     </TableRow>
   </TableFooter>
