@@ -119,6 +119,7 @@ export default function FileInputDemo({
     ...(accent ? { "--file-input-accent": accent } : null),
   } as React.CSSProperties
   const [files] = React.useState(createFileInputController)
+  const [notice, setNotice] = React.useState("")
   const [initial] = React.useState(() => [
     photo("first-dance.jpg", 2_412_000),
     photo("the-cake.jpg", 1_186_000),
@@ -137,7 +138,25 @@ export default function FileInputDemo({
         <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
         <p className="mt-1 text-[13px] text-muted-foreground">Everyone who was there can add theirs.</p>
       </div>
-      <FileInput name="photos" multiple={multiple} directory={directory} capture={capture === "off" ? false : capture === "camera" ? true : capture} required={required} disabled={disabled} accept={accept} maxFiles={maxFiles} maxSize={maxSize ? maxSize * 1000000 : undefined} minSize={minSize * 1000} defaultValue={initial.slice(0, initialCount)} controller={files}>
+      <FileInput
+        name="photos"
+        multiple={multiple}
+        directory={directory}
+        capture={capture === "off" ? false : capture === "camera" ? true : capture}
+        required={required}
+        disabled={disabled}
+        accept={accept}
+        maxFiles={maxFiles}
+        maxSize={maxSize ? maxSize * 1000000 : undefined}
+        minSize={minSize * 1000}
+        defaultValue={initial.slice(0, initialCount)}
+        controller={files}
+        onValueChange={() => setNotice("")}
+        onReject={(rejected) => {
+          const reasons = rejected.flatMap((file) => file.reasons)
+          setNotice(reasons.includes("too-many-files") ? "Remove a photo to make room." : "These photos don’t meet the file requirements.")
+        }}
+      >
         <FileInputDropzone>
           {(zone) => (
             <>
@@ -145,7 +164,9 @@ export default function FileInputDemo({
               <p className="font-medium text-foreground">
                 {zone.dragReject ? "Photos only" : zone.dragAccept ? "Release to add" : dropLabel}
               </p>
-              <p className="mb-3 text-[12px] text-muted-foreground">{accept === "image/*" ? "JPEG, PNG or HEIC" : accept || "Any file type"} · up to {maxFiles} photos</p>
+              <p role="status" className="mb-3 text-[12px] text-muted-foreground">
+                {notice || `${accept === "image/*" ? "JPEG, PNG or HEIC" : accept || "Any file type"} · up to ${maxFiles} photos`}
+              </p>
               <div className="flex items-center gap-2">
                 <FileInputTrigger>{trigger}</FileInputTrigger>
                 <button
@@ -153,7 +174,7 @@ export default function FileInputDemo({
                   disabled={disabled}
                   data-album
                   onClick={addAlbum}
-                  className="inline-flex h-8 cursor-pointer items-center rounded-[9px] px-3 text-[13px] leading-none font-medium text-muted-foreground outline-none transition-[color,background-color,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.96] motion-reduce:transition-none"
+                  className="inline-flex h-8 items-center rounded-[9px] px-3 text-[13px] leading-none font-medium text-muted-foreground outline-none transition-[color,background-color,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop enabled:cursor-pointer enabled:hover:bg-foreground/[0.06] enabled:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background enabled:active:scale-[0.96] disabled:opacity-50 motion-reduce:transition-none"
                 >
                   {album}
                 </button>
