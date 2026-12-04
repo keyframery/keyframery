@@ -497,7 +497,8 @@ const orderList: Order[] = []
         const carrier = customer.address.country === "Ireland" ? CARRIERS.Ireland : CARRIERS.other
         tracking = { carrier, number: carrier === "An Post" ? `CE${int(100_000_000, 999_999_999)}IE` : `${int(1_000_000_000, 9_999_999_999)}` }
         const shipped = Math.min(int(20, 46) * 3_600_000, (NOW - at) * 0.8)
-        ev(shipped, "fulfilled", `Fulfilled ${lines.reduce((n, l) => n + l.quantity, 0)} items. ${carrier} ${tracking.number}.`, pick(STAFF))
+        const quantity = lines.reduce((n, l) => n + l.quantity, 0)
+        ev(shipped, "fulfilled", `Fulfilled ${quantity} ${quantity === 1 ? "item" : "items"}. ${carrier} ${tracking.number}.`, pick(STAFF))
         if (ageDays > 5) ev(shipped + int(2, 4) * DAY, "delivered", `Delivered to ${customer.address.city}.`)
       }
       if (refundedFully) ev(Math.min(int(2, 8) * DAY, (NOW - at) * 0.9), "refunded", `Refunded €${(refunded / 100).toFixed(2)}. Arrived with a cracked frame.`, "Niamh Brennan")

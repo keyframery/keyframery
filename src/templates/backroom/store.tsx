@@ -19,7 +19,7 @@ import * as seed from "./data"
 import type { Cents, Channel, Customer, Device, Incoming, Iso, Member, Notification, Order, OrderEvent, Payout, Product, Review, ReviewStatus, Role, Source, StoreSettings, Variant } from "./data"
 import * as extras from "./extras"
 import type { App, ChatMessage, Conversation, Discount } from "./extras"
-import { money } from "./format"
+import { money, plural } from "./format"
 
 /* ------------------------------------------------------------------ state */
 
@@ -158,7 +158,7 @@ export function reducer(state: State, action: Action): State {
         ...o,
         fulfilment: "fulfilled",
         tracking: { carrier: action.carrier, number: action.tracking },
-        events: withEvent(o, "fulfilled", `Fulfilled ${o.lines.reduce((n, l) => n + l.quantity, 0)} items. ${action.carrier} ${action.tracking}.`, action.by),
+        events: withEvent(o, "fulfilled", `Fulfilled ${plural(o.lines.reduce((n, l) => n + l.quantity, 0), "item")}. ${action.carrier} ${action.tracking}.`, action.by),
       }))
     case "order/refund":
       return editOrder(action.number, (o) => {
