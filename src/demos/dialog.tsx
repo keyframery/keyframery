@@ -54,7 +54,14 @@ const field = [
 
 function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
+    <label
+      htmlFor={htmlFor}
+      onClick={(event) => {
+        const input = event.currentTarget.control
+        if (input instanceof HTMLInputElement) input.select()
+      }}
+      className="mb-1.5 block cursor-text text-[12px] font-medium text-muted-foreground"
+    >
       {children}
     </label>
   )
@@ -103,6 +110,12 @@ export default function DialogDemo({
   ink?: string
   action?: string
 }) {
+  const fieldId = React.useId()
+  const [saved, setSaved] = React.useState({ name: tripName, from: "14 May 2026", to: "17 May 2026", stay: "The Sands, Margate" })
+  const [draft, setDraft] = React.useState(saved)
+  const [showSaved, setShowSaved] = React.useState(false)
+  React.useEffect(() => setSaved((details) => ({ ...details, name: tripName })), [tripName])
+
   const theme = {
     "--dialog-width": `${width}px`,
     "--dialog-radius": `${radius}px`,
@@ -114,10 +127,24 @@ export default function DialogDemo({
   return (
     <div style={theme} className="flex w-full max-w-[340px] items-center gap-3 rounded-[14px] bg-muted/60 p-3 pl-4">
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-semibold tracking-tight">{tripName}</div>
-        <div className="mt-0.5 text-[12px] text-muted-foreground tabular-nums">Margate, 9 people</div>
+        <div className="truncate text-[14px] font-semibold tracking-tight">{saved.name}</div>
+        <div role="status" className="mt-0.5 text-[12px] text-muted-foreground tabular-nums">{showSaved ? "Trip details saved" : "Margate, 9 people"}</div>
       </div>
-      <Dialog modal={modal === "modal" ? true : modal === "trap-focus" ? "trap-focus" : false} presentation={presentation} dismissible={dismissible} closeOnOutsidePress={closeOnOutsidePress}>
+      <Dialog
+        modal={modal === "modal" ? true : modal === "trap-focus" ? "trap-focus" : false}
+        presentation={presentation}
+        dismissible={dismissible}
+        closeOnOutsidePress={closeOnOutsidePress}
+        onOpenChange={(open, details) => {
+          if (open) {
+            setDraft(saved)
+            setShowSaved(false)
+          } else if (details.returnValue === "save") {
+            setSaved(draft)
+            setShowSaved(true)
+          }
+        }}
+      >
         <DialogTrigger disabled={disabled} focusableWhenDisabled={focusableWhenDisabled}>{editLabel}</DialogTrigger>
         <DialogBackdrop />
         <DialogContent style={theme} keepMounted={keepMounted}>
@@ -127,22 +154,22 @@ export default function DialogDemo({
           </DialogHeader>
           <div className="mt-5 grid gap-4">
             <div>
-              <Label htmlFor="trip-name">Name</Label>
-              <input id="trip-name" className={field} key={tripName} defaultValue={tripName} />
+              <Label htmlFor={`${fieldId}-name`}>Name</Label>
+              <input id={`${fieldId}-name`} className={field} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="trip-from">Arrive</Label>
-                <input id="trip-from" className={cn2(field, "tabular-nums")} defaultValue="14 May 2026" />
+                <Label htmlFor={`${fieldId}-from`}>Arrive</Label>
+                <input id={`${fieldId}-from`} className={cn2(field, "tabular-nums")} value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
               </div>
               <div>
-                <Label htmlFor="trip-to">Leave</Label>
-                <input id="trip-to" className={cn2(field, "tabular-nums")} defaultValue="17 May 2026" />
+                <Label htmlFor={`${fieldId}-to`}>Leave</Label>
+                <input id={`${fieldId}-to`} className={cn2(field, "tabular-nums")} value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
               </div>
             </div>
             <div>
-              <Label htmlFor="trip-stay">Where you're staying</Label>
-              <input id="trip-stay" className={field} defaultValue="The Sands, Margate" />
+              <Label htmlFor={`${fieldId}-stay`}>Where you're staying</Label>
+              <input id={`${fieldId}-stay`} className={field} value={draft.stay} onChange={(event) => setDraft({ ...draft, stay: event.target.value })} />
             </div>
           </div>
           <DialogFooter>

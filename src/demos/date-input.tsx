@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { DateInput } from "@/components/ui/date-input"
+import { createDateInputController, DateInput } from "@/components/ui/date-input"
 
 export const controls = {
   granularity: { type: "select", label: "Granularity", default: "day", options: ["day", "hour", "minute", "second"], group: "Behaviour" },
@@ -96,8 +96,11 @@ export default function DateInputDemo({
     ...(ink ? { "--date-input-ink": ink } : null),
     ...(accent ? { "--date-input-accent": accent } : null),
   } as React.CSSProperties
+  const [birth] = React.useState(createDateInputController)
+  const [passport] = React.useState(createDateInputController)
   const [expiry, setExpiry] = React.useState<string | null>("2031-08-09")
   const expiresTooSoon = expiry !== null && expiry < sixMonthsOut
+  const labelStyle = `text-[13px] font-medium ${disabled ? "cursor-not-allowed" : "cursor-text"}`
 
   return (
     <div style={{ ...theme, maxWidth: granularity === "day" ? width : Math.max(width, 640) }} className="w-full">
@@ -109,14 +112,15 @@ export default function DateInputDemo({
         /* A scripted click does not focus an input by itself; this lets the self-playing loop in. */
         onClick={(event) => event.target instanceof HTMLInputElement && event.target.focus()}
       >
-        <span id="dob" className="text-[13px] font-medium">
+        <label id="dob" className={labelStyle} onClick={() => birth.focus()}>
           {birthLabel}
-        </span>
-        <span id="expiry" className="text-[13px] font-medium">
+        </label>
+        <label id="expiry" className={labelStyle} onClick={() => passport.focus()}>
           {expiryLabel}
-        </span>
-        <DateInput granularity={granularity} hourCycle={hourCycle === "locale" ? undefined : hourCycle === "12" ? 12 : 24} locale={validLocale(locale)} disabled={disabled} readOnly={readOnly} required={required} aria-labelledby="dob" defaultValue="1991-04-23" max={iso(today)} className="w-full" />
+        </label>
+        <DateInput controller={birth} granularity={granularity} hourCycle={hourCycle === "locale" ? undefined : hourCycle === "12" ? 12 : 24} locale={validLocale(locale)} disabled={disabled} readOnly={readOnly} required={required} aria-labelledby="dob" defaultValue="1991-04-23" max={iso(today)} className="w-full" />
         <DateInput
+          controller={passport}
           granularity={granularity} hourCycle={hourCycle === "locale" ? undefined : hourCycle === "12" ? 12 : 24} locale={validLocale(locale)} disabled={disabled} readOnly={readOnly} required={required}
           aria-labelledby="expiry"
           value={expiry}
