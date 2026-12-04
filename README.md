@@ -32,6 +32,31 @@
   <img src="assets/readme/hero.gif" alt="Keyframery components playing live: Tabs, a Menu, a Calendar range, an OTP Input that turns red on a wrong code, a storage Meter and notification Switches, with the Calm, Springy, Snappy and Playful motion styles above" width="100%">
 </a>
 
+## Quick start
+
+Keyframery installs with the shadcn CLI, so the code is copied into your project and UI SDK comes with it. Pick your framework:
+
+```bash
+# React
+npx shadcn@latest add @keyframery/event-calendar
+
+# Vue
+npx shadcn-vue@latest add https://keyframery.com/r/vue/event-calendar.json
+
+# Svelte
+npx shadcn-svelte@latest add https://keyframery.com/r/svelte/event-calendar.json
+```
+
+Swap `event-calendar` for any component's name, or `all` for every component.
+
+| Framework | Installs with | Runs in | What you get |
+| --- | --- | --- | --- |
+| **React** | [shadcn](https://keyframery.com/docs/installation) | Next.js, Vite, TanStack Start, React Router, Astro, Laravel | Every component, both templates (Backroom and Round) |
+| **Vue** | [shadcn-vue](https://keyframery.com/docs/installation/vue) | Vite, Nuxt | Every component, the Backroom template |
+| **Svelte** | [shadcn-svelte](https://keyframery.com/docs/installation/svelte) | SvelteKit (Svelte 5) | Every component, the Backroom template |
+
+Each framework gets the same parts, motion styles and Agent view. The [installation guide](https://keyframery.com/docs/installation) has the setup for each one.
+
 ## New in 3.4
 
 **[Event Calendar](https://keyframery.com/docs/components/event-calendar)** is a full scheduling calendar for React, Vue and Svelte: week, day, month, agenda and year views, events you draw, drag and stretch with a pointer or the keyboard, time zones, and an undo that plays the change back. **[Backroom](https://keyframery.com/docs/templates/backroom)**, the free admin dashboard template, now installs in Vue and Svelte too.
@@ -77,9 +102,9 @@ Every component has a live demo, a Customize panel, five motion styles and [Agen
 | **Motion** | The motion-style switcher and UI SDK preferences | [Motion Style](https://keyframery.com/docs/components/motion-style), [Preferences](https://keyframery.com/docs/components/preferences) |
 <!-- product:body:end -->
 
-## Installation
+## Using it in React
 
-In a React 19 project set up for the [shadcn](https://ui.shadcn.com/) CLI (Next.js, Vite or React Router, with Tailwind CSS v4):
+In a React 19 project set up for the [shadcn](https://ui.shadcn.com/) CLI, with Tailwind CSS v4:
 
 ```bash
 npx shadcn@latest add @keyframery/tabs     # one component
@@ -104,9 +129,7 @@ If your shadcn CLI says it doesn't know `@keyframery`, register it once:
 npx shadcn@latest registry add "@keyframery=https://keyframery.com/r/{name}.json"
 ```
 
-The [installation guide](https://keyframery.com/docs/installation) covers each framework.
-
-### Use it with your agent
+## Use it with your agent
 
 In Claude Code, install the Keyframery skill:
 
@@ -123,6 +146,8 @@ Cursor, Codex and other agents can read the same instructions from [SKILL.md](ht
 
 People see your design. An AI agent reads something else: UI SDK gives agents a snapshot of each component's label, state and the actions it accepts. Every component page puts that live snapshot beside the real component. Run an action and the component responds. No model or API key needed.
 
+Want an agent in the browser to act on your page? [WebMCP in React](https://keyframery.com/docs/guides/webmcp-react) registers a tool for a button and uses Agent Pointer and Approval to show the person what the agent is about to do before it does it.
+
 <a href="https://keyframery.com/docs/agent-view">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/agent-view-dark.png">
@@ -133,10 +158,10 @@ People see your design. An AI agent reads something else: UI SDK gives agents a 
 
 ## Motion styles
 
-Four styles change how everything moves. Set one on `<html>`:
+Keyframery is quiet by default: Subtle moves about as much as shadcn/ui. Four more styles change how everything moves. Set one on `<html>`:
 
 ```html
-<html data-motion="calm">  <!-- calm | springy (default) | snappy | playful -->
+<html data-motion="springy">  <!-- calm | springy | snappy | playful; leave it off for Subtle -->
 ```
 
 Or let people pick with `npx shadcn@latest add @keyframery/motion-style`. Any single component also takes `speed="fast"`, `"slow"` or a multiplier. More in [Motion styles](https://keyframery.com/docs/motion-styles).
@@ -193,7 +218,7 @@ npx shadcn@latest add @keyframery/round
 
 Components keep UI SDK's keyboard, focus and screen-reader behaviour. Components that UI SDK doesn't ship declare their behaviour and ARIA on UI SDK's core. With reduced motion on, nothing moves except loading spinners. Details in [Accessibility](https://keyframery.com/docs/accessibility).
 
-## Community
+## Contributing
 
 **Ideas and fixes are welcome.** Open an [issue](https://github.com/keyframery/keyframery/issues) for a bug or a component you'd like, or a pull request for a fix. If Keyframery saves you time, a star helps other developers find it.
 
