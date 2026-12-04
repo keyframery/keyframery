@@ -135,4 +135,16 @@ npx shadcn-svelte@latest add https://keyframery.com/r/svelte/all.json
 - **Changing labels.** Use the same string for a Badge's `text` prop and its child content when a changing label should pulse: `<Badge dot text={label}>{label}</Badge>`.
 - **Accordion copy.** Wrap plain text in a paragraph, as in `<AccordionPanel><p>Changes are free on this fare.</p></AccordionPanel>`.
 - **Markdown.** Pass source to Markdown with `content={markdown}` and to ReasoningContent with `text={markdown}`. Use a snippet for custom reasoning content.
-- **Typed parts and server rendering.** The parts use UI SDK's props and render in SvelteKit. [Known differences and workarounds](https://github.com/keyframery/keyframery/blob/main/frameworks/SVELTE.md#known-differences).
+- **Typed parts and server rendering.** The parts use UI SDK's props and render in SvelteKit. The few places Svelte differs from React are listed below.
+
+## Known differences
+
+Each of these is a difference in timing or rounding while something moves. Once a component settles, Svelte and React look and behave the same.
+
+- **Motion Style and Preferences.** The Playful item's release scale can use the new easing in Svelte while React still uses the previous one. The settled selection matches.
+- **Combobox, multiple selection.** While you type, Svelte can report pointer input where React reports keyboard input. The popup looks the same.
+- **Agent Pointer.** The success green can differ by one step in a single colour channel between the two builds.
+- **Rating.** The fill can start 17 to 19 ms apart. The settled star and label match.
+- **Filter, Data Table and Reasoning.** A popup or height transition can start a few milliseconds earlier or later than in React.
+- **Listbox.** When focus moves to another option, a measurement can differ for one frame. Focus and selection after each key match.
+- **Markdown and Reasoning streams.** Each example runs its own timer, so two streams side by side can be one word apart.

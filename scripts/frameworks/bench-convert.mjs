@@ -2,7 +2,7 @@
 /* JSX → Vue converter for Keyframery's examples (the bench's Vue ports, also shown on the docs pages).
 
    Reads src/examples/<slug>/<example>.tsx and writes frameworks/bench/examples/vue/<slug>/<example>.vue:
-   the same content, props and structure, written against the Vue API (frameworks/VUE.md and UI SDK's Vue docs):
+   the same content, props and structure, written against the Vue API (UI SDK's Vue docs):
    kebab-case props, `class` for className, `v-model:<prop>` for controlled pairs, `v-slot="{ state }"` for
    render-prop children, `#render="{ props }"` for `render={<El />}`, `v-for` for `.map`, `v-if` for `&&` and
    ternaries, `ref()` for useState. Whatever it can't carry cleanly is listed in

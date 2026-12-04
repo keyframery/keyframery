@@ -31,3 +31,13 @@ shots
 
 # Local Netlify folder
 .netlify
+
+# Internal working notes: kept locally, never published
+/PROGRESS.md
+/HOUSE.md
+/CORE.md
+/MOTION.md
+/AGENTS.md
+/frameworks/VUE.md
+/frameworks/SVELTE.md
+REHEARSAL.md
