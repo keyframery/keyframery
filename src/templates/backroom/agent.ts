@@ -6,8 +6,24 @@ import { elementOf } from "@ui-sdk/react/observe"
 import { createAgentPointer } from "@/components/ui/agent-pointer"
 import { createApprovals } from "@/components/ui/approval"
 
-export const pointer = createAgentPointer()
-export const approvals = createApprovals()
+export const pointer = createAgentPointer({
+  resolveTarget(step) {
+    if (!step.confirm || typeof document === "undefined") return
+    const matching = [...document.querySelectorAll("[data-agent-confirm]")].filter((element) =>
+      element.getAttribute("data-agent-confirm") === step.confirm &&
+      (element.checkVisibility?.({ visibilityProperty: true }) ?? true),
+    )
+    if (matching.length === 1) return matching[0]
+  },
+})
+export const approvals = createApprovals({
+  describe(step) {
+    const value = step.args[0]
+    if (step.confirm === "Changes the Backroom motion speed" && typeof value === "number") return { title: `Sets Backroom motion speed to ${value}×` }
+    if (step.confirm === "Changes the Backroom motion style" && typeof value === "string") return { title: `Sets the Backroom motion style to ${value}` }
+    return {}
+  },
+})
 export const currentAsk = () => approvals.pending()[0]
 export const subscribeAsk = approvals.subscribe
 

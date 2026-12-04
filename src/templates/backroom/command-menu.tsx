@@ -42,6 +42,8 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@/components
 import { Kbd } from "@/components/ui/kbd"
 import { type MotionStyleValue, usePreference } from "@/components/ui/motion-style"
 
+import { currentAgentSource } from "./agent"
+import { useAsk } from "./ask"
 import { backroomMotion } from "./appearance"
 import { downloadOrdersCsv } from "./export"
 import { money } from "./format"
@@ -57,6 +59,7 @@ type Group = { label: string; rows: Row[] }
 
 export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { open, setOpen } = useShellState()
+  const { enabled: askEnabled, show: showAsk } = useAsk()
   const router = useRouter()
   const { state, actions } = useStore()
   const { value: motion } = usePreference(backroomMotion)
@@ -104,6 +107,7 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
       run: () => backroomMotion.set(value),
     }))
     const tools: Row[] = [
+      ...(askEnabled ? [{ value: "do:ask", label: "Ask Backroom", shortcut: "mod+j", run: showAsk }] : []),
       { value: "do:sidebar", label: "Toggle the sidebar", icon: <PanelLeft {...icon} className="rtl:-scale-x-100" />, shortcut: "mod+b", run: onToggleSidebar },
       { value: "do:appearance", label: "Appearance settings", keywords: ["theme", "density", "direction", "rtl"], icon: <SlidersHorizontal {...icon} />, run: () => setOpen("appearance", true) },
       {
@@ -129,11 +133,11 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
       { label: "Theme", rows: themes },
       { label: "Motion style", rows: motions },
     ].filter((g) => g.rows.length)
-  }, [router, state, actions, motion, onToggleSidebar, setOpen])
+  }, [router, state, actions, motion, onToggleSidebar, setOpen, askEnabled, showAsk])
 
   const run = (value: string) => {
     const row = groups.flatMap((g) => g.rows).find((r) => r.value === value)
-    if (!row) return
+    if (!row || (value === "do:ask" && currentAgentSource() === "agent")) return
     setOpen("command", false)
     row.run()
   }

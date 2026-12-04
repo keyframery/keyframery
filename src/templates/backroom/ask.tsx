@@ -1,0 +1,333 @@
+"use client"
+
+import { useChat } from "@ai-sdk/react"
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai"
+import * as React from "react"
+
+import { pointer, runAskSteps, startAgent } from "./agent"
+import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskError, type AskMetadata } from "./ask-contract"
+import { hostedAskEndpoint, unavailableMessage, useHostedAsk } from "./ask-hosted"
+import { useRouter } from "./router"
+import { useStore, type StoreCheckpoint, type StoreWrite } from "./store"
+
+const suggestions = [
+  { id: "receive-stock", text: "Receive 12 Pebble shore frames" },
+  { id: "fulfil-order", text: "Fulfil Matteo Gallagher's order #1460" },
+  { id: "out-of-stock", text: "Show out-of-stock variants" },
+  { id: "paid-unshipped", text: "Show paid orders that haven't shipped" },
+] as const
+
+type Message = UIMessage<AskMetadata>
+type Turn = {
+  id: string
+  request: string
+  changes: string[]
+  answer?: string
+  refused?: boolean
+  undoLabel?: string
+  undone?: boolean
+}
+type Task = {
+  id: string
+  controller: AbortController
+  writes: (StoreWrite["action"]["type"] | "receipt")[]
+  context: string
+  answer?: string
+  ended?: boolean
+}
+type Undo = { id: string; before: StoreCheckpoint; after: StoreCheckpoint; editedDuring: boolean }
+
+type Ask = {
+  enabled: boolean
+  open: boolean
+  show(): void
+  close(): void
+  draftSuggestion?: string
+  working: boolean
+  canSend: boolean
+  turns: readonly Turn[]
+  suggestions: readonly { id: string; text: string }[]
+  send(text: string): void
+  stop(): void
+  takeOver(): void
+  undo(id: string): void
+  playExample?: () => void
+  notice?: string
+  challenge?: React.ReactNode
+  undoWarning?: { confirm(): void; cancel(): void }
+}
+
+const AskContext = React.createContext<Ask | null>(null)
+export function useAsk() {
+  const context = React.use(AskContext)
+  if (!context) throw new Error("Ask must be used inside Backroom.")
+  return context
+}
+
+const email = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi
+const card = /\b(?:\d[ -]?){13,19}\b/g
+function redact(text: string) {
+  return text.replace(email, "[email]").replace(card, "[card number]")
+}
+
+function toolData(value: unknown): unknown {
+  return JSON.parse(JSON.stringify(value, (key, item) => key === "source" ? undefined :
+    typeof item === "string" ? redact(item).slice(0, 2500) : item))
+}
+
+function compactHistory(messages: Message[]) {
+  return messages.slice(-8).map((message, i, entries) => {
+    if (message.role !== "assistant") return message
+    if (i !== entries.length - 1) return { ...message, parts: message.parts.filter((part) => part.type === "text") }
+    const recentRead = message.parts.findLastIndex((part) => part.type === "tool-query" || part.type === "tool-snapshot")
+    const recentAct = message.parts.findLastIndex((part) => part.type === "tool-act")
+    return { ...message, parts: message.parts.map((part, index) => {
+      if ((part.type === "tool-query" || part.type === "tool-snapshot") && part.state === "output-available" && index < recentRead) {
+        return { ...part, output: { notice: "An earlier page observation was superseded by a newer one." } }
+      }
+      if (part.type === "tool-act" && part.state === "output-available" && index < recentAct && part.output && typeof part.output === "object") {
+        const { ok, steps, error } = part.output as Record<string, unknown>
+        return { ...part, output: { ok, steps, error } }
+      }
+      return part
+    }) }
+  })
+}
+
+function answerOf(message?: Message) {
+  return message?.role === "assistant"
+    ? message.parts.map((part) => part.type === "text" ? part.text : "").join("").trim()
+    : ""
+}
+
+function changeLine({ action, state, confirmation }: StoreWrite) {
+  if (action.type === "order/fulfil") return `#${action.number} fulfilled`
+  if (action.type === "inventory/adjust") {
+    const { variantId, from, to } = action.adjustment
+    const product = state.products.find((item) => item.variants.some((variant) => variant.id === variantId))
+    const variant = product?.variants.find(({ id }) => id === variantId)
+    if (product && variant) return `${product.name} ${variant.size} ${variant.finish}: ${from} → ${to} available`
+  }
+  return confirmation ?? "Saved changes"
+}
+
+function reversible(type: Task["writes"][number]) {
+  return !["appearance/set", "session/signIn", "session/signOut", "workspace/switch", "period/set"].includes(type)
+}
+
+export function AskProvider({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
+  const { checkpoint, restore, editedSince, subscribeAskWrites } = useStore()
+  const router = useRouter()
+  const endpoint = enabled ? hostedAskEndpoint : null
+  const [open, setOpen] = React.useState(false)
+  const [pending, setPending] = React.useState<string>()
+  const [working, setWorking] = React.useState(false)
+  const [turns, setTurns] = React.useState<Turn[]>([])
+  const [notice, setNotice] = React.useState<AskError>()
+  const [undoWarning, setUndoWarning] = React.useState<string>()
+  const active = React.useRef<Task | null>(null)
+  const undoable = React.useRef<Undo | null>(null)
+  const observations = React.useRef(new Map<string, string>())
+  const host = useHostedAsk(endpoint, open)
+  const deepLink = router.query.get("ask")
+  const draftSuggestion = suggestions.find(({ id }) => id === deepLink)?.text
+
+  React.useEffect(() => {
+    if (enabled && (deepLink === "1" || draftSuggestion)) setOpen(true)
+  }, [deepLink, draftSuggestion, enabled])
+
+  React.useEffect(() => {
+    if (!enabled) return
+    return startAgent()?.subscribe((change) => {
+      if (active.current || change.source === "agent" || !change.label || change.value === "[redacted]") return
+      const value = change.value
+      if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") return
+      const key = `${change.label} ${change.key}`
+      observations.current.delete(key)
+      observations.current.set(key, redact(`${key}: ${String(value)}`).slice(0, 100))
+      if (observations.current.size > 8) observations.current.delete(observations.current.keys().next().value!)
+    })
+  }, [enabled])
+
+  const transport = React.useMemo(() => new DefaultChatTransport<Message>({
+    api: hostedAskEndpoint,
+    prepareSendMessagesRequest({ messages }) {
+      return { body: { messages: compactHistory(messages), context: active.current?.context } }
+    },
+  }), [])
+
+  const { messages, sendMessage, addToolOutput, stop: stopChat } = useChat<Message>({
+    transport,
+    sendAutomaticallyWhen: (state) => !!active.current && !active.current.ended &&
+      !active.current.controller.signal.aborted && lastAssistantMessageIsCompleteWithToolCalls(state),
+    onError(error) {
+      if (active.current?.controller.signal.aborted) return
+      let problem: AskError = { code: "unavailable", message: unavailableMessage }
+      try {
+        const parsed = JSON.parse(error.message) as Partial<AskError>
+        if (parsed.code === "limit") problem = { code: parsed.code, message: "Ask has reached its limit for now." }
+        if (parsed.code === "verification") problem = { code: parsed.code, message: "Please verify access and try again." }
+      } catch { /* The gateway can also fail while streaming. */ }
+      if (problem.code === "verification") host.refresh()
+      setNotice(problem)
+      if (active.current) active.current.answer = ""
+    },
+    onFinish({ message, isError, isAbort }) {
+      if (!active.current || isError || isAbort) return
+      const answer = answerOf(message)
+      if (answer) active.current.answer = answer
+    },
+    async onToolCall({ toolCall }) {
+      const task = active.current
+      const bridge = startAgent()
+      if (!task || !bridge) return
+      const { signal } = task.controller
+      const { toolName, input, toolCallId } = toolCall
+      if (toolName !== "snapshot" && toolName !== "query" && toolName !== "act") return
+      let result: unknown = { error: "The person stopped this task." }
+      if (!signal.aborted && !task.ended) {
+        try {
+          if (toolName === "snapshot") result = bridge.snapshot()
+          if (toolName === "query") result = await bridge.query({ ...(input as Parameters<typeof bridge.query>[0]), closed: false })
+          if (toolName === "act") {
+            const outcome = await runAskSteps(bridge, input as Parameters<typeof bridge.act>[0], signal)
+            // Keep observations of relevant controls and ignore stale views from other screens.
+            result = {
+              ...outcome,
+              appeared: outcome.appeared.filter((entry) => !entry.offPage),
+              values: Object.fromEntries(Object.entries(outcome.values).filter(([key]) => outcome.steps.some(({ ref }) => key.startsWith(`${ref} `)))),
+            }
+            if (outcome.error?.message.includes("The person said no")) {
+              task.ended = true
+              task.answer = "You declined the change."
+            }
+          }
+        } catch {
+          result = { error: "The page could not complete that step." }
+        }
+      }
+      // useChat runs onToolCall inside its stream job. The output is queued without waiting on that job.
+      void addToolOutput({ tool: toolName, toolCallId, output: toolData(result) })
+    },
+  })
+
+  React.useEffect(() => () => {
+    active.current?.controller.abort()
+    void stopChat()
+  }, [stopChat])
+
+  function updateTurn(id: string, update: (turn: Turn) => Turn) {
+    setTurns((now) => now.map((turn) => turn.id === id ? update(turn) : turn))
+  }
+
+  async function runTask(request: string, work: (task: Task) => Promise<void>) {
+    if (active.current) return
+    const before = checkpoint()
+    const context = [...observations.current.values()].join("\n").slice(0, 768)
+    observations.current.clear()
+    const task = { id: crypto.randomUUID(), controller: new AbortController(), context, writes: [] } as Task
+    active.current = task
+    undoable.current = null
+    setUndoWarning(undefined)
+    setWorking(true)
+    setTurns((now) => [...now.slice(-19).map((turn) => ({ ...turn, undoLabel: undefined })), { id: task.id, request, changes: [] }])
+    const unsubscribe = subscribeAskWrites((write) => {
+      if (write.action.type === "period/set") return
+      task.writes.push(write.action.type === "inventory/adjust" && write.action.adjustment.reason === "received" ? "receipt" : write.action.type)
+      updateTurn(task.id, (turn) => ({ ...turn, changes: [...turn.changes, changeLine(write)] }))
+    })
+    pointer.resume()
+    pointer.reset()
+    try {
+      await pointer.session(() => work(task))
+    } catch {
+      if (!task.controller.signal.aborted) {
+        task.answer = ""
+        setNotice({ code: "unavailable", message: unavailableMessage })
+      }
+    } finally {
+      unsubscribe()
+      const reversibleWrites = task.writes.filter(reversible)
+      const [first] = reversibleWrites
+      const label = reversibleWrites.length === 0 ? undefined
+        : reversibleWrites.length === 1 && first === "receipt" ? "Undo receipt"
+        : reversibleWrites.length === 1 && first === "order/fulfil" ? "Undo fulfilment" : "Undo changes"
+      if (label) undoable.current = { id: task.id, before, after: checkpoint(), editedDuring: editedSince(before) }
+      const answer = task.answer ?? (task.writes.length ? "" : "Ask couldn't complete that request.")
+      updateTurn(task.id, (turn) => ({ ...turn, answer, refused: isAskRefusal(answer), undoLabel: label }))
+      active.current = null
+      setWorking(false)
+    }
+  }
+
+  React.useEffect(() => {
+    if (!pending || !open || host.status === "checking") return
+    setPending(undefined)
+    if (host.status === "ready") {
+      void runTask(pending, async (task) => {
+        await sendMessage({ id: task.id, role: "user", parts: [{ type: "text", text: pending }] })
+      })
+    }
+  }, [pending, open, host.status])
+
+  function send(input: string) {
+    const text = input.trim().slice(0, ASK_MAX_MESSAGE_LENGTH)
+    if (!enabled || !text || active.current || pending || host.status === "unavailable") return
+    setNotice(undefined)
+    setPending(text)
+  }
+
+  function interrupt(takeOver: boolean) {
+    const task = active.current
+    if (task) {
+      task.answer = takeOver ? "You took over. Changes so far are kept." : "Stopped. Changes so far are kept."
+      task.controller.abort()
+      void stopChat()
+    }
+    if (takeOver) pointer.takeOver()
+  }
+
+  function applyUndo(id: string) {
+    const saved = undoable.current
+    if (!saved || saved.id !== id || active.current) return
+    restore(saved.before)
+    undoable.current = null
+    setUndoWarning(undefined)
+    updateTurn(id, (turn) => ({ ...turn, undoLabel: undefined, undone: true }))
+  }
+
+  function undo(id: string) {
+    const saved = undoable.current
+    if (!saved || saved.id !== id || active.current) return
+    if (saved.editedDuring || editedSince(saved.after)) setUndoWarning(id)
+    else applyUndo(id)
+  }
+
+  const streamed = messages.findLast((message) => message.role === "user")?.id === active.current?.id
+    ? answerOf(messages.at(-1))
+    : ""
+  const displayed = working && streamed && active.current
+    ? turns.map((turn) => turn.id === active.current?.id ? { ...turn, answer: streamed } : turn)
+    : turns
+  const fallbackNotice = host.status === "unavailable" ? unavailableMessage : pending ? "Verifying access…" : undefined
+
+  return (
+    <AskContext value={{
+      enabled, open, draftSuggestion, working, turns: displayed, suggestions, send, undo,
+      canSend: !working && !pending && host.status !== "unavailable",
+      show: () => enabled && setOpen(true),
+      close: () => {
+        if (active.current) return
+        setOpen(false)
+        setPending(undefined)
+        if (router.query.has("ask")) router.setQuery({ ask: null })
+      },
+      stop: () => interrupt(false), takeOver: () => interrupt(true),
+      notice: notice?.message ?? fallbackNotice,
+      challenge: host.challenge,
+      undoWarning: undoWarning ? { confirm: () => applyUndo(undoWarning), cancel: () => setUndoWarning(undefined) } : undefined,
+    }}>
+      {children}
+    </AskContext>
+  )
+}

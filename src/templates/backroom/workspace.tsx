@@ -155,7 +155,7 @@ function ConnectDialog({ app, onClose }: { app: App | null; onClose: () => void 
   }, [app])
   if (!app) return null
   const ask = ASK[app.category]
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: React.SyntheticEvent) => {
     event.preventDefault()
     if (value.trim().length < 3) return setError(`Enter the ${ask.label.toLowerCase()}.`)
     setBusy(true)
@@ -189,7 +189,7 @@ function ConnectDialog({ app, onClose }: { app: App | null; onClose: () => void 
           </LabelledField>
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="primary" type="submit" disabled={busy} data-agent-confirm={`Connects ${app.name} to ${value.trim() || "the specified account"}`}>
+            <Button variant="primary" type="submit" onClick={submit} disabled={busy} data-agent-confirm={`Connects ${app.name} to ${value.trim() || "the specified account"}`}>
               {busy ? "Connecting…" : `Connect ${app.name}`}
             </Button>
           </DialogFooter>

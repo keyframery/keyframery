@@ -16,11 +16,13 @@
 
 import * as React from "react"
 
-import { AgentPointer } from "@/components/ui/agent-pointer"
 import { MotionStyle } from "@/components/ui/motion-style"
 import { ToastRegion } from "@/components/ui/toast"
 
-import { pointer, startAgent } from "./agent"
+import { startAgent } from "./agent"
+import { AskProvider } from "./ask"
+import { AskPanel } from "./ask-panel"
+import { AskPointer } from "./ask-pointer"
 import { backroomMotion, useApplyAppearance } from "./appearance"
 import { ErrorPage, PageErrorBoundary } from "./errors"
 import { PageEffects, RouterProvider, titleOf, useRouter } from "./router"
@@ -77,8 +79,11 @@ function App() {
       </style>
       <MotionStyle preference={backroomMotion} />
       <PageEffects title={title} storeName={state.settings.name} />
-      {page}
-      <AgentPointer controller={pointer} label="Ask Backroom" className="fixed bottom-3 end-3 z-[71] empty:hidden" />
+      <AskProvider enabled={router.basePath === "/templates/backroom"}>
+        {page}
+        {(bare || signedOut) && <AskPanel floating />}
+        <AskPointer />
+      </AskProvider>
       <ToastRegion toaster={toaster} />
     </div>
   )

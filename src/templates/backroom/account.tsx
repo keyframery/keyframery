@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/menu"
 import { SidebarLabel, SidebarMenuButton } from "@/components/ui/sidebar"
 
+import { useAsk } from "./ask"
 import { workspaces } from "./data"
 import { initials } from "./format"
 import { accountLinks } from "./routes"
@@ -243,6 +244,8 @@ export function SignOutDialog() {
   )
 }
 
+const ASK_SHORTCUT = { keys: ["mod", "j"], label: "Ask Backroom" }
+
 const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["mod", "k"], label: "Search and commands" },
   { keys: ["mod", "b"], label: "Show or hide the sidebar" },
@@ -254,6 +257,7 @@ const SHORTCUTS: { keys: string[]; label: string }[] = [
 ]
 
 export function ShortcutsDialog() {
+  const { enabled } = useAsk()
   const { open, setOpen } = useShellState()
   useShortcut("shift+?", () => setOpen("shortcuts", true))
   return (
@@ -266,7 +270,7 @@ export function ShortcutsDialog() {
         </DialogHeader>
         <DialogClose variant="icon" />
         <ul className="mt-4 flex flex-col divide-y divide-border">
-          {SHORTCUTS.map((s) => (
+          {(enabled ? [SHORTCUTS[0], ASK_SHORTCUT, ...SHORTCUTS.slice(1)] : SHORTCUTS).map((s) => (
             <li key={s.label} className="flex items-center justify-between gap-4 py-2.5 text-[13px]">
               <span>{s.label}</span>
               <KbdCombo keys={s.keys} />

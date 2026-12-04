@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils"
 
 import { HeaderAccount, ShortcutsDialog, SidebarAccount, SignOutDialog, WorkspaceSwitcher } from "./account"
 import { AppearanceDrawer } from "./appearance"
+import { AskPanel, AskTrigger } from "./ask-panel"
 import { CommandMenu } from "./command-menu"
 import { Notifications } from "./notifications"
 import { nav, type NavItem } from "./routes"
@@ -88,15 +89,18 @@ export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.R
           <SidebarInset
             render={<div />}
             className={cn(
-              "flex min-h-svh flex-col",
+              "flex min-h-svh min-w-0 flex-col",
               "group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:my-2 group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:me-2 group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:min-h-[calc(100svh-1rem)]",
               "group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:rounded-[14px] group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] dark:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:shadow-[0_0_0_1px_rgb(255_255_255/0.07)]",
             )}
           >
             <Header crumbs={crumbs} />
-            <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-[var(--br-page-x)] pt-[var(--br-page-top)] pb-16 outline-none">
-              <Replay>{children}</Replay>
-            </main>
+            <div className="flex min-w-0 flex-1">
+              <main id="content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1280px] flex-1 px-[var(--br-page-x)] pt-[var(--br-page-top)] pb-16 outline-none">
+                <Replay>{children}</Replay>
+              </main>
+              <AskPanel />
+            </div>
           </SidebarInset>
           <ShellPanels />
         </SidebarProvider>
@@ -375,6 +379,7 @@ function Header({ crumbs }: { crumbs: Crumb[] }) {
         <Button variant="ghost" size="icon" aria-label="Search and commands" onClick={() => setOpen("command", true)} className="md:hidden">
           <Search {...icon} />
         </Button>
+        <AskTrigger />
         <Notifications />
         <ThemeMenu />
         <Button variant="ghost" size="icon" aria-label="Appearance settings" onClick={() => setOpen("appearance", true)} className="hidden sm:inline-flex">
