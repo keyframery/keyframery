@@ -36,11 +36,19 @@ export function ResponsivePreview({
       const next = preview.getBoundingClientRect().width
       if (next > 0) setWidth(Math.round(next))
     }
-    const observer = new ResizeObserver(measure)
+    // Next frame, not inside the callback: the state it sets resizes what is observed (a ResizeObserver loop warning).
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    })
     observer.observe(container)
     observer.observe(preview)
     measure()
-    return () => observer.disconnect()
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
   }, [])
 
   React.useEffect(() => {

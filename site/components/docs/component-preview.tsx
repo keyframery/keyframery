@@ -34,6 +34,12 @@ function ComponentPlayground({ slug, source, children }: { slug: string; source?
   const [changed, setChanged] = React.useState<ControlValues>({})
   const [speed, setSpeed] = React.useState(1)
   const [restored, setRestored] = React.useState(false)
+  /* `?agent=<slug>` (the landing's Agent view film links here) opens this preview with the inspector on. Read after
+     hydration: the page HTML is cached without the query. */
+  const [agentOnArrival, setAgentOnArrival] = React.useState(false)
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("agent") === slug) setAgentOnArrival(true)
+  }, [slug])
   React.useLayoutEffect(() => {
     if (!demo) return
     try {
@@ -79,7 +85,7 @@ function ComponentPlayground({ slug, source, children }: { slug: string; source?
       </div>
       <div className="min-w-0 overflow-hidden rounded-xl border bg-background">
         <div className={cn(view !== "preview" && "hidden")}>
-          <AgentPreview label={slug}>
+          <AgentPreview key={agentOnArrival ? "agent" : "plain"} label={slug} defaultEnabled={agentOnArrival}>
             <ResponsivePreview viewport={viewport} onViewportChange={setViewport}>
               <DemoFrame demo={demo} slug={slug} values={values} speed={speed === 1 ? undefined : speed} className="min-h-[320px] sm:min-h-[360px]" pad={24} />
             </ResponsivePreview>

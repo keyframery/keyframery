@@ -58,9 +58,19 @@ export function DemoFrame({
       inner.style.zoom = String(Math.max(0.5, Math.min(1, wide, tall)))
     }
     measure()
-    const ro = new ResizeObserver(measure)
+    /* measure() changes the observed box's padding. Doing that inside the observer's own callback makes the browser
+       report "ResizeObserver loop completed with undelivered notifications" (Clarity logged it on Chart, Sidebar,
+       Data Table and others), so the re-measure waits for the next frame. */
+    let frame = 0
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    })
     ro.observe(outer)
-    return () => ro.disconnect()
+    return () => {
+      cancelAnimationFrame(frame)
+      ro.disconnect()
+    }
   }, [demo, pad, fitHeight])
 
   const Component = demo?.default

@@ -5,6 +5,7 @@ import Script from "next/script"
 import { PageViews } from "@site/components/page-views"
 import { SiteProvider } from "@site/components/provider"
 import { JsonLd, SITE_IMAGE, siteData } from "@site/lib/seo"
+import { Consent } from "@site/components/consent"
 import { isProductionDeploy } from "@site/lib/hosting"
 import { SITE } from "@site/lib/shared"
 
@@ -28,6 +29,10 @@ export const metadata: Metadata = {
 
 /** Microsoft Clarity (heatmaps and session recordings) runs on production only, with the project ID from the host. */
 const clarityId = isProductionDeploy ? process.env.CLARITY_PROJECT_ID?.trim() : undefined
+/* Google's consent mode: analytics cookies wait for a yes in the EEA, the UK and Switzerland (Google picks the region
+   from the IP), and a stored answer from the banner (site/components/consent.tsx) applies before the first hit. */
+const consentRegions = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE","IS","LI","NO","GB","CH"]
+const analyticsConsent = `gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',region:${JSON.stringify(consentRegions)}});gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});try{var kfc=JSON.parse(localStorage.getItem('kf-consent')||'null');if(kfc&&(kfc.choice==='granted'||kfc.choice==='denied'))gtag('consent','update',{analytics_storage:kfc.choice});}catch(e){}`
 const clarity = clarityId && /^[a-z0-9]{1,32}$/i.test(clarityId) ? clarityId : null
 
 /* Applied before the first paint: the motion style the visitor picked last time. */
@@ -43,17 +48,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <JsonLd data={siteData()} />
         <SiteProvider>{children}</SiteProvider>
         <PageViews />
+        <Consent clarity={clarity} />
         {isProductionDeploy && (
           <>
             <Script id="google-tag-loader" src="https://www.googletagmanager.com/gtag/js?id=G-R8KDF02XF8" strategy="lazyOnload" />
             <Script id="google-analytics" strategy="lazyOnload">
-              {`window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', 'G-R8KDF02XF8');`}
+              {`window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}window.gtag = gtag;${analyticsConsent}gtag('js', new Date());gtag('config', 'G-R8KDF02XF8');`}
             </Script>
-            {clarity && (
-              <Script id="microsoft-clarity" strategy="afterInteractive">
-                {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script",${JSON.stringify(clarity)});`}
-              </Script>
-            )}
           </>
         )}
       </body>

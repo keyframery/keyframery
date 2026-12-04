@@ -1115,3 +1115,19 @@ body:has(.lp) [data-theme-toggle] {
     transition: none;
   }
 }
+
+/* The analytics consent card (site/components/consent.tsx): it rises in once, after the page has settled. */
+.kf-consent {
+  animation: kf-consent-in calc(240ms * var(--kf-speed, 1)) var(--ease-house) both;
+}
+@keyframes kf-consent-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kf-consent {
+    animation: none;
+  }
+}

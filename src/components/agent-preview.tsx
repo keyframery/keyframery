@@ -84,7 +84,7 @@ export function AgentPreview({ children, className, label = "this preview", defa
         </label>
       </div>
       <div className={cn("grid min-w-0 items-stretch", enabled && "@[720px]/agent-preview:grid-cols-[minmax(0,1fr)_320px]")}>
-        <div ref={scope} data-agent-preview-canvas className="min-w-0">{children}</div>
+        <div ref={scope} data-agent-preview-canvas data-agent-on={enabled ? "" : undefined} className="min-w-0">{children}</div>
         {enabled && <AgentInspector id={inspectorId} scope={scope} label={label} />}
       </div>
     </div>

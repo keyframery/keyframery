@@ -1,3 +1,4 @@
+import { ConsentSettingsButton } from "@site/components/consent"
 import { Policy, PolicySection } from "@site/components/policy"
 import { pageMetadata } from "@site/lib/seo"
 
@@ -9,7 +10,7 @@ export const metadata = pageMetadata({
 
 export default function Page() {
   return (
-    <Policy title="Privacy" effective="19 November 2026">
+    <Policy title="Privacy" effective="4 December 2026">
       <PolicySection title="What we collect">
         <ul>
           <li>
@@ -45,7 +46,7 @@ export default function Page() {
             crawlers are not logged as page views.
           </li>
           <li>
-            <b>Request logs.</b> Vercel, which hosts the site, keeps standard request logs, such as IP address and browser, for a short time to run and
+            <b>Request logs.</b> Netlify, which hosts the site, keeps standard request logs, such as IP address and browser, for a short time to run and
             protect the service. Component downloads from <code>keyframery.com/r</code> are ordinary requests and appear in those logs too.
           </li>
           <li>
@@ -57,6 +58,13 @@ export default function Page() {
         <p>There are no accounts, no forms and no email list. We don&apos;t sell personal data and don&apos;t run advertising.</p>
       </PolicySection>
       <PolicySection title="Your choices">
+        <p>
+          If you visit from the European Economic Area, the United Kingdom or Switzerland, Google Analytics and Microsoft Clarity set no cookies
+          until you choose Accept on the cookie notice. If you decline, neither sets cookies: Google Analytics only receives cookieless signals and Clarity still sees how a single page is
+          used, without cookies, so separate pages can&apos;t be linked into one visit. Your answer is kept in your browser&apos;s local storage. You
+          can change it at any time:
+        </p>
+        <ConsentSettingsButton />
         <p>Browser settings and extensions that block analytics cookies or scripts work on this site, and nothing breaks without them.</p>
       </PolicySection>
       <PolicySection title="Contact">
