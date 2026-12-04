@@ -1,6 +1,9 @@
+import { Check } from "lucide-react"
 import * as React from "react"
 
+import { Roll } from "@/components/ui/badge"
 import { Button, ButtonArrow, ButtonIcon } from "@/components/ui/button"
+import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 
 export const controls = {
   variant: { type: "select", label: "Variant", default: "primary", options: ["default", "primary", "ghost", "destructive"] },
@@ -132,8 +135,13 @@ export default function ButtonDemo({
   } as React.CSSProperties
   /* Scripted pointer events cannot set :hover, so the demo mirrors hover as data-hovered. */
   const [hovered, setHovered] = React.useState(false)
+  const [cancelled, setCancelled] = React.useState(false)
+  const [guests, setGuests] = React.useState(1)
+  const [dates, setDates] = React.useState("")
+  const addGuest = () => setGuests((count) => count + 1)
+
   return (
-    <div style={{ ...theme, minWidth: width || undefined }} className="flex flex-col gap-6">
+    <div style={{ ...theme, minWidth: width || undefined }} className="flex max-w-full flex-col gap-6">
       <div style={{ gap }} className="flex flex-wrap items-center gap-2">
         <Button variant={variant} size={size} disabled={disabled} focusableWhenDisabled={focusableWhenDisabled} aria-label={book} data-play="book" onClick={() => wait(2200)} pendingAnnouncement="Booking">
           {leadingIcon && <ButtonIcon>
@@ -152,36 +160,80 @@ export default function ButtonDemo({
           {seats}
           {trailingArrow && <ButtonArrow />}
         </Button>
-        <Button variant="ghost">
+        <Button
+          variant="ghost"
+          className="min-w-[calc(6em+2.75rem)]"
+          onClick={() => wait(1600)}
+          pendingAnnouncement="Link copied"
+          pendingIndicator={<span className="inline-flex items-center gap-1.5"><Check aria-hidden />Link copied</span>}
+        >
           <UploadIcon />
           {share}
         </Button>
-        <Button variant="destructive">{cancel}</Button>
+        <div className="inline-flex items-center gap-2">
+          <span role="status" className="text-[12px] text-muted-foreground empty:sr-only">{cancelled ? "Trip cancelled" : ""}</span>
+          <Button
+            variant={cancelled ? "default" : "destructive"}
+            aria-label={cancelled ? "Undo trip cancellation" : undefined}
+            pendingAnnouncement="Cancelling trip"
+            onClick={() => {
+              if (cancelled) {
+                setCancelled(false)
+                return
+              }
+              return wait(450).then(() => setCancelled(true))
+            }}
+          >
+            {cancelled ? "Undo" : cancel}
+          </Button>
+        </div>
       </div>
 
       {rows >= 2 && <div style={{ gap }} className="flex flex-wrap items-center gap-2">
-        <Button size="sm">
+        <Button size="sm" onClick={addGuest}>
           <PlusIcon />
           {guest}
         </Button>
-        <Button size="md">
+        <Button size="md" onClick={addGuest}>
           <PlusIcon />
           {guest}
         </Button>
-        <Button size="lg">
-          <PlusIcon />
-          {guest}
-        </Button>
+        <div style={{ gap }} className="inline-flex items-center gap-2">
+          <Button size="lg" onClick={addGuest}>
+            <PlusIcon />
+            {guest}
+          </Button>
+          <span role="status" className="inline-flex shrink-0 items-center gap-1 text-[12px] text-muted-foreground">
+            <span className="sr-only">{guests}</span>
+            <Roll text={String(guests)} />
+            {guests === 1 ? "guest" : "guests"}
+          </span>
+        </div>
       </div>}
 
       {rows >= 3 && <div style={{ gap }} className="flex flex-wrap items-center gap-2">
-        <Button size="icon-sm" aria-label="Search trips">
-          <SearchIcon />
-        </Button>
-        <Button size="icon" aria-label="Pick dates">
-          <CalendarIcon />
-        </Button>
-        <Button size="icon-lg" variant="primary" aria-label="Add guest">
+        <Popover presentation="popover">
+          <PopoverTrigger render={<Button size="icon-sm" />} aria-label="Search trips">
+            <SearchIcon />
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-44">
+            <PopoverTitle>Available trips</PopoverTitle>
+            <PopoverDescription className="mt-1">Rome, Lisbon and Porto</PopoverDescription>
+          </PopoverContent>
+        </Popover>
+        <Popover presentation="popover">
+          <PopoverTrigger render={<Button size="icon" />} aria-label="Pick dates">
+            <CalendarIcon />
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-40">
+            <PopoverTitle>Departure dates</PopoverTitle>
+            <div className="mt-2 grid gap-2">
+              <PopoverClose onClick={() => setDates("14–17 June")}>14–17 June</PopoverClose>
+              <PopoverClose onClick={() => setDates("21–24 June")}>21–24 June</PopoverClose>
+            </div>
+          </PopoverContent>
+        </Popover>
+        <Button size="icon-lg" variant="primary" aria-label="Add guest" onClick={addGuest}>
           <PlusIcon />
         </Button>
         <span className="mx-1 h-4 w-px bg-border" />
@@ -189,6 +241,7 @@ export default function ButtonDemo({
         <Button variant="primary" disabled>
           {pay}
         </Button>
+        <span role="status" className="text-[12px] text-muted-foreground empty:sr-only">{dates}</span>
       </div>}
     </div>
   )
