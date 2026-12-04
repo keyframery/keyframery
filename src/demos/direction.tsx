@@ -106,7 +106,9 @@ function Trip({ start, lang }: { start: Dir; lang: "ar" | "he" }) {
         </DirectionToggle>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={(next) => {
+        if (next !== null) setTab(next)
+      }}>
         <TabsList aria-label={t.title}>
           <TabsTab value="ride" data-tab="ride">
             {t.ride}
