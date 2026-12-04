@@ -7,6 +7,7 @@ import {
   InputGroupButton,
   InputGroupCount,
   InputGroupInput,
+  InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group"
 
@@ -70,6 +71,12 @@ export default function InputGroupDemo({
   themeHeight?: number
   themeInsetX?: number
 }) {
+  const [message, setMessage] = React.useState("")
+  const [attached, setAttached] = React.useState(false)
+  const [sent, setSent] = React.useState(false)
+  const [promo, setPromo] = React.useState("")
+  const [promoResult, setPromoResult] = React.useState<"applied" | "unknown" | null>(null)
+  const promoError = invalid ? "That code ended on 30 April" : promoResult === "unknown" ? "That code doesn’t match" : ""
   /* Leave defaults unset so each part keeps its own theme and size fallback. */
   const theme = {
     ...(themeFace ? { "--input-group-face": themeFace } : null),
@@ -98,13 +105,42 @@ export default function InputGroupDemo({
           placeholder="Ask Marta about check-in, parking or the sauna"
           maxLength={280}
           disabled={disabled}
+          value={message}
+          onValueChange={(next) => {
+            setMessage(next)
+            setSent(false)
+          }}
         />
         <InputGroupAddon align="block-end">
-          <InputGroupButton size="icon-xs" aria-label="Attach a file" disabled={disabled}>
+          <InputGroupButton
+            size="icon-xs"
+            aria-label={attached ? "Remove itinerary" : "Attach itinerary"}
+            title={attached ? "Remove itinerary" : "Attach itinerary"}
+            aria-pressed={attached}
+            disabled={disabled}
+            onClick={() => {
+              setAttached(!attached)
+              setSent(false)
+            }}
+          >
             <Paperclip />
           </InputGroupButton>
+          {attached && <InputGroupText>Itinerary.pdf</InputGroupText>}
+          {sent && <InputGroupText role="status">Message sent</InputGroupText>}
           <InputGroupCount show={count} className="ms-auto" />
-          <InputGroupButton size="icon-xs" variant="primary" aria-label="Send" data-show="filled" className="rounded-full">
+          <InputGroupButton
+            size="icon-xs"
+            variant="primary"
+            aria-label="Send"
+            data-show="filled"
+            disabled={disabled || !message.trim()}
+            className="rounded-full"
+            onClick={() => {
+              setMessage("")
+              setAttached(false)
+              setSent(true)
+            }}
+          >
             <ArrowUp />
           </InputGroupButton>
         </InputGroupAddon>
@@ -121,16 +157,26 @@ export default function InputGroupDemo({
             autoComplete="off"
             spellCheck={false}
             className="uppercase placeholder:normal-case"
-            aria-invalid={invalid || undefined}
+            aria-invalid={Boolean(promoError) || undefined}
             disabled={disabled}
+            value={promo}
+            onValueChange={(next) => {
+              setPromo(next)
+              setPromoResult(null)
+            }}
           />
           <InputGroupAddon align="inline-end">
-            <InputGroupButton variant="default" data-show="filled">
-              Apply
+            <InputGroupButton
+              variant="default"
+              data-show="filled"
+              disabled={disabled || invalid || promoResult !== null}
+              onClick={() => setPromoResult(!invalid && promo.trim().toUpperCase() === "BLED-SPRING" ? "applied" : "unknown")}
+            >
+              {promoResult === "applied" && !invalid ? "Applied" : "Apply"}
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        {invalid ? <p className="ps-1 text-[11.5px] leading-4 text-destructive">That code ended on 30 April</p> : null}
+        {promoError && <p role="status" className="ps-1 text-[11.5px] leading-4 text-destructive">{promoError}</p>}
       </div>
     </div>
   )

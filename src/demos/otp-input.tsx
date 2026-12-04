@@ -1,7 +1,7 @@
 import * as React from "react"
 
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "@/components/ui/otp-input"
+import { createOTPInputController, OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "@/components/ui/otp-input"
 
 export const meta = { name: "OTP Input", group: "Forms" }
 
@@ -105,6 +105,8 @@ export default function OTPInputDemo({
     ...(focus ? { "--otp-input-focus": focus } : {}),
   } as React.CSSProperties
   const [wrong, setWrong] = React.useState(false)
+  const [resent, setResent] = React.useState(false)
+  const [controller] = React.useState(createOTPInputController)
 
   return (
     <div style={{ ...theme, maxWidth: Math.max(340, length * slotWidth + (length - 2) * gap + 8) }} className="flex w-full max-w-[340px] flex-col gap-5">
@@ -117,6 +119,7 @@ export default function OTPInputDemo({
       <Field invalid={wrong || invalid || undefined} className="gap-2.5">
         <FieldLabel className="sr-only">Verification code</FieldLabel>
         <OTPInput
+          controller={controller}
           maxLength={length}
           pattern={pattern}
           inputMode={inputMode}
@@ -138,12 +141,19 @@ export default function OTPInputDemo({
         <FieldError>That code didn't match. Check the latest message.</FieldError>
       </Field>
       <p className="text-[12px] text-muted-foreground">
-        Didn't get it?{" "}
+        {!resent && "Didn't get it? "}
         <button
           type="button"
-          className="cursor-pointer rounded-[4px] font-medium text-foreground underline decoration-foreground/25 underline-offset-[3px] outline-none transition-[text-decoration-color] duration-[calc(150ms*var(--kf-speed,1))] ease-house hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
+          disabled={disabled || readOnly || resent}
+          onClick={() => {
+            controller.clear()
+            controller.focus()
+            setWrong(false)
+            setResent(true)
+          }}
+          className="rounded-[4px] font-medium text-foreground decoration-foreground/25 underline-offset-[3px] outline-none transition-[text-decoration-color] duration-[calc(150ms*var(--kf-speed,1))] ease-house enabled:cursor-pointer enabled:underline enabled:hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:text-muted-foreground motion-reduce:transition-none"
         >
-          Send a new code
+          <span aria-live="polite">{resent ? "New code sent" : "Send a new code"}</span>
         </button>
       </p>
     </div>
