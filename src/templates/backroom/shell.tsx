@@ -236,6 +236,7 @@ function NavEntry({ item }: { item: NavItem }) {
   const router = useRouter()
   const sidebar = useSidebar()
   const rail = sidebar.collapsed && !sidebar.isMobile
+  const closeMobileSidebar = () => { if (sidebar.isMobile) sidebar.setOpenMobile(false) }
   const children = (item.children ?? []).filter((child) => router.exists(child.to))
   const Glyph = item.icon
   const count = item.badge?.(state) ?? 0
@@ -255,7 +256,7 @@ function NavEntry({ item }: { item: NavItem }) {
 
   /* A page with no sub-pages: a link. On the rail it names itself in a tooltip. */
   if (!children.length) {
-    const button = <SidebarMenuButton render={<ButtonPart render={<a />} />} isActive={isActive(router.path, item.to)} {...linkProps(router, item.to)} href={router.href(item.to)} aria-label={rail ? item.label : undefined} />
+    const button = <SidebarMenuButton render={<ButtonPart render={<a />} />} isActive={isActive(router.path, item.to)} {...linkProps(router, item.to, closeMobileSidebar)} href={router.href(item.to)} aria-label={rail ? item.label : undefined} />
     return (
       <SidebarMenuItem>
         {rail ? (
@@ -282,7 +283,7 @@ function NavEntry({ item }: { item: NavItem }) {
             <MenuGroup>
               <MenuGroupLabel>{item.label}</MenuGroupLabel>
               {children.map((child) => (
-                <MenuItem key={child.to} render={<a {...linkProps(router, child.to)} aria-current={child === activeChild ? "page" : undefined} />}>
+                <MenuItem key={child.to} render={<a {...linkProps(router, child.to, closeMobileSidebar)} aria-current={child === activeChild ? "page" : undefined} />}>
                   {child.label}
                 </MenuItem>
               ))}
@@ -304,7 +305,7 @@ function NavEntry({ item }: { item: NavItem }) {
           <SidebarMenu className="relative ms-[1.375rem] mt-px border-s border-border ps-2">
             {children.map((child) => (
               <SidebarMenuItem key={child.to}>
-                <SidebarMenuButton render={<ButtonPart render={<a />} />} isActive={child === activeChild} {...linkProps(router, child.to)} href={router.href(child.to)} className="h-7 text-[12.5px]">
+                <SidebarMenuButton render={<ButtonPart render={<a />} />} isActive={child === activeChild} {...linkProps(router, child.to, closeMobileSidebar)} href={router.href(child.to)} className="h-7 text-[12.5px]">
                   <SidebarLabel>{child.label}</SidebarLabel>
                 </SidebarMenuButton>
               </SidebarMenuItem>

@@ -167,6 +167,45 @@ function usePopupScope(active: boolean, request: ApprovalRequest | undefined, na
   return scope
 }
 
+function ScopedMenuApproval({ scope, request, positioned }: { scope: HTMLElement; request: ApprovalRequest; positioned: boolean }) {
+  const panel = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    const sheet = panel.current
+    if (!sheet) return
+    const mobile = window.matchMedia("(max-width: 768px)")
+    const keepTargetVisible = () => {
+      if (!mobile.matches) return
+      const marked = [...scope.querySelectorAll("[data-agent-confirm]")].find(
+        (element) => element.getAttribute("data-agent-confirm") === request.step.confirm,
+      )
+      if (!marked) return
+      const overlap = Math.ceil(marked.getBoundingClientRect().bottom + 24 - sheet.getBoundingClientRect().top)
+      // Leave room for the pointer label. The menu follows its row as the page scrolls.
+      if (overlap > 0) window.scrollBy({ top: overlap, behavior: "instant" })
+    }
+    const sizes = new ResizeObserver(keepTargetVisible)
+    sizes.observe(sheet)
+    window.addEventListener("resize", keepTargetVisible)
+    return () => {
+      sizes.disconnect()
+      window.removeEventListener("resize", keepTargetVisible)
+    }
+  }, [scope, request])
+
+  return (
+    <AgentPointerPanel
+      ref={panel}
+      className={cn(
+        positioned ? agentPointerMotion.panel : "pointer-events-none fixed inset-x-3 bottom-3 max-w-[344px]",
+        "max-[768px]:inset-x-0! max-[768px]:top-auto! max-[768px]:bottom-0! max-[768px]:w-full! max-[768px]:max-w-none! max-[768px]:translate-none!",
+        "max-[768px]:rounded-t-[18px] max-[768px]:border-t max-[768px]:border-border max-[768px]:bg-background max-[768px]:px-3 max-[768px]:pt-3 max-[768px]:pb-[max(12px,env(safe-area-inset-bottom))] max-[768px]:shadow-lg",
+      )}
+    >
+      <AskDecision key={request.id} request={request} />
+    </AgentPointerPanel>
+  )
+}
+
 function PointerPresentation({ state }: { state: PointerState }) {
   const ask = useAsk()
   const { request, message } = state
@@ -191,11 +230,7 @@ function PointerPresentation({ state }: { state: PointerState }) {
           </AgentPointerCursor>
         </>
       )}
-      {menu && decision && (
-        <AgentPointerPanel className={state.panel ? agentPointerMotion.panel : "pointer-events-none fixed inset-x-3 bottom-3 max-w-[344px]"}>
-          {decision}
-        </AgentPointerPanel>
-      )}
+      {menu && scope && request && <ScopedMenuApproval scope={scope} request={request} positioned={!!state.panel} />}
     </AgentPointerOverlay>
   )
   const status = (

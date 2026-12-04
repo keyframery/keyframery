@@ -267,6 +267,10 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
     if (host.status === "ready") {
       void runTask(pending, async (task) => {
         await sendMessage({ id: task.id, role: "user", parts: [{ type: "text", text: pending }] })
+        if (task.answer === undefined && !task.controller.signal.aborted) {
+          task.answer = ""
+          setNotice({ code: "unavailable", message: "Live Ask couldn't finish this request." })
+        }
       })
     }
   }, [pending, open, host.status])

@@ -373,7 +373,7 @@ function DiscountSheet({ discount, onClose }: { discount: Discount | "new" | nul
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" data-agent-confirm={`${existing ? "Saves" : "Creates"} discount code ${draft.code.trim().toUpperCase()} (${preview})`}>
+            <Button variant="primary" type="submit" aria-label={existing ? "Save discount changes" : "Create discount code"} data-agent-confirm={`${existing ? "Saves" : "Creates"} discount code ${draft.code.trim().toUpperCase()} (${preview})`}>
               {existing ? "Save" : "Create discount"}
             </Button>
           </div>

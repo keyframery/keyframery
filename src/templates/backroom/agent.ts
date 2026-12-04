@@ -97,7 +97,7 @@ export function startAgent(): Agent | null {
   agent ??= createAgent({ allow })
   window.__kfAgent = agent
   // Beta.24 runs this caller filter in addition to the bridge policy. Only the bridge asks.
-  unregister ??= registerTools(agent, { allow: () => true })
+  unregister ??= registerTools(agent, { allow: () => askSignal === undefined })
   return agent
 }
 
