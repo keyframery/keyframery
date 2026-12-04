@@ -42,7 +42,7 @@ const well =
 const keySurface =
   "bg-background shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)]"
 const ghost =
-  "grid size-7 shrink-0 place-items-center rounded-[8px] text-muted-foreground outline-none transition-[scale,color] duration-[calc(200ms*var(--kf-speed,1))] ease-pop hover:text-foreground active:scale-[0.9] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+  "grid size-7 shrink-0 place-items-center rounded-[8px] text-muted-foreground outline-none transition-[scale,color] duration-[calc(200ms*var(--kf-speed,1))] ease-pop enabled:hover:text-foreground enabled:active:scale-[0.9] disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
 
 function Icon({ d }: { d: string }) {
   return (
@@ -130,8 +130,9 @@ export default function ImageCropperDemo({
   const [hovered, setHovered] = React.useState<string | null>(null)
   React.useEffect(() => setRatio(ratioPreset), [ratioPreset])
   const aspectRatio = ratios.find((r) => r.id === ratio)?.value
+  const zoom = crop ? controller.getZoom() : 1
 
-  const zoomBy = (step: number) => !disabled && controller.setZoom(Math.min(maxZoom, Math.max(1, controller.getZoom() + step)))
+  const zoomBy = (step: number) => controller.setZoom(Math.min(maxZoom, Math.max(1, controller.getZoom() + step)))
 
   return (
     <div style={{ ...theme, maxWidth: width }} className="w-full max-w-[420px]">
@@ -190,11 +191,11 @@ export default function ImageCropperDemo({
         </ImageCropperViewport>
 
         <div className="flex items-center gap-2">
-          <button type="button" disabled={disabled} data-zoom="out" aria-label="Zoom out" onClick={() => zoomBy(-0.5)} className={ghost}>
+          <button type="button" disabled={disabled || zoom <= 1.001} data-zoom="out" aria-label="Zoom out" onClick={() => zoomBy(-0.5)} className={ghost}>
             <Icon d="M4 8h8" />
           </button>
           <ImageCropperZoom className="flex-1" />
-          <button type="button" disabled={disabled} data-zoom="in" aria-label="Zoom in" onClick={() => zoomBy(0.5)} className={ghost}>
+          <button type="button" disabled={disabled || !crop || zoom >= maxZoom - 0.001} data-zoom="in" aria-label="Zoom in" onClick={() => zoomBy(0.5)} className={ghost}>
             <Icon d="M8 4v8M4 8h8" />
           </button>
           <span className="mx-1 h-5 w-px bg-border" aria-hidden />

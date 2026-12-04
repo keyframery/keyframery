@@ -186,19 +186,20 @@ function StudySwitch({ look, label, initial }: { look: Look; label: string; init
 }
 
 function Column({ look }: { look: Look }) {
+  const [booking, setBooking] = React.useState<"draft" | "booked">()
   const btn =
-    "relative inline-flex h-8 cursor-pointer items-center justify-center overflow-hidden px-3.5 text-[13px] leading-none font-medium outline-none transition-[translate,scale] duration-100 active:translate-y-px active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    "relative inline-flex h-8 cursor-pointer items-center justify-center overflow-hidden px-3.5 text-[13px] leading-none font-medium outline-none transition-[translate,scale] duration-100 enabled:active:translate-y-px enabled:active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-default disabled:opacity-65"
   return (
-    <div className="flex w-[292px] flex-col gap-6">
+    <div className="flex w-full max-w-[292px] flex-col gap-6">
       <div className="text-[12px] font-medium text-muted-foreground">{look.title}</div>
       <StudyTabs look={look} />
       <div className="flex gap-2">
-        <button type="button" className={cn(btn, look.primary, "group")}>
+        <button type="button" className={cn(btn, look.primary, "group")} disabled={booking === "booked"} onClick={() => setBooking("booked")}>
           {look.lit ? <LitEdge className="opacity-70 transition-opacity duration-200 group-hover:opacity-100" /> : null}
-          <span className="relative">Book trip</span>
+          <span className="relative" aria-live="polite">{booking === "booked" ? "Trip booked" : "Book trip"}</span>
         </button>
-        <button type="button" className={cn(btn, look.secondary)}>
-          Save draft
+        <button type="button" className={cn(btn, look.secondary)} disabled={Boolean(booking)} onClick={() => setBooking("draft")}>
+          <span aria-live="polite">{booking === "draft" ? "Draft saved" : "Save draft"}</span>
         </button>
       </div>
       <div className="flex flex-col gap-3">
@@ -212,7 +213,7 @@ function Column({ look }: { look: Look }) {
 export default function IdentityStudy() {
   return (
     <div
-      className="flex gap-12"
+      className="flex w-full flex-wrap justify-center gap-x-8 gap-y-10"
       style={{ "--light": "oklch(0.66 0.19 255)" } as React.CSSProperties}
     >
       {looks.map((look) => (
