@@ -1019,23 +1019,26 @@ body:has(.lp) [data-theme-toggle] {
 /* ---------- Docs: every tabbed code box in the same material as the install card ----------
    Fumadocs' tabs (React · Vue, and npm · pnpm · yarn · bun) as a tinted header with flat keys; the chosen
    tab is a raised key, like the segmented controls on the page, instead of an underline. */
-#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) {
+/* These restyle the docs' code-example tabs only. Live demos ([data-demo]) and example stages (.stage-grid) render the
+   real Tabs component, whose sliding key carries a copy of the labels sized for its own spacing: restyling those tabs
+   knocked the copy out of line (seen 4 Dec on the Tabs demo, from e7ab890). */
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *, [data-demo] *, .stage-grid *) {
   overflow: hidden;
   border: 0;
   border-radius: 14px;
   background-color: var(--card);
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent), 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -10px rgb(0 0 0 / 0.12);
 }
-.dark #nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) {
+.dark #nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *, [data-demo] *, .stage-grid *) {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.03), 0 8px 20px -12px rgb(0 0 0 / 0.7);
 }
-#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] {
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *, [data-demo] *, .stage-grid *) > [role="tablist"] {
   gap: 2px;
   padding: 6px;
   background-color: color-mix(in oklab, var(--foreground) 2.5%, transparent);
   box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--foreground) 7%, transparent);
 }
-#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"] {
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *, [data-demo] *, .stage-grid *) > [role="tablist"] > [role="tab"] {
   height: 26px;
   padding: 0 10px;
   border: 0;
@@ -1044,27 +1047,27 @@ body:has(.lp) [data-theme-toggle] {
   color: var(--muted-foreground);
   transition: background-color 150ms, color 150ms, box-shadow 150ms;
 }
-#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"]:hover {
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *, [data-demo] *, .stage-grid *) > [role="tablist"] > [role="tab"]:hover {
   color: var(--foreground);
 }
-#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"][data-active] {
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *, [data-demo] *, .stage-grid *) > [role="tablist"] > [role="tab"][data-active] {
   background-color: var(--background);
   color: var(--foreground);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.05), 0 3px 6px -2px rgb(0 0 0 / 0.1);
 }
-.dark #nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"][data-active] {
+.dark #nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *, [data-demo] *, .stage-grid *) > [role="tablist"] > [role="tab"][data-active] {
   background-color: var(--accent);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 6px -1px rgb(0 0 0 / 0.6);
 }
-#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *) > [role="tablist"] > [role="tab"]:focus-visible {
+#nd-page :is(div, figure):has(> [role="tablist"]):not(.kf-install-card *, [data-demo] *, .stage-grid *) > [role="tablist"] > [role="tab"]:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--ring);
 }
 /* The package-manager tabs: their underline goes, their names are set in the code's mono. */
-#nd-page [role="tab"] > div.absolute {
+#nd-page [role="tab"]:not([data-demo] *, .stage-grid *) > div.absolute {
   display: none;
 }
-#nd-page .bg-fd-card:has(> [role="tablist"]) > [role="tablist"] > [role="tab"] {
+#nd-page .bg-fd-card:has(> [role="tablist"]):not([data-demo] *, .stage-grid *) > [role="tablist"] > [role="tab"] {
   font-family: var(--font-mono);
   font-size: 12px;
 }
