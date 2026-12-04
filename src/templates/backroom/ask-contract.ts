@@ -25,6 +25,8 @@ export type AskUsage = {
   inputTokens: number
   outputTokens: number
   totalTokens: number
+  cachedInputTokens: number
+  cacheWriteTokens: number
 }
 
 export type AskMetadata = {

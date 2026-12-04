@@ -8,6 +8,7 @@ import { askPermissionModes, pointer, runAskSteps, startAgent, type AskPermissio
 import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskError, type AskMetadata } from "./ask-contract"
 import { playReceipt } from "./ask-example"
 import { hostedAskEndpoint, unavailableMessage, useHostedAsk } from "./ask-hosted"
+import { compactObservation } from "./ask-observation"
 import { useRouter } from "./router"
 import { useStore, type StoreCheckpoint, type StoreWrite } from "./store"
 
@@ -82,22 +83,9 @@ function toolData(value: unknown): unknown {
 }
 
 function compactHistory(messages: Message[]) {
-  return messages.slice(-8).map((message, i, entries) => {
-    if (message.role !== "assistant") return message
-    if (i !== entries.length - 1) return { ...message, parts: message.parts.filter((part) => part.type === "text") }
-    const recentRead = message.parts.findLastIndex((part) => part.type === "tool-query" || part.type === "tool-snapshot")
-    const recentAct = message.parts.findLastIndex((part) => part.type === "tool-act")
-    return { ...message, parts: message.parts.map((part, index) => {
-      if ((part.type === "tool-query" || part.type === "tool-snapshot") && part.state === "output-available" && index < recentRead) {
-        return { ...part, output: { notice: "An earlier page observation was superseded by a newer one." } }
-      }
-      if (part.type === "tool-act" && part.state === "output-available" && index < recentAct && part.output && typeof part.output === "object") {
-        const { ok, steps, error } = part.output as Record<string, unknown>
-        return { ...part, output: { ok, steps, error } }
-      }
-      return part
-    }) }
-  })
+  return messages.slice(-8).map((message, index, entries) => message.role === "assistant" && index < entries.length - 1
+    ? { ...message, parts: message.parts.filter((part) => part.type === "text") }
+    : message)
 }
 
 function answerOf(message?: Message) {
@@ -213,15 +201,25 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
       let result: unknown = { error: "The person stopped this task." }
       if (!signal.aborted && !task.ended) {
         try {
-          if (toolName === "snapshot") result = bridge.snapshot()
-          if (toolName === "query") result = await bridge.query({ ...(input as Parameters<typeof bridge.query>[0]), closed: false })
+          if (toolName === "snapshot") result = compactObservation(bridge.snapshot())
+          if (toolName === "query") {
+            const matches = await bridge.query({ ...(input as Parameters<typeof bridge.query>[0]), closed: false })
+            result = Array.isArray(matches) ? compactObservation(matches, true) : matches
+          }
           if (toolName === "act") {
             const outcome = await runAskSteps(bridge, input as Parameters<typeof bridge.act>[0], signal, task.permission)
-            // Keep observations of relevant controls and ignore stale views from other screens.
+            const observed = new Map([...outcome.appeared, ...outcome.open ?? []].map((entry) => [entry.ref, entry]))
+            for (const entry of bridge.snapshot()) {
+              if (observed.has(entry.ref) || entry.component === "data-table") observed.set(entry.ref, entry)
+            }
             result = {
-              ...outcome,
-              appeared: outcome.appeared.filter((entry) => !entry.offPage),
-              values: Object.fromEntries(Object.entries(outcome.values).filter(([key]) => outcome.steps.some(({ ref }) => key.startsWith(`${ref} `)))),
+              ok: outcome.ok,
+              error: outcome.error,
+              appeared: compactObservation([...observed.values()]),
+              steps: outcome.steps.map(({ step, ref, result, changes }) => ({
+                step, ref, result,
+                changes: changes?.filter(({ value }) => ["string", "number", "boolean"].includes(typeof value)),
+              })),
             }
             if (outcome.error?.message.includes("The person said no")) {
               task.ended = true
@@ -249,7 +247,13 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
   async function runTask(request: string, work: (task: Task) => Promise<void>) {
     if (active.current) return
     const before = checkpoint()
-    const context = [...observations.current.values()].join("\n").slice(0, 768)
+    const nav = startAgent()?.snapshot().filter(({ label, component, section, offPage }) =>
+      !offPage && !section && component === "button" && /^(?:Open sidebar|Inventory|Orders(?: \d+ to do)?)$/.test(label ?? ""))
+    const context = [
+      `Page: ${router.path}`,
+      ...(nav?.length ? [`Navigation (ref → label): ${nav.map(({ ref, label }) => `${ref} → ${label}`).join(", ")}`] : []),
+      ...observations.current.values(),
+    ].join("\n").slice(0, 768)
     observations.current.clear()
     const task: Task = {
       id: crypto.randomUUID(), controller: new AbortController(), context, writes: [],

@@ -1,15 +1,17 @@
 import { agentTools } from "@ui-sdk/core/agent"
-import { convertToModelMessages, jsonSchema, tool, type UIMessage } from "ai"
+import { convertToModelMessages, jsonSchema, tool, type ModelMessage, type UIMessage } from "ai"
 import { z } from "zod"
 
 import { ASK_MAX_MESSAGE_LENGTH, type AskMetadata } from "@/templates/backroom/ask-contract"
 
 import { guardAnswer, MAX_HISTORY, MAX_PROMPT_BYTES, MAX_REQUEST_BYTES, SYSTEM } from "./policy"
 
+export const cacheControl: NonNullable<ModelMessage["providerOptions"]> = { anthropic: { cacheControl: { type: "ephemeral" } } }
 export const tools = Object.fromEntries(agentTools.map(({ name, description, inputSchema }) => [
   name,
-  tool({ description, inputSchema: jsonSchema(inputSchema) }),
+  tool({ description, inputSchema: jsonSchema(inputSchema), providerOptions: name === "snapshot" ? cacheControl : undefined }),
 ]))
+export const toolOrder = ["act", "query", "snapshot"]
 
 const textPart = z.object({ type: z.literal("text"), text: z.string() })
 const stepPart = z.object({ type: z.literal("step-start") })
@@ -140,6 +142,10 @@ export async function modelInput(input: Chat) {
   }
 
   const modelMessages = await convertToModelMessages(prepared, { tools, ignoreIncompleteToolCalls: true })
+  const latestUser = modelMessages.findLastIndex(({ role }) => role === "user")
+  // Cache completed chat turns between tasks and the growing tool transcript within a task.
+  if (latestUser > 0) modelMessages[latestUser - 1].providerOptions = cacheControl
+  if (input.followUp) modelMessages[modelMessages.length - 1].providerOptions = cacheControl
   const inputBytes = Buffer.byteLength(JSON.stringify(modelMessages)) + FIXED_BYTES
   if (inputBytes > MAX_PROMPT_BYTES) return
   return { modelMessages, originals, inputBytes }

@@ -71,7 +71,7 @@ export function AskPanel({ floating = false }: { floating?: boolean }) {
   const decision = pointer.request && !pointer.scope ? <AskDecision key={pointer.request.id} request={pointer.request} /> : null
   const status = ask.working && !pointer.scope && !pointer.request ? (
     <div data-ask-working="" className="flex min-w-0 items-center justify-between gap-2 text-[12px] leading-5 text-muted-foreground">
-      <p className="min-w-0 truncate" title={pointer.message || "Working…"}>{pointer.message || "Working…"}</p>
+      <p role="status" className="min-w-0 truncate" title={pointer.message || "Working…"}>{pointer.message || "Working…"}</p>
       <AskRunControls includeStop={mobile} />
     </div>
   ) : null

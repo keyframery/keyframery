@@ -6,7 +6,7 @@ import type { NextRequest } from "next/server"
 import type { AskAvailability, AskError, AskErrorCode, AskMetadata, AskUsage } from "@/templates/backroom/ask-contract"
 
 import { DAILY_SITE_MICROUSD, DAILY_TASKS, fitsTaskInput, reserveRun, usageCost, utcDay } from "./limits"
-import { modelInput, readBody, readChat, readVerification, tools } from "./messages"
+import { cacheControl, modelInput, readBody, readChat, readVerification, toolOrder, tools } from "./messages"
 import { guardTextStream, MAX_MODEL_STEPS, MAX_OUTPUT_TOKENS, SYSTEM } from "./policy"
 import {
   askConfig, continuationSchema, COOKIE, promptCode, readSigned, renewSession, sessionCookie,
@@ -49,7 +49,12 @@ function usageOf(usage: LanguageModelUsage): AskUsage | undefined {
   if (inputTokens === undefined || outputTokens === undefined || !Number.isSafeInteger(inputTokens) ||
       !Number.isSafeInteger(outputTokens) || inputTokens < 0 || outputTokens < 0 || inputTokens + outputTokens <= 0) return
   const measured = inputTokens + outputTokens
-  return { inputTokens, outputTokens, totalTokens: totalTokens && Number.isSafeInteger(totalTokens) ? Math.max(measured, totalTokens) : measured }
+  return {
+    inputTokens, outputTokens,
+    totalTokens: totalTokens && Number.isSafeInteger(totalTokens) ? Math.max(measured, totalTokens) : measured,
+    cachedInputTokens: usage.inputTokenDetails.cacheReadTokens ?? 0,
+    cacheWriteTokens: usage.inputTokenDetails.cacheWriteTokens ?? 0,
+  }
 }
 
 function siteBudget() {
@@ -134,9 +139,10 @@ export async function POST(request: NextRequest) {
 
     const generation = streamText({
       model: neon("claude-haiku-5-5"),
-      system: SYSTEM,
+      system: { role: "system", content: SYSTEM, providerOptions: cacheControl },
       messages: input.modelMessages,
       tools,
+      toolOrder,
       toolChoice: step === MAX_MODEL_STEPS ? "none" : "auto",
       stopWhen: stepCountIs(MAX_MODEL_STEPS),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
