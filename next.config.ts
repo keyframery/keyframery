@@ -58,6 +58,8 @@ const netlifyEnv: Record<string, string> = onNetlify && process.env.DATABASE_URL
 
 const config: NextConfig = {
   reactStrictMode: true,
+  cacheComponents: true,
+  partialPrefetching: true,
   env: netlifyEnv,
   typescript: { tsconfigPath: "tsconfig.next.json" },
   turbopack: { root: path.resolve(process.cwd()) },
@@ -99,13 +101,11 @@ const config: NextConfig = {
       '</llms.txt>; rel="describedby"; type="text/plain"',
       '</index.md>; rel="alternate"; type="text/markdown"',
     ].join(", ")
-    // Pages with a Markdown twin vary by Accept, so a cache never hands Markdown to a browser.
-    const vary = [{ key: "Vary", value: "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept" }]
     return [
       { source: "/:path*", headers: security },
-      ...["/", "/docs", "/docs/:path*", "/blog/:slug"].map((source) => ({ source, headers: vary })),
       { source: "/", headers: [{ key: "Link", value: link }] },
-      { source: "/r/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+      { source: "/r/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }, { key: "Cache-Control", value: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" }] },
+      { source: "/llms-full.txt", headers: [{ key: "Content-Type", value: "text/plain; charset=utf-8" }] },
     ]
   },
 }

@@ -114,6 +114,12 @@ export function cleanDocMarkdown(md: string): string {
       } catch { /* A hand-written preview may contain expressions instead of generated JSON. */ }
     }
     if (DEMO.test(text)) continue
+    if (text.startsWith("<RegistryCode ")) {
+      const reg = /registry="([^"]+)"/.exec(text)?.[1]
+      const file = /file="([^"]+)"/.exec(text)?.[1]
+      if (reg && file) out.push(`Source file \`${file}\`: https://keyframery.com/r/${reg}.json`)
+      continue
+    }
     // The installation pages' cards: the framework grid becomes a list of guides, the starting points a list of sections.
     if (text === "<FrameworkGrid />") {
       out.push(...FRAMEWORK_GUIDES.map(([slug, name]) => `- [${name}](/docs/installation/${slug})`))

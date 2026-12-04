@@ -1,4 +1,4 @@
-import fs from "node:fs/promises"
+import fs from "node:fs"
 import path from "node:path"
 
 import { ImageResponse } from "next/og"
@@ -7,12 +7,13 @@ import { COLORS, MARK } from "./logo"
 
 export const OG_SIZE = { width: 1200, height: 630 }
 
-// Geist (SIL Open Font License), bundled so the image renders without a network fetch.
-const font = (file: string) => fs.readFile(path.join(process.cwd(), "assets", file))
+// Geist (SIL Open Font License), loaded synchronously once so OG routes stay statically prerenderable under cacheComponents.
+const regularFont = fs.readFileSync(path.join(process.cwd(), "assets", "Geist-Regular.ttf"))
+const boldFont = fs.readFileSync(path.join(process.cwd(), "assets", "Geist-Bold.ttf"))
 
 /** The social card: the logo, a headline, and a line under it. Dark, like the landing page. */
 export async function ogImage({ eyebrow, title, footer }: { eyebrow?: string; title: string; footer: string }) {
-  const [regular, bold] = await Promise.all([font("Geist-Regular.ttf"), font("Geist-Bold.ttf")])
+  const [regular, bold] = [regularFont, boldFont]
   const size = title.length > 34 ? 64 : 80
   return new ImageResponse(
     (

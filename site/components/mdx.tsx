@@ -17,6 +17,7 @@ import { Heading } from "@site/components/docs/heading"
 import { Install } from "@site/components/docs/install-block"
 import { LazyCode } from "@site/components/docs/lazy-code"
 import { Note } from "@site/components/docs/note"
+import { RegistryCode } from "@site/components/docs/registry-code"
 import { TemplateGrid } from "@site/components/templates/template-grid"
 import { TemplateStage } from "@site/components/templates/template-stage"
 
@@ -43,6 +44,7 @@ export function getMDXComponents(components?: MDXComponents) {
     UiFrameworkPicker,
     StartingPoints,
     LazyCode,
+    RegistryCode,
     PropsTable,
     MotionStylePlayground,
     Note,

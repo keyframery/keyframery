@@ -52,7 +52,9 @@ export function ExamplePreview({ name, children }: { name: string; children?: Re
           )}
         </div>
       </div>
-      <div className={cn("max-h-[480px] overflow-auto [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0", view !== "code" && "hidden")}>{children}</div>
+      {view === "code" && (
+        <div className="max-h-[480px] overflow-auto [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0">{children}</div>
+      )}
     </div>
   )
 }

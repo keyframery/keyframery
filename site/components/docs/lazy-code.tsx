@@ -33,13 +33,7 @@ export function LazyCode({ code, lang }: { code: string; lang: string }) {
   const plain = (
     <CodeBlock className="my-0">
       <Pre>
-        <code>
-          {code.split("\n").map((line, index) => (
-            <span key={index} className="line">
-              {line}
-            </span>
-          ))}
-        </code>
+        <code>{code}</code>
       </Pre>
     </CodeBlock>
   )

@@ -2,8 +2,6 @@ import { createHash } from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 
-export const dynamic = "force-static"
-
 /* /.well-known/agent-skills/index.json (Agent Skills Discovery v0.2.0): the one skill this site offers. */
 export function GET() {
   const skill = fs.readFileSync(path.join(process.cwd(), "plugins/keyframery/skills/keyframery/SKILL.md"))

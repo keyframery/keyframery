@@ -387,7 +387,7 @@ for (const slug of slugs) {
     "<Accordions>",
     '<Accordion title="lib/keyframery.tsx">',
     "",
-    fence("tsx", read("src/lib/keyframery.tsx")),
+    '<RegistryCode registry="motion" file="lib/keyframery.tsx" lang="tsx" />',
     "",
     "</Accordion>",
     "</Accordions>",
@@ -406,16 +406,16 @@ for (const slug of slugs) {
     "<Accordions>",
     `<Accordion title="components/keyframery/${slug}.tsx">`,
     "",
-    fence("tsx", installed(ui)),
+    `<RegistryCode registry="${slug}" file="components/keyframery/${slug}.tsx" lang="tsx" />`,
     "",
     "</Accordion>",
     `<Accordion title="components/keyframery/primitives/${slug}.tsx">`,
     "",
-    fence("tsx", installed(primitive)),
+    `<RegistryCode registry="${slug}" file="components/keyframery/primitives/${slug}.tsx" lang="tsx" />`,
     "",
     "</Accordion>",
-    ...(core ? [`<Accordion title="components/keyframery/core/${slug}-core.ts">`, "", fence("ts", installed(core)), "", "</Accordion>"] : []),
-    ...deps.coreHelpers.flatMap((name) => [`<Accordion title="components/keyframery/core/${name}-core.ts">`, "", fence("ts", installed(read(`src/components/core/${name}.ts`))), "", "</Accordion>"]),
+    ...(core ? [`<Accordion title="components/keyframery/core/${slug}-core.ts">`, "", `<RegistryCode registry="${slug}" file="components/keyframery/core/${slug}-core.ts" lang="ts" />`, "", "</Accordion>"] : []),
+    ...deps.coreHelpers.flatMap((name) => [`<Accordion title="components/keyframery/core/${name}-core.ts">`, "", `<RegistryCode registry="${slug}" file="components/keyframery/core/${name}-core.ts" lang="ts" />`, "", "</Accordion>"]),
     "</Accordions>",
     "",
     "</Step>",
@@ -583,7 +583,7 @@ if (fs.existsSync(motionJson)) {
   const blocks = {
     "sdk-install": fence("npm", `npm install @ui-sdk/core@${sdk["@ui-sdk/core"]} @ui-sdk/react@${sdk["@ui-sdk/react"]} clsx tailwind-merge`),
     "motion-css": fence("css", motionCss(JSON.parse(fs.readFileSync(motionJson, "utf8")).css)),
-    "keyframery-lib": ["<Accordions>", '<Accordion title="lib/keyframery.tsx">', "", fence("tsx", read("src/lib/keyframery.tsx")), "", "</Accordion>", "</Accordions>"].join("\n"),
+    "keyframery-lib": ["<Accordions>", '<Accordion title="lib/keyframery.tsx">', "", '<RegistryCode registry="motion" file="lib/keyframery.tsx" lang="tsx" />', "", "</Accordion>", "</Accordions>"].join("\n"),
   }
   const current = fs.readFileSync(manual, "utf8")
   let next = current

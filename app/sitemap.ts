@@ -10,7 +10,7 @@ import { source } from "@site/lib/source"
 export default function sitemap(): MetadataRoute.Sitemap {
   // Real change dates from git (content/dates.json); the newest of them for pages that list others.
   const newest = Object.values(dateList()).sort().at(-1)
-  const lastModified = new Date(newest ?? Date.now())
+  const lastModified = new Date(newest ?? "2026-11-30")
   const docs = source.getPages().map((page) => ({
     url: `${SITE}${page.url}`,
     lastModified: new Date(lastChanged(page.url) ?? lastModified),

@@ -43,7 +43,23 @@ export function groupComponentPages(tree: Root, categories: readonly ComponentGr
   return { ...tree, children: groupChildren(tree.children, tree.$id ?? "docs") }
 }
 
+/** Strip unused `description` fields from sidebar nodes so every docs page doesn't serialize ~35 KB of dead prose. */
+function slimTree(nodes: Node[]): Node[] {
+  return nodes.map((node): Node => {
+    if (node.type === "folder") {
+      const { description: _d, ...rest } = node
+      return { ...rest, children: slimTree(node.children), ...(node.index ? { index: (({ description: _id, ...ir }) => ir)(node.index) } : {}) }
+    }
+    if (node.type === "page") {
+      const { description: _d, ...rest } = node
+      return rest
+    }
+    return node
+  })
+}
+
 /** Shared by the sidebar, its native footer and the page header's previous/next actions. */
 export function getDocsNavigation(): Root {
-  return groupComponentPages(source.getPageTree(), groups)
+  const grouped = groupComponentPages(source.getPageTree(), groups)
+  return { ...grouped, children: slimTree(grouped.children) }
 }
