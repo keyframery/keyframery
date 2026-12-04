@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { Button } from "@/components/ui/button"
 import {
   ContextMenu,
   ContextMenuContent,
@@ -13,6 +14,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
+import { Input } from "@/components/ui/input"
 
 export const controls = {
   disabled: { type: "switch", label: "Disabled", default: false, group: "Behaviour" },
@@ -65,6 +67,8 @@ const photos = [
 ]
 
 const albums = ["Kitchen", "Market days", "Favourites"]
+
+type Photo = (typeof photos)[number] & { id: number; index: number }
 
 function Icon({ d }: { d: string }) {
   return (
@@ -141,33 +145,89 @@ export default function ContextMenuDemo({
     ...(accent ? { "--context-menu-accent": accent } : null),
     ...(danger ? { "--context-menu-danger": danger } : null),
   } as React.CSSProperties
-  const [active, setActive] = React.useState(0)
+  const [gallery, setGallery] = React.useState<Photo[]>(() => photos.map((photo, index) => ({ ...photo, id: index, index })))
+  const nextId = React.useRef(photos.length)
+  const [active, setActive] = React.useState<Photo | null>(null)
+  const [extraAlbums, setExtraAlbums] = React.useState<string[]>([])
+  const [editing, setEditing] = React.useState<{ photo: Photo; mode: "rename" | "new-album" } | null>(null)
+  const [outcome, setOutcome] = React.useState("")
+  const visible = gallery.filter((photo) => photo.index < items)
+  const destinations = [...albums.slice(0, albumCount), ...extraAlbums]
+  const selectedPhoto = active && (gallery.find((photo) => photo.id === active.id) ?? active)
+
+  function move(photo: Photo, album: string) {
+    setGallery((current) => current.filter((entry) => entry.id !== photo.id))
+    setOutcome(`Moved to ${album}`)
+  }
+
+  function runAction(value: string) {
+    if (!selectedPhoto) return
+    if (value === "rename" || value === "new-album") {
+      setEditing({ photo: selectedPhoto, mode: value })
+      setOutcome("")
+    } else if (value === "duplicate") {
+      const copy = { ...selectedPhoto, id: nextId.current++, name: `${selectedPhoto.name} copy` }
+      setGallery((current) => [...current, copy])
+      setOutcome("Photo duplicated")
+    } else if (value === "delete") {
+      setGallery((current) => current.filter((entry) => entry.id !== selectedPhoto.id))
+      setOutcome("Photo deleted")
+    } else if (value.startsWith("album:")) {
+      move(selectedPhoto, value.slice("album:".length))
+    }
+  }
 
   return (
     <div style={theme} className="w-full max-w-[440px]">
-      <div className="mb-3 flex items-baseline justify-between">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
         <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
-        <span className="text-[12px] text-muted-foreground tabular-nums">{items} photos</span>
+        <span role="status" className="text-right text-[12px] text-muted-foreground tabular-nums">
+          {outcome || `${visible.length} ${visible.length === 1 ? "photo" : "photos"}`}
+        </span>
       </div>
-      <ContextMenu loop={loop} dismissible={dismissible} onPayloadChange={(payload) => setActive(payload as number)}>
+      {editing && (
+        <form
+          key={`${editing.photo.id}:${editing.mode}`}
+          className="mb-3 flex items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const name = String(new FormData(event.currentTarget).get("name") ?? "").trim()
+            if (!name) return
+            if (editing.mode === "rename") {
+              setGallery((current) => current.map((photo) => photo.id === editing.photo.id ? { ...photo, name } : photo))
+              setOutcome(`Renamed to ${name}`)
+            } else {
+              if (!destinations.includes(name)) setExtraAlbums((current) => [...current, name])
+              move(editing.photo, name)
+            }
+            setEditing(null)
+          }}
+        >
+          <Input name="name" aria-label={editing.mode === "rename" ? "Photo name" : "Album name"} placeholder="Album name" defaultValue={editing.mode === "rename" ? editing.photo.name : ""} required autoFocus={closeOnSelect} />
+          <Button type="submit" size="sm" variant="primary">{editing.mode === "rename" ? "Save" : "Create"}</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+        </form>
+      )}
+      <ContextMenu loop={loop} dismissible={dismissible} onPayloadChange={(payload) => setActive(payload as Photo)} onAction={runAction}>
         <div className="grid grid-cols-3 gap-2">
-          {photos.slice(0, items).map((photo, i) => (
+          {visible.map((photo) => (
             <ContextMenuTrigger
               disabled={disabled}
-              key={photo.name}
-              tabIndex={0}
+              key={photo.id}
+              tabIndex={disabled ? undefined : 0}
               aria-label={photo.name}
-              payload={i}
+              payload={photo}
               className="group/photo relative aspect-[4/3] overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] not-data-closed:ring-2 not-data-closed:ring-ring/70 not-data-closed:ring-offset-2 not-data-closed:ring-offset-background"
             >
               <img src={photo.src} alt="" draggable={false} className="absolute inset-0 size-full bg-muted object-cover" />
               <button
                 type="button"
-                data-more={i}
+                disabled={disabled}
+                data-more={photo.id}
                 aria-label={`More actions for ${photo.name}`}
-                tabIndex={-1}
+                aria-haspopup="menu"
                 onClick={(e) => rightClickFrom(e.currentTarget)}
-                className="absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-full bg-background/85 text-foreground opacity-0 shadow-[0_1px_3px_rgb(0_0_0/0.2)] backdrop-blur-sm transition-[opacity,scale] duration-[calc(150ms*var(--kf-speed,1))] ease-house group-hover/photo:opacity-100 group-not-data-closed/photo:opacity-100 active:scale-[0.92] motion-reduce:transition-none"
+                className="absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-full bg-background/85 text-foreground opacity-0 shadow-[0_1px_3px_rgb(0_0_0/0.2)] outline-none backdrop-blur-sm transition-[opacity,scale] duration-[calc(150ms*var(--kf-speed,1))] ease-house group-hover/photo:opacity-100 group-focus-visible/photo:opacity-100 group-not-data-closed/photo:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40! active:scale-[0.92] motion-reduce:transition-none"
               >
                 <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden className="size-3.5">
                   <circle cx="3.5" cy="8" r="1.2" />
@@ -180,7 +240,7 @@ export default function ContextMenuDemo({
         </div>
         <ContextMenuContent style={{ ...theme, width }} side={side} align={align} sideOffset={gap} className="w-52">
           <ContextMenuGroup>
-            <ContextMenuGroupLabel className="truncate">{photos[active].name}</ContextMenuGroupLabel>
+            <ContextMenuGroupLabel className="truncate">{selectedPhoto?.name}</ContextMenuGroupLabel>
             <ContextMenuItem closeOnSelect={closeOnSelect} value="rename">
               <ContextMenuItemIcon>
                 <Icon d="M10.5 3 13 5.5 6 12.5H3.5V10z" />
@@ -201,8 +261,8 @@ export default function ContextMenuDemo({
                 {moveLabel}
               </ContextMenuSubTrigger>
               <ContextMenuSubContent style={theme} className="w-44">
-                {albums.slice(0, albumCount).map((album) => (
-                  <ContextMenuItem closeOnSelect={closeOnSelect} key={album} value={album}>
+                {destinations.map((album) => (
+                  <ContextMenuItem closeOnSelect={closeOnSelect} key={album} value={`album:${album}`}>
                     {album}
                   </ContextMenuItem>
                 ))}
