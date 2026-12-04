@@ -3,6 +3,7 @@ import * as React from "react"
 
 import { Alert, AlertClose, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 
 export const meta = { name: "Alert", group: "Feedback" }
 
@@ -64,8 +65,18 @@ export default function AlertDemo({
 }) {
   const [open, setOpen] = React.useState(true)
   const [round, setRound] = React.useState(0)
+  const [attempted, setAttempted] = React.useState(false)
+  const [editingPassport, setEditingPassport] = React.useState(false)
+  const [passportUpdated, setPassportUpdated] = React.useState(false)
+  const [checkedIn, setCheckedIn] = React.useState(false)
   const message = messages[variant]
-  const Icon = message.icon
+  const problem = variant === "destructive" && !passportUpdated
+  const Icon = problem ? message.icon : Clock3
+  const title = checkedIn ? "You’re checked in" :
+    passportUpdated && variant === "destructive" ? "Passport updated" :
+    attempted ? (problem ? "Check-in blocked" : "Check-in is still closed") : message.title
+  const body = checkedIn ? "Your boarding pass is ready. Head to gate B16." :
+    passportUpdated && variant === "destructive" ? "Your new expiry date is saved." : message.body
 
   /* Leave defaults unset so each part keeps its own theme and size fallback. */
   const theme = {
@@ -100,28 +111,47 @@ export default function AlertDemo({
 
         <Alert
           key={round}
-          variant={variant}
+          variant={problem ? variant : "default"}
           open={open}
           onOpenChange={setOpen}
           className="mt-3"
         >
           <Icon />
-          <AlertTitle>{message.title}</AlertTitle>
-          <AlertDescription>{message.body}</AlertDescription>
+          <AlertTitle>{title}</AlertTitle>
+          <AlertDescription>{body}</AlertDescription>
           {dismissible && <AlertClose />}
         </Alert>
 
+        {editingPassport && (
+          <form
+            className="mt-3 flex items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault()
+              setPassportUpdated(true)
+              setEditingPassport(false)
+              setOpen(true)
+            }}
+          >
+            <Input type="date" aria-label="New passport expiry date" required autoFocus min="2027-02-21" />
+            <Button type="submit" size="sm" variant="primary">Save</Button>
+          </form>
+        )}
         <div className="mt-4 flex flex-col-reverse gap-2 @[360px]:flex-row @[360px]:items-center @[360px]:justify-end">
-          <Button variant="ghost">Update passport</Button>
+          <Button variant="ghost" aria-expanded={editingPassport} onClick={() => setEditingPassport((editing) => !editing)}>
+            {editingPassport ? "Cancel" : "Update passport"}
+          </Button>
           <Button
             variant="primary"
             data-play="check-in"
+            disabled={checkedIn || (attempted && open && (problem || variant === "default"))}
             onClick={() => {
               setOpen(true)
               setRound((r) => r + 1)
+              setAttempted(true)
+              if (passportUpdated && variant === "destructive") setCheckedIn(true)
             }}
           >
-            Check in
+            {checkedIn ? "Checked in" : "Check in"}
           </Button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { FileText, Paperclip, RotateCw } from "lucide-react"
+import { CircleHelp, FileText, Paperclip } from "lucide-react"
 import * as React from "react"
 
 import {
@@ -73,6 +73,7 @@ export default function AttachmentDemo({
   themePadding?: number
 }) {
   const [docs, setDocs] = React.useState(initial)
+  const [showUploadHelp, setShowUploadHelp] = React.useState(false)
   const timers = React.useRef<ReturnType<typeof setTimeout>[]>([])
   React.useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
@@ -93,6 +94,7 @@ export default function AttachmentDemo({
     timers.current.forEach(clearTimeout)
     timers.current = []
     setDocs(initial)
+    setShowUploadHelp(false)
   }
 
   const vertical = orientation === "vertical"
@@ -117,7 +119,7 @@ export default function AttachmentDemo({
             <h3 className="text-[15px] font-semibold tracking-tight">Documents</h3>
             <p className="mt-1 text-[12.5px] text-muted-foreground">Flat 3, 14 Elm Row · application for Dana Whitfield</p>
           </div>
-          <Button size="sm" data-play="attach" onClick={(e) => attach(e.currentTarget)}>
+          <Button size="sm" data-play="attach" disabled={docs.some((doc) => doc.id === "tax")} onClick={(e) => attach(e.currentTarget)}>
             <Paperclip />
             Attach
           </Button>
@@ -146,12 +148,12 @@ export default function AttachmentDemo({
               </AttachmentMedia>
               <AttachmentContent>
                 <AttachmentTitle>{doc.name}</AttachmentTitle>
-                <AttachmentDescription>{doc.detail}</AttachmentDescription>
+                <AttachmentDescription>{doc.status === "error" && showUploadHelp ? "Choose a file under 10 MB" : doc.detail}</AttachmentDescription>
               </AttachmentContent>
               <AttachmentActions>
                 {doc.status === "error" && (
-                  <AttachmentAction aria-label={`Try ${doc.name} again`}>
-                    <RotateCw />
+                  <AttachmentAction aria-label={`Upload help for ${doc.name}`} aria-pressed={showUploadHelp} onClick={() => setShowUploadHelp((show) => !show)}>
+                    <CircleHelp />
                   </AttachmentAction>
                 )}
                 <AttachmentRemove aria-label={`Remove ${doc.name}`} />
