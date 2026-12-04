@@ -17,6 +17,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { Switch } from "@/components/ui/switch"
 
 export const meta = { name: "Sidebar", group: "Navigation" }
 
@@ -29,15 +30,15 @@ export const play = [
   { click: '[data-slot="sidebar-trigger"]', wait: 1600, only: "wide" as const },
   { click: '[data-page="garden"]', wait: 1300, only: "wide" as const },
   { click: '[data-slot="sidebar-trigger"]', wait: 1600, only: "wide" as const },
-  { click: '[data-group="projects"]', wait: 1200, only: "wide" as const },
-  { click: '[data-group="projects"]', wait: 1400, only: "wide" as const },
+  { click: '[data-group="projects"] [data-slot="collapsible-trigger"]', wait: 1200, only: "wide" as const },
+  { click: '[data-group="projects"] [data-slot="collapsible-trigger"]', wait: 1400, only: "wide" as const },
   { click: "[data-open-lists]", wait: 1100, only: "narrow" as const },
   { click: '[data-page="today"]', wait: 1700, only: "narrow" as const },
   { click: "[data-open-lists]", wait: 1100, only: "narrow" as const },
   { click: '[data-page="kitchen"]', wait: 1700, only: "narrow" as const },
   { click: "[data-open-lists]", wait: 1000, only: "narrow" as const },
-  { click: '[data-group="projects"]', wait: 1000, only: "narrow" as const },
-  { click: '[data-group="projects"]', wait: 900, only: "narrow" as const },
+  { click: '[data-group="projects"] [data-slot="collapsible-trigger"]', wait: 1000, only: "narrow" as const },
+  { click: '[data-group="projects"] [data-slot="collapsible-trigger"]', wait: 900, only: "narrow" as const },
   { click: '[data-page="inbox"]', wait: 1700, only: "narrow" as const },
 ]
 
@@ -209,7 +210,10 @@ export default function SidebarDemo({
   } as React.CSSProperties
   const [active, setActive] = React.useState("inbox")
   const [done, setDone] = React.useState<Record<string, boolean>>({})
+  const [showCompleted, setShowCompleted] = React.useState(true)
   const page = pages.find((p) => p.id === active) ?? pages[0]
+  const pageTasks = page.tasks.slice(0, tasks)
+  const remaining = pageTasks.filter(([task]) => !done[task])
 
   const item = (p: Page) => (
     <SidebarMenuItem key={p.id}>
@@ -256,7 +260,7 @@ export default function SidebarDemo({
         <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip={footer} disabled={disabled}>
+              <SidebarMenuButton tooltip={footer} disabled={disabled} isActive={active === "settings"} onClick={() => setActive("settings")} className="data-active:bg-[var(--sidebar-key,var(--background))] dark:data-active:bg-[var(--sidebar-key,var(--accent))]">
                 <Icon d={icons.settings} />
                 <SidebarLabel>{footer}</SidebarLabel>
               </SidebarMenuButton>
@@ -277,36 +281,50 @@ export default function SidebarDemo({
           <span className="px-1.5 text-[12px] text-muted-foreground">{title}</span>
         </div>
         <div
-          key={page.id}
+          key={active}
           className="animate-[kf-sidebar-page_calc(420ms*var(--kf-speed,1))_var(--ease-spring)] motion-reduce:animate-none"
         >
-          <div className="flex items-baseline justify-between gap-4">
-            <div className="truncate text-[17px] font-semibold tracking-tight">{page.title}</div>
-            <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
-              {page.tasks.slice(0, tasks).filter(([t]) => !done[t]).length} left
-            </span>
-          </div>
-          <ul className="mt-4">
-            {page.tasks.slice(0, tasks).map(([task, note]) => (
-              <li key={task} className="flex items-center gap-3 border-b border-border/70 py-2.5 last:border-0">
-                <button
-                  type="button"
-                  aria-pressed={!!done[task]}
-                  aria-label={`Mark “${task}” done`}
-                  onClick={() => setDone((d) => ({ ...d, [task]: !d[task] }))}
-                  className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-full shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--foreground)_28%,transparent)] transition-[background-color,box-shadow,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop outline-none active:scale-90 focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground aria-pressed:shadow-none motion-reduce:transition-none"
-                >
-                  {done[task] && (
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-2.5 text-background">
-                      <path d="m3.5 8.5 3 3 6-7" />
-                    </svg>
-                  )}
+          {active === "settings" ? (
+            <>
+              <div className="truncate text-[17px] font-semibold tracking-tight">{footer}</div>
+              <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 border-b border-border/70 py-2.5 text-[13px]">
+                Show completed tasks
+                <Switch checked={showCompleted} onCheckedChange={setShowCompleted} />
+              </label>
+            </>
+          ) : (
+            <>
+              <div className="flex items-baseline justify-between gap-4">
+                <div className="truncate text-[17px] font-semibold tracking-tight">{page.title}</div>
+                <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">
+                  {remaining.length} left
+                </span>
+              </div>
+              <ul className="mt-4">
+                {(showCompleted ? pageTasks : remaining).map(([task, note]) => (
+                  <li key={task} className="border-b border-border/70 last:border-0">
+                    <button
+                      type="button"
+                      aria-pressed={!!done[task]}
+                      aria-label={task}
+                      onClick={() => setDone((d) => ({ ...d, [task]: !d[task] }))}
+                      className="group/task flex w-full cursor-pointer items-center gap-3 py-2.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="grid size-4 shrink-0 place-items-center rounded-full shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--foreground)_28%,transparent)] transition-[background-color,box-shadow] duration-[calc(200ms*var(--kf-speed,1))] ease-pop group-aria-pressed/task:bg-foreground group-aria-pressed/task:shadow-none motion-reduce:transition-none">
+                        {done[task] && (
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-2.5 text-background">
+                            <path d="m3.5 8.5 3 3 6-7" />
+                          </svg>
+                      )}
+                  </span>
+                  <span className={`min-w-0 flex-1 truncate text-[13px] ${done[task] ? "text-muted-foreground line-through" : ""}`}>{task}</span>
+                  {note && <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{note}</span>}
                 </button>
-                <span className={`min-w-0 flex-1 truncate text-[13px] ${done[task] ? "text-muted-foreground line-through" : ""}`}>{task}</span>
-                {note && <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{note}</span>}
               </li>
             ))}
           </ul>
+          </>
+          )}
         </div>
       </SidebarInset>
     </SidebarProvider>

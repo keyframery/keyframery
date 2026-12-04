@@ -31,7 +31,7 @@ function Chevron({ d }: { d: string }) {
 }
 
 const jump =
-  "grid size-7 cursor-pointer place-items-center rounded-[8px] text-muted-foreground outline-none transition-[background-color,color,scale] duration-[calc(150ms*var(--kf-speed,1))] ease-pop hover:bg-accent hover:text-foreground active:scale-[0.94] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none"
+  "grid size-7 place-items-center rounded-[8px] text-muted-foreground outline-none transition-[background-color,color,scale] duration-[calc(150ms*var(--kf-speed,1))] ease-pop enabled:cursor-pointer enabled:hover:bg-accent enabled:hover:text-foreground enabled:active:scale-[0.94] disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none"
 
 const guests = [
   { name: "Clare Dawson", note: "Hosting", reply: "Going" },
@@ -145,6 +145,22 @@ export default function ScrollAreaDemo({
   const [controller] = React.useState(createScrollAreaController)
   /* Scripted pointer events cannot set :hover, so the demo mirrors it as data-hovered. */
   const [overBar, setOverBar] = React.useState(false)
+  const [atStart, setAtStart] = React.useState(true)
+  const [atEnd, setAtEnd] = React.useState(false)
+  const viewport = React.useRef<HTMLDivElement>(null)
+  const content = React.useRef<HTMLDivElement>(null)
+  const readEdges = React.useCallback(() => {
+    setAtStart(controller.isAtStart())
+    setAtEnd(controller.isAtEnd())
+  }, [controller])
+
+  React.useEffect(() => {
+    const observer = new ResizeObserver(readEdges)
+    if (viewport.current) observer.observe(viewport.current)
+    if (content.current) observer.observe(content.current)
+    return () => observer.disconnect()
+  }, [readEdges])
+
   return (
     <div style={{ ...theme, maxWidth: width }} className="w-full max-w-[320px] rounded-[14px] bg-card p-1.5 text-card-foreground shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07)]">
       <div className="flex items-center justify-between gap-3 py-1.5 pr-1 pl-2.5">
@@ -153,17 +169,17 @@ export default function ScrollAreaDemo({
           <p className="mt-0.5 text-[12px] text-muted-foreground tabular-nums">{guests.slice(0, items).filter((guest) => guest.reply === "Going").length} of {items} going</p>
         </div>
         <div className="flex items-center gap-0.5">
-          <button type="button" data-play="first" aria-label="First guest" className={jump + " bg-[var(--scroll-area-key,transparent)] text-[color:var(--scroll-area-ink,var(--muted-foreground))]"} onClick={() => controller.scrollToStart({ behavior })}>
+          <button type="button" data-play="first" aria-label="First guest" disabled={atStart} className={jump + " bg-[var(--scroll-area-key,transparent)] text-[color:var(--scroll-area-ink,var(--muted-foreground))]"} onClick={() => controller.scrollToStart({ behavior })}>
             <Chevron d="M4.5 9.75 8 6.25l3.5 3.5" />
           </button>
-          <button type="button" data-play="last" aria-label="Last guest" className={jump + " bg-[var(--scroll-area-key,transparent)] text-[color:var(--scroll-area-ink,var(--muted-foreground))]"} onClick={() => controller.scrollToEnd({ behavior })}>
+          <button type="button" data-play="last" aria-label="Last guest" disabled={atEnd} className={jump + " bg-[var(--scroll-area-key,transparent)] text-[color:var(--scroll-area-ink,var(--muted-foreground))]"} onClick={() => controller.scrollToEnd({ behavior })}>
             <Chevron d="M4.5 6.25 8 9.75l3.5-3.5" />
           </button>
         </div>
       </div>
       <ScrollArea controller={controller} type={type} stickToEnd={stickToEnd} scrollHideDelay={scrollHideDelay} style={{ height }} className="h-[284px] rounded-[9px]">
-        <ScrollAreaViewport role="region" aria-label={regionLabel}>
-          <ScrollAreaContent>
+        <ScrollAreaViewport ref={viewport} role="region" aria-label={regionLabel} onScroll={readEdges}>
+          <ScrollAreaContent ref={content}>
             <ul style={{ display: "flex", flexDirection: orientation === "horizontal" ? "row" : "column", gap: rowGap }}>
               {guests.slice(0, items).map((guest) => (
                 <li key={guest.name} style={{ height: orientation === "horizontal" ? height : rowHeight, flexShrink: 0, minWidth: orientation === "horizontal" ? 280 : undefined }} className="flex h-12 items-center gap-3 px-2.5">
