@@ -3,7 +3,7 @@ import { neon } from "@neondatabase/serverless"
 import type { AskUsage } from "@/templates/backroom/ask-contract"
 
 export const DAILY_TOKENS = 150_000
-export const REQUESTS_PER_MINUTE = 6
+export const TASKS_PER_MINUTE = 6
 export const DAILY_SITE_MICROUSD = 3_000_000
 export const RESERVE_MICROUSD = 20_000
 const MINUTE = 60_000
@@ -20,6 +20,7 @@ type Run = {
   visitor: string
   now: number
   tokens: number
+  startsTask: boolean
   siteBudget: number
 }
 
@@ -73,11 +74,11 @@ export function createMemoryLimits() {
     const tokens = Math.max(local?.tokens ?? 0, savedTokens)
     const byId = new Map([...prior?.recent ?? [], ...local?.recent ?? []].map((point) => [point.id, point]))
     const recent = [...byId.values()].filter(({ at }) => at > run.now - MINUTE).sort((a, b) => a.at - b.at)
-    if (recent.length >= REQUESTS_PER_MINUTE) return rejection("rate", run.now, recent[0].at)
+    if (run.startsTask && recent.length >= TASKS_PER_MINUTE) return rejection("rate", run.now, recent[0].at)
     if (tokens + run.tokens > DAILY_TOKENS) return rejection("tokens", run.now)
     if (siteCost + RESERVE_MICROUSD > run.siteBudget) return rejection("budget", run.now)
 
-    recent.push({ id: run.id, at: run.now })
+    if (run.startsTask) recent.push({ id: run.id, at: run.now })
     const counts = { day, tokens: tokens + run.tokens, recent }
     visitors.set(run.visitor, counts)
     siteCost += RESERVE_MICROUSD
@@ -109,7 +110,7 @@ export async function reserveRun(run: Run, saved?: SavedCounts, receipt?: { id: 
     try {
       const [row] = await sql`select * from public.reserve_ask(
         ${day}::date, ${run.visitor}::text, ${new Date(run.now).toISOString()}::timestamptz, ${run.tokens}::int,
-        ${RESERVE_MICROUSD}::bigint, ${DAILY_TOKENS}::int, ${REQUESTS_PER_MINUTE}::int, ${run.siteBudget}::bigint
+        ${RESERVE_MICROUSD}::bigint, ${DAILY_TOKENS}::int, ${TASKS_PER_MINUTE}::int, ${run.siteBudget}::bigint, ${run.startsTask}::boolean
       )`
       if (row.reason === "rate") return rejection("rate", run.now, Number(row.first_request_ms))
       if (row.reason === "tokens" || row.reason === "budget") return rejection(row.reason, run.now)

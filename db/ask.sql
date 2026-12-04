@@ -24,7 +24,8 @@ create or replace function public.reserve_ask(
   reserved_cost bigint,
   token_limit int,
   rate_limit int,
-  site_limit bigint
+  site_limit bigint,
+  starts_task boolean
 ) returns table (reason text, first_request_ms bigint)
 language plpgsql
 as $$
@@ -45,7 +46,7 @@ begin
     into visitor_tokens, recent from public.ask_usage
     where day = usage_day and visitor = visitor_key for update;
 
-  if cardinality(recent) >= rate_limit then
+  if starts_task and cardinality(recent) >= rate_limit then
     return query select 'rate'::text, (extract(epoch from recent[1]) * 1000)::bigint;
   elsif visitor_tokens + reserved_tokens > token_limit then
     return query select 'tokens'::text, null::bigint;
@@ -53,8 +54,8 @@ begin
     return query select 'budget'::text, null::bigint;
   else
     update public.ask_usage
-      set tokens = tokens + reserved_tokens, requests = requests + 1, cost_microusd = cost_microusd + reserved_cost,
-          request_times = case when visitor = 'site' then request_times else array_append(recent, requested_at) end
+      set tokens = tokens + reserved_tokens, requests = requests + case when starts_task then 1 else 0 end, cost_microusd = cost_microusd + reserved_cost,
+          request_times = case when visitor <> 'site' and starts_task then array_append(recent, requested_at) else request_times end
       where day = usage_day and visitor in ('site', visitor_key);
     return query select 'ok'::text, null::bigint;
   end if;

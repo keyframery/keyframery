@@ -26,7 +26,7 @@ const { createMemoryLimits, DAILY_SITE_MICROUSD, DAILY_TOKENS, RESERVE_MICROUSD,
 const { receiptSchema, readSigned, renewSession, sessionCookie, sessionOf, sign, verified } = load("app/api/ask/session.ts")
 const now = Date.UTC(2026, 11, 4, 12)
 const run = (id, options) => ({
-  id, now, visitor: "visitor", tokens: 1000, siteBudget: DAILY_SITE_MICROUSD, ...options,
+  id, now, visitor: "visitor", tokens: 1000, startsTask: true, siteBudget: DAILY_SITE_MICROUSD, ...options,
 })
 
 test("refusals are recognized as the complete fixed line", () => {
@@ -86,9 +86,10 @@ test("the text stream forwards tools and omits their preliminary text", async ()
   assert.deepEqual(output, [{ type: "start-step" }, tool, { type: "finish-step" }])
 })
 
-test("the sliding minute counts all generation requests and releases only expired slots", () => {
+test("the sliding minute counts task starts and never blocks a continuation", () => {
   const quota = createMemoryLimits()
   for (let i = 0; i < 6; i += 1) assert.equal(quota.reserve(run("run-" + i, { now: now + i })).ok, true)
+  for (let i = 0; i < 9; i += 1) assert.equal(quota.reserve(run("continuation-" + i, { startsTask: false })).ok, true)
   assert.deepEqual(quota.reserve(run("excess", { now: now + 59_999 })), { ok: false, reason: "rate", retryAfter: 1 })
   assert.equal(quota.reserve(run("next", { now: now + 60_000 })).ok, true)
   assert.equal(quota.reserve(run("other", { visitor: "different" })).ok, true)

@@ -117,6 +117,7 @@ export async function POST(request: NextRequest) {
       id,
       visitor: visitorCode(config, session.id, day),
       now,
+      startsTask: !chat.followUp,
       // A pessimistic per-request bound in UTF-8 bytes, including prompts and schemas.
       tokens: input.inputBytes + MAX_OUTPUT_TOKENS,
       siteBudget: siteBudget(),
