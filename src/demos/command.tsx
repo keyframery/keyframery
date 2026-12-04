@@ -116,6 +116,14 @@ const icons = {
 }
 
 const notebooks = ["Recipes", "Travel", "Reading list", "Home projects", "Journal"]
+const outcomes: Record<string, string> = {
+  new: "Untitled note created",
+  pin: "Note pinned to the top",
+  share: "Share link ready",
+  "note-crete": "Crete packing list · 14 items",
+  "note-ragu": "Sunday ragù · Serves 6",
+  "note-week": "Plan for the week · 5 tasks",
+}
 
 export default function CommandDemo({
   autoHighlight = true,
@@ -168,6 +176,9 @@ export default function CommandDemo({
     ...(accent ? { "--command-accent": accent } : null),
   } as React.CSSProperties
   const [pages, setPages] = React.useState<string[]>([])
+  const [outcome, setOutcome] = React.useState("")
+  const [activeNote, setActiveNote] = React.useState("note-ragu")
+  const [destinations, setDestinations] = React.useState<Record<string, string>>({})
   const onMovePage = pages.at(-1) === "move"
 
   return (
@@ -178,8 +189,22 @@ export default function CommandDemo({
       filter={filter}
       style={{ ...theme, maxWidth: width, ...(height !== 424 ? { height } : null) }}
       pages={pages}
-      onPagesChange={setPages}
-      onAction={() => setPages([])}
+      onPagesChange={(next) => {
+        setPages(next)
+        if (next.length) setOutcome("")
+      }}
+      onQueryChange={() => setOutcome("")}
+      onAction={(value) => {
+        setPages([])
+        if (value.startsWith("move-")) {
+          const notebook = value.slice(5)
+          setDestinations((current) => ({ ...current, [activeNote]: notebook }))
+          setOutcome(`Moved to ${notebook}`)
+        } else {
+          if (value.startsWith("note-")) setActiveNote(value)
+          setOutcome(outcomes[value] ?? "")
+        }
+      }}
       className="@container h-[424px] w-full max-w-[460px] @max-[26rem]:h-[344px]"
     >
       <CommandSearch>
@@ -226,17 +251,17 @@ export default function CommandDemo({
             <CommandItem disabled={disabled} data-play="note-crete" value="note-crete" label="Crete packing list">
               <CommandItemIcon>{icons.note}</CommandItemIcon>
               <CommandItemText>Crete packing list</CommandItemText>
-              <span className="ml-auto text-[12px] text-muted-foreground">Travel</span>
+              <span className="ml-auto text-[12px] text-muted-foreground">{destinations["note-crete"] ?? "Travel"}</span>
             </CommandItem>
             <CommandItem disabled={disabled} data-play="note-ragu" value="note-ragu" label="Sunday ragù">
               <CommandItemIcon>{icons.note}</CommandItemIcon>
               <CommandItemText>Sunday ragù</CommandItemText>
-              <span className="ml-auto text-[12px] text-muted-foreground">Recipes</span>
+              <span className="ml-auto text-[12px] text-muted-foreground">{destinations["note-ragu"] ?? "Recipes"}</span>
             </CommandItem>
             <CommandItem disabled={disabled} data-play="note-week" value="note-week" label="Plan for the week" keywords={["calendar"]}>
               <CommandItemIcon>{icons.calendar}</CommandItemIcon>
               <CommandItemText>Plan for the week</CommandItemText>
-              <span className="ml-auto text-[12px] text-muted-foreground">Journal</span>
+              <span className="ml-auto text-[12px] text-muted-foreground">{destinations["note-week"] ?? "Journal"}</span>
             </CommandItem>
           </CommandGroup>
         </CommandPage>
@@ -252,11 +277,15 @@ export default function CommandDemo({
           </CommandGroup>
         </CommandPage>
       </CommandList>
-      {/* Keyboard hints mean nothing on a phone, so the footer and shortcuts step aside there. */}
-      <CommandFooter className="@max-[26rem]:hidden">
-        <span>↑↓ to move</span>
-        <span>↵ to run</span>
-        <span className="ml-auto">{onMovePage ? "⌫ to go back" : "esc to clear"}</span>
+      <CommandFooter className={outcome ? undefined : "@max-[26rem]:hidden"}>
+        <span role="status" className={outcome ? "truncate" : "sr-only"}>{outcome}</span>
+        {!outcome && (
+          <>
+            <span>↑↓ to move</span>
+            <span>↵ to run</span>
+            <span className="ml-auto">{onMovePage ? "⌫ to go back" : "esc to clear"}</span>
+          </>
+        )}
       </CommandFooter>
     </Command>
   )

@@ -32,6 +32,11 @@ const recipes = [
   { id: "onions", name: "Quick-pickled red onions", meta: "10 min · one jar", photo: "/demo/food-3.jpg", tags: "onion vinegar peppercorn" },
 ]
 
+const cookbooks = [
+  { id: "casa-rufino", name: "Casa Rufino’s kitchen", meta: "12 recipes · includes seafood paella", photo: "/demo/food-5.jpg", tags: "paella seafood" },
+  { id: "weekend-baking", name: "Weekend baking", meta: "8 recipes", photo: "/demo/food-6.jpg", tags: "bread pastry" },
+]
+
 function SearchIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" className="size-4">
@@ -65,8 +70,15 @@ export default function EmptyDemo({
   themeMediaSize?: number
 }) {
   const [query, setQuery] = React.useState("")
+  const [browsing, setBrowsing] = React.useState(false)
+  const search = React.useRef<HTMLInputElement>(null)
   const q = query.trim().toLowerCase()
-  const found = recipes.filter((r) => !q || `${r.name} ${r.tags}`.toLowerCase().includes(q))
+  const found = (browsing ? cookbooks : recipes).filter((r) => !q || `${r.name} ${r.tags}`.toLowerCase().includes(q))
+  const switchCollection = (next: boolean) => {
+    setQuery("")
+    setBrowsing(next)
+    search.current?.focus()
+  }
 
   /* Leave defaults unset so each part keeps its own theme and size fallback. */
   const theme = {
@@ -83,15 +95,19 @@ export default function EmptyDemo({
   return (
     <div style={theme} className="@container w-full max-w-[420px]">
       <div className="flex h-[400px] flex-col rounded-[18px] bg-background p-2 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-12px_rgb(0_0_0/0.14)] dark:bg-card dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07)]">
-        <div className="px-3 pt-3 pb-2 text-[15px] font-semibold tracking-tight">Saved recipes</div>
+        <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
+          <span className="text-[15px] font-semibold tracking-tight">{browsing ? "Cookbooks" : "Saved recipes"}</span>
+          {browsing && <Button variant="ghost" size="sm" onClick={() => switchCollection(false)}>Saved recipes</Button>}
+        </div>
         <label className="mx-1 flex h-9 items-center gap-2 rounded-[10px] bg-background px-3 text-muted-foreground shadow-[0_0_0_1px_rgb(0_0_0/0.09),0_1px_2px_rgb(0_0_0/0.05)] transition-shadow duration-[calc(150ms*var(--kf-speed,1))] ease-house focus-within:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_color-mix(in_oklch,var(--ring)_25%,transparent)] motion-reduce:transition-none dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
           <SearchIcon />
           <input
+            ref={search}
             data-play="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search 48 recipes"
-            aria-label="Search recipes"
+            placeholder={browsing ? "Search cookbooks" : "Search 48 recipes"}
+            aria-label={browsing ? "Search cookbooks" : "Search recipes"}
             className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
@@ -122,16 +138,16 @@ export default function EmptyDemo({
                   <img src="/demo/food-4.jpg" alt="" className="size-11 rotate-6 rounded-[11px] object-cover ring-2 ring-background dark:ring-card" />
                 </EmptyMedia>
               )}
-              <EmptyTitle>No recipes with “{query.trim()}”</EmptyTitle>
-              <EmptyDescription>None of your 48 saved recipes use it yet. Try the paella from Casa Rufino's book.</EmptyDescription>
+              <EmptyTitle>No {browsing ? "cookbooks" : "recipes"} with “{query.trim()}”</EmptyTitle>
+              <EmptyDescription>
+                {browsing ? "Try a cookbook title or a recipe." : "None of your 48 saved recipes use it yet. Try the paella from Casa Rufino's book."}
+              </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button size="sm" data-play="clear" onClick={() => setQuery("")}>
+              <Button size="sm" data-play="clear" onClick={() => switchCollection(browsing)}>
                 Clear search
               </Button>
-              <Button size="sm" variant="primary">
-                Browse cookbooks
-              </Button>
+              {!browsing && <Button size="sm" variant="primary" onClick={() => switchCollection(true)}>Browse cookbooks</Button>}
             </EmptyContent>
           </Empty>
         )}

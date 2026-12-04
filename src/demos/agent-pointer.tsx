@@ -67,6 +67,7 @@ export default function AgentPointerDemo({
   const [cancelled, setCancelled] = React.useState(false)
   const [running, setRunning] = React.useState(false)
   const [started, setStarted] = React.useState(false)
+  const [edited, setEdited] = React.useState(false)
   const [formKey, setFormKey] = React.useState(0)
   const [{ pointer, bridge }] = React.useState(() => {
     const approvals = createApprovals({
@@ -114,6 +115,7 @@ export default function AgentPointerDemo({
     setStarted(false)
     setBooked(false)
     setCancelled(false)
+    setEdited(false)
     setFormKey((key) => key + 1)
   }
 
@@ -138,7 +140,7 @@ export default function AgentPointerDemo({
           </div>
           <div className="flex flex-wrap items-center gap-1.5" data-agent-hidden>
             <Button size="sm" data-pointer-play="start" disabled={started} onClick={run}>Let the agent do it</Button>
-            <Button variant="ghost" size="sm" disabled={running} onClick={reset}>Reset</Button>
+            <Button variant="ghost" size="sm" disabled={running || !(started || edited || booked || cancelled)} onClick={reset}>Reset</Button>
           </div>
         </div>
         <div className="grid gap-4 p-4 @min-[36rem]:grid-cols-[1fr_190px]">
@@ -150,7 +152,7 @@ export default function AgentPointerDemo({
                 <div className="text-[12px] leading-snug text-muted-foreground">Two-bed flat on the canal, Hackney Wick</div>
               </div>
             </div>
-            <Form key={formKey} aria-label="Book a viewing" submit={() => { setBooked(true); return { message: "Saturday viewing confirmed." } }} className="mt-3.5 [--form-gap:10px]">
+            <Form key={formKey} aria-label="Book a viewing" onInput={() => setEdited(true)} onInvalidCapture={() => setEdited(true)} submit={() => { setBooked(true); return { message: "Saturday viewing confirmed." } }} className="mt-3.5 [--form-gap:10px]">
               <div className="grid grid-cols-2 gap-2.5 @max-[23rem]:grid-cols-1">
                 <FormItem name="name">
                   <FormLabel>Full name</FormLabel>
@@ -169,7 +171,7 @@ export default function AgentPointerDemo({
                 <FormMessage match="typeMismatch">Enter a valid email address.</FormMessage>
               </FormItem>
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <Select name="slot" required>
+                <Select name="slot" required onValueChange={() => setEdited(true)}>
                   <SelectTrigger aria-label="Viewing time" className="w-[150px]">
                     <SelectValue placeholder="Choose a time" />
                   </SelectTrigger>

@@ -188,7 +188,7 @@ export default function TableDemo({
           </TableHeader>
           <TableBody>
             {rows.map((o) => (
-              <TableRow key={o.id} data-row={o.id} selected={selectable ? selected.includes(o.id) : undefined}>
+              <TableRow key={o.id} data-row={o.id} selected={selectable ? selected.includes(o.id) : undefined} className="not-data-selected:hover:bg-transparent">
                 {selectable && (
                   <TableCell className="pl-4">
                     <Checkbox aria-label={`Select order ${o.id}`} checked={selected.includes(o.id)} onCheckedChange={() => toggleRow(o.id)} />

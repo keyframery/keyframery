@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { Button } from "@/components/ui/button"
 import {
   Field,
   FieldDescription,
@@ -97,6 +98,7 @@ export default function FieldDemo({
   muted?: string
   error?: string
 }) {
+  const [reserved, setReserved] = React.useState(false)
   const inputTheme = { height, borderRadius: radius, ...(face ? { background: face } : null), ...(ink ? { color: ink } : null), ...(muted ? { "--input-hint": muted } : null), ...(error ? { "--input-invalid": error } : null) } as React.CSSProperties
   const theme = {
     "--field-gap": `${gap}px`,
@@ -108,7 +110,15 @@ export default function FieldDemo({
     ...(error ? { "--field-error": error } : null),
   } as React.CSSProperties
   return (
-    <form style={{ ...theme, maxWidth: width }} className="w-full" onSubmit={(event) => event.preventDefault()}>
+    <form
+      style={{ ...theme, maxWidth: width }}
+      className="w-full [&_[data-slot=field]:focus-within>[data-slot=field-label]]:font-semibold"
+      onInput={() => setReserved(false)}
+      onSubmit={(event) => {
+        event.preventDefault()
+        setReserved(true)
+      }}
+    >
       <FieldSet disabled={disabled}>
         <FieldLegend>{title}</FieldLegend>
         <FieldDescription>{description}</FieldDescription>
@@ -131,12 +141,16 @@ export default function FieldDemo({
             <FieldDescription>The only table left that evening.</FieldDescription>
           </Field>
         </FieldGroup>
-        <button
+        <Button
           type="submit"
-          className="inline-flex h-9 cursor-pointer items-center justify-center rounded-[9px] bg-primary px-3.5 text-[13px] leading-none font-medium text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.25)] outline-none transition-[translate,scale,box-shadow] duration-[calc(100ms*var(--kf-speed,1))] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px active:scale-[0.985] active:shadow-[inset_0_1px_0_rgb(255_255_255/0.1),0_0_1px_rgb(0_0_0/0.3)] motion-reduce:transition-none"
+          variant={reserved ? "default" : "primary"}
+          disabled={disabled || readOnly || reserved}
+          focusableWhenDisabled={reserved}
+          className={reserved ? "h-9 data-disabled:cursor-default data-disabled:opacity-100" : "h-9"}
         >
-          {submitLabel}
-        </button>
+          {reserved ? "Table reserved" : submitLabel}
+        </Button>
+        <span role="status" className="sr-only">{reserved ? "Table reserved" : ""}</span>
       </FieldSet>
     </form>
   )

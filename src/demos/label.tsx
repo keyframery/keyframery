@@ -100,8 +100,9 @@ export default function LabelDemo({
   } as React.CSSProperties
   const [seat, setSeat] = React.useState<string | null>(null)
   const [party, setParty] = React.useState(4)
-  const [sent, setSent] = React.useState(false)
-  const invalid = forceInvalid || (sent && !seat)
+  const [request, setRequest] = React.useState<"invalid" | "sent" | null>(null)
+  const invalid = forceInvalid || request === "invalid"
+  const sent = request === "sent" && !invalid
 
   return (
     <form
@@ -109,7 +110,7 @@ export default function LabelDemo({
       className="w-full max-w-[400px]"
       onSubmit={(e) => {
         e.preventDefault()
-        setSent(true)
+        setRequest(seat && !forceInvalid ? "sent" : "invalid")
       }}
     >
       <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
@@ -121,19 +122,22 @@ export default function LabelDemo({
         </Label>
         <span
           className={[
-            "text-[11.5px] text-destructive transition-[opacity,translate] duration-[calc(220ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none",
-            invalid ? "opacity-100" : "translate-y-0.5 opacity-0",
+            "text-[11.5px] transition-[opacity,translate] duration-[calc(220ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none",
+            invalid ? "text-destructive" : sent ? "text-muted-foreground" : "translate-y-0.5 opacity-0",
           ].join(" ")}
           aria-live="polite"
         >
-          {invalid ? "Pick where you'd like to sit" : ""}
+          {invalid ? "Pick where you'd like to sit" : sent ? "Request sent" : ""}
         </span>
       </div>
       <RadioGroup
         disabled={disabled}
         id="kf-seating"
         value={seat}
-        onValueChange={(v) => setSeat(v as string)}
+        onValueChange={(v) => {
+          setSeat(v as string)
+          setRequest(null)
+        }}
         aria-invalid={invalid || undefined}
         className="mt-2.5 grid grid-cols-3 gap-2 [--kf-radio-pad:0px] before:z-10 before:rounded-[12px] before:shadow-[0_0_0_1.5px_var(--primary)]"
       >
@@ -148,6 +152,7 @@ export default function LabelDemo({
               "hover:shadow-[0_0_0_1px_rgb(0_0_0/0.14),0_1px_2px_rgb(0_0_0/0.05)] dark:hover:shadow-[0_0_0_1px_rgb(255_255_255/0.14)]",
               invalid ? "ring-1 ring-destructive/50" : "",
               "has-data-checked:[anchor-name:--kf-radio]",
+              "has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60 has-data-disabled:hover:shadow-[0_0_0_1px_rgb(0_0_0/0.08)] dark:has-data-disabled:hover:shadow-[0_0_0_1px_rgb(255_255_255/0.08)]",
             ].join(" ")}
           >
             <Radio value={s.value} className="data-checked:[anchor-name:none]" />
@@ -163,7 +168,10 @@ export default function LabelDemo({
         disabled={disabled}
         id="kf-party"
         value={party}
-        onValueChange={(v) => setParty(v as number)}
+        onValueChange={(v) => {
+          setParty(v as number)
+          if (sent) setRequest(null)
+        }}
         min={1}
         max={12}
         className="mt-6 gap-0"
@@ -188,19 +196,21 @@ export default function LabelDemo({
         <button
           type="button"
           data-action="clear"
+          disabled={disabled || (!seat && party === 4 && request === null)}
           onClick={() => {
             setSeat(null)
-            setSent(false)
+            setRequest(null)
             setParty(4)
           }}
-          className={`${key} text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground`}
+          className={`${key} text-muted-foreground enabled:hover:bg-foreground/[0.045] enabled:hover:text-foreground disabled:opacity-50`}
         >
           Clear
         </button>
         <button
           type="submit"
           data-action="send"
-          className={`${key} bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.25)]`}
+          disabled={disabled || sent || request === "invalid"}
+          className={`${key} bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.25)] disabled:opacity-50`}
         >
           Request table
         </button>

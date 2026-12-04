@@ -40,18 +40,18 @@ export const controls = {
   themePadding: { type: "slider", label: "Row padding", min: 4, max: 24, step: 1, default: 14, unit: "px", group: "Layout" },
 } as const
 
-type Row = { id: string; title: string; note: string; price: string; photo: string; icon: React.ComponentType }
+type Row = { id: string; title: string; note: string; detail: string; price: string; photo: string; icon: React.ComponentType }
 
 const box: Row[] = [
-  { id: "raspberries", title: "Raspberries", note: "Wye Valley, 250 g punnet", price: "£3.40", photo: "/demo/food-2.jpg", icon: Cherry },
-  { id: "grapes", title: "Red grapes", note: "Last of the season, 500 g", price: "£2.90", photo: "/demo/food-4.jpg", icon: Grape },
-  { id: "garlic", title: "Smoked garlic", note: "Two bulbs, with Tellicherry pepper", price: "£4.10", photo: "/demo/food-3.jpg", icon: Sprout },
-  { id: "tea", title: "Assam, second flush", note: "Loose leaf, 100 g tin", price: "£6.50", photo: "/demo/food-5.jpg", icon: Leaf },
+  { id: "raspberries", title: "Raspberries", note: "Wye Valley, 250 g punnet", detail: "Keep chilled and eat within two days.", price: "£3.40", photo: "/demo/food-2.jpg", icon: Cherry },
+  { id: "grapes", title: "Red grapes", note: "Last of the season, 500 g", detail: "Seedless grapes from Kent.", price: "£2.90", photo: "/demo/food-4.jpg", icon: Grape },
+  { id: "garlic", title: "Smoked garlic", note: "Two bulbs, with Tellicherry pepper", detail: "Slow-smoked over oak.", price: "£4.10", photo: "/demo/food-3.jpg", icon: Sprout },
+  { id: "tea", title: "Assam, second flush", note: "Loose leaf, 100 g tin", detail: "Steep for three minutes.", price: "£6.50", photo: "/demo/food-5.jpg", icon: Leaf },
 ]
 
 const addons: Row[] = [
-  { id: "beans", title: "House espresso", note: "Whole beans, roasted Monday", price: "£7.80", photo: "/demo/food-1.jpg", icon: Coffee },
-  { id: "extra", title: "Second punnet", note: "Raspberries, picked Wednesday", price: "£3.40", photo: "/demo/food-6.jpg", icon: Cherry },
+  { id: "beans", title: "House espresso", note: "Whole beans, roasted Monday", detail: "250 g with notes of cacao and cherry.", price: "£7.80", photo: "/demo/food-1.jpg", icon: Coffee },
+  { id: "extra", title: "Second punnet", note: "Raspberries, picked Wednesday", detail: "An extra 250 g from the same grower.", price: "£3.40", photo: "/demo/food-6.jpg", icon: Cherry },
 ]
 
 const tabs = [
@@ -83,6 +83,8 @@ export default function ItemDemo({
   themePadding?: number
 }) {
   const [tab, setTab] = React.useState<"box" | "addons">("box")
+  const [openRow, setOpenRow] = React.useState<string | null>(null)
+  const detailId = React.useId()
   const rows = tab === "box" ? box : addons
   const spaced = variant !== "default"
 
@@ -112,7 +114,10 @@ export default function ItemDemo({
                 type="button"
                 data-tab={t.id}
                 aria-pressed={tab === t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  setTab(t.id)
+                  if (t.id !== tab) setOpenRow(null)
+                }}
                 className="h-7 cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium text-muted-foreground outline-none transition-[color,background-color,box-shadow] duration-[calc(150ms*var(--kf-speed,1))] ease-house hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.08)] dark:aria-pressed:bg-accent motion-reduce:transition-none @max-[22rem]:px-2"
               >
                 {t.label}
@@ -124,20 +129,30 @@ export default function ItemDemo({
         <ItemGroup key={tab} aria-label={tab === "box" ? "In the box" : "Add-ons"} className={spaced ? "gap-1.5" : undefined}>
           {rows.map((row, i) => {
             const Icon = row.icon
+            const expanded = openRow === row.id
             return (
               <React.Fragment key={row.id}>
                 {i > 0 && !spaced && <ItemSeparator />}
-                <Item data-row={row.id} variant={variant} size={size} render={<button type="button" />}>
+                <Item
+                  data-row={row.id}
+                  variant={variant}
+                  size={size}
+                  render={<button type="button" />}
+                  aria-expanded={expanded}
+                  aria-controls={`${detailId}-${row.id}`}
+                  onClick={() => setOpenRow(expanded ? null : row.id)}
+                >
                   <ItemMedia variant={media}>
                     {media === "image" ? <img src={row.photo} alt="" /> : <Icon />}
                   </ItemMedia>
                   <ItemContent>
                     <ItemTitle>{row.title}</ItemTitle>
                     <ItemDescription className="@max-[22rem]:line-clamp-1">{row.note}</ItemDescription>
+                    <span id={`${detailId}-${row.id}`} hidden={!expanded} className="text-[12px] text-muted-foreground">{row.detail}</span>
                   </ItemContent>
                   <ItemActions>
                     <span className="text-[13px] font-medium tabular-nums">{row.price}</span>
-                    <ChevronRight className="@max-[22rem]:hidden" />
+                    <ChevronRight aria-hidden className={expanded ? "rotate-90 @max-[22rem]:hidden" : "@max-[22rem]:hidden"} />
                   </ItemActions>
                 </Item>
               </React.Fragment>

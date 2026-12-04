@@ -1,20 +1,21 @@
 import * as React from "react"
 
+import { Button } from "@/components/ui/button"
 import { Skeleton, SkeletonSwap } from "@/components/ui/skeleton"
 
 export const meta = { name: "Skeleton", group: "Feedback" }
 
 /* Reloads the profile: the content drops back to skeletons, they shimmer, then the profile
    cascades back in out of a light blur. */
-export const play = [{ click: "[data-play=reload]", wait: 3400 }]
+export const play = [
+  { wait: 2400 },
+  { click: "[data-play=reload]", wait: 3400 },
+]
 
 /* What the Customize panel under the preview offers. The demo takes the same names as props. */
 
 const key =
   "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[8px] bg-background px-2.5 text-[12px] leading-none font-medium text-foreground outline-none select-none shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] transition-[scale,opacity] duration-[calc(200ms*var(--kf-speed,1))] ease-pop active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] motion-reduce:transition-none"
-
-const primaryKey =
-  "inline-flex h-8 flex-1 cursor-pointer items-center justify-center rounded-[9px] bg-primary px-3 text-[13px] leading-none font-medium text-primary-foreground outline-none select-none shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.25)] transition-[scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
 
 const stats = [
   { label: "Trips", value: "24" },
@@ -96,6 +97,7 @@ export default function SkeletonDemo({
     ...(sweep ? { "--skeleton-sweep": sweep } : {}),
   } as React.CSSProperties
   const [fetching, reload] = useLoad(1700)
+  const [following, setFollowing] = React.useState(false)
   const isLoading = loading || fetching
 
   return (
@@ -156,9 +158,9 @@ export default function SkeletonDemo({
           ))}
         </div>
         <div className="flex gap-2">
-          <button type="button" className={primaryKey}>
-            {action}
-          </button>
+          <Button variant={following ? "default" : "primary"} className="flex-1" onClick={() => setFollowing((now) => !now)}>
+            {following ? "Following" : action}
+          </Button>
         </div>
       </SkeletonSwap>
     </div>

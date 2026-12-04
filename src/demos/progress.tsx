@@ -145,7 +145,7 @@ export default function ProgressDemo({
           >
             Upload {batch} more
           </button>
-          <button type="button" data-play="reset" className={key} onClick={() => setDone(0)}>
+          <button type="button" data-play="reset" className={key} disabled={done === 0} onClick={() => setDone(0)}>
             Start over
           </button>
         </div>

@@ -70,6 +70,8 @@ export default function FormDemo({
   themeInsetX?: number
 }) {
   const root = React.useRef<HTMLDivElement>(null)
+  const [canClear, setCanClear] = React.useState(false)
+  const [hasResult, setHasResult] = React.useState(false)
 
   /* Stands in for the letting agent's server. */
   const book = async (data: FormData) => {
@@ -102,7 +104,16 @@ export default function FormDemo({
           </div>
         </div>
 
-        <Form aria-label="Book a viewing" submit={book} resetOnSuccess={resetOnSuccess} className="mt-5">
+        <Form
+          aria-label="Book a viewing"
+          submit={book}
+          resetOnSuccess={resetOnSuccess}
+          className="mt-5"
+          onInput={(event) => setCanClear([...new FormData(event.currentTarget).values()].some(Boolean))}
+          onInvalid={() => setCanClear(true)}
+          onReset={() => setCanClear(false)}
+          onStatusChange={(status) => setHasResult(status !== "idle")}
+        >
           <div className="grid grid-cols-2 gap-3 @max-[24rem]:grid-cols-1">
             <FormItem name="name">
               <FormLabel>Full name</FormLabel>
@@ -131,7 +142,8 @@ export default function FormDemo({
             <button
               type="reset"
               data-play="again"
-              className="h-9 cursor-pointer rounded-[10px] px-3 text-[13px] font-medium text-muted-foreground outline-none transition-[color,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop hover:text-foreground active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+              disabled={!canClear && !hasResult}
+              className="h-9 rounded-[10px] px-3 text-[13px] font-medium text-muted-foreground outline-none transition-[color,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop enabled:cursor-pointer enabled:hover:text-foreground enabled:active:scale-[0.96] disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
             >
               Clear
             </button>

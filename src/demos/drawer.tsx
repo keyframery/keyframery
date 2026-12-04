@@ -97,6 +97,8 @@ export default function DrawerDemo({
   ink?: string
   accent?: string
 }) {
+  const [paidCount, setPaidCount] = React.useState<number | null>(null)
+  const paid = paidCount === count
   const subtotal = items.slice(0, count).reduce((sum, item) => sum + item.price, 0)
   const total = subtotal + service
   const theme = {
@@ -111,9 +113,20 @@ export default function DrawerDemo({
     <div style={theme} className="flex w-full max-w-[340px] items-center gap-3 rounded-[14px] bg-muted/60 p-3 pl-4">
       <div className="min-w-0 flex-1">
         <div className="text-[14px] font-semibold tracking-tight">Café Lumen</div>
-        <div className="mt-0.5 text-[12px] text-muted-foreground tabular-nums">{items.slice(0, count).reduce((sum, item) => sum + item.qty, 0)} items · {euro(total)}</div>
+        <div role="status" className="mt-0.5 text-[12px] text-muted-foreground tabular-nums">
+          {paid ? "Paid" : `${items.slice(0, count).reduce((sum, item) => sum + item.qty, 0)} items`} · {euro(total)}
+        </div>
       </div>
-      <Drawer side={side} modal={modal === "modal" ? true : modal === "trap-focus" ? "trap-focus" : false} driver={driver} dismissible={dismissible} closeOnOutsidePress={closeOnOutsidePress}>
+      <Drawer
+        side={side}
+        modal={modal === "modal" ? true : modal === "trap-focus" ? "trap-focus" : false}
+        driver={driver}
+        dismissible={dismissible}
+        closeOnOutsidePress={closeOnOutsidePress}
+        onOpenChange={(open, details) => {
+          if (!open && details.returnValue === "pay") setPaidCount(count)
+        }}
+      >
         <DrawerTrigger disabled={disabled} focusableWhenDisabled={focusableWhenDisabled}>{trigger}</DrawerTrigger>
         <DrawerBackdrop />
         <DrawerContent style={theme} keepMounted={keepMounted}>
@@ -149,8 +162,8 @@ export default function DrawerDemo({
             </div>
           </dl>
           <DrawerFooter>
-            <DrawerClose variant={variant} value="pay">
-              Pay {euro(total)}
+            <DrawerClose variant={variant} value="pay" disabled={paid}>
+              {paid ? "Paid" : "Pay"} {euro(total)}
             </DrawerClose>
             <DrawerClose data-play="browse">{browse}</DrawerClose>
           </DrawerFooter>

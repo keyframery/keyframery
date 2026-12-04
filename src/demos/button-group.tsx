@@ -3,6 +3,8 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "@/components/ui/button-group"
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
+import { Textarea } from "@/components/ui/textarea"
 
 export const meta = { name: "Button Group", group: "Actions" }
 
@@ -74,8 +76,22 @@ export default function ButtonGroupDemo({
   counterPrefix?: string
 }) {
   const [page, setPage] = React.useState(0)
+  const [statuses, setStatuses] = React.useState<Record<number, string>>({})
+  const [draft, setDraft] = React.useState<"reply" | "reply-all" | "forward" | null>(null)
   const message = messages[page]
+  const status = statuses[page]
   const icon = size === "sm" ? "icon-sm" : "icon"
+  const draftLabel = draft === "forward" ? "Forward message" : draft === "reply-all" ? "Reply to all" : `Reply to ${message.from}`
+
+  function mark(next: string) {
+    setStatuses((current) => ({ ...current, [page]: next }))
+    setDraft(null)
+  }
+
+  function goTo(next: number) {
+    setPage(next)
+    setDraft(null)
+  }
 
   /* Leave defaults unset so each part keeps its own theme and size fallback. */
   const theme = {
@@ -92,15 +108,15 @@ export default function ButtonGroupDemo({
     <div style={theme} className="@container w-full max-w-[560px] rounded-[18px] bg-background shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)] dark:bg-card dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07)]">
       <div className="flex items-start justify-between gap-2 border-b border-border p-3">
         <ButtonGroup aria-label="Message actions" orientation={orientation}>
-          <Button size={size} data-action="archive" aria-label="Archive" className="@max-[26rem]:px-2">
+          <Button size={size} data-action="archive" aria-label="Archive" disabled={status === "Archived"} onClick={() => mark("Archived")} className="@max-[26rem]:px-2">
             <Archive />
             <span className="@max-[26rem]:sr-only">Archive</span>
           </Button>
-          <Button size={size} data-action="snooze" aria-label="Snooze" className="@max-[26rem]:px-2">
+          <Button size={size} data-action="snooze" aria-label="Snooze" disabled={status === "Snoozed until tomorrow"} onClick={() => mark("Snoozed until tomorrow")} className="@max-[26rem]:px-2">
             <Clock3 />
             <span className="@max-[26rem]:sr-only">Snooze</span>
           </Button>
-          <Button size={icon} data-action="delete" aria-label="Delete" variant="destructive">
+          <Button size={icon} data-action="delete" aria-label="Delete" variant="destructive" disabled={status === "Moved to trash"} onClick={() => mark("Moved to trash")}>
             <Trash2 />
           </Button>
         </ButtonGroup>
@@ -108,25 +124,31 @@ export default function ButtonGroupDemo({
         <div className="flex items-start gap-[var(--button-group-gap,0.5rem)]">
           <ButtonGroup aria-label="Pages">
             <ButtonGroupText className="tabular-nums @max-[26rem]:px-[var(--button-group-inset-x,0.5rem)]">
-              <span className="@max-[26rem]:hidden">{counterPrefix}{page + 3} of 128</span>
-              <span className="hidden @max-[26rem]:inline">{counterPrefix}{page + 3}/128</span>
+              <span className="@max-[26rem]:hidden">{counterPrefix}{page + 1} of {messages.length}</span>
+              <span className="hidden @max-[26rem]:inline">{counterPrefix}{page + 1}/{messages.length}</span>
             </ButtonGroupText>
-            <Button size={icon} data-action="previous" aria-label="Previous message" onClick={() => setPage(0)}>
+            <Button size={icon} data-action="previous" aria-label="Previous message" disabled={page === 0} onClick={() => goTo(page - 1)}>
               <ChevronLeft />
             </Button>
-            <Button size={icon} data-action="next" aria-label="Next message" onClick={() => setPage(1)}>
+            <Button size={icon} data-action="next" aria-label="Next message" disabled={page === messages.length - 1} onClick={() => goTo(page + 1)}>
               <ChevronRight />
             </Button>
           </ButtonGroup>
           <ButtonGroup aria-label="Reply">
-            <Button size={size} variant="primary" className="@max-[26rem]:px-2" aria-label="Reply">
+            <Button size={size} variant="primary" className="@max-[26rem]:px-2" aria-label="Reply" aria-expanded={draft === "reply"} onClick={() => setDraft(draft === "reply" ? null : "reply")}>
               <Reply />
               <span className="@max-[26rem]:sr-only">Reply</span>
             </Button>
             <ButtonGroupSeparator className="bg-[var(--button-group-line,color-mix(in_oklab,var(--primary-foreground)_25%,transparent))]" />
-            <Button size={icon} variant="primary" aria-label="More ways to reply" className="w-7">
-              <ChevronDown />
-            </Button>
+            <Menu>
+              <MenuTrigger render={<Button size={icon} variant="primary" className="w-7" />} aria-label="More ways to reply">
+                <ChevronDown />
+              </MenuTrigger>
+              <MenuContent align="end">
+                <MenuItem onSelect={() => setDraft("reply-all")}>Reply all</MenuItem>
+                <MenuItem onSelect={() => setDraft("forward")}>Forward</MenuItem>
+              </MenuContent>
+            </Menu>
           </ButtonGroup>
         </div>
       </div>
@@ -139,7 +161,11 @@ export default function ButtonGroupDemo({
             <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{message.time}</span>
           </div>
           <div className="mt-1 truncate text-[15px] font-semibold tracking-tight">{message.subject}</div>
-          <p className="mt-2 text-[13px] leading-5 text-muted-foreground">{message.body}</p>
+          {draft ? (
+            <Textarea key={draft} rows={2} autoFocus aria-label={draftLabel} placeholder={draftLabel} className="mt-3 min-h-18" />
+          ) : (
+            <p role={status ? "status" : undefined} className="mt-2 text-[13px] leading-5 text-muted-foreground">{status ?? message.body}</p>
+          )}
         </div>
       </div>
     </div>

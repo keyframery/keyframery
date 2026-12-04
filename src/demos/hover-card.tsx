@@ -83,6 +83,7 @@ export default function HoverCardDemo({
   ink?: string
   link?: string
 }) {
+  const [open, setOpen] = React.useState(false)
   const theme = {
     "--hover-card-width": `${width}px`,
     "--hover-card-radius": `${radius}px`,
@@ -100,8 +101,15 @@ export default function HoverCardDemo({
       </div>
       <div className="mt-3 text-[14px] leading-[22px] text-foreground/85">
         Thursday dinner is booked for all eight of us at{" "}
-        <HoverCard disabled={disabled} delay={delay} closeDelay={closeDelay}>
-          <HoverCardTrigger href="#taberna" className="whitespace-nowrap">{venue}</HoverCardTrigger>
+        <HoverCard disabled={disabled} delay={delay} closeDelay={closeDelay} open={open && !disabled} onOpenChange={setOpen}>
+          <HoverCardTrigger
+            render={<button type="button" disabled={disabled} />}
+            aria-expanded={open && !disabled}
+            onClick={() => setOpen((shown) => !shown)}
+            className="whitespace-nowrap"
+          >
+            {venue}
+          </HoverCardTrigger>
           <HoverCardContent side={side} align={align} sideOffset={sideOffset} alignOffset={alignOffset}>
             {arrow && <HoverCardArrow />}
             <div className="flex items-start gap-3">

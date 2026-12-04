@@ -5,6 +5,9 @@ import { Input, InputClear, InputGroup } from "@/components/ui/input"
 
 export const meta = { name: "Input", group: "Forms" }
 
+const editingGroup = "not-data-readonly:has-[input:focus]:bg-[color-mix(in_oklab,var(--input-surface,var(--background))_94%,var(--input-focus,var(--ring)))]"
+const editingInput = "not-data-readonly:focus:bg-[color-mix(in_oklab,var(--input-surface,var(--background))_94%,var(--input-focus,var(--ring)))]"
+
 /* Types a value one character at a time. */
 function typeOut(into: string, text: string, step = 90) {
   return Array.from(text, (_, i) => ({ type: text.slice(0, i + 1), into, wait: step }))
@@ -113,10 +116,13 @@ export default function InputDemo({
     ...(focus ? { "--input-focus": focus } : {}),
   } as React.CSSProperties
   return (
-    <div style={{ ...theme, maxWidth: width, gap }} className="flex w-full max-w-[340px] flex-col gap-4">
+    <div
+      style={{ ...theme, maxWidth: width, gap }}
+      className="flex w-full max-w-[340px] flex-col gap-4 [&_[data-slot=field]:focus-within>[data-slot=field-label]]:font-semibold"
+    >
       <Field name="destination" disabled={disabled} invalid={invalid || undefined}>
         <FieldLabel>{label}</FieldLabel>
-        <InputGroup>
+        <InputGroup className={editingGroup}>
           <SearchIcon />
           <Input key={destination} type={type} defaultValue={destination} placeholder={placeholder} readOnly={readOnly} required={required} autoComplete="off" />
           {clearable && <InputClear aria-label="Clear destination" />}
@@ -124,12 +130,12 @@ export default function InputDemo({
       </Field>
       <Field name="email" disabled={disabled} invalid={invalid || undefined}>
         <FieldLabel>Email</FieldLabel>
-        <Input readOnly={readOnly} required={required} type="email" placeholder={emailPlaceholder} autoComplete="off" />
+        <Input className={editingInput} readOnly={readOnly} required={required} type="email" placeholder={emailPlaceholder} autoComplete="off" />
         <FieldDescription>{description}</FieldDescription>
       </Field>
       <Field name="page" disabled={disabled} invalid={invalid || undefined}>
         <FieldLabel>Trip page</FieldLabel>
-        <InputGroup className="gap-0">
+        <InputGroup className={`gap-0 ${editingGroup}`}>
           <span>trips.co/</span>
           <Input readOnly={readOnly} required={required} defaultValue="rome-in-may" autoComplete="off" spellCheck={false} />
         </InputGroup>

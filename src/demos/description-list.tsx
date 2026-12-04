@@ -12,6 +12,7 @@ import {
   DescriptionListTerm,
   DescriptionListValue,
 } from "@/components/ui/description-list"
+import { Input } from "@/components/ui/input"
 
 export const meta = { name: "Description list", group: "Display" }
 
@@ -64,6 +65,9 @@ export default function DescriptionListDemo({
   ink?: string
   rule?: string
 }) {
+  const [address, setAddress] = React.useState("Flat 4, 18 Clerkenwell Close, London EC1R 0AA, United Kingdom")
+  const [editing, setEditing] = React.useState(false)
+  const editButton = React.useRef<HTMLButtonElement>(null)
   const style = {
     "--description-list-label": `${label}rem`,
     "--description-list-gap": `${gap}px`,
@@ -126,12 +130,28 @@ export default function DescriptionListDemo({
         <DescriptionListItem>
           <DescriptionListTerm>Default address</DescriptionListTerm>
           <DescriptionListDetails>
-            <DescriptionListValue>Flat 4, 18 Clerkenwell Close, London EC1R 0AA, United Kingdom</DescriptionListValue>
+            {edit && editing ? (
+              <form
+                className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const next = String(new FormData(event.currentTarget).get("address") ?? "").trim()
+                  if (!next) return
+                  setAddress(next)
+                  setEditing(false)
+                  editButton.current?.focus()
+                }}
+              >
+                <Input name="address" aria-label="Default address" defaultValue={address} autoFocus required className="flex-1 min-w-[10ch]" />
+                <Button type="submit" size="sm" variant="primary">Save</Button>
+              </form>
+            ) : (
+              <DescriptionListValue>{address}</DescriptionListValue>
+            )}
             {edit && (
               <DescriptionListActions>
-                <Button variant="ghost" size="sm" aria-label="Edit default address">
-                  <Pencil size={14} strokeWidth={1.75} aria-hidden />
-                  Edit
+                <Button ref={editButton} variant="ghost" size="sm" aria-label={editing ? "Cancel address edit" : "Edit default address"} onClick={() => setEditing((open) => !open)}>
+                  {editing ? "Cancel" : <><Pencil size={14} strokeWidth={1.75} aria-hidden />Edit</>}
                 </Button>
               </DescriptionListActions>
             )}

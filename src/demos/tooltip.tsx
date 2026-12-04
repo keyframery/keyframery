@@ -56,6 +56,8 @@ const icons = {
   repeat: "M3 7.5V6.5a2 2 0 0 1 2-2h8.5M11.5 2.5l2 2-2 2M13 8.5v1a2 2 0 0 1-2 2H2.5M4.5 13.5l-2-2 2-2",
 }
 
+const tracks = ["Pink Moon · Nick Drake", "Harvest Moon · Neil Young", "Northern Sky · Nick Drake"]
+
 export const controls = {
   side: { type: "select", label: "Side", options: ["top", "right", "bottom", "left"], default: "top" },
   align: { type: "select", label: "Align", options: ["start", "center", "end"], default: "center" },
@@ -133,6 +135,9 @@ export default function TooltipDemo({
   const [playing, setPlaying] = React.useState(false)
   const [shuffle, setShuffle] = React.useState(true)
   const [repeat, setRepeat] = React.useState(false)
+  const [track, setTrack] = React.useState<number | null>(null)
+
+  const skip = (offset: number) => setTrack((now) => ((now ?? 0) + offset + tracks.length) % tracks.length)
 
   return (
     <div style={theme} className="w-full max-w-[340px] rounded-[16px] bg-muted/60 p-4">
@@ -140,7 +145,7 @@ export default function TooltipDemo({
         <img src="/demo/cup.jpg" alt="" className="size-11 shrink-0 rounded-[10px] bg-muted object-cover" />
         <div className="min-w-0 flex-1">
           <div data-play="away" className="truncate text-[14px] font-semibold tracking-tight">{title}</div>
-          <div className="truncate text-[12px] text-muted-foreground">{subtitle}</div>
+          <div aria-live="polite" className="truncate text-[12px] text-muted-foreground">{track === null ? subtitle : tracks[track]}</div>
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between px-1">
@@ -159,7 +164,7 @@ export default function TooltipDemo({
           </TooltipContent>
         </Tooltip>}
         <Tooltip disabled={disabled} toggleable={toggleable} closeOnPress={closeOnPress} delay={delay} closeDelay={closeDelay} type={type === "auto" ? undefined : type} shortcut="j">
-          <TooltipTrigger aria-label="Previous song" className={iconKey}>
+          <TooltipTrigger aria-label="Previous song" className={iconKey} onClick={() => skip(-1)}>
             <Icon d={icons.previous} />
           </TooltipTrigger>
           <TooltipContent style={theme} side={side} align={align} sideOffset={sideOffset}>
@@ -177,7 +182,7 @@ export default function TooltipDemo({
           </TooltipContent>
         </Tooltip>
         <Tooltip disabled={disabled} toggleable={toggleable} closeOnPress={closeOnPress} delay={delay} closeDelay={closeDelay} type={type === "auto" ? undefined : type} shortcut="l">
-          <TooltipTrigger aria-label="Next song" className={iconKey}>
+          <TooltipTrigger aria-label="Next song" className={iconKey} onClick={() => skip(1)}>
             <Icon d={icons.next} />
           </TooltipTrigger>
           <TooltipContent style={theme} side={side} align={align} sideOffset={sideOffset}>

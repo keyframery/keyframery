@@ -16,6 +16,7 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "@/components/ui/menubar"
+import { createToaster, ToastRegion } from "@/components/ui/toast"
 
 export const meta = { name: "Menubar", group: "Menus" }
 
@@ -33,6 +34,22 @@ export const play = [
 ]
 
 const tiles = [28, 29, 15, 17, 18, 19]
+const actionMessages: Record<string, string> = {
+  import: "Photos ready to import",
+  duplicate: "Photo duplicated",
+  jpeg: "JPEG export ready",
+  png: "PNG export ready",
+  original: "Original ready to export",
+  trash: "Photo moved to trash",
+  undo: "Last change undone",
+  redo: "Last change applied again",
+  crop: "Crop saved",
+  rotate: "Photo rotated",
+  adjust: "Colour adjusted",
+  link: "Album link copied",
+  album: "Added to shared album",
+  email: "Album email drafted",
+}
 
 export const controls = {
   orientation: { type: "select", label: "Orientation", default: "horizontal", options: ["horizontal", "vertical"] },
@@ -100,6 +117,15 @@ export default function MenubarDemo({
   highlight?: string
   danger?: string
 }) {
+  const [toast] = React.useState(createToaster)
+  React.useEffect(() => () => void toast.dismiss(), [toast])
+  const choose = (action: string) => {
+    const message = actionMessages[action]
+    if (message) {
+      toast.dismiss()
+      toast(message, { dismissible: false })
+    }
+  }
   const theme = {
     "--menubar-radius": `${radius}px`,
     "--menubar-item-radius": `${radius * 8 / 14}px`,
@@ -113,7 +139,7 @@ export default function MenubarDemo({
     <div style={{ ...theme, maxWidth: width }} className="w-full max-w-[440px] overflow-hidden rounded-[14px] bg-background shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)] dark:bg-card dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_8px_24px_-12px_rgb(0_0_0/0.6)]">
       <div className="flex items-center gap-2 border-b border-border px-1.5 py-1.5">
         <Menubar aria-label="Photos" orientation={orientation} disabled={disabled} loop={loop} modal={modal === "pointer" ? "pointer" : modal === "modal"}>
-          <Menu loop={loop} dismissible={dismissible}>
+          <Menu loop={loop} dismissible={dismissible} onAction={choose}>
             <MenuTrigger>{photoLabel}</MenuTrigger>
             <MenuContent side={side} align={align} style={{ width: menuWidth }} className="w-56">
               <MenuItem closeOnSelect={closeOnSelect} value="import" shortcut="mod+shift+i">Import…</MenuItem>
@@ -132,7 +158,7 @@ export default function MenubarDemo({
               </MenuItem>
             </MenuContent>
           </Menu>
-          <Menu loop={loop} dismissible={dismissible}>
+          <Menu loop={loop} dismissible={dismissible} onAction={choose}>
             <MenuTrigger>Edit</MenuTrigger>
             <MenuContent side={side} align={align} style={{ width: menuWidth - 16 }} className="w-52">
               <MenuItem closeOnSelect={closeOnSelect} value="undo" shortcut="mod+z" disabled={undoDisabled}>Undo</MenuItem>
@@ -172,7 +198,7 @@ export default function MenubarDemo({
               </MenuRadioGroup>
             </MenuContent>
           </Menu>
-          <Menu loop={loop} dismissible={dismissible}>
+          <Menu loop={loop} dismissible={dismissible} onAction={choose}>
             <MenuTrigger>Share</MenuTrigger>
             <MenuContent side={side} align={align} style={{ width: menuWidth - 32 }} className="w-48">
               <MenuItem closeOnSelect={closeOnSelect} value="link">Copy link</MenuItem>
@@ -199,6 +225,7 @@ export default function MenubarDemo({
           ))}
         </div>
       </div>
+      <ToastRegion toaster={toast} side="top" align="center" className="data-[side=top]:top-20" />
     </div>
   )
 }

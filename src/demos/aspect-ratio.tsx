@@ -61,7 +61,8 @@ export default function AspectRatioDemo({
 }) {
   const [current, setCurrent] = React.useState(0)
   const shown = photos.slice(0, thumbnails)
-  const photo = photos[Math.min(current, shown.length - 1)]
+  const selected = Math.min(current, shown.length - 1)
+  const photo = shown[selected]
 
   /* Leave defaults unset so each part keeps its own theme and size fallback. */
   const theme = {
@@ -80,7 +81,7 @@ export default function AspectRatioDemo({
       <AspectRatio ratio={ratios[ratio]}>
         <AspectRatioImage src={photo.src} alt={photo.alt} />
         <span className="absolute top-3 right-3 rounded-full bg-black/45 px-2 py-1 text-[11px] leading-none font-medium text-white tabular-nums backdrop-blur-md">
-          {Math.min(current, shown.length - 1) + 1} / {shown.length}
+          {selected + 1} / {shown.length}
         </span>
       </AspectRatio>
 
@@ -91,9 +92,10 @@ export default function AspectRatioDemo({
             type="button"
             data-photo={i}
             aria-label={`Show photo ${i + 1}`}
-            aria-current={i === current || undefined}
-            onClick={() => setCurrent(i)}
-            className="cursor-pointer rounded-[10px] opacity-60 outline-none transition-[opacity,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.94] aria-current:opacity-100 motion-reduce:transition-none"
+            aria-current={i === selected || undefined}
+            aria-disabled={i === selected || undefined}
+            onClick={i === selected ? undefined : () => setCurrent(i)}
+            className="cursor-pointer rounded-[10px] opacity-60 outline-none transition-[opacity,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.94] aria-current:cursor-default aria-current:opacity-100 aria-current:active:scale-100 motion-reduce:transition-none"
           >
             <AspectRatio ratio={1} className="rounded-[10px]">
               <AspectRatioImage src={p.src} />
