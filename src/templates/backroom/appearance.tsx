@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button"
 import { Drawer, DrawerBackdrop, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { createMotionStyle, MotionStyleSwitcher, type MotionStyleValue, usePreference } from "@/components/ui/motion-style"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
-import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from "@/components/ui/slider"
 

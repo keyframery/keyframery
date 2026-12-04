@@ -23,7 +23,7 @@ import { Textarea } from "@/components/ui/textarea"
 
 import { type Collection, type Finish, iso, type Product, type ProductStatus, type Size, type Variant } from "./data"
 import { ErrorPage } from "./errors"
-import { count, money, moneyWhole, plural } from "./format"
+import { count, moneyWhole, plural } from "./format"
 import { Choice, icon, InlineLink, LabelledField, pageStack, PageHeader, PRODUCT_STATUS, PrintPhoto, stockOf } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { lowStockAt, stockLevel, useStore } from "./store"

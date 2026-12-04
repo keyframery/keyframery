@@ -53,7 +53,7 @@ export const auth = {
     await wait(500)
     return code === DEMO_CODE && memberId ? { ok: true } : { ok: false, error: "That code isn't right, or it has expired. Codes change every 30 seconds." }
   },
-  async register(state: State, name: string, email: string, password: string): Promise<Result> {
+  async register(state: State, _name: string, email: string, password: string): Promise<Result> {
     await wait(800)
     if (state.team.some((m) => m.email === email)) return { ok: false, field: "email", error: "There's already an account with this email. Sign in instead." }
     changed.set(email, password)

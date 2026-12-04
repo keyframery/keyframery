@@ -184,7 +184,6 @@ function ShellPanels() {
 /* ------------------------------------------------------------------ the sidebar */
 
 function AppSidebar() {
-  const { state } = useStore()
   const router = useRouter()
   const groups = nav.map((g) => ({ ...g, items: g.items.filter((item) => router.exists(item.to)) })).filter((g) => g.items.length)
   return (

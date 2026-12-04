@@ -540,7 +540,7 @@ function Analytics({ period, loading }: { period: Period; loading: boolean }) {
                     <MeterLabel className="text-[13px] font-medium">{s.label}</MeterLabel>
                     <span className="flex items-baseline gap-2 text-[12px] tabular-nums">
                       <span className="text-muted-foreground">{loading ? "—" : count(s.value)}</span>
-                      <MeterValue className="w-10 text-end font-medium text-foreground">{(state) => percent(s.value / now.sessions, 0)}</MeterValue>
+                      <MeterValue className="w-10 text-end font-medium text-foreground">{() => percent(s.value / now.sessions, 0)}</MeterValue>
                     </span>
                     <MeterTrack className="col-span-2">
                       <MeterIndicator />

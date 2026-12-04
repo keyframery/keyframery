@@ -204,6 +204,8 @@ async function editVariantPrice(page, base) {
 async function adjustVariantStock(page, base) {
   await page.goto(`${base}/inventory?product=p01`, { waitUntil: "commit" })
   await page.getByRole("heading", { name: "Inventory", exact: true }).waitFor()
+  // The server's HTML has the button before the page can open it: wait until the page is live.
+  await page.waitForFunction(() => window.__kfAgent?.snapshot().length)
   const trigger = page.getByRole("button", { name: /^Adjust stock,/ }).first()
   const label = await trigger.getAttribute("aria-label")
   const match = label?.match(/, (\d+) available$/)
