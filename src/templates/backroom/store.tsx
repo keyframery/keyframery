@@ -65,6 +65,8 @@ export type State = {
   period: Period
   /** The signed-in account's security and the card the plan is paid with. */
   account: { twoStep: boolean; card: { brand: string; last4: string; expiry: string } }
+  /** Demo sign-in credentials. They never leave the tab and are reset with the sample store. */
+  passwords: Record<string, string>
   conversations: Conversation[]
   discounts: Discount[]
   apps: App[]
@@ -75,7 +77,7 @@ export type State = {
   adjustments: StockAdjustment[]
 }
 
-const initialState = (): State => ({
+export const initialState = (): State => ({
   orders: seed.orders,
   products: seed.products,
   customers: seed.customers,
@@ -90,6 +92,7 @@ const initialState = (): State => ({
   appearance: DEFAULT_APPEARANCE,
   period: 30,
   account: { twoStep: true, card: { brand: "Visa", last4: "4242", expiry: "08/28" } },
+  passwords: {},
   conversations: extras.conversations,
   discounts: extras.discounts,
   apps: extras.apps,
@@ -118,7 +121,8 @@ type Action =
   | { type: "team/role"; id: string; role: Role }
   | { type: "team/remove"; id: string }
   | { type: "team/update"; id: string; patch: Partial<Omit<Member, "id">> }
-  | { type: "team/register"; member: Member }
+  | { type: "team/register"; member: Member; password: string }
+  | { type: "account/password"; email: string; password: string }
   | { type: "plan/change"; name: string; price: Cents; seats: number }
   | { type: "account/set"; patch: Partial<State["account"]> }
   | { type: "inbox/send"; id: string; message: ChatMessage }
@@ -138,6 +142,7 @@ type Action =
   | { type: "period/set"; period: Period }
   | { type: "session/signIn"; memberId: string }
   | { type: "session/signOut" }
+  | { type: "store/restore"; state: State }
 
 const nowIso = () => new Date().toISOString()
 
@@ -145,7 +150,7 @@ function withEvent(order: Order, kind: OrderEvent["kind"], text: string, by?: st
   return [...order.events, { id: `${order.number}-${order.events.length + 1}-${Date.now()}`, at: nowIso(), kind, text, by, ...(amount ? { amount } : null) }]
 }
 
-function reducer(state: State, action: Action): State {
+export function reducer(state: State, action: Action): State {
   const editOrder = (number: number, edit: (o: Order) => Order) => ({ ...state, orders: state.orders.map((o) => (o.number === number ? edit(o) : o)) })
   switch (action.type) {
     case "order/fulfil":
@@ -209,7 +214,9 @@ function reducer(state: State, action: Action): State {
     case "team/update":
       return { ...state, team: state.team.map((m) => (m.id === action.id ? { ...m, ...action.patch } : m)) }
     case "team/register":
-      return { ...state, team: [...state.team, action.member], session: { memberId: action.member.id } }
+      return { ...state, team: [...state.team, action.member], passwords: { ...state.passwords, [action.member.email.toLowerCase()]: action.password }, session: { memberId: action.member.id } }
+    case "account/password":
+      return { ...state, passwords: { ...state.passwords, [action.email.toLowerCase()]: action.password } }
     case "plan/change":
       return {
         ...state,
@@ -260,6 +267,8 @@ function reducer(state: State, action: Action): State {
       return { ...state, session: { memberId: action.memberId } }
     case "session/signOut":
       return { ...state, session: null }
+    case "store/restore":
+      return { ...action.state, appearance: state.appearance, session: state.session, workspace: state.workspace }
   }
 }
 
@@ -359,15 +368,18 @@ function useActions(dispatch: React.Dispatch<Action>, get: () => State) {
         toaster.success(message)
       },
       /** A new account from the sign-up page: it joins as the owner of a new store and is signed in. */
-      register(name: string, email: string) {
+      register(name: string, email: string, password: string) {
         const id = `m${Date.now().toString(36)}`
-        dispatch({ type: "team/register", member: { id, name, email, role: "owner", title: "", status: "active", lastActive: nowIso() } })
+        dispatch({ type: "team/register", password, member: { id, name, email, role: "owner", title: "", status: "active", lastActive: nowIso() } })
         toaster.success(`Welcome to Backroom, ${name.split(" ")[0]}`)
         return id
       },
       changePlan(name: string, price: Cents, seats: number) {
         dispatch({ type: "plan/change", name, price, seats })
         toaster.success(`You're on the ${name} plan`, { description: `${money(price)} a month from your next bill.` })
+      },
+      setPassword(email: string, password: string) {
+        dispatch({ type: "account/password", email, password })
       },
       setAccount(patch: Partial<State["account"]>, message?: string) {
         dispatch({ type: "account/set", patch })
@@ -502,23 +514,43 @@ function useActions(dispatch: React.Dispatch<Action>, get: () => State) {
 
 export type Actions = ReturnType<typeof useActions>
 
-const StoreContext = React.createContext<{ state: State; actions: Actions } | null>(null)
+export type StoreCheckpoint = { state: State; edits: number }
+export type StoreWrite = { action: Action; state: State; confirmation?: string }
+
+type Store = {
+  state: State
+  actions: Actions
+  checkpoint(): StoreCheckpoint
+  restore(checkpoint: StoreCheckpoint): void
+  editedSince(checkpoint: StoreCheckpoint): boolean
+  subscribeAskWrites(listener: (write: StoreWrite) => void): () => void
+}
+
+const StoreContext = React.createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = React.useReducer(reducer, undefined, initialState)
-  const ref = React.useRef(state)
-  ref.current = state
-  /* Reads the state after a dispatch, so an action's toast can name what it changed. */
-  const get = React.useCallback(() => ref.current, [])
-  const actions = useActions(
-    React.useCallback((action: Action) => {
-      checkStoreWrite(currentAgentSource(), action.type)
-      ref.current = reducer(ref.current, action)
-      dispatch(action)
-    }, []),
-    get,
-  )
-  const value = React.useMemo(() => ({ state, actions }), [state, actions])
+  const [state, setState] = React.useState(initialState)
+  const latest = React.useRef({ state, edits: 0 })
+  const [listeners] = React.useState(() => new Set<(write: StoreWrite) => void>())
+  const get = React.useCallback(() => latest.current.state, [])
+  const apply = React.useCallback((action: Action) => {
+    const origin = checkStoreWrite(currentAgentSource(), action.type)
+    const next = reducer(latest.current.state, action)
+    latest.current = { state: next, edits: latest.current.edits + (origin.ask ? 0 : 1) }
+    setState(next)
+    if (origin.ask && action.type !== "period/set") {
+      for (const listener of listeners) listener({ action, state: next, confirmation: origin.confirmation })
+    }
+  }, [listeners])
+  const actions = useActions(apply, get)
+  const checkpoint = React.useCallback(() => latest.current, [])
+  const restore = React.useCallback((cp: StoreCheckpoint) => apply({ type: "store/restore", state: cp.state }), [apply])
+  const editedSince = React.useCallback((cp: StoreCheckpoint) => latest.current.edits !== cp.edits, [])
+  const subscribeAskWrites = React.useCallback((listener: (write: StoreWrite) => void) => {
+    listeners.add(listener)
+    return () => { listeners.delete(listener) }
+  }, [listeners])
+  const value = React.useMemo(() => ({ state, actions, checkpoint, restore, editedSince, subscribeAskWrites }), [state, actions, checkpoint, restore, editedSince, subscribeAskWrites])
   return <StoreContext value={value}>{children}</StoreContext>
 }
 

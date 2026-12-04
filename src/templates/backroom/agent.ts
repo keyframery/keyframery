@@ -19,6 +19,7 @@ export function currentAgentSource(): ChangeSource {
 }
 
 let storeVersion = 0
+let askSignal: AbortSignal | undefined
 let permission: { signal: AbortSignal; mark: Element | undefined; text: string; version: number } | undefined
 
 export function checkStoreWrite(source: ChangeSource, action: string) {
@@ -29,6 +30,7 @@ export function checkStoreWrite(source: ChangeSource, action: string) {
   )) throw new Error("This change requires approval from the person.")
   storeVersion++
   if (source === "agent" && permission) permission.version = storeVersion
+  return { ask: source === "agent" && askSignal !== undefined, confirmation: permission?.text }
 }
 
 function anchorFor(step: AgentAction) {
@@ -81,4 +83,21 @@ export function startAgent(): Agent | null {
   // Beta.24 runs this caller filter in addition to the bridge policy. Only the bridge asks.
   unregister ??= registerTools(agent, { allow: () => true })
   return agent
+}
+
+/** The installed pointer forwards its own signal to act. Combine it with Stop's turn signal. */
+export function runAskSteps(bridge: Agent, input: Parameters<Agent["act"]>[0], signal: AbortSignal) {
+  return pointer.run({
+    snapshot: bridge.snapshot,
+    subscribe: bridge.subscribe,
+    async act(steps, options) {
+      const linked = AbortSignal.any(options?.signal ? [signal, options.signal] : [signal])
+      askSignal = linked
+      try {
+        return await bridge.act(steps, { signal: linked })
+      } finally {
+        askSignal = undefined
+      }
+    },
+  }, input)
 }

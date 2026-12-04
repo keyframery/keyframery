@@ -6,7 +6,7 @@
    ─── Replace `auth` with your sign-in service ───────────────────────────────────────────────────
    Every page talks only to the `auth` object below. It checks the sample team in memory: every
    member's password is `tideline-2026`, and the two-step code is `246810`. To go live, keep the
-   same five functions and call your backend (Auth.js, Clerk, Supabase, your own API) from them. */
+   validation functions and call your backend (Auth.js, Clerk, Supabase, your own API) from them. */
 
 import { withSource } from "@ui-sdk/react/observe"
 import { ArrowLeft, MailCheck } from "lucide-react"
@@ -28,8 +28,6 @@ import { type State, toaster, useStore } from "./store"
 
 const DEMO_PASSWORD = "tideline-2026"
 const DEMO_CODE = "246810"
-/** Passwords changed this session (Settings › Account, Reset password), by email. */
-const changed = new Map<string, string>()
 const wait = (ms = 650) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export const passwordRules = [
@@ -39,7 +37,7 @@ export const passwordRules = [
 ]
 
 /** Whether a password is right for an email. Used by Settings › Account too. */
-export const checkPassword = (email: string, password: string) => password === (changed.get(email.toLowerCase()) ?? DEMO_PASSWORD)
+export const checkPassword = (state: State, email: string, password: string) => password === (state.passwords[email.toLowerCase()] ?? DEMO_PASSWORD)
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; field?: string; error: string }
 
@@ -47,7 +45,7 @@ export const auth = {
   async signIn(state: State, email: string, password: string): Promise<Result<{ memberId: string; needsCode: boolean }>> {
     await wait()
     const member = state.team.find((m) => m.email === email.trim().toLowerCase())
-    if (!member || !checkPassword(member.email, password)) return { ok: false, error: "That email and password don't match. Check both, or reset your password." }
+    if (!member || !checkPassword(state, member.email, password)) return { ok: false, error: "That email and password don't match. Check both, or reset your password." }
     if (member.status === "invited") return { ok: false, field: "email", error: "This invitation hasn't been accepted yet. Open the link in the email." }
     return { ok: true, memberId: member.id, needsCode: state.account.twoStep }
   },
@@ -55,10 +53,9 @@ export const auth = {
     await wait(500)
     return code === DEMO_CODE && memberId ? { ok: true } : { ok: false, error: "That code isn't right, or it has expired. Codes change every 30 seconds." }
   },
-  async register(state: State, _name: string, email: string, password: string): Promise<Result> {
+  async register(state: State, email: string): Promise<Result> {
     await wait(800)
     if (state.team.some((m) => m.email === email)) return { ok: false, field: "email", error: "There's already an account with this email. Sign in instead." }
-    changed.set(email, password)
     return { ok: true }
   },
   async requestReset(email: string): Promise<Result> {
@@ -66,15 +63,10 @@ export const auth = {
     // Always answer the same way, so the page doesn't reveal who has an account.
     return email ? { ok: true } : { ok: false, field: "email", error: "Enter your email." }
   },
-  async resetPassword(email: string, token: string, password: string): Promise<Result> {
+  async resetPassword(token: string): Promise<Result> {
     await wait()
     if (token !== "demo") return { ok: false, error: "This link has expired. Ask for a new one." }
-    changed.set(email.toLowerCase(), password)
     return { ok: true }
-  },
-  /** Settings › Account: a new password for the signed-in person. */
-  setPassword(email: string, password: string) {
-    changed.set(email.toLowerCase(), password)
   },
 }
 
@@ -341,10 +333,10 @@ export function SignUpPage() {
     setBusy(true)
     const email = form.email.trim().toLowerCase()
     const source = currentAgentSource()
-    const result = await auth.register(state, form.name.trim(), email, form.password)
+    const result = await auth.register(state, email)
     setBusy(false)
     if (!result.ok) return setErrors({ [result.field ?? "email"]: result.error })
-    withSource(source, () => actions.register(form.name.trim(), email))
+    withSource(source, () => actions.register(form.name.trim(), email, form.password))
     router.navigate("/")
   }
 
@@ -444,6 +436,7 @@ export function ForgotPasswordPage() {
 }
 
 export function ResetPasswordPage() {
+  const { actions } = useStore()
   const router = useRouter()
   const email = router.query.get("email") ?? ""
   const token = router.query.get("token") ?? ""
@@ -461,10 +454,11 @@ export function ResetPasswordPage() {
     setErrors(next)
     if (Object.keys(next).length) return
     setBusy(true)
-    const result = await auth.resetPassword(email, token, password)
+    const source = currentAgentSource()
+    const result = await auth.resetPassword(token)
     setBusy(false)
     if (!result.ok) return setErrors({ password: result.error })
-    toaster.success("Password changed", { description: "Sign in with your new password." })
+    withSource(source, () => actions.setPassword(email, password))
     router.navigate(`/sign-in?email=${encodeURIComponent(email)}`)
   }
 

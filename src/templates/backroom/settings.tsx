@@ -32,7 +32,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils"
 
 import { AppearanceSections } from "./appearance"
-import { auth, checkPassword, passwordRules } from "./auth"
+import { checkPassword, passwordRules } from "./auth"
 import type { Member, Role, StoreSettings } from "./data"
 import { ago, date, money, plural } from "./format"
 import { Choice, csvCell, downloadText, icon, LabelledField, pageStack, PageHeader, PersonAvatar } from "./kit"
@@ -216,16 +216,15 @@ function Account() {
   }
   const savePassword = () => {
     const next: Record<string, string> = {}
-    if (!checkPassword(person.email, pw.current)) next.current = "That isn't your current password."
+    if (!checkPassword(state, person.email, pw.current)) next.current = "That isn't your current password."
     const failed = passwordRules.find((rule) => !rule.test(pw.next))
     if (failed) next.next = `The new password needs ${failed.label.toLowerCase()}.`
     else if (pw.next === pw.current) next.next = "Choose a password you haven't used here."
     if (pw.confirm !== pw.next) next.confirm = "The two new passwords don't match."
     setPwErrors(next)
     if (Object.keys(next).length) return
-    auth.setPassword(person.email, pw.next)
+    actions.setPassword(person.email, pw.next)
     setPw({ current: "", next: "", confirm: "" })
-    actions.setAccount({}, "Password changed")
   }
   const pass = (key: keyof typeof pw, label: string, autoComplete: string) => (
     <LabelledField label={label} error={pwErrors[key]}>
