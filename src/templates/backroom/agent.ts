@@ -45,7 +45,7 @@ export function currentAgentSource(): ChangeSource {
 let storeVersion = 0
 let askSignal: AbortSignal | undefined
 let askPermission: AskPermission | undefined
-let webMcpActing = false
+const grantedWithoutCard = new WeakSet<AgentAction>()
 let permission: { signal: AbortSignal; mark: Element | undefined; text: string; version: number } | undefined
 
 export function checkStoreWrite(source: ChangeSource, action: string) {
@@ -88,7 +88,10 @@ const wrapped = pointer.wrapAllow({
     ...approvals,
     allow(step, context) {
       if (askPermission && (askPermission.all || askPermission.mode === "never" ||
-        (askPermission.mode === "risky" && !isRiskyChange(step)))) return true
+        (askPermission.mode === "risky" && !isRiskyChange(step)))) {
+        if (step.confirm !== undefined) grantedWithoutCard.add(step)
+        return true
+      }
       return approvals.allow(step, context)
     },
   },
@@ -129,19 +132,9 @@ export function startAgent(): Agent | null {
   if (typeof window === "undefined") return null
   agent ??= createAgent({ allow })
   window.__kfAgent = agent
-  const bridge = agent
-  unregister ??= registerTools({
-    ...bridge,
-    async act(input, options) {
-      if (askSignal || webMcpActing) return { ok: false, appeared: [], values: {}, steps: [], error: { step: 0, message: "Another action is already running." } }
-      webMcpActing = true
-      try {
-        return await bridge.act(input, options)
-      } finally {
-        webMcpActing = false
-      }
-    },
-  }, { allow: () => askSignal === undefined })
+  // WebMCP applies its caller filter after the bridge policy. A grant made
+  // during a concurrent Ask act must never authorize a WebMCP step.
+  unregister ??= registerTools(agent, { allow: (step) => askSignal === undefined && !grantedWithoutCard.has(step) })
   return agent
 }
 
@@ -151,7 +144,6 @@ export function runAskSteps(bridge: Agent, input: Parameters<Agent["act"]>[0], s
     snapshot: bridge.snapshot,
     subscribe: bridge.subscribe,
     async act(steps, options) {
-      if (webMcpActing) throw new Error("Another action is already running.")
       const linked = AbortSignal.any(options?.signal ? [signal, options.signal] : [signal])
       askSignal = linked
       askPermission = grant
