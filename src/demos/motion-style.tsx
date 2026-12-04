@@ -105,6 +105,12 @@ export default function MotionStyleDemo({
     ...(keyColour ? { "--motion-style-key": keyColour } : {}),
     ...(ink ? { "--motion-style-ink": ink } : {}),
   } as React.CSSProperties
+  const [enabled, setEnabled] = React.useState(false)
+  const [schedule, setSchedule] = React.useState("today")
+  const [saved, setSaved] = React.useState({ enabled: false, schedule: "today" })
+  const [confirmed, setConfirmed] = React.useState(false)
+  const changed = enabled !== saved.enabled || schedule !== saved.schedule
+
   return (
     <MotionStyle preference={demoMotion}>
       <div style={{ ...theme, maxWidth: width, gap }} className="flex w-full max-w-[380px] flex-col items-center gap-5">
@@ -115,9 +121,16 @@ export default function MotionStyleDemo({
               <div className="text-[15px] font-semibold tracking-tight">{title}</div>
               <div className="mt-0.5 text-[12px] text-muted-foreground">{description}</div>
             </div>
-            <Switch aria-label={title} />
+            <Switch aria-label={title} checked={enabled} onCheckedChange={(next) => {
+              setEnabled(next)
+              setConfirmed(false)
+            }} />
           </div>
-          <Tabs defaultValue="today" className="mt-5">
+          <Tabs value={schedule} onValueChange={(next) => {
+            if (next === null) return
+            setSchedule(next)
+            setConfirmed(false)
+          }} className="mt-5">
             <TabsList aria-label="Schedule">
               <TabsTab value="today">{today}</TabsTab>
               <TabsTab value="weekdays">{weekdays}</TabsTab>
@@ -125,8 +138,18 @@ export default function MotionStyleDemo({
             </TabsList>
           </Tabs>
           <div className="mt-5 flex justify-end gap-2">
-            <Button variant="ghost">Cancel</Button>
-            <Button variant="primary">{saveLabel}</Button>
+            <Button variant="ghost" disabled={!changed} onClick={() => {
+              setEnabled(saved.enabled)
+              setSchedule(saved.schedule)
+            }}>
+              Cancel
+            </Button>
+            <Button variant="primary" disabled={confirmed} onClick={() => {
+              setSaved({ enabled, schedule })
+              setConfirmed(true)
+            }}>
+              {confirmed ? "Saved" : saveLabel}
+            </Button>
           </div>
         </div>
       </div>
