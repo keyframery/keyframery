@@ -43,6 +43,14 @@ const alignments = [
   { value: "right", label: "Align right", d: "M2.75 4h10.5M6.75 8h6.5M4.75 12h8.5" },
 ]
 
+type Formatting = { styles: string[]; align: string; linked: boolean }
+
+const initialHistory: Formatting[] = [
+  { styles: [], align: "left", linked: false },
+  { styles: ["bold"], align: "left", linked: false },
+  { styles: ["italic"], align: "left", linked: false },
+]
+
 export const controls = {
   orientation: { type: "select", label: "Orientation", options: ["horizontal", "vertical"], default: "horizontal" },
   loop: { type: "switch", label: "Loop", default: true, group: "Behaviour" },
@@ -119,8 +127,17 @@ export default function ToolbarDemo({
     ...(accent ? { "--toolbar-accent": accent } : {}),
     ...(keyFill ? { "--toolbar-key": keyFill } : {}),
   } as React.CSSProperties
-  const [styles, setStyles] = React.useState(["bold"])
-  const [align, setAlign] = React.useState("left")
+  const [history, setHistory] = React.useState({ steps: initialHistory, index: 1 })
+  const formatting = history.steps[history.index]
+  const { align, linked } = formatting
+  const styles = multiple ? formatting.styles : formatting.styles.slice(0, 1)
+
+  function format(change: Partial<Formatting>) {
+    setHistory(({ steps, index }) => ({
+      steps: [...steps.slice(0, index + 1), { ...steps[index], ...change }],
+      index: index + 1,
+    }))
+  }
 
   return (
     <div style={{ ...theme, maxWidth: width, display: orientation === "vertical" ? "flex" : undefined, alignItems: "center", gap: 12 }} className="relative mb-5 w-full">
@@ -141,6 +158,7 @@ export default function ToolbarDemo({
               styles.includes("bold") && "font-semibold",
               styles.includes("italic") && "italic",
               styles.includes("underline") && "underline decoration-[1.5px] underline-offset-[3px]",
+              linked && "text-primary underline decoration-[1.5px] underline-offset-[3px]",
             )}
           >
             {content}
@@ -150,14 +168,14 @@ export default function ToolbarDemo({
       </article>
 
       <Toolbar orientation={orientation} loop={loop} disabled={disabled} aria-label="Formatting" className={orientation === "vertical" ? "relative max-h-[400px] shrink-0 overflow-y-auto" : "absolute -bottom-5 left-1/2 -translate-x-1/2"}>
-        <ToolbarButton aria-label="Undo" focusableWhenDisabled={focusableWhenDisabled}>
+        <ToolbarButton aria-label="Undo" disabled={history.index === 0} focusableWhenDisabled={focusableWhenDisabled} onClick={() => setHistory((now) => ({ ...now, index: now.index - 1 }))}>
           <Icon d="M5.75 3.75l-3 3 3 3M3 6.75h6.5a3.25 3.25 0 010 6.5h-2" />
         </ToolbarButton>
-        <ToolbarButton aria-label="Redo" disabled={redoDisabled} focusableWhenDisabled={focusableWhenDisabled}>
+        <ToolbarButton aria-label="Redo" disabled={redoDisabled || history.index === history.steps.length - 1} focusableWhenDisabled={focusableWhenDisabled} onClick={() => setHistory((now) => ({ ...now, index: now.index + 1 }))}>
           <Icon d="M10.25 3.75l3 3-3 3M13 6.75H6.5a3.25 3.25 0 000 6.5h2" />
         </ToolbarButton>
         <ToolbarSeparator />
-        <ToolbarToggleGroup multiple={multiple} orientation={orientation} loop={loop} value={multiple ? styles : styles.slice(0, 1)} onValueChange={setStyles} aria-label="Text style">
+        <ToolbarToggleGroup multiple={multiple} orientation={orientation} loop={loop} value={styles} onValueChange={(next) => format({ styles: next })} aria-label="Text style">
           <ToolbarToggle value="bold" aria-label="Bold">
             <span className="font-bold">B</span>
           </ToolbarToggle>
@@ -171,7 +189,7 @@ export default function ToolbarDemo({
         <ToolbarSeparator />
         <ToolbarToggleGroup
           value={align ? [align] : []} orientation={orientation} loop={loop}
-          onValueChange={([next]) => setAlign(next ?? "")}
+          onValueChange={([next]) => format({ align: next ?? "" })}
           deselectable={deselectable}
           aria-label="Alignment"
         >
@@ -182,7 +200,7 @@ export default function ToolbarDemo({
           ))}
         </ToolbarToggleGroup>
         <ToolbarSeparator />
-        <ToolbarButton focusableWhenDisabled={focusableWhenDisabled} className="px-2" data-play="link">
+        <ToolbarButton focusableWhenDisabled={focusableWhenDisabled} className="px-2 aria-pressed:text-foreground" data-play="link" aria-pressed={linked} onClick={() => format({ linked: !linked })}>
           <Icon d="M6.9 9.1a2.6 2.6 0 003.7 0l1.9-1.9a2.6 2.6 0 00-3.7-3.7l-.7.7M9.1 6.9a2.6 2.6 0 00-3.7 0L3.5 8.8a2.6 2.6 0 003.7 3.7l.7-.7" />
           {linkLabel}
         </ToolbarButton>

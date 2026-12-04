@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { Button } from "@/components/ui/button"
 import { Separator, SeparatorLabel } from "@/components/ui/separator"
 
 export const meta = { name: "Separator", group: "Layout" }
@@ -14,9 +15,6 @@ const views = [
   { id: "profile", label: "Profile" },
   { id: "signin", label: "Sign in" },
 ] as const
-
-const key =
-  "inline-flex h-9 w-full items-center justify-center rounded-[10px] text-[13px] leading-none font-medium outline-none transition-[scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
 
 const keySurface =
   "bg-background shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)]"
@@ -52,33 +50,56 @@ function Profile({ orientation, decorative, name, occupation, items, gap }: { or
 }
 
 function SignIn({ heading, label, gap }: { heading: string; label: string; gap: number }) {
+  const [result, setResult] = React.useState<"passkey" | "email" | "invalid" | null>(null)
+  const email = React.useRef<HTMLInputElement>(null)
+  const message = result === "passkey"
+    ? "You’re signed in."
+    : result === "email"
+      ? "Check your inbox for a sign-in link."
+      : result === "invalid"
+        ? "Enter a valid email address."
+        : "Sign in to see your orders and saved pieces."
+
   return (
-    <div style={{ gap }} className="flex flex-col">
+    <form style={{ gap }} className="flex flex-col" noValidate onSubmit={(event) => {
+      event.preventDefault()
+      const valid = email.current?.validity.valid
+      setResult(valid ? "email" : "invalid")
+      if (!valid) email.current?.focus()
+    }}>
       <div className="flex flex-col gap-1.5">
         <span className="text-[15px] leading-none font-semibold tracking-tight">{heading}</span>
-        <span className="text-[12px] leading-none text-muted-foreground">Sign in to see your orders and saved pieces.</span>
+        <span role="status" className={`text-[12px] leading-4 ${result === "invalid" ? "text-destructive" : "text-muted-foreground"}`}>{message}</span>
       </div>
-      <button
+      <Button
         type="button"
-        className={`${key} bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.25)]`}
+        variant="primary"
+        size="lg"
+        disabled={result === "passkey"}
+        onClick={() => setResult("passkey")}
       >
         Sign in with passkey
-      </button>
+      </Button>
       <div className="flex items-center">
         <Separator decorative />
         <SeparatorLabel>{label}</SeparatorLabel>
         <Separator decorative />
       </div>
       <input
+        ref={email}
         type="email"
+        required
+        disabled={result === "passkey"}
+        aria-invalid={result === "invalid" || undefined}
+        onChange={() => setResult(null)}
         placeholder="you@example.com"
         aria-label="Email"
         className="h-9 rounded-[10px] bg-background px-3 text-[13px] outline-none shadow-[0_0_0_1px_rgb(0_0_0/0.09),0_1px_2px_rgb(0_0_0/0.05)] placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/25 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]"
       />
-      <button type="button" className={`${key} ${keySurface}`}>
+      <Button type="submit" size="lg" disabled={result === "passkey" || result === "email"}>
         Email me a link
-      </button>
-    </div>
+      </Button>
+    </form>
   )
 }
 

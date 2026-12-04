@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { Button } from "@/components/ui/button"
 import {
   createTokenInputController,
   TokenInput,
@@ -146,6 +147,28 @@ export default function TokenInputDemo({
   const people = value.filter((segment) => typeof segment !== "string")
   const left = suggested.filter((email) => !people.some((token) => token.value === email))
   const typo = people.some((token) => token.status === "unresolved")
+  const draft = value.some((segment) => typeof segment === "string" && segment.trim())
+  const [feedback, setFeedback] = React.useState("")
+  const [copied, setCopied] = React.useState(false)
+  const copyTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  React.useEffect(() => () => clearTimeout(copyTimer.current), [])
+
+  function copyLink() {
+    clearTimeout(copyTimer.current)
+    setCopied(true)
+    copyTimer.current = setTimeout(() => setCopied(false), 1600)
+  }
+
+  function sendInvites() {
+    if (disabled || readOnly || !people.length) return
+    if (typo || draft) {
+      setFeedback(typo ? "Check the highlighted addresses before sending." : "Finish entering the last address before sending.")
+      return
+    }
+    editorRef.current?.blur()
+    setValue([])
+    setFeedback(people.length === 1 ? "1 invitation sent" : `${people.length} invitations sent`)
+  }
 
   return (
     <div style={{ ...theme, maxWidth: width }} className="w-full">
@@ -156,9 +179,12 @@ export default function TokenInputDemo({
         <span className="text-[12px] text-muted-foreground tabular-nums">{people.length} people</span>
       </div>
       <TokenInput
-        value={value} disabled={disabled} readOnly={readOnly} required={required} tokenDeletion={tokenDeletion} copy={copy} submitShortcut={submitShortcut === "default" ? undefined : submitShortcut} onSubmit={submitShortcut === "default" ? undefined : () => editorRef.current?.blur()}
+        value={value} disabled={disabled} readOnly={readOnly} required={required} tokenDeletion={tokenDeletion} copy={copy} submitShortcut={submitShortcut === "default" ? undefined : submitShortcut} onSubmit={submitShortcut === "default" ? undefined : sendInvites}
         controller={invites}
-        onValueChange={(next) => setValue(tokenize(next))}
+        onValueChange={(next) => {
+          setFeedback("")
+          setValue(tokenize(next))
+        }}
         renderToken={(token) => (
           <TokenInputToken>
             <span className="-ml-1 grid size-4 place-items-center rounded-full bg-muted text-[9px] font-semibold text-muted-foreground in-data-selected:bg-primary-foreground/20 in-data-selected:text-primary-foreground in-data-unresolved:bg-destructive/15 in-data-unresolved:text-destructive">
@@ -179,7 +205,7 @@ export default function TokenInputDemo({
               type="button"
               data-suggest={email} disabled={disabled || readOnly}
               onClick={() => invites.insert(emailToken(email), { at: "end" })}
-              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[12px] leading-none font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-[color,background-color,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] motion-reduce:transition-none"
+              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[12px] leading-none font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-[color,background-color,scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop enabled:hover:bg-accent enabled:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
             >
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" className="size-3">
                 <path d="M8 3.5v9M3.5 8h9" />
@@ -188,23 +214,16 @@ export default function TokenInputDemo({
             </button>
           ))}
       </div>
-      <p className={"mt-2 text-[12px] " + (typo ? "text-destructive" : "text-muted-foreground")}>
-        {typo ? "One address looks mistyped. Did you mean gmail.com?" : "Type an email and press space or comma."}
+      <p role="status" className={"mt-2 text-[12px] " + (typo ? "text-destructive" : "text-muted-foreground")}>
+        {feedback || (typo ? "One address looks mistyped. Did you mean gmail.com?" : "Type an email and press space or comma.")}
       </p>
       <div className="mt-5 flex justify-end gap-2">
-        <button
-          type="button"
-          className="h-8 cursor-pointer rounded-[9px] bg-background px-3 text-[13px] leading-none font-medium shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] transition-[scale,translate] duration-[calc(100ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px active:scale-[0.985] dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)]"
-        >
-          Copy invite link
-        </button>
-        <button
-          type="button"
-          disabled={people.length === 0}
-          className="h-8 cursor-pointer rounded-[9px] bg-primary px-3 text-[13px] leading-none font-medium text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.25)] transition-[scale,translate,opacity] duration-[calc(100ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px active:scale-[0.985] disabled:pointer-events-none disabled:opacity-50"
-        >
+        <Button onClick={copyLink} className="min-w-[118px]">
+          {copied ? "Link copied" : "Copy invite link"}
+        </Button>
+        <Button variant="primary" disabled={disabled || readOnly || people.length === 0} onClick={sendInvites}>
           Send {people.length} {people.length === 1 ? "invite" : "invites"}
-        </button>
+        </Button>
       </div>
     </div>
   )
