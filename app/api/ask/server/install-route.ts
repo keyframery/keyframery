@@ -4,7 +4,8 @@ import { createAskHandlers } from "./template"
 
 export const maxDuration = 60
 
-// Set this to your provider's AI SDK model. Keep credentials in server environment variables.
+// Set this to your provider's AI SDK model, e.g. "anthropic/claude-haiku-5.5" for Vercel AI Gateway.
+// Keep credentials in server environment variables.
 const model: LanguageModel | undefined = undefined
 
 // Before going live, authenticate this endpoint and authorise every write on your server for the

@@ -177,8 +177,10 @@ Follow the [React install steps](#install) in a Next.js App Router project. The 
 
 In `app/api/ask/route.ts`, replace `undefined` on the `model` line with an AI SDK `LanguageModel` that supports tools. A Gateway model ID works as a string. For a direct provider, install its package and import the provider in this same file.
 
-- **Vercel AI Gateway.** Use `"anthropic/claude-haiku-4.5"` with `AI_GATEWAY_API_KEY`.
-- **Anthropic.** Use `anthropic("claude-haiku-4-5-20251001")` from `@ai-sdk/anthropic` with `ANTHROPIC_API_KEY`.
+We tested Ask with Claude Haiku 5.5 and recommend it as a starting point.
+
+- **Vercel AI Gateway.** Use `"anthropic/claude-haiku-5.5"` with `AI_GATEWAY_API_KEY`.
+- **Anthropic.** Use `anthropic("claude-haiku-5-5")` from `@ai-sdk/anthropic` with `ANTHROPIC_API_KEY`.
 - **Neon.** Use `neon("claude-haiku-5-5")` from `@neon/ai-sdk-provider` with `NEON_AI_GATEWAY_BASE_URL` and `NEON_AI_GATEWAY_TOKEN`.
 
 </Step>
