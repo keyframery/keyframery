@@ -65,18 +65,20 @@ function showStory(root: HTMLElement) {
     .find((element) => element.textContent?.trim() === text && (root.contains(element) || element.closest('[role="dialog"]')))
   /* Keys go to whatever the calendar focused, the way a keyboard user's would. */
   const key = (name: string) => (document.activeElement ?? root).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }))
+  /* Steps marked overlay open the details or a day's list. On a phone those are sheets over the whole page, so a
+     narrow calendar plays only the steps that stay inside it. */
   return [
     { action: () => click(slot("next")), hold: 1300 },
     { action: () => click(slot("previous")), hold: 900 },
-    { action: () => click(`${slot("event")}[data-event-id="${followUpId}"]`), hold: 1700 },
-    { action: () => button("Move")?.click(), hold: 700 },
-    { action: () => key("ArrowRight"), hold: 650 },
-    { action: () => key("ArrowDown"), hold: 450 },
-    { action: () => key("ArrowDown"), hold: 1100 },
-    { action: () => key("Enter"), hold: 900 },
+    { action: () => click(`${slot("event")}[data-event-id="${followUpId}"]`), hold: 1700, overlay: true },
+    { action: () => button("Move")?.click(), hold: 700, overlay: true },
+    { action: () => key("ArrowRight"), hold: 650, overlay: true },
+    { action: () => key("ArrowDown"), hold: 450, overlay: true },
+    { action: () => key("ArrowDown"), hold: 1100, overlay: true },
+    { action: () => key("Enter"), hold: 900, overlay: true },
     { action: () => click(`${slot("day-strip")} ${slot("day-button")}[data-date="2026-12-04"]`), hold: 1300 },
     { action: () => Array.from(root.querySelectorAll<HTMLElement>(`${slot("view-trigger")} [data-slot="segmented-control-item"]`)).find((item) => item.textContent === "Month")?.click(), hold: 1500 },
-    { action: () => click(slot("more")), hold: 2400 },
+    { action: () => click(slot("more")), hold: 2400, overlay: true },
   ]
 }
 
@@ -112,6 +114,14 @@ function useSchedulePlayback(
 
     const story = showStory(root)
     let index = 0
+    /* The story moves focus the way a keyboard user would. A real focus also scrolls the page to it, which would pull
+       someone reading above or below the calendar to it, so while the story plays its focus leaves the page where it is.
+       Any key or press of the reader's stops the story and puts focus back as it was. */
+    const focus = HTMLElement.prototype.focus
+    HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
+      const story = root.contains(this) || this.closest('[data-slot="popover-content"], [role="dialog"]')
+      focus.call(this, story ? { ...options, preventScroll: true } : options)
+    }
     let timer: ReturnType<typeof setTimeout> | undefined
     let visible = false
     let disposed = false
@@ -122,6 +132,7 @@ function useSchedulePlayback(
     }
     const stop = () => {
       disposed = true
+      HTMLElement.prototype.focus = focus
       clear()
       root.removeAttribute("data-autoplaying")
     }
@@ -146,6 +157,10 @@ function useSchedulePlayback(
           return
         }
         const step = story[index++]
+        if (step.overlay && root.querySelector("[data-compact]")) {
+          schedule(0)
+          return
+        }
         step.action()
         schedule(step.hold)
       }, motion.matches ? wait : wait * speed)
