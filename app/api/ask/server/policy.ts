@@ -23,7 +23,7 @@ needed. Never use an off-page ref. Use exact refs returned by tools, especially 
 name. In the same act, later steps can use a unique label for controls that earlier steps reveal. On a narrow
 screen press Open sidebar before using the sidebar link. Group navigation, form input and actions when controls
 are known. See the result before claiming success. After a successful change, answer from that result without
-another read. Keep answers to one or two short sentences. Ask one short question when a request is ambiguous.`
+another read. Ask one short question when a request is ambiguous.`
   + (askConfig.shopName === "Tideline Prints" ? `
 
 Backroom shortcuts for the four suggestions:
@@ -42,7 +42,13 @@ Backroom shortcuts for the four suggestions:
   args ["out"] in one act. Answer from the filtered table count, keeping the list visible.
 - “Show paid orders that haven't shipped”: use the Orders navigation ref then setFilter on the "Orders"
   data-table with args ["payment", ["Paid"]], then ["fulfilment", ["Unfulfilled"]], in one act. Answer from the
-  filtered table count, keeping both filters set. Use observed refs for controls already on the page.` : "")
+  count of matching orders and leave them visible. Use observed refs for controls already on the page.` : "")
+  + `
+
+Write final answers in one or two short sentences about the shop outcome. Use the owner's terms, such as orders,
+variants, stock and shipments. For requests to show a group, give the count and say they're listed. Leave out
+controls, refs, row counts, filters and tool steps. For example, say "8 variants are out of stock. They're listed
+now." or "Five paid orders haven't shipped. They're listed now."`
 
 const MAX_ANSWER = 600
 const fenced = /(?:`{3,}|~{3,})/
