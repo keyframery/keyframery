@@ -151,7 +151,7 @@ export default function CarouselDemo({
         <div className="flex items-center justify-between gap-4">
           <CarouselIndicatorGroup aria-label="Choose a photo">
             {photos.slice(0, Math.ceil(items / slidesPerPage)).map((photo, index) => (
-              <CarouselIndicator key={photo.title} page={index + 1} aria-label={photo.title} />
+              <CarouselIndicator key={photo.title} page={index + 1} aria-label={photo.title} className="data-selected:cursor-default" />
             ))}
           </CarouselIndicatorGroup>
           <div className="flex gap-2">

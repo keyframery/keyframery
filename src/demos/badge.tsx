@@ -38,7 +38,7 @@ export const play = [
 /* What the Customize panel under the preview offers. The demo takes the same names as props. */
 
 const key =
-  "inline-flex h-7 cursor-pointer items-center rounded-[8px] bg-background px-2.5 text-[12px] leading-none font-medium text-foreground outline-none select-none shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] transition-[scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] motion-reduce:transition-none"
+  "inline-flex h-7 cursor-pointer items-center rounded-[8px] bg-background px-2.5 text-[12px] leading-none font-medium text-foreground outline-none select-none shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] transition-[scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop enabled:active:scale-[0.96] disabled:cursor-default disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] motion-reduce:transition-none"
 
 type Thread = { id: string; from: string; initials: string; subject: string; time: string; add: number }
 
@@ -106,24 +106,29 @@ export default function BadgeDemo({
   } as React.CSSProperties
   const [unread, setUnread] = React.useState(start)
   const [delayed, setDelayed] = React.useState(false)
-  const total = Object.values(unread).reduce((a, b) => a + b, 0)
+  const [extraUnread, setExtraUnread] = React.useState(count)
+  React.useEffect(() => setExtraUnread(count), [count])
+  const total = Object.values(unread).reduce((a, b) => a + b, extraUnread)
 
   const receive = () => {
     setUnread((u) => Object.fromEntries(threads.map((t) => [t.id, u[t.id] + t.add])))
     setDelayed((d) => !d)
   }
-  const readAll = () => setUnread(Object.fromEntries(threads.map((t) => [t.id, 0])))
+  const readAll = () => {
+    setUnread(Object.fromEntries(threads.map((t) => [t.id, 0])))
+    setExtraUnread(0)
+  }
 
   return (
     <div style={{ ...theme, maxWidth: width }} className="w-full rounded-[16px] bg-card text-card-foreground shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.04),0_4px_12px_-6px_rgb(0_0_0/0.08)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_6px_16px_-6px_rgb(0_0_0/0.6)]">
       <div className="flex items-center gap-2 px-4 pt-4 pb-3">
         <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
-        <Badge count={total + count} max={max} variant={variant} />
+        <Badge count={total} max={max} variant={variant} />
         <div className="ml-auto flex gap-1.5">
           <button type="button" data-play="receive" className={key} onClick={receive}>
             {receiveLabel}
           </button>
-          <button type="button" data-play="read" className={key} onClick={readAll}>
+          <button type="button" data-play="read" className={key} onClick={readAll} disabled={total === 0}>
             {readLabel}
           </button>
         </div>

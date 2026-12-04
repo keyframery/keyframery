@@ -141,7 +141,12 @@ export default function StatDemo({
     <div className="@container w-full max-w-[1040px]" style={vars}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="text-[15px] font-semibold tracking-tight">{title}</div>
-        <SegmentedControl aria-label="Period" value={span} onValueChange={(next) => next && setSpan(next as Days)}>
+        <SegmentedControl
+          aria-label="Period"
+          value={span}
+          onValueChange={(next) => next && setSpan(next as Days)}
+          className="[&_[aria-checked=true]]:cursor-default [&_[aria-checked=true]:hover]:bg-transparent"
+        >
           <SegmentedControlItem value="7">7 days</SegmentedControlItem>
           <SegmentedControlItem value="30">30 days</SegmentedControlItem>
           <SegmentedControlItem value="90">90 days</SegmentedControlItem>
