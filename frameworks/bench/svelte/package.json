@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Svelte bench: renders Keyframery's Svelte example ports at #/<slug>/<example>.",
   "scripts": {
-    "dev": "vite --port 4717 --strictPort",
+    "dev": "vite --port ${KF_SVELTE_BENCH_PORT:-4717} --strictPort",
     "build": "vite build"
   },
   "dependencies": {

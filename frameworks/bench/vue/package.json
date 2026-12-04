@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Vue bench: renders frameworks/bench/examples/vue/<slug>/<example>.vue at #/<slug>/<example> with the generated components in frameworks/vue.",
-  "scripts": { "dev": "vite --port 4715 --strictPort" },
+  "scripts": { "dev": "vite --port ${KF_VUE_BENCH_PORT:-4715} --strictPort" },
   "dependencies": {
     "@lucide/vue": "1.73.0",
     "@ui-sdk/core": "0.1.0-beta.23",

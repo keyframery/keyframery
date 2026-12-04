@@ -26,7 +26,7 @@ fs.mkdirSync(output, { recursive: true })
             const mobile = variant === "mobile"
             await page.setViewportSize({ width: mobile ? 390 : 1100, height: mobile ? 840 : 760 })
             await page.emulateMedia({ reducedMotion: variant === "reduced" ? "reduce" : "no-preference" })
-            await page.goto(`http://localhost:4610/?theme=${variant === "dark" ? "dark" : "light"}&play=off${mobile ? "&w=390" : ""}#/${slug}`, { waitUntil: "networkidle" })
+            await page.goto(`http://localhost:${process.env.KF_LAB_PORT || 4610}/?theme=${variant === "dark" ? "dark" : "light"}&play=off${mobile ? "&w=390" : ""}#/${slug}`, { waitUntil: "networkidle" })
             const demo = page.locator(`[data-demo="${slug}"]`)
             await demo.waitFor({ state: "visible", timeout: 15000 })
             if (slug === "empty") {

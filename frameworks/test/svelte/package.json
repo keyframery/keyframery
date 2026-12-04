@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --port 4702 --strictPort",
+    "dev": "vite --port ${KF_SVELTE_TEST_PORT:-4702} --strictPort",
     "build": "vite build",
     "typecheck": "svelte-check --threshold error"
   },
