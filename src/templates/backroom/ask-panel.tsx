@@ -13,12 +13,14 @@ import { Button } from "@/components/ui/button"
 import { Drawer, DrawerContent, DrawerGrip, DrawerTitle } from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
 import { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui/menu"
+import { ToastRegion } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 
 import { askPermissionModes, type AskPermissionMode } from "./agent"
 import { useAsk } from "./ask"
 import { ASK_MAX_MESSAGE_LENGTH } from "./ask-contract"
 import { AskDecision, AskRunControls, useAskPointer } from "./ask-pointer"
+import { toaster } from "./store"
 
 const mobileQuery = "(max-width: 768px)"
 const panelId = "backroom-ask-panel"
@@ -27,6 +29,50 @@ function subscribeMobile(listener: () => void) {
   const media = window.matchMedia(mobileQuery)
   media.addEventListener("change", listener)
   return () => media.removeEventListener("change", listener)
+}
+
+const useMobile = () => React.useSyncExternalStore(subscribeMobile, () => window.matchMedia(mobileQuery).matches, () => false)
+
+export function BackroomToasts() {
+  const { open } = useAsk()
+  const mobile = useMobile()
+  const [sheetHeight, setSheetHeight] = React.useState(0)
+
+  React.useLayoutEffect(() => {
+    if (!open || !mobile) return
+    const selector = "[data-ask-toast-edge]"
+    let surfaces: HTMLElement[] = []
+    const measure = () => setSheetHeight(Math.max(0, ...surfaces.map((surface) => surface.offsetHeight)))
+    const sizes = new ResizeObserver(measure)
+    const refresh = () => {
+      const next = Array.from(document.querySelectorAll<HTMLElement>(selector))
+      if (next.length === surfaces.length && next.every((node, index) => node === surfaces[index])) return
+      sizes.disconnect()
+      surfaces = next
+      surfaces.forEach((surface) => sizes.observe(surface))
+      measure()
+    }
+    const mounts = new MutationObserver(refresh)
+    mounts.observe(document.body, { childList: true, subtree: true })
+    refresh()
+    return () => {
+      mounts.disconnect()
+      sizes.disconnect()
+      setSheetHeight(0)
+    }
+  }, [open, mobile])
+
+  return (
+    <ToastRegion
+      toaster={toaster}
+      data-backroom-toasts=""
+      className={cn(
+        open && !mobile && "right-[calc(min(360px,42vw)+24px)]! rtl:right-auto! rtl:left-[calc(min(360px,42vw)+24px)]!",
+        open && mobile && "bottom-[calc(var(--ask-toast-offset)+var(--keyboard-inset,0px))]!",
+      )}
+      style={open && mobile ? { "--ask-toast-offset": `${sheetHeight + (sheetHeight ? 12 : 16)}px` } as React.CSSProperties : undefined}
+    />
+  )
 }
 
 export function AskTrigger() {
@@ -52,7 +98,7 @@ export function AskTrigger() {
 export function AskPanel({ floating = false }: { floating?: boolean }) {
   const ask = useAsk()
   const pointer = useAskPointer()
-  const mobile = React.useSyncExternalStore(subscribeMobile, () => window.matchMedia(mobileQuery).matches, () => false)
+  const mobile = useMobile()
   const [draft, setDraft] = React.useState("")
 
   React.useEffect(() => {
@@ -97,6 +143,7 @@ export function AskPanel({ floating = false }: { floating?: boolean }) {
               finalFocus="none"
               data-agent-hidden=""
               data-ask-panel=""
+              data-ask-toast-edge=""
               className="data-[side=bottom]:max-h-[min(74dvh,680px)] data-[side=bottom]:pb-[env(safe-area-inset-bottom)] [--drawer-face:var(--background)]"
             >
               <DrawerGrip />
@@ -109,7 +156,7 @@ export function AskPanel({ floating = false }: { floating?: boolean }) {
             </DrawerContent>
           </Drawer>
           {status && ask.working && createPortal(
-            <div data-agent-hidden="" data-ask-strip="" className="fixed inset-x-0 bottom-0 z-[72] border-t border-border bg-background px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] shadow-md">
+            <div data-agent-hidden="" data-ask-strip="" data-ask-toast-edge="" className="fixed inset-x-0 bottom-0 z-[72] border-t border-border bg-background px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] shadow-md">
               {status}
             </div>, document.body,
           )}

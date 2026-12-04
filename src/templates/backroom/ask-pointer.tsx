@@ -207,6 +207,7 @@ function ScopedMenuApproval({ scope, request, positioned }: { scope: HTMLElement
   return (
     <AgentPointerPanel
       ref={panel}
+      data-ask-toast-edge=""
       className={cn(
         positioned ? agentPointerMotion.panel : "pointer-events-none fixed inset-x-3 bottom-3 max-w-[344px]",
         "max-[768px]:inset-x-0! max-[768px]:top-auto! max-[768px]:bottom-0! max-[768px]:w-full! max-[768px]:max-w-none! max-[768px]:translate-none!",

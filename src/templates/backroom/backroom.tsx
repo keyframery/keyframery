@@ -17,18 +17,17 @@
 import * as React from "react"
 
 import { MotionStyle } from "@/components/ui/motion-style"
-import { ToastRegion } from "@/components/ui/toast"
 
 import { startAgent } from "./agent"
 import { AskProvider } from "./ask"
-import { AskPanel } from "./ask-panel"
+import { AskPanel, BackroomToasts } from "./ask-panel"
 import { AskPointer } from "./ask-pointer"
 import { backroomMotion, useApplyAppearance } from "./appearance"
 import { ErrorPage, PageErrorBoundary } from "./errors"
 import { PageEffects, RouterProvider, titleOf, useRouter } from "./router"
 import { routes } from "./routes"
 import { Shell } from "./shell"
-import { me, StoreProvider, toaster, useStore } from "./store"
+import { me, StoreProvider, useStore } from "./store"
 
 /* The bridge hears components as they are made, so it starts before the first render. */
 if (typeof window !== "undefined") startAgent()
@@ -83,8 +82,8 @@ function App() {
         {page}
         {(bare || signedOut) && <AskPanel floating />}
         <AskPointer />
+        <BackroomToasts />
       </AskProvider>
-      <ToastRegion toaster={toaster} />
     </div>
   )
 }
