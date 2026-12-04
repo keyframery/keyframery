@@ -1,7 +1,7 @@
 "use client"
 
 import { useShortcut } from "@ui-sdk/react/shortcuts"
-import { ArrowRight, Check, X } from "lucide-react"
+import { ArrowRight, Check, Ellipsis, X } from "lucide-react"
 import * as React from "react"
 import { createPortal } from "react-dom"
 
@@ -12,8 +12,10 @@ import {
 import { Button } from "@/components/ui/button"
 import { Drawer, DrawerContent, DrawerGrip, DrawerTitle } from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
+import { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui/menu"
 import { cn } from "@/lib/utils"
 
+import { askPermissionModes, type AskPermissionMode } from "./agent"
 import { useAsk } from "./ask"
 import { ASK_MAX_MESSAGE_LENGTH } from "./ask-contract"
 import { AskDecision, AskRunControls, useAskPointer } from "./ask-pointer"
@@ -199,9 +201,33 @@ function AskThread({
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
         {mobile ? <DrawerTitle>Ask Backroom</DrawerTitle> : <h2 className="text-[14px] leading-5 font-semibold tracking-tight">Ask Backroom</h2>}
-        <Button type="button" size="icon-sm" variant="ghost" aria-label="Close Ask Backroom" onClick={close} disabled={ask.working || !!request} className="bg-none">
-          <X aria-hidden />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Menu modal={false}>
+            <MenuTrigger
+              render={<Button type="button" size="icon-sm" variant="ghost" className="bg-none" />}
+              aria-label="Ask settings"
+              disabled={ask.working || !!request}
+            >
+              <Ellipsis aria-hidden />
+            </MenuTrigger>
+            <MenuContent align="end" data-agent-hidden="" className="min-w-48">
+              <MenuGroup>
+                <MenuGroupLabel>Ask before changes</MenuGroupLabel>
+                <MenuRadioGroup<AskPermissionMode> value={ask.permissionMode} onValueChange={ask.setPermissionMode}>
+                  {(Object.keys(askPermissionModes) as AskPermissionMode[]).map((mode) => (
+                    <MenuRadioItem closeOnSelect key={mode} value={mode} label={askPermissionModes[mode]}>
+                      <span>{askPermissionModes[mode]}</span>
+                      <MenuItemIndicator className="ms-auto" />
+                    </MenuRadioItem>
+                  ))}
+                </MenuRadioGroup>
+              </MenuGroup>
+            </MenuContent>
+          </Menu>
+          <Button type="button" size="icon-sm" variant="ghost" aria-label="Close Ask Backroom" onClick={close} disabled={ask.working || !!request} className="bg-none">
+            <X aria-hidden />
+          </Button>
+        </div>
       </header>
       <div
         ref={thread}

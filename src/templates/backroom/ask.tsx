@@ -4,7 +4,7 @@ import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai"
 import * as React from "react"
 
-import { pointer, runAskSteps, startAgent } from "./agent"
+import { askPermissionModes, pointer, runAskSteps, startAgent, type AskPermission, type AskPermissionMode } from "./agent"
 import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskError, type AskMetadata } from "./ask-contract"
 import { playReceipt } from "./ask-example"
 import { hostedAskEndpoint, unavailableMessage, useHostedAsk } from "./ask-hosted"
@@ -33,6 +33,7 @@ type Task = {
   controller: AbortController
   writes: (StoreWrite["action"]["type"] | "receipt")[]
   context: string
+  permission: AskPermission
   answer?: string
   ended?: boolean
 }
@@ -45,6 +46,8 @@ type Ask = {
   close(): void
   draftSuggestion?: string
   working: boolean
+  permissionMode: AskPermissionMode
+  setPermissionMode(mode: AskPermissionMode): void
   canSend: boolean
   turns: readonly Turn[]
   suggestions: readonly { id: string; text: string }[]
@@ -59,6 +62,7 @@ type Ask = {
 }
 
 const AskContext = React.createContext<Ask | null>(null)
+const permissionKey = "keyframery:backroom:ask-before-changes"
 export function useAsk() {
   const context = React.use(AskContext)
   if (!context) throw new Error("Ask must be used inside Backroom.")
@@ -123,6 +127,7 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
   const [open, setOpen] = React.useState(false)
   const [pending, setPending] = React.useState<string>()
   const [working, setWorking] = React.useState(false)
+  const [permissionMode, setPermission] = React.useState<AskPermissionMode>("every")
   const [turns, setTurns] = React.useState<Turn[]>([])
   const [notice, setNotice] = React.useState<AskError>()
   const [undoWarning, setUndoWarning] = React.useState<string>()
@@ -132,6 +137,19 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
   const host = useHostedAsk(endpoint, open)
   const deepLink = router.query.get("ask")
   const draftSuggestion = suggestions.find(({ id }) => id === deepLink)?.text
+
+  React.useEffect(() => {
+    try {
+      const mode = sessionStorage.getItem(permissionKey)
+      if (mode && Object.hasOwn(askPermissionModes, mode)) setPermission(mode as AskPermissionMode)
+    } catch { /* Session storage may be unavailable. */ }
+  }, [])
+
+  function setPermissionMode(mode: AskPermissionMode) {
+    if (active.current) return
+    setPermission(mode)
+    try { sessionStorage.setItem(permissionKey, mode) } catch { /* Use the in-memory setting. */ }
+  }
 
   React.useEffect(() => {
     if (enabled && (deepLink === "1" || draftSuggestion)) setOpen(true)
@@ -191,7 +209,7 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
           if (toolName === "snapshot") result = bridge.snapshot()
           if (toolName === "query") result = await bridge.query({ ...(input as Parameters<typeof bridge.query>[0]), closed: false })
           if (toolName === "act") {
-            const outcome = await runAskSteps(bridge, input as Parameters<typeof bridge.act>[0], signal)
+            const outcome = await runAskSteps(bridge, input as Parameters<typeof bridge.act>[0], signal, task.permission)
             // Keep observations of relevant controls and ignore stale views from other screens.
             result = {
               ...outcome,
@@ -226,7 +244,10 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
     const before = checkpoint()
     const context = [...observations.current.values()].join("\n").slice(0, 768)
     observations.current.clear()
-    const task = { id: crypto.randomUUID(), controller: new AbortController(), context, writes: [] } as Task
+    const task: Task = {
+      id: crypto.randomUUID(), controller: new AbortController(), context, writes: [],
+      permission: { mode: permissionMode, all: false },
+    }
     active.current = task
     undoable.current = null
     setUndoWarning(undefined)
@@ -319,7 +340,7 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
     const bridge = startAgent()
     if (!bridge) return
     void runTask(suggestions[0].text, async (task) => {
-      const answer = await playReceipt(bridge, router.path, task.controller.signal)
+      const answer = await playReceipt(bridge, router.path, task.controller.signal, task.permission)
       if (!task.controller.signal.aborted) task.answer = answer
     })
   } : undefined
@@ -327,7 +348,7 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
 
   return (
     <AskContext value={{
-      enabled, open, draftSuggestion, working, turns: displayed, suggestions, send, undo,
+      enabled, open, draftSuggestion, working, permissionMode, setPermissionMode, turns: displayed, suggestions, send, undo,
       canSend: !working && !pending && host.status !== "unavailable",
       show: () => enabled && setOpen(true),
       close: () => {

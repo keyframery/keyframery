@@ -6,6 +6,14 @@ import { elementOf } from "@ui-sdk/react/observe"
 import { createAgentPointer } from "@/components/ui/agent-pointer"
 import { createApprovals } from "@/components/ui/approval"
 
+export const askPermissionModes = {
+  every: "Every change",
+  risky: "Only risky ones",
+  never: "Never (this session)",
+} as const
+export type AskPermissionMode = keyof typeof askPermissionModes
+export type AskPermission = { mode: AskPermissionMode; all: boolean }
+
 export const pointer = createAgentPointer({
   resolveTarget(step) {
     if (!step.confirm || typeof document === "undefined") return
@@ -36,6 +44,8 @@ export function currentAgentSource(): ChangeSource {
 
 let storeVersion = 0
 let askSignal: AbortSignal | undefined
+let askPermission: AskPermission | undefined
+let webMcpActing = false
 let permission: { signal: AbortSignal; mark: Element | undefined; text: string; version: number } | undefined
 
 export function checkStoreWrite(source: ChangeSource, action: string) {
@@ -57,8 +67,31 @@ function anchorFor(step: AgentAction) {
   }
 }
 
+export function isRiskyChange(step: AgentAction) {
+  const text = step.confirm ?? ""
+  return /^(Refunds|Cancels|Deletes|Removes)\b|^Changes (?:.+’s role to |the store's plan to )|^Signs .+ out of /.test(text) ||
+    !!anchorFor(step)?.closest("[data-data-table-bulk]")
+}
+
+export function taskCanApproveAll(request: NonNullable<ReturnType<typeof currentAsk>>) {
+  return !!askPermission && currentAsk() === request
+}
+
+export function approveAskTask(request: NonNullable<ReturnType<typeof currentAsk>>) {
+  if (!askPermission || !taskCanApproveAll(request)) return
+  askPermission.all = true
+  request.approve()
+}
+
 const wrapped = pointer.wrapAllow({
-  approvals,
+  approvals: {
+    ...approvals,
+    allow(step, context) {
+      if (askPermission && (askPermission.all || askPermission.mode === "never" ||
+        (askPermission.mode === "risky" && !isRiskyChange(step)))) return true
+      return approvals.allow(step, context)
+    },
+  },
   authorize(step) {
     const anchor = anchorFor(step)
     return !anchor?.closest("[data-agent-hidden]") && (step.action !== "submit" || step.confirm !== undefined)
@@ -96,23 +129,37 @@ export function startAgent(): Agent | null {
   if (typeof window === "undefined") return null
   agent ??= createAgent({ allow })
   window.__kfAgent = agent
-  // Beta.24 runs this caller filter in addition to the bridge policy. Only the bridge asks.
-  unregister ??= registerTools(agent, { allow: () => askSignal === undefined })
+  const bridge = agent
+  unregister ??= registerTools({
+    ...bridge,
+    async act(input, options) {
+      if (askSignal || webMcpActing) return { ok: false, appeared: [], values: {}, steps: [], error: { step: 0, message: "Another action is already running." } }
+      webMcpActing = true
+      try {
+        return await bridge.act(input, options)
+      } finally {
+        webMcpActing = false
+      }
+    },
+  }, { allow: () => askSignal === undefined })
   return agent
 }
 
 /** The installed pointer forwards its own signal to act. Combine it with Stop's turn signal. */
-export function runAskSteps(bridge: Agent, input: Parameters<Agent["act"]>[0], signal: AbortSignal) {
+export function runAskSteps(bridge: Agent, input: Parameters<Agent["act"]>[0], signal: AbortSignal, grant: AskPermission) {
   return pointer.run({
     snapshot: bridge.snapshot,
     subscribe: bridge.subscribe,
     async act(steps, options) {
+      if (webMcpActing) throw new Error("Another action is already running.")
       const linked = AbortSignal.any(options?.signal ? [signal, options.signal] : [signal])
       askSignal = linked
+      askPermission = grant
       try {
         return await bridge.act(steps, { signal: linked })
       } finally {
         askSignal = undefined
+        askPermission = undefined
       }
     },
   }, input)

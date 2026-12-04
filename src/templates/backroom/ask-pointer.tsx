@@ -13,7 +13,7 @@ import { ApprovalDescription, ApprovalTitle } from "@/components/ui/approval"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-import { pointer } from "./agent"
+import { approveAskTask, isRiskyChange, pointer, taskCanApproveAll } from "./agent"
 import { useAsk } from "./ask"
 
 type PointerState = Parameters<Parameters<AgentPointerController["attach"]>[1]>[0]
@@ -51,7 +51,7 @@ function approvalVerb(request: ApprovalRequest) {
 }
 
 export function AskDecision({ request }: { request: ApprovalRequest }) {
-  const destructive = /^(Archives|Cancels|Deletes|Refunds|Removes)\b/.test(request.title)
+  const destructive = isRiskyChange(request.step) || /^Archives\b/.test(request.title)
   return (
     <Approval
       data-agent-hidden=""
@@ -68,12 +68,17 @@ export function AskDecision({ request }: { request: ApprovalRequest }) {
           {request.title}
         </ApprovalDescription>
       </div>
-      <DecisionActions label={approvalVerb(request)} destructive={destructive} onEscape={request.deny} />
+      <DecisionActions
+        label={approvalVerb(request)} destructive={destructive} onEscape={request.deny}
+        approveAll={taskCanApproveAll(request) ? () => approveAskTask(request) : undefined}
+      />
     </Approval>
   )
 }
 
-function DecisionActions({ label, destructive, onEscape }: { label: string; destructive: boolean; onEscape: () => void }) {
+function DecisionActions({ label, destructive, onEscape, approveAll }: {
+  label: string; destructive: boolean; onEscape: () => void; approveAll?: () => void
+}) {
   const { api } = useApproval()
   const decline = React.useRef<HTMLButtonElement>(null)
   const [actions, setActions] = React.useState<HTMLDivElement | null>(null)
@@ -116,6 +121,13 @@ function DecisionActions({ label, destructive, onEscape }: { label: string; dest
           {label}
         </Button>
       </div>
+      {approveAll && (
+        <div className="flex basis-full justify-end">
+          <Button type="button" size="sm" variant="ghost" onClick={approveAll} className="text-muted-foreground hover:text-foreground">
+            Approve all for this task
+          </Button>
+        </div>
+      )}
     </ApprovalActions>
   )
 }

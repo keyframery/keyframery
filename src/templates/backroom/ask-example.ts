@@ -1,4 +1,4 @@
-import { runAskSteps, type startAgent } from "./agent"
+import { runAskSteps, type AskPermission, type startAgent } from "./agent"
 
 type Bridge = NonNullable<ReturnType<typeof startAgent>>
 type Step = Parameters<Bridge["act"]>[0]["steps"][number]
@@ -8,8 +8,8 @@ const variant = "50×70 cm · Black frame"
 const shipment = `Receives 12 units of ${product}, ${variant} from Nore Valley Framing`
 
 /** A recording of the bridge steps for the sample shipment. Resolve fresh refs on each screen. */
-export async function playReceipt(bridge: Bridge, path: string, signal: AbortSignal) {
-  const act = (steps: Step[]) => runAskSteps(bridge, { steps }, signal)
+export async function playReceipt(bridge: Bridge, path: string, signal: AbortSignal, permission: AskPermission) {
+  const act = (steps: Step[]) => runAskSteps(bridge, { steps }, signal, permission)
   const unavailable = "The sample shipment is no longer available in this tab."
   const failed = "The recorded example could not complete on this screen."
 
