@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto"
 import { neon } from "@neon/ai-sdk-provider"
-import { smoothStream, stepCountIs, streamText, type LanguageModelUsage } from "ai"
+import { createUIMessageStreamResponse, stepCountIs, streamText, type LanguageModelUsage } from "ai"
 import type { NextRequest } from "next/server"
 
 import type { AskAvailability, AskError, AskErrorCode, AskMetadata, AskUsage } from "@/templates/backroom/ask-contract"
 
+import { retryGeneration } from "./generation"
 import { DAILY_SITE_MICROUSD, DAILY_TASKS, fitsTaskInput, reserveRun, usageCost, utcDay } from "./limits"
 import { cacheControl, modelInput, readBody, readChat, readVerification, toolOrder, tools } from "./messages"
 import { guardTextStream, MAX_MODEL_STEPS, MAX_OUTPUT_TOKENS, SYSTEM } from "./policy"
@@ -137,51 +138,67 @@ export async function POST(request: NextRequest) {
     const counts = reservation.counts ?? session.counts
     const remainingTries = counts?.day === day ? DAILY_TASKS - counts.tasks : undefined
 
-    const generation = streamText({
-      model: neon("claude-haiku-5-5"),
-      system: { role: "system", content: SYSTEM, providerOptions: cacheControl },
-      messages: input.modelMessages,
-      tools,
-      toolOrder,
-      toolChoice: step === MAX_MODEL_STEPS ? "none" : "auto",
-      stopWhen: stepCountIs(MAX_MODEL_STEPS),
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      maxRetries: 0,
-      abortSignal: signal,
-      experimental_transform: [guardTextStream<typeof tools>, smoothStream({ delayInMs: 12 })],
-      onError: () => {}, // Provider errors can include credential-bearing request details.
-      onFinish: async ({ totalUsage }) => {
-        const usage = usageOf(totalUsage)
-        // With no completed provider usage, retain the site's reservation.
-        if (!usage) return
-        const charge = usageCost(usage, totalUsage.inputTokenDetails.cacheReadTokens, totalUsage.inputTokenDetails.cacheWriteTokens)
-        try {
-          await reservation.settle(charge)
-        } catch {
-          console.warn("Ask: usage settlement failed. The reservation stays charged.")
-        }
-      },
-    })
+    const inputBound = input.inputBytes
+    const stream = retryGeneration((attempt) => {
+      // When a failed attempt does not report usage, charge its upper bound.
+      const priorInput = attempt * inputBound
+      const priorCost = priorInput * 0.125 + attempt * MAX_OUTPUT_TOKENS * 0.5
+      return streamText({
+        model: neon("claude-haiku-5-5"),
+        system: { role: "system", content: SYSTEM, providerOptions: cacheControl },
+        messages: input.modelMessages,
+        tools,
+        toolOrder,
+        toolChoice: step === MAX_MODEL_STEPS ? "none" : "auto",
+        stopWhen: stepCountIs(1),
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        maxRetries: 0,
+        abortSignal: signal,
+        experimental_transform: guardTextStream<typeof tools>,
+        onError: () => {}, // Provider errors can include credential-bearing request details.
+        onFinish: async ({ totalUsage, finishReason }) => {
+          const usage = usageOf(totalUsage)
+          // With no completed provider usage, retain the site's reservation.
+          if (!usage || finishReason === "error") return
+          const charge = usageCost(usage, usage.cachedInputTokens, usage.cacheWriteTokens)
+          try {
+            await reservation.settle(Math.ceil(charge + priorCost))
+          } catch {
+            console.warn("Ask: usage settlement failed. The reservation stays charged.")
+          }
+        },
+      }).toUIMessageStream({
+        originalMessages: input.originals,
+        generateMessageId: randomUUID,
+        sendReasoning: false,
+        onError: () => errors.unavailable.message,
+        messageMetadata({ part }): AskMetadata | undefined {
+          if (part.type === "start") return { step, remainingTries, retries: attempt }
+          if (part.type !== "finish") return
+          const usage = usageOf(part.totalUsage)
+          const inputTokens = spent + priorInput + (usage?.inputTokens ?? inputBound)
+          return {
+            step,
+            usage,
+            remainingTries,
+            continuation: part.finishReason === "tool-calls" && step < MAX_MODEL_STEPS
+              ? sign(config, "continuation", { visitor: session.id, prompt, step, expires, inputTokens })
+              : undefined,
+          }
+        },
+      })
+    }, () => !signal.aborted && fitsTaskInput(spent, 2 * inputBound), errors.unavailable.message)
 
-    return generation.toUIMessageStreamResponse({
+    return createUIMessageStreamResponse({
       headers,
-      originalMessages: input.originals,
-      generateMessageId: randomUUID,
-      sendReasoning: false,
-      onError: () => errors.unavailable.message,
-      messageMetadata({ part }): AskMetadata | undefined {
-        if (part.type === "start" && remainingTries !== undefined) return { step, remainingTries }
-        if (part.type !== "finish") return
-        const usage = usageOf(part.totalUsage)
-        return {
-          step,
-          usage,
-          remainingTries,
-          continuation: part.finishReason === "tool-calls" && step < MAX_MODEL_STEPS
-            ? sign(config, "continuation", { visitor: session.id, prompt, step, expires, inputTokens: spent + (usage?.inputTokens ?? input.inputBytes) })
-            : undefined,
-        }
-      },
+      stream: new ReadableStream({
+        async pull(controller) {
+          const next = await stream.next()
+          if (next.done) controller.close()
+          else controller.enqueue(next.value)
+        },
+        async cancel() { await stream.return() },
+      }),
     })
   } catch {
     return errorResponse("unavailable")

@@ -156,3 +156,49 @@ test("verification is time limited and fallback/continuation signatures are purp
   assert.equal(readSigned(config, "session", token, continuationSchema), undefined)
   assert.equal(sessionOf(config, sign(config, "session", { ...session, counts: { tokens: 123 } }), now).id, id)
 })
+
+const { retryGeneration } = load("app/api/ask/generation.ts")
+const total = async (iterable) => {
+  const parts = []
+  for await (const chunk of iterable) parts.push(chunk)
+  return parts
+}
+const streamError = { type: "error", errorText: "upstream" }
+const toolInput = { type: "tool-input-available", toolCallId: "call", toolName: "act", input: {} }
+const finish = { type: "finish", finishReason: "stop" }
+
+test("an upstream failure before a tool retries once within the same generation", async () => {
+  const attempts = []
+  const output = await total(retryGeneration(async function* (attempt) {
+    attempts.push(attempt)
+    yield { type: "start", messageId: "attempt-" + attempt }
+    if (attempt === 0) {
+      yield { type: "tool-input-start", toolName: "act", toolCallId: "incomplete" }
+      yield streamError
+    } else {
+      yield toolInput
+      yield finish
+    }
+  }, () => true, "unavailable"))
+  assert.deepEqual(attempts, [0, 1])
+  assert.deepEqual(output, [{ type: "start", messageId: "attempt-1" }, toolInput, finish])
+})
+
+test("a streamed tool is never replayed and the allowance can veto retry", async () => {
+  let attempts = 0
+  const stream = async function* () {
+    attempts++
+    yield toolInput
+    yield streamError
+  }
+  assert.deepEqual(await total(retryGeneration(stream, () => true, "unavailable")), [toolInput, streamError])
+  assert.equal(attempts, 1)
+  const fail = async function* () {
+    attempts++
+    yield streamError
+  }
+  assert.deepEqual(await total(retryGeneration(fail, () => false, "unavailable")), [streamError])
+  assert.equal(attempts, 2)
+  assert.deepEqual(await total(retryGeneration(fail, () => true, "unavailable")), [streamError])
+  assert.equal(attempts, 4)
+})

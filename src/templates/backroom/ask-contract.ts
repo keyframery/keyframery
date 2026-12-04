@@ -31,6 +31,7 @@ export type AskUsage = {
 
 export type AskMetadata = {
   step: number
+  retries?: number
   usage?: AskUsage
   continuation?: string
   remainingTries?: number
