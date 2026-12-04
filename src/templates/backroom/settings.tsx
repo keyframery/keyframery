@@ -38,7 +38,7 @@ import { ago, date, money, plural } from "./format"
 import { Choice, csvCell, downloadText, icon, LabelledField, pageStack, PageHeader, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { useShellState } from "./shell-state"
-import { me, useStore } from "./store"
+import { me, toaster, useStore } from "./store"
 
 export const SETTINGS_SECTIONS = [
   { to: "/settings", label: "Store details", hint: "Name, contact details, address and tax" },
@@ -225,6 +225,7 @@ function Account() {
     if (Object.keys(next).length) return
     actions.setPassword(person.email, pw.next)
     setPw({ current: "", next: "", confirm: "" })
+    toaster.success("Password changed")
   }
   const pass = (key: keyof typeof pw, label: string, autoComplete: string) => (
     <LabelledField label={label} error={pwErrors[key]}>

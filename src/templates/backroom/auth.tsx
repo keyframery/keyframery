@@ -459,6 +459,7 @@ export function ResetPasswordPage() {
     setBusy(false)
     if (!result.ok) return setErrors({ password: result.error })
     withSource(source, () => actions.setPassword(email, password))
+    toaster.success("Password changed", { description: "Sign in with your new password." })
     router.navigate(`/sign-in?email=${encodeURIComponent(email)}`)
   }
 
