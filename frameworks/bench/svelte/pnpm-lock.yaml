@@ -12,11 +12,11 @@ importers:
         specifier: 1.73.0
         version: 1.73.0(svelte@5.59.2)
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.23
-        version: 0.1.0-beta.23
+        specifier: 0.1.0-beta.24
+        version: 0.1.0-beta.24
       '@ui-sdk/svelte':
-        specifier: 0.1.0-beta.23
-        version: 0.1.0-beta.23(@ui-sdk/core@0.1.0-beta.23)(svelte@5.59.2)
+        specifier: 0.1.0-beta.24
+        version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(svelte@5.59.2)
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -303,13 +303,13 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
-  '@ui-sdk/core@0.1.0-beta.23':
-    resolution: {integrity: sha512-lf+hlu/5gijnjXsPL/VtTPTSzzoL18lSt4WJ9jfUg7xdU3QN4WH/AjXs/z6Vdp6+Ctg2gqpliAqidlJkYg8omg==}
+  '@ui-sdk/core@0.1.0-beta.24':
+    resolution: {integrity: sha512-TuWtM1As1YzkciHUqEgdNho7KbhPYa23LDHAHZTc+Yo+epnKhEYP9EHJxHJaBc0DNqzkAueF+cnNnWSebCIKTQ==}
 
-  '@ui-sdk/svelte@0.1.0-beta.23':
-    resolution: {integrity: sha512-d6/LR5YJkN6XrXpx7ysqsaSjpz+tdwFTMsKvuIBcnjuUH3tsv0P4IUGca9+jDgiw+Euj0YTvof9ZaHmypTV9UA==}
+  '@ui-sdk/svelte@0.1.0-beta.24':
+    resolution: {integrity: sha512-VNHYO/npisyTYitb7oAkfzTXEV1NU8rbcU3am1UJRPFrcwCb8HZ1vF/i4QGHJ88QY6k935G+4tCYQoin+1yTSQ==}
     peerDependencies:
-      '@ui-sdk/core': ^0.1.0-beta.23
+      '@ui-sdk/core': ^0.1.0-beta.24
       svelte: '>=5.33'
 
   acorn@8.19.0:
@@ -760,11 +760,11 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@ui-sdk/core@0.1.0-beta.23': {}
+  '@ui-sdk/core@0.1.0-beta.24': {}
 
-  '@ui-sdk/svelte@0.1.0-beta.23(@ui-sdk/core@0.1.0-beta.23)(svelte@5.59.2)':
+  '@ui-sdk/svelte@0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(svelte@5.59.2)':
     dependencies:
-      '@ui-sdk/core': 0.1.0-beta.23
+      '@ui-sdk/core': 0.1.0-beta.24
       svelte: 5.59.2
 
   acorn@8.19.0: {}

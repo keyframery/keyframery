@@ -1012,7 +1012,7 @@ async function main() {
     const rootFile = files.find((f) => kebab(f.slice(0, -4)) === d.slug) ?? files[0]
     blocksCache ??= styleBlocks(fs.readdirSync(classesDir).filter((f) => f.endsWith(".json") && !f.startsWith("_")).map((f) => JSON.parse(fs.readFileSync(path.join(classesDir, f), "utf8"))))
     let style = rootFile ? vueStyleFor(d, files.map((f) => fs.readFileSync(path.join(vueDir, f), "utf8")), blocksCache) : ""
-    /* scripts/frameworks/vue-parts/<slug>/style.css: CSS of our own for a UI SDK Vue difference (drawer RTL). */
+    /* scripts/frameworks/vue-parts/<slug>/style.css: CSS of our own for a UI SDK Vue difference, appended to the root part's style. */
     const ownCss = path.join(handDir, "style.css")
     if (rootFile && fs.existsSync(ownCss)) {
       const css = fs.readFileSync(ownCss, "utf8").trim()

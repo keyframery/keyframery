@@ -6,8 +6,8 @@
   "scripts": { "dev": "vite --port ${KF_VUE_BENCH_PORT:-4715} --strictPort" },
   "dependencies": {
     "@lucide/vue": "1.73.0",
-    "@ui-sdk/core": "0.1.0-beta.23",
-    "@ui-sdk/vue": "0.1.0-beta.23",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/vue": "0.1.0-beta.24",
     "clsx": "2.1.1",
     "tailwind-merge": "3.3.1",
     "vue": "3.5.46"

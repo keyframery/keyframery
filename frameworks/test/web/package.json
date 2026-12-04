@@ -1,4 +1,4 @@
 { "name": "kf-test-web", "private": true, "type": "module",
   "scripts": { "dev": "vite --port 4704 --strictPort" },
-  "dependencies": { "@ui-sdk/core": "0.1.0-beta.23", "@ui-sdk/web": "0.1.0-beta.23" },
+  "dependencies": { "@ui-sdk/core": "0.1.0-beta.24", "@ui-sdk/web": "0.1.0-beta.24" },
   "devDependencies": { "vite": "8.3.8" } }

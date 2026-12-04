@@ -39,10 +39,4 @@ const slotNames = computed(() => Object.keys(slots))
 /* The keyframes and registered properties this component uses (React: <style href="…"> in the component). */
 /* kf-cascade */
 @keyframes kf-cascade{from{opacity:0;translate:0 8px;filter:blur(4px)}}@media (prefers-reduced-motion:reduce){@keyframes kf-cascade{from{opacity:0}}}
-/* Right to left: a side sheet opens on its own side, as in React. UI SDK Vue 0.1.0-beta.17 lays the viewport out
-   before it is in the page, reads its direction as ltr and puts side="right" at the row's end, which is the left in
-   RTL (React reads rtl and uses flex-start). These rules give the viewport what UI SDK means in RTL, so they stay
-   right once UI SDK fixes it. See frameworks/VUE.md, "UI SDK Vue issues". */
-[data-slot="drawer-viewport"][data-side="right"]:dir(rtl) { justify-content: flex-start !important; }
-[data-slot="drawer-viewport"][data-side="left"]:dir(rtl) { justify-content: flex-end !important; }
 </style>

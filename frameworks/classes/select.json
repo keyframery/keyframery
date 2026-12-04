@@ -838,7 +838,10 @@
   "styles": {
     "kf-select-value": "@keyframes kf-value-up{from{translate:0 0.75em;opacity:0;filter:blur(3px)}}"
   },
-  "passthrough": [],
+  "passthrough": [
+    "SelectScrollDownArrow",
+    "SelectScrollUpArrow"
+  ],
   "lost": [],
   "adaptations": [],
   "lostKinds": {

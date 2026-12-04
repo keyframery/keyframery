@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-26T08:47:55.320Z",
+  "generated": "2026-12-04T07:53:29.645Z",
   "count": 55,
   "components": {
     "accordion": {
@@ -249,6 +249,10 @@
         "css": false
       },
       "lost": {
+        "conditional": [
+          "Command: props.items !== undefined && typeof children !== \"function\" (default props: dropped)",
+          "Command: props.items !== undefined && typeof children !== \"function\" && hasList(children as React.ReactNode) (default props: dropped)"
+        ],
         "children-unknown": [
           "CommandItems: items.map((entry, index) => { if (typeof entry !== \"string\" && \"type\" in entry) { if (entry.type === \"separator\") return <CommandSeparator key={`separator-${ind",
           "CommandList: items.map((entry, index) => { if (typeof entry !== \"string\" && \"type\" in entry) { if (entry.type === \"separator\") return <CommandSeparator key={`separator-${ind"
@@ -473,9 +477,7 @@
     "listbox": {
       "parts": 8,
       "slots": 6,
-      "keyframes": [
-        "kf-listbox-pop"
-      ],
+      "keyframes": [],
       "carriesFully": {
         "wrappers": false,
         "css": false
@@ -841,9 +843,13 @@
       "keyframes": [],
       "carriesFully": {
         "wrappers": true,
-        "css": true
+        "css": false
       },
-      "lost": {}
+      "lost": {
+        "extra-elements": [
+          "ResizableHandle: renders <svg class=\"size-3 group-data-[orientation=vertical]…\">, <path> (carried by the framework wrappers; a stylesheet alone cannot add them)"
+        ]
+      }
     },
     "scroll-area": {
       "parts": 7,
@@ -1196,6 +1202,6 @@
   },
   "totals": {
     "wrappersCarryFully": 16,
-    "cssCarriesFully": 9
+    "cssCarriesFully": 8
   }
 }

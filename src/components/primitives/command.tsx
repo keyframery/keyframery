@@ -26,7 +26,7 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
 export * from "@ui-sdk/react/command"
 
 /* With `items`, UI SDK's Command draws a list of its own unless it finds its CommandList among the children.
-   A wrapped list like the one below is found only once it mounts, and in UI SDK beta.23 the brief second list
+   A wrapped list like the one below is found only once it mounts, and in UI SDK beta.23 (vercel-labs/ui#1282, still open at beta.24) the brief second list
    leaves the highlight following a list that is gone: arrow keys, hover and search stop highlighting. Children
    passed as a function tell UI SDK the list is already placed, so only the list you wrote renders. */
 const listMark = Symbol.for("keyframery.command-list")
