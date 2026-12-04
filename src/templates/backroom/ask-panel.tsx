@@ -34,8 +34,9 @@ function subscribeMobile(listener: () => void) {
 const useMobile = () => React.useSyncExternalStore(subscribeMobile, () => window.matchMedia(mobileQuery).matches, () => false)
 
 export function BackroomToasts() {
-  const { open } = useAsk()
+  const { open, undoWarning } = useAsk()
   const mobile = useMobile()
+  const aboveUndo = mobile && !!undoWarning
   const [sheetHeight, setSheetHeight] = React.useState(0)
 
   React.useLayoutEffect(() => {
@@ -65,10 +66,11 @@ export function BackroomToasts() {
   return (
     <ToastRegion
       toaster={toaster}
+      side={aboveUndo ? "top" : "bottom"}
       data-backroom-toasts=""
       className={cn(
         open && !mobile && "right-[calc(min(360px,42vw)+24px)]! rtl:right-auto! rtl:left-[calc(min(360px,42vw)+24px)]!",
-        open && mobile && "bottom-[calc(var(--ask-toast-offset)+var(--keyboard-inset,0px))]!",
+        open && mobile && !aboveUndo && "bottom-[calc(var(--ask-toast-offset)+var(--keyboard-inset,0px))]!",
       )}
       style={open && mobile ? { "--ask-toast-offset": `${sheetHeight + (sheetHeight ? 12 : 16)}px` } as React.CSSProperties : undefined}
     />
