@@ -1,4 +1,6 @@
 <script lang="ts">
+// Agent
+// An AI agent finds a visit through UI SDK's bridge, opens it and moves it. Removing it needs the person to confirm.
   import { onMount } from "svelte"
   import { createAgent } from "@ui-sdk/svelte/agent"
   import { Button } from "$lib/components/keyframery/button"

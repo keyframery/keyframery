@@ -1,4 +1,6 @@
 <script lang="ts">
+// Controlled
+// Keep the events in your own state and save each change. A change shows as pending while it saves, and one that fails rolls back and offers a retry.
   import { onDestroy } from "svelte"
   import { Button } from "$lib/components/keyframery/button"
   import { EventCalendar, type CalendarEvent, type EventStatus, type Mutation } from "$lib/components/keyframery/event-calendar"

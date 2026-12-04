@@ -1,3 +1,5 @@
+// Controlled
+// Keep the events in your own state and save each change. A change shows as pending while it saves, and one that fails rolls back and offers a retry.
 "use client"
 
 import * as React from "react"

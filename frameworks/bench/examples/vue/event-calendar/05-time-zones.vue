@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Time zones
+// Show the same events in another time zone. Times follow the zone you pick, and the night the clocks change keeps its repeated hour.
 import { EventCalendar, type CalendarEvent } from "@/components/keyframery/event-calendar"
 import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "@/components/keyframery/select"
 import { clinicOptions } from "./fixtures"

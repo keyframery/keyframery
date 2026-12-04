@@ -1,4 +1,6 @@
 <script lang="ts">
+// Recurrence and filters
+// A weekly series in the agenda, filtered by clinician. Editing a series asks your app what to do, here with a dialog.
   import { Dialog, DialogClose, DialogContent, DialogTitle } from "$lib/components/keyframery/dialog"
   import { EventCalendar, type CalendarEvent } from "$lib/components/keyframery/event-calendar"
   import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "$lib/components/keyframery/select"

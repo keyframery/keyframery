@@ -1,3 +1,5 @@
+// Time zones
+// Show the same events in another time zone. Times follow the zone you pick, and the night the clocks change keeps its repeated hour.
 "use client"
 
 import * as React from "react"

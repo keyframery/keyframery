@@ -1,3 +1,5 @@
+// Agent
+// An AI agent finds a visit through UI SDK's bridge, opens it and moves it. Removing it needs the person to confirm.
 "use client"
 
 import * as React from "react"

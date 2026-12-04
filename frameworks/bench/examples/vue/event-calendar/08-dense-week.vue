@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Dense week
+// A busy week. Overlapping appointments share the hour side by side, and an hour with more than four shows how many more.
 import { EventCalendar } from "@/components/keyframery/event-calendar"
 import { clinicOptions, denseEvents } from "./fixtures"
 </script>

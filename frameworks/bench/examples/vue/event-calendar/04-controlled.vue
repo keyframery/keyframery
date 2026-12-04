@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Controlled
+// Keep the events in your own state and save each change. A change shows as pending while it saves, and one that fails rolls back and offers a retry.
 import { onBeforeUnmount, ref, shallowRef } from "vue"
 import { Button } from "@/components/keyframery/button"
 import { EventCalendar, type CalendarChange, type CalendarEvent, type EventStatus, type Mutation } from "@/components/keyframery/event-calendar"

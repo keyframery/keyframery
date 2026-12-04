@@ -1,3 +1,5 @@
+// Recurrence and filters
+// A weekly series in the agenda, filtered by clinician. Editing a series asks your app what to do, here with a dialog.
 "use client"
 
 import * as React from "react"

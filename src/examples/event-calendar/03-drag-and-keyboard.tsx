@@ -1,3 +1,5 @@
+// Drag and keyboard
+// Move or resize an appointment with the pointer, or select it and use the arrow keys. `validate` keeps every change inside the clinic day, and `allowOverlap={false}` stops double bookings.
 import { EventCalendar, type CalendarEvent, type Mutation } from "@/components/ui/event-calendar"
 import { clinicDate, clinicOptions } from "./fixtures"
 

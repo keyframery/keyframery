@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Agent
+// An AI agent finds a visit through UI SDK's bridge, opens it and moves it. Removing it needs the person to confirm.
 import { onBeforeUnmount, onMounted, ref, useId } from "vue"
 import { createAgent } from "@ui-sdk/vue/agent"
 import { Button } from "@/components/keyframery/button"
