@@ -227,6 +227,7 @@ export function OrdersPage() {
                 icon={<Truck {...icon} />}
                 label={sendable.length ? `Fulfil ${sendable.length}` : "Fulfil"}
                 disabled={!sendable.length}
+                data-agent-confirm={`Fulfils ${sendable.map((o) => `#${o.number} via ${o.address.country === "Ireland" ? "An Post" : "DHL"} ${trackingFor(o)}`).join(", ")} and records a customer notification for each`}
                 onClick={() => {
                   sendable.forEach((o) => actions.fulfilOrder(o.number, { carrier: o.address.country === "Ireland" ? "An Post" : "DHL", tracking: trackingFor(o), notify: true }))
                   setSelected([])
@@ -318,7 +319,7 @@ export function OrderPage({ number }: { number: number }) {
               </MenuTrigger>
               <MenuContent align="end" className="w-56">
                 {order.payment === "pending" && !cancelled && (
-                  <MenuItem value="paid" onClick={() => actions.markPaid(order.number)}>
+                  <MenuItem value="paid" data-agent-confirm={`Marks order #${order.number} paid (${money(order.total)})`} onClick={() => actions.markPaid(order.number)}>
                     <MenuItemIcon>
                       <Receipt {...icon} />
                     </MenuItemIcon>
@@ -419,7 +420,7 @@ export function OrderPage({ number }: { number: number }) {
               <CardDescription>{PAYMENT[order.payment].label}</CardDescription>
               {order.payment === "pending" && !cancelled && (
                 <CardAction>
-                  <Button size="sm" onClick={() => actions.markPaid(order.number)}>
+                  <Button size="sm" data-agent-confirm={`Marks order #${order.number} paid (${money(order.total)})`} onClick={() => actions.markPaid(order.number)}>
                     Mark as paid
                   </Button>
                 </CardAction>
@@ -572,7 +573,7 @@ function OrderTimeline({ order }: { order: Order }) {
           />
           <div className="flex items-center justify-between gap-3">
             <span className="text-[12px] text-muted-foreground">Only the team sees notes.</span>
-            <Button size="sm" disabled={!note.trim()} onClick={add}>
+            <Button size="sm" disabled={!note.trim()} data-agent-confirm={`Adds this internal note to order #${order.number}: “${note.trim()}”`} onClick={add}>
               Add note
             </Button>
           </div>
@@ -638,7 +639,7 @@ export function FulfilDialog({ order, onClose }: { order: Order | null; onClose:
           <LabelledField label="Carrier">
             <Choice label="Carrier" value={carrier} onChange={setCarrier} options={CARRIERS} />
           </LabelledField>
-          <LabelledField label="Tracking number" error={error} hint="From the shipping label.">
+          <LabelledField label="Tracking number" error={error} hint="From the shipping label. Use a demo tracking number for sample orders.">
             <Input
               value={tracking}
               autoFocus
@@ -660,7 +661,11 @@ export function FulfilDialog({ order, onClose }: { order: Order | null; onClose:
           </label>
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="primary" type="submit">
+            <Button
+              variant="primary"
+              type="submit"
+              data-agent-confirm={`Fulfils order #${order?.number} with ${carrier} ${tracking.trim().toUpperCase()} (${notify ? "customer notified" : "customer not notified"})`}
+            >
               <Truck {...icon} />
               Fulfil order
             </Button>
@@ -726,7 +731,7 @@ function RefundDialog({ order, onClose }: { order: Order | null; onClose: () => 
           </LabelledField>
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="destructive" type="submit" data-agent-confirm={`Refunds money on order #${order?.number}`}>
+            <Button variant="destructive" type="submit" data-agent-confirm={`Refunds ${money(Math.round((amount ?? 0) * 100))} on order #${order?.number} (${reason})`}>
               Refund {amount ? money(Math.round(amount * 100)) : ""}
             </Button>
           </DialogFooter>
@@ -759,7 +764,7 @@ export function CancelDialog({ order, onClose }: { order: Order | null; onClose:
           <AlertDialogClose>Keep order</AlertDialogClose>
           <AlertDialogClose
             variant="destructive"
-            data-agent-confirm={`Cancels order #${order?.number}`}
+            data-agent-confirm={`Cancels order #${order?.number} (${reason}) and ${paid && order ? `refunds ${money(order.total - order.refunded)}` : "voids its payment"}`}
             onClick={() => {
               if (order) actions.cancelOrder(order.number, reason)
               onClose()

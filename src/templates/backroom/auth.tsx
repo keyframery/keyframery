@@ -8,6 +8,7 @@
    member's password is `tideline-2026`, and the two-step code is `246810`. To go live, keep the
    same five functions and call your backend (Auth.js, Clerk, Supabase, your own API) from them. */
 
+import { withSource } from "@ui-sdk/react/observe"
 import { ArrowLeft, MailCheck } from "lucide-react"
 import * as React from "react"
 
@@ -18,6 +19,7 @@ import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "@/comp
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "@/components/ui/password-input"
 import { cn } from "@/lib/utils"
 
+import { currentAgentSource } from "./agent"
 import { LabelledField, linkLook } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { type State, toaster, useStore } from "./store"
@@ -171,11 +173,12 @@ export function SignInPage() {
     setErrors(next)
     if (Object.keys(next).length) return
     setBusy(true)
+    const source = currentAgentSource()
     const result = await auth.signIn(state, email, password)
     setBusy(false)
     if (!result.ok) return setErrors({ [result.field ?? "password"]: result.error })
     if (result.needsCode) return router.navigate(`/verify?member=${result.memberId}`)
-    actions.signIn(result.memberId)
+    withSource(source, () => actions.signIn(result.memberId))
     router.navigate("/")
   }
 
@@ -203,7 +206,7 @@ export function SignInPage() {
         <div className="-mt-1 flex justify-end">
           <AuthLink to={`/forgot-password${isEmail(email) ? `?email=${encodeURIComponent(email)}` : ""}`}>Forgot your password?</AuthLink>
         </div>
-        <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full">
+        <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full" data-agent-confirm={`Signs in to ${state.settings.name} as ${email.trim() || "the specified account"}`}>
           {busy ? "Signing in…" : "Sign in"}
         </Button>
       </form>
@@ -239,10 +242,11 @@ export function VerifyPage() {
   const check = async (value: string) => {
     if (value.length < 6 || busy) return
     setBusy(true)
+    const source = currentAgentSource()
     const result = await auth.verifyCode(memberId, value)
     setBusy(false)
     if (!result.ok) return (setError(result.error), setCode(""))
-    actions.signIn(memberId)
+    withSource(source, () => actions.signIn(memberId))
     router.navigate("/")
   }
 
@@ -274,7 +278,7 @@ export function VerifyPage() {
         }}
       >
         <LabelledField label="Code" error={error}>
-          <OTPInput maxLength={6} value={code} autoFocus data-page-autofocus onValueChange={(value) => (setCode(value), setError(null))} onValueCommit={(value) => void check(value)} aria-label="Six-digit code">
+          <OTPInput data-agent-confirm={`Verifies the sign-in for ${member.name}`} maxLength={6} value={code} autoFocus data-page-autofocus onValueChange={(value) => (setCode(value), setError(null))} onValueCommit={(value) => void check(value)} aria-label="Six-digit code">
             <OTPInputGroup>
               <OTPInputSlot index={0} />
               <OTPInputSlot index={1} />
@@ -288,7 +292,7 @@ export function VerifyPage() {
             </OTPInputGroup>
           </OTPInput>
         </LabelledField>
-        <Button variant="primary" size="lg" type="submit" disabled={busy || code.length < 6} className="w-full">
+        <Button variant="primary" size="lg" type="submit" disabled={busy || code.length < 6} className="w-full" data-agent-confirm={`Verifies the sign-in for ${member.name}`}>
           {busy ? "Checking…" : "Verify"}
         </Button>
       </form>
@@ -300,6 +304,7 @@ export function VerifyPage() {
           size="sm"
           variant="ghost"
           disabled={resendIn > 0}
+          data-agent-confirm={`Requests a new sample sign-in code for ${member.name} by text`}
           onClick={() => {
             setResendIn(30)
             toaster.success("A new code is on its way", { description: `By text to the phone ending ${member.id === "m1" ? "48" : "12"}` })
@@ -335,10 +340,11 @@ export function SignUpPage() {
     if (Object.keys(next).length) return
     setBusy(true)
     const email = form.email.trim().toLowerCase()
+    const source = currentAgentSource()
     const result = await auth.register(state, form.name.trim(), email, form.password)
     setBusy(false)
     if (!result.ok) return setErrors({ [result.field ?? "email"]: result.error })
-    actions.register(form.name.trim(), email)
+    withSource(source, () => actions.register(form.name.trim(), email))
     router.navigate("/")
   }
 
@@ -370,7 +376,7 @@ export function SignUpPage() {
           </label>
           {errors.terms && <p className="text-[12px] text-destructive">{errors.terms}</p>}
         </div>
-        <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full">
+        <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full" data-agent-confirm={`Creates a Backroom account for ${form.name.trim() || form.email.trim()}`}>
           {busy ? "Creating your account…" : "Create account"}
         </Button>
       </form>
@@ -429,7 +435,7 @@ export function ForgotPasswordPage() {
         <LabelledField label="Email" error={error}>
           <Input type="email" autoComplete="username" autoFocus data-page-autofocus value={email} onChange={(event) => (setEmail(event.target.value), setError(null))} />
         </LabelledField>
-        <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full">
+        <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full" data-agent-confirm={`Requests a sample password reset link for ${email.trim()}`}>
           {busy ? "Sending…" : "Send the link"}
         </Button>
       </form>
@@ -479,7 +485,7 @@ export function ResetPasswordPage() {
           <Rules password={password} />
         </div>
         <Password label="Repeat the password" autoComplete="new-password" value={confirm} onChange={(value) => (setConfirm(value), setErrors({}))} error={errors.confirm} />
-        <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full">
+        <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full" data-agent-confirm={`Resets the password for ${email || "the specified account"}`}>
           {busy ? "Saving…" : "Save and sign in"}
         </Button>
       </form>

@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { Select, SelectContent, SelectItems, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectItems, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
 import type { Customer, Member, Order, PaymentStatus, Product, ProductStatus } from "./data"
@@ -95,7 +95,7 @@ export function LabelledField({
   )
 }
 
-export type Option = { value: string; label: string; disabled?: boolean }
+export type Option = { value: string; label: string; disabled?: boolean; confirm?: string }
 
 /** A select whose options come from data. `label` names the trigger for people and for agents. */
 export function Choice({
@@ -121,7 +121,12 @@ export function Choice({
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItems items={options} />
+        {options.some((option) => option.confirm) ? options.map((option) => (
+          <SelectItem key={option.value} value={option.value} label={option.label} disabled={option.disabled} data-agent-confirm={option.confirm}>
+            <SelectItemText>{option.label}</SelectItemText>
+            <SelectItemIndicator />
+          </SelectItem>
+        )) : <SelectItems items={options} />}
       </SelectContent>
     </Select>
   )

@@ -183,7 +183,7 @@ export function DiscountsPage() {
             >
               Copy code
             </MenuItem>
-            <MenuItem value="pause" onClick={() => actions.setDiscountPaused(d.id, !d.paused)}>
+            <MenuItem value="pause" data-agent-confirm={`${d.paused ? "Enables" : "Pauses"} discount code ${d.code}`} onClick={() => actions.setDiscountPaused(d.id, !d.paused)}>
               {d.paused ? "Switch back on" : "Pause"}
             </MenuItem>
             <MenuSeparator />
@@ -194,8 +194,8 @@ export function DiscountsPage() {
         )}
         bulkActions={(ids) => (
           <>
-            <DataTableBulkAction icon={<Pause {...icon} />} label="Pause" onClick={() => (ids.forEach((id) => actions.setDiscountPaused(id, true)), setSelected([]))} />
-            <DataTableBulkAction icon={<Play {...icon} />} label="Switch on" onClick={() => (ids.forEach((id) => actions.setDiscountPaused(id, false)), setSelected([]))} />
+            <DataTableBulkAction icon={<Pause {...icon} />} label="Pause" data-agent-confirm={`Pauses discount codes ${state.discounts.filter((d) => ids.includes(d.id) && !d.paused).map((d) => d.code).join(", ")}`} onClick={() => (ids.forEach((id) => actions.setDiscountPaused(id, true)), setSelected([]))} />
+            <DataTableBulkAction icon={<Play {...icon} />} label="Switch on" data-agent-confirm={`Enables discount codes ${state.discounts.filter((d) => ids.includes(d.id) && d.paused).map((d) => d.code).join(", ")}`} onClick={() => (ids.forEach((id) => actions.setDiscountPaused(id, false)), setSelected([]))} />
             <DataTableBulkAction tone="destructive" icon={<Trash2 {...icon} />} label="Delete" onClick={() => setDeleting(ids)} />
           </>
         )}
@@ -373,7 +373,7 @@ function DiscountSheet({ discount, onClose }: { discount: Discount | "new" | nul
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit">
+            <Button variant="primary" type="submit" data-agent-confirm={`${existing ? "Saves" : "Creates"} discount code ${draft.code.trim().toUpperCase()} (${preview})`}>
               {existing ? "Save" : "Create discount"}
             </Button>
           </div>
@@ -524,6 +524,7 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
               <Button
                 variant="primary"
                 disabled={!parsed?.list.length}
+                data-agent-confirm={`Imports discount codes ${parsed?.list.map((d) => d.code).join(", ") ?? ""}`}
                 onClick={() => {
                   if (!parsed?.list.length) return
                   actions.importDiscounts(parsed.list)

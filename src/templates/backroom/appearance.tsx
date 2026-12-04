@@ -84,6 +84,7 @@ function Section({ title, hint, changed, onReset, children }: { title: string; h
           size="sm"
           aria-label={`Reset ${title.toLowerCase()}`}
           disabled={!changed}
+          data-agent-confirm={`Resets ${title.toLowerCase()} to the default`}
           onClick={onReset}
           className="-me-1.5 shrink-0 text-muted-foreground transition-opacity data-disabled:opacity-0"
         >
@@ -137,6 +138,7 @@ export function AppearanceDrawer({ open, onOpenChange }: { open: boolean; onOpen
           <p className="text-[12px] text-muted-foreground">{changed ? "Some settings differ from the defaults." : "Everything is on its default."}</p>
           <Button
             disabled={!changed}
+            data-agent-confirm="Restores every appearance setting to its default"
             onClick={() => {
               set(DEFAULT_APPEARANCE)
               backroomMotion.set("subtle")
@@ -164,15 +166,15 @@ export function AppearanceSections({ className, group }: { className?: string; g
         <>
           <Section title="Theme" hint="System follows your device." changed={a.theme !== DEFAULT_APPEARANCE.theme} onReset={() => set({ theme: DEFAULT_APPEARANCE.theme })}>
             <SegmentedControl aria-label="Theme" value={a.theme} onValueChange={(v) => v && set({ theme: v as Appearance["theme"] })} className={fill}>
-              <SegmentedControlItem value="light">
+              <SegmentedControlItem value="light" data-agent-confirm={a.theme === "light" ? undefined : "Switches to the light theme"}>
                 <Sun {...icon} />
                 Light
               </SegmentedControlItem>
-              <SegmentedControlItem value="dark">
+              <SegmentedControlItem value="dark" data-agent-confirm={a.theme === "dark" ? undefined : "Switches to the dark theme"}>
                 <Moon {...icon} />
                 Dark
               </SegmentedControlItem>
-              <SegmentedControlItem value="system">
+              <SegmentedControlItem value="system" data-agent-confirm={a.theme === "system" ? undefined : "Makes the theme follow the system setting"}>
                 <Monitor {...icon} />
                 System
               </SegmentedControlItem>
@@ -180,21 +182,21 @@ export function AppearanceSections({ className, group }: { className?: string; g
           </Section>
           <Section title="Sidebar" hint="Inset sets the page on a sheet; floating lifts the sidebar." changed={a.sidebar !== DEFAULT_APPEARANCE.sidebar} onReset={() => set({ sidebar: DEFAULT_APPEARANCE.sidebar })}>
             <SegmentedControl aria-label="Sidebar style" value={a.sidebar} onValueChange={(v) => v && set({ sidebar: v as Appearance["sidebar"] })} className={fill}>
-              <SegmentedControlItem value="inset">Inset</SegmentedControlItem>
-              <SegmentedControlItem value="floating">Floating</SegmentedControlItem>
-              <SegmentedControlItem value="plain">Plain</SegmentedControlItem>
+              <SegmentedControlItem value="inset" data-agent-confirm={a.sidebar === "inset" ? undefined : "Sets the sidebar style to inset"}>Inset</SegmentedControlItem>
+              <SegmentedControlItem value="floating" data-agent-confirm={a.sidebar === "floating" ? undefined : "Sets the sidebar style to floating"}>Floating</SegmentedControlItem>
+              <SegmentedControlItem value="plain" data-agent-confirm={a.sidebar === "plain" ? undefined : "Sets the sidebar style to plain"}>Plain</SegmentedControlItem>
             </SegmentedControl>
           </Section>
           <Section title="Density" hint="Compact fits more rows on a screen." changed={a.density !== DEFAULT_APPEARANCE.density} onReset={() => set({ density: DEFAULT_APPEARANCE.density })}>
             <SegmentedControl aria-label="Density" value={a.density} onValueChange={(v) => v && set({ density: v as Appearance["density"] })} className={fill}>
-              <SegmentedControlItem value="comfortable">Comfortable</SegmentedControlItem>
-              <SegmentedControlItem value="compact">Compact</SegmentedControlItem>
+              <SegmentedControlItem value="comfortable" data-agent-confirm={a.density === "comfortable" ? undefined : "Sets the density to comfortable"}>Comfortable</SegmentedControlItem>
+              <SegmentedControlItem value="compact" data-agent-confirm={a.density === "compact" ? undefined : "Sets the density to compact"}>Compact</SegmentedControlItem>
             </SegmentedControl>
           </Section>
           <Section title="Direction" hint="Right to left mirrors the whole admin." changed={a.dir !== DEFAULT_APPEARANCE.dir} onReset={() => set({ dir: DEFAULT_APPEARANCE.dir })}>
             <SegmentedControl aria-label="Reading direction" value={a.dir} onValueChange={(v) => v && set({ dir: v as Appearance["dir"] })} className={fill}>
-              <SegmentedControlItem value="ltr">Left to right</SegmentedControlItem>
-              <SegmentedControlItem value="rtl">Right to left</SegmentedControlItem>
+              <SegmentedControlItem value="ltr" data-agent-confirm={a.dir === "ltr" ? undefined : "Sets the reading direction to left to right"}>Left to right</SegmentedControlItem>
+              <SegmentedControlItem value="rtl" data-agent-confirm={a.dir === "rtl" ? undefined : "Sets the reading direction to right to left"}>Right to left</SegmentedControlItem>
             </SegmentedControl>
           </Section>
         </>
@@ -202,12 +204,13 @@ export function AppearanceSections({ className, group }: { className?: string; g
       {group !== "look" && (
         <>
           <Section title="Motion style" hint="How every panel, menu and number moves." changed={motion !== "subtle"} onReset={() => backroomMotion.set("subtle")}>
-            <MotionStyleSwitcher preference={backroomMotion} className={cn(fill, "[--segmented-control-item-padding:0.375rem]")} />
+            <MotionStyleSwitcher data-agent-confirm="Changes the Backroom motion style" preference={backroomMotion} className={cn(fill, "[--segmented-control-item-padding:0.375rem]")} />
             <MotionPreview motion={motion} speed={a.speed} inPanel={!group} />
           </Section>
           <Section title="Motion speed" hint="Slower or quicker than the style's own pace." changed={a.speed !== DEFAULT_APPEARANCE.speed} onReset={() => set({ speed: DEFAULT_APPEARANCE.speed })}>
             <Slider
               aria-label="Motion speed"
+              data-agent-confirm="Changes the Backroom motion speed"
               value={a.speed}
               min={0.5}
               max={2}

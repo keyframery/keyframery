@@ -49,7 +49,7 @@ export function ErrorPage({ code, standalone = false, onRetry }: { code: ErrorCo
   const actionsRow = (
     <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
       {code === "401" && !signedIn ? (
-        <Button variant="primary" size="lg" onClick={signIn}>
+        <Button variant="primary" size="lg" onClick={signIn} data-agent-confirm={router.exists("/sign-in") ? undefined : `Signs in to ${state.settings.name} as ${state.team[0].name}`}>
           <LogIn {...icon} />
           Sign in again
         </Button>

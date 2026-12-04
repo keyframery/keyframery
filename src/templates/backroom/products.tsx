@@ -170,17 +170,17 @@ export function ProductsPage() {
               Edit
             </MenuItem>
             {p.status !== "active" && (
-              <MenuItem value="publish" onClick={() => setStatus([p.id], "active")}>
+              <MenuItem value="publish" data-agent-confirm={`Publishes ${p.name} in the shop`} onClick={() => setStatus([p.id], "active")}>
                 Publish
               </MenuItem>
             )}
             <MenuSeparator />
             {p.status === "archived" ? (
-              <MenuItem value="restore" onClick={() => setStatus([p.id], "draft")}>
+              <MenuItem value="restore" data-agent-confirm={`Restores ${p.name} to drafts`} onClick={() => setStatus([p.id], "draft")}>
                 Restore to drafts
               </MenuItem>
             ) : (
-              <MenuItem value="archive" destructive onClick={() => setStatus([p.id], "archived")}>
+              <MenuItem value="archive" destructive data-agent-confirm={`Archives ${p.name}`} onClick={() => setStatus([p.id], "archived")}>
                 Archive
               </MenuItem>
             )}
@@ -188,8 +188,8 @@ export function ProductsPage() {
         )}
         bulkActions={(ids) => (
           <>
-            <DataTableBulkAction icon={<CircleDot {...icon} />} label="Publish" onClick={() => setStatus(ids, "active")} />
-            <DataTableBulkAction tone="destructive" icon={<Archive {...icon} />} label="Archive" onClick={() => setStatus(ids, "archived")} />
+            <DataTableBulkAction icon={<CircleDot {...icon} />} label="Publish" data-agent-confirm={`Publishes ${state.products.filter((p) => ids.includes(p.id) && p.status !== "active").map((p) => p.name).join(", ")} in the shop`} onClick={() => setStatus(ids, "active")} />
+            <DataTableBulkAction tone="destructive" icon={<Archive {...icon} />} label="Archive" data-agent-confirm={`Archives ${state.products.filter((p) => ids.includes(p.id) && p.status !== "archived").map((p) => p.name).join(", ")}`} onClick={() => setStatus(ids, "archived")} />
           </>
         )}
       />
@@ -282,6 +282,7 @@ export function ProductPage({ id }: { id: string | null }) {
         actions={
           existing && (
             <Button
+              data-agent-confirm={existing.status === "archived" ? `Restores ${existing.name} to drafts` : `Archives ${existing.name}`}
               onClick={() => {
                 const status: ProductStatus = existing.status === "archived" ? "draft" : "archived"
                 actions.updateProduct(existing.id, { status }, status === "archived" ? "Product archived" : "Restored to drafts")
@@ -499,7 +500,7 @@ export function ProductPage({ id }: { id: string | null }) {
               Discard
             </Button>
           )}
-          <Button size="sm" variant="primary" onClick={save} disabled={!isNew && !dirty}>
+          <Button size="sm" variant="primary" onClick={save} disabled={!isNew && !dirty} data-agent-confirm={isNew ? `Creates ${draft.name.trim() || "the new product"} as a draft` : `Saves product details and variants for ${draft.name.trim() || existing?.name}`}>
             {isNew ? "Save draft" : "Save"}
           </Button>
         </div>

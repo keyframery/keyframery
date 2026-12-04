@@ -52,7 +52,7 @@ export function Notifications() {
             Notifications
             {unread > 0 && <span className="ms-2 text-[12px] font-medium text-muted-foreground tabular-nums">{unread} new</span>}
           </PopoverTitle>
-          <Button size="sm" variant="ghost" disabled={!unread} onClick={() => actions.markNotificationsRead("all")} className="-me-1.5">
+          <Button size="sm" variant="ghost" disabled={!unread} data-agent-confirm="Marks all notifications as read" onClick={() => actions.markNotificationsRead("all")} className="-me-1.5">
             Mark all read
           </Button>
         </div>
@@ -95,10 +95,11 @@ export function Notifications() {
                           <Item
                             size="sm"
                             className="rounded-[10px] px-2.5 hover:bg-foreground/[0.04]"
+                            data-agent-confirm={n.read ? undefined : `Opens “${n.title}” and marks the notification as read`}
                             render={
                               <a
                                 {...linkProps(router, n.to!, () => {
-                                  actions.markNotificationsRead([n.id])
+                                  if (!n.read) actions.markNotificationsRead([n.id])
                                   setOpen(false)
                                 })}
                               />

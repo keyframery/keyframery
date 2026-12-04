@@ -15,6 +15,8 @@
 
 import * as React from "react"
 
+import { currentAgentSource } from "./agent"
+
 export type Params = Record<string, string>
 
 export type RouteContext = {
@@ -104,6 +106,8 @@ type Router = {
   forward: () => void
   /** Bumps on every navigation, for the progress line. */
   visits: number
+  /** Whether the current history entry was opened by an assistant. */
+  openedByAgent: boolean
 }
 
 const RouterContext = React.createContext<Router | null>(null)
@@ -135,6 +139,7 @@ export function RouterProvider({
   const path = clean(inside)
   const query = React.useMemo(() => new URLSearchParams(search), [search])
   const match = React.useMemo(() => resolve(routes, path), [routes, path])
+  const openedByAgent = typeof window !== "undefined" && window.history.state?.backroomAgent === true
 
   const value = React.useMemo<Router>(() => {
     const href = (to: string) => {
@@ -144,7 +149,7 @@ export function RouterProvider({
     }
     const go = (url: string, replace?: boolean) => {
       if (url === readLocation()) return
-      window.history[replace ? "replaceState" : "pushState"](null, "", url)
+      window.history[replace ? "replaceState" : "pushState"]({ backroomAgent: currentAgentSource() === "agent" }, "", url)
       window.dispatchEvent(new Event(NAVIGATE))
     }
     return {
@@ -154,6 +159,7 @@ export function RouterProvider({
       match,
       routes,
       visits,
+      openedByAgent,
       href,
       exists: (to) => !!resolve(routes, to.split("?")[0]),
       navigate: (to, options) => {
@@ -176,7 +182,7 @@ export function RouterProvider({
       back: () => window.history.back(),
       forward: () => window.history.forward(),
     }
-  }, [base, path, query, match, routes, visits])
+  }, [base, path, query, match, routes, visits, openedByAgent])
 
   /* Back and forward count as navigations for the progress line too. */
   React.useEffect(() => {

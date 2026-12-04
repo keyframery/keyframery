@@ -49,9 +49,11 @@ export function InboxPage({ id }: { id: string | null }) {
     .sort((a, b) => b.messages[b.messages.length - 1].at.localeCompare(a.messages[a.messages.length - 1].at))
   const open = id ? state.conversations.find((c) => c.id === id) : undefined
 
+  // Visiting a thread by address still marks it read for the person. Ask can open a thread
+  // without marking it read, then use the marked button if the person wants that change.
   React.useEffect(() => {
-    if (open?.unread) actions.readConversation(open.id)
-  }, [open?.id, open?.unread, actions])
+    if (open?.unread && !router.openedByAgent) actions.readConversation(open.id)
+  }, [open?.id, router.openedByAgent, actions])
 
   const keepView = view === "done" ? "?view=done" : ""
   const counts = { open: state.conversations.filter((c) => c.status === "open").length, done: state.conversations.filter((c) => c.status === "done").length }
@@ -195,12 +197,12 @@ function Thread({ conversation: c, keepView }: { conversation: Conversation; kee
             </span>
           </div>
           {c.status === "open" ? (
-            <Button onClick={() => actions.setConversationStatus(c.id, "done")}>
+            <Button data-agent-confirm={`Marks “${c.subject}” as done`} onClick={() => actions.setConversationStatus(c.id, "done")}>
               <Check {...icon} />
               <span className="max-sm:sr-only">Mark as done</span>
             </Button>
           ) : (
-            <Button onClick={() => actions.setConversationStatus(c.id, "open")}>
+            <Button data-agent-confirm={`Reopens “${c.subject}”`} onClick={() => actions.setConversationStatus(c.id, "open")}>
               <RotateCcw {...icon} />
               <span className="max-sm:sr-only">Reopen</span>
             </Button>
@@ -210,6 +212,11 @@ function Thread({ conversation: c, keepView }: { conversation: Conversation; kee
               <MoreHorizontal {...icon} />
             </MenuTrigger>
             <MenuContent align="end" className="w-52">
+              {!!c.unread && (
+                <MenuItem value="read" data-agent-confirm={`Marks “${c.subject}” as read`} onClick={() => actions.readConversation(c.id)}>
+                  Mark as read
+                </MenuItem>
+              )}
               {who && (
                 <MenuItem value="customer" onClick={() => router.navigate(`/customers/${who.id}`)}>
                   View customer
@@ -313,7 +320,7 @@ function Thread({ conversation: c, keepView }: { conversation: Conversation; kee
             </Menu>
             <span className="flex items-center gap-2">
               <span className="text-[11.5px] text-muted-foreground max-sm:hidden">Enter to send, Shift+Enter for a new line</span>
-              <Button variant="primary" size="sm" type="submit" disabled={!draft.trim()}>
+              <Button variant="primary" size="sm" type="submit" disabled={!draft.trim()} data-agent-confirm={`Sends this reply to ${who?.name ?? "the customer"} in “${c.subject}”: “${draft.trim()}”`}>
                 <ArrowUp {...icon} />
                 Send
               </Button>
@@ -424,7 +431,7 @@ function NewMessageDialog({ open, onClose }: { open: boolean; onClose: () => voi
           </LabelledField>
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="primary" type="submit">
+            <Button variant="primary" type="submit" data-agent-confirm={`Sends “${subject.trim()}” to ${state.customers.find((c) => c.id === customerId)?.name ?? "the selected customer"}: “${text.trim()}”`}>
               Send
             </Button>
           </DialogFooter>

@@ -155,7 +155,7 @@ export function NewOrderPage() {
                   Continue
                 </Button>
               ) : (
-                <Button variant="primary" onClick={create}>
+                <Button variant="primary" onClick={create} data-agent-confirm={`Creates a ${money(total)} order for ${customer?.name ?? "the selected customer"} with ${plural(lines.reduce((sum, line) => sum + line.quantity, 0), "print")} (${paid === "paid" ? "paid" : "invoice due"})`}>
                   Create order · {money(total)}
                 </Button>
               )}

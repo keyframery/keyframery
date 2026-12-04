@@ -14,6 +14,7 @@ import * as React from "react"
 
 import { createToaster } from "@/components/ui/toast"
 
+import { checkStoreWrite, currentAgentSource } from "./agent"
 import * as seed from "./data"
 import type { Cents, Channel, Customer, Device, Incoming, Iso, Member, Notification, Order, OrderEvent, Payout, Product, Review, ReviewStatus, Role, Source, StoreSettings, Variant } from "./data"
 import * as extras from "./extras"
@@ -511,6 +512,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const get = React.useCallback(() => ref.current, [])
   const actions = useActions(
     React.useCallback((action: Action) => {
+      checkStoreWrite(currentAgentSource(), action.type)
       ref.current = reducer(ref.current, action)
       dispatch(action)
     }, []),

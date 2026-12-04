@@ -100,7 +100,7 @@ export function SettingsPage({ section }: { section: string }) {
 }
 
 /** A card holding a form: its fields, and a footer with Save that wakes up once something changed. */
-function FormCard({ title, description, dirty, onSave, onReset, children, saveLabel = "Save" }: { title: string; description?: string; dirty: boolean; onSave: () => void; onReset?: () => void; children: React.ReactNode; saveLabel?: string }) {
+function FormCard({ title, description, dirty, confirm, onSave, onReset, children, saveLabel = "Save" }: { title: string; description?: string; dirty: boolean; confirm: string; onSave: () => void; onReset?: () => void; children: React.ReactNode; saveLabel?: string }) {
   return (
     <Card>
       <form
@@ -122,7 +122,7 @@ function FormCard({ title, description, dirty, onSave, onReset, children, saveLa
               Discard
             </Button>
           )}
-          <Button variant="primary" type="submit" disabled={!dirty}>
+          <Button variant="primary" type="submit" disabled={!dirty} data-agent-confirm={confirm}>
             {saveLabel}
           </Button>
         </CardFooter>
@@ -160,7 +160,7 @@ function StoreDetails() {
 
   return (
     <>
-      <FormCard title="Store" description="Shown on receipts, invoices and the emails customers get." dirty={dirty} onSave={save} onReset={() => (setDraft(state.settings), setErrors({}))}>
+      <FormCard title="Store" confirm={`Saves store settings for ${draft.name.trim()}`} description="Shown on receipts, invoices and the emails customers get." dirty={dirty} onSave={save} onReset={() => (setDraft(state.settings), setErrors({}))}>
         <div className="grid gap-4 sm:grid-cols-2">
           {text("name", "Store name")}
           {text("legalName", "Legal name", {}, "For invoices.")}
@@ -168,7 +168,7 @@ function StoreDetails() {
           {text("phone", "Phone", { type: "tel" })}
         </div>
       </FormCard>
-      <FormCard title="Address and tax" dirty={dirty} onSave={save} onReset={() => (setDraft(state.settings), setErrors({}))}>
+      <FormCard title="Address and tax" confirm={`Saves address and tax settings for ${draft.name.trim()}`} dirty={dirty} onSave={save} onReset={() => (setDraft(state.settings), setErrors({}))}>
         <div className="grid gap-4 sm:grid-cols-2">
           <LabelledField label="Street address" className="sm:col-span-2">
             <Input value={draft.address.line1} onChange={(event) => setAddress({ line1: event.target.value })} />
@@ -238,16 +238,17 @@ function Account() {
 
   return (
     <>
-      <FormCard title="Profile" description="How the team sees you, on orders and in notes." dirty={dirty} onSave={saveProfile} onReset={() => setProfile({ name: person.name, email: person.email, title: person.title })}>
+      <FormCard title="Profile" confirm={`Saves the profile for ${person.name} as ${profile.name.trim()}`} description="How the team sees you, on orders and in notes." dirty={dirty} onSave={saveProfile} onReset={() => setProfile({ name: person.name, email: person.email, title: person.title })}>
         <div className="flex items-center gap-4">
           <PersonAvatar person={person} size="lg" />
           <FileInput
             accept="image/jpeg,image/png,image/webp"
             maxSize={5_000_000}
             value={[]}
+            data-agent-confirm={`Replaces the profile photo for ${person.name}`}
             onValueChange={(files) => files[0] && actions.updateMember(person.id, { avatar: URL.createObjectURL(files[0]) }, "Photo updated")}
           >
-            <FileInputTrigger>
+            <FileInputTrigger data-agent-confirm={`Replaces the profile photo for ${person.name}`}>
               <Upload {...icon} />
               Change photo
             </FileInputTrigger>
@@ -266,7 +267,7 @@ function Account() {
         </div>
       </FormCard>
 
-      <FormCard title="Password" description="At least 8 characters, with a number and a symbol." dirty={!!(pw.current || pw.next || pw.confirm)} onSave={savePassword} saveLabel="Change password">
+      <FormCard title="Password" confirm={`Changes the password for ${person.name}`} description="At least 8 characters, with a number and a symbol." dirty={!!(pw.current || pw.next || pw.confirm)} onSave={savePassword} saveLabel="Change password">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">{pass("current", "Current password", "current-password")}</div>
           {pass("next", "New password", "new-password")}
@@ -287,7 +288,7 @@ function Account() {
                 <span className="text-[12px] text-muted-foreground">Ask for a six-digit code from your authenticator app after the password.</span>
               </span>
             </span>
-            <Switch checked={state.account.twoStep} onCheckedChange={(next) => actions.setAccount({ twoStep: next === true }, next ? "Two-step sign-in is on" : "Two-step sign-in is off")} />
+            <Switch checked={state.account.twoStep} data-agent-confirm={`Turns two-step sign-in ${state.account.twoStep ? "off" : "on"} for ${person.name}`} onCheckedChange={(next) => actions.setAccount({ twoStep: next === true }, next ? "Two-step sign-in is on" : "Two-step sign-in is off")} />
           </label>
           <div className="flex items-center justify-between gap-4 text-[13px]">
             <span className="flex items-start gap-3">
@@ -334,6 +335,7 @@ function Notifications() {
               </span>
               <Switch
                 checked={n[notice.key]}
+                data-agent-confirm={`Turns ${notice.title.toLowerCase()} notifications ${n[notice.key] ? "off" : "on"}`}
                 onCheckedChange={(next) => actions.updateSettings({ notifications: { ...n, [notice.key]: next === true } }, `${notice.title}: ${next ? "on" : "off"}`)}
               />
             </label>
@@ -344,6 +346,7 @@ function Notifications() {
         title="Low-stock level"
         description="A size or frame at or under this many counts as running low, here and in the email."
         dirty={lowAt !== state.settings.lowStockAt && lowAt !== null}
+        confirm={`Sets the store’s low-stock notification threshold to ${lowAt ?? "the selected level"}`}
         onSave={() => lowAt !== null && actions.updateSettings({ lowStockAt: lowAt }, "Low-stock level saved")}
         onReset={() => setLowAt(state.settings.lowStockAt)}
       >
@@ -428,7 +431,7 @@ function Team() {
                         value={m.role}
                         disabled={self || m.role === "owner" || !isOwner}
                         onChange={(role) => actions.changeRole(m.id, role as Role)}
-                        options={ROLES.map((r) => ({ value: r.value, label: r.label, disabled: r.value === "owner" }))}
+                        options={ROLES.map((r) => ({ value: r.value, label: r.label, disabled: r.value === "owner", confirm: r.value === m.role ? undefined : `Changes ${m.name}’s role to ${r.label}` }))}
                       />
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground md:table-cell">{m.status === "invited" ? `Invited ${ago(m.lastActive)}` : ago(m.lastActive)}</TableCell>
@@ -523,7 +526,7 @@ function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void })
           </LabelledField>
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="primary" type="submit">
+            <Button variant="primary" type="submit" data-agent-confirm={`Invites ${email.trim().toLowerCase()} as ${ROLES.find((r) => r.value === role)?.label ?? role}`}>
               Send invitation
             </Button>
           </DialogFooter>
@@ -758,7 +761,7 @@ function CardDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="primary" type="submit">
+            <Button variant="primary" type="submit" data-agent-confirm={`Replaces the billing card with the card ending ${form.number.replace(/\D/g, "").slice(-4)}`}>
               Save card
             </Button>
           </DialogFooter>

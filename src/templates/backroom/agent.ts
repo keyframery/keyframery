@@ -1,60 +1,68 @@
-/* UI SDK's agent bridge, switched on for the admin.
+/* One UI SDK bridge and approval policy for Backroom and WebMCP. */
+import { dispatch, type ChangeSource } from "@ui-sdk/core"
+import { createAgent, registerTools, type AgentAction } from "@ui-sdk/react/agent"
+import { elementOf } from "@ui-sdk/react/observe"
 
-   Every Keyframery control in Backroom is a UI SDK component, so an AI agent can read the page
-   (`snapshot`), find things in it (`query`) and use it (`act`): change the dashboard's period,
-   open an order, fill a form. Reading and ordinary actions are allowed. A control marked with
-   `data-agent-confirm="…"` (refund, cancel, delete, remove a member, sign out) waits for the
-   person signed in to say yes in a dialog (see AgentConfirm in shell.tsx) before it runs.
+import { createAgentPointer } from "@/components/ui/agent-pointer"
+import { createApprovals } from "@/components/ui/approval"
 
-   In browsers with WebMCP the same three tools are registered with the browser's own agent.
-   `window.__kfAgent` is the bridge, for the console and for Keyframery's checkers. */
+export const pointer = createAgentPointer()
+export const approvals = createApprovals()
+export const currentAsk = () => approvals.pending()[0]
+export const subscribeAsk = approvals.subscribe
 
-import { createAgent, registerTools } from "@ui-sdk/react/agent"
-
-type Ask = { id: number; text: string; resolve: (yes: boolean) => void; signal: AbortSignal }
-
-/* ------------------------------------------------------------------ asking the person */
-
-let pending: Ask | null = null
-let nextId = 1
-const listeners = new Set<() => void>()
-const emit = () => listeners.forEach((listener) => listener())
-
-/** The question waiting for the person, if any. */
-export const currentAsk = () => pending
-export function subscribeAsk(listener: () => void) {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
+// UI SDK's action dispatcher inherits the active interaction's source, including a Button's press.
+export function currentAgentSource(): ChangeSource {
+  let source: ChangeSource = "programmatic"
+  dispatch({ options: () => ({ onReadSource: (_: null, details: { source: ChangeSource }) => { source = details.source } }) }, "onReadSource", null, { reason: "press" })
+  return source
 }
 
-/** Shows `text` to the person and resolves with their answer. A newer question replaces an older one, which answers no. */
-export function askPerson(text: string, signal: AbortSignal): Promise<boolean> {
-  return new Promise((resolve) => {
-    pending?.resolve(false)
-    const ask: Ask = {
-      id: nextId++,
-      text,
-      signal,
-      resolve: (yes) => {
-        if (pending?.id === ask.id) pending = null
-        resolve(yes)
-        emit()
-      },
-    }
-    signal.addEventListener("abort", () => ask.resolve(false), { once: true })
-    pending = ask
-    emit()
-  })
+let storeVersion = 0
+let permission: { signal: AbortSignal; mark: Element | undefined; text: string; version: number } | undefined
+
+export function checkStoreWrite(source: ChangeSource, action: string) {
+  // The dashboard period is a filter. All other reducer writes require a marked, approved step.
+  if (source === "agent" && action !== "period/set" && (
+    !permission || permission.signal.aborted || permission.version !== storeVersion ||
+    (permission.mark && (!permission.mark.isConnected || permission.mark.getAttribute("data-agent-confirm") !== permission.text))
+  )) throw new Error("This change requires approval from the person.")
+  storeVersion++
+  if (source === "agent" && permission) permission.version = storeVersion
 }
 
-/* ------------------------------------------------------------------ the bridge */
+function anchorFor(step: AgentAction) {
+  try {
+    return elementOf(step.ref)
+  } catch {
+    return undefined
+  }
+}
+
+const wrapped = pointer.wrapAllow({
+  approvals,
+  authorize(step) {
+    const anchor = anchorFor(step)
+    return !anchor?.closest("[data-agent-hidden]") && (step.action !== "submit" || step.confirm !== undefined)
+  },
+})
+
+const allow: NonNullable<NonNullable<Parameters<typeof createAgent>[0]>["allow"]> = async (step, context) => {
+  permission = undefined
+  const version = storeVersion
+  const anchor = anchorFor(step)
+  const confirm = step.confirm
+  const candidate = anchor?.closest("[data-agent-confirm]")
+  const mark = candidate?.getAttribute("data-agent-confirm") === confirm ? candidate : undefined
+  if (!await wrapped(step, context)) return false
+  if (confirm !== undefined) {
+    if (version !== storeVersion || (mark && (!mark.isConnected || mark.getAttribute("data-agent-confirm") !== confirm))) return false
+    permission = { signal: context.signal, mark: mark ?? undefined, text: confirm, version }
+  }
+  return true
+}
 
 type Agent = ReturnType<typeof createAgent>
-
-type Allow = NonNullable<NonNullable<Parameters<typeof createAgent>[0]>["allow"]>
-
-const allow: Allow = (step, { signal }) => (step.confirm ? askPerson(step.confirm, signal) : true)
-const policy: Parameters<typeof createAgent>[0] = { allow }
 
 declare global {
   interface Window {
@@ -65,17 +73,12 @@ declare global {
 let agent: Agent | null = null
 let unregister: (() => void) | null = null
 
-/** Creates the bridge once, in the browser, before the admin renders its components. */
+/** Start before the first render so the bridge hears components as they are created. */
 export function startAgent(): Agent | null {
   if (typeof window === "undefined") return null
-  agent ??= createAgent(policy)
+  agent ??= createAgent({ allow })
   window.__kfAgent = agent
-  /* The browser's agent goes through the same policy: a marked control still asks the person. */
-  unregister ??= registerTools(agent, { allow })
+  // Beta.24 runs this caller filter in addition to the bridge policy. Only the bridge asks.
+  unregister ??= registerTools(agent, { allow: () => true })
   return agent
-}
-
-export function stopAgent() {
-  unregister?.()
-  unregister = null
 }

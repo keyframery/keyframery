@@ -235,7 +235,7 @@ export function InventoryPage() {
               Adjust stock
             </MenuItem>
             {r.incoming.map((i) => (
-              <MenuItem key={i.id} value={`receive-${i.id}`} onClick={() => actions.receiveIncoming(i.id)}>
+              <MenuItem key={i.id} value={`receive-${i.id}`} data-agent-confirm={`Receives ${i.quantity} units of ${r.product.name}, ${r.title}, from ${i.supplier} (${r.available} → ${r.available + i.quantity} available)`} onClick={() => actions.receiveIncoming(i.id)}>
                 Receive {i.quantity} due {day(i.expected)}
               </MenuItem>
             ))}
@@ -279,13 +279,16 @@ function AdjustStock({ row, open, onOpenChange }: { row: Row; open: boolean; onO
   const meta = REASONS.find((r) => r.value === reason)!
   const to = quantity === null ? row.available : stockAfter(row.available, reason, quantity)
   const name = `${row.product.name}, ${row.title}`
+  // Receiving exactly what a shipment holds books it in, so it is not counted twice.
+  const shipment = reason === "received" && quantity !== null ? row.incoming.find((i) => i.quantity === Math.abs(Math.round(quantity))) : undefined
+  const confirmation = reason === "received" && quantity !== null
+    ? `Receives ${Math.abs(Math.round(quantity))} units of ${name}${shipment ? ` from ${shipment.supplier}` : ""} (${row.available} → ${to} available)`
+    : `Adjusts stock for ${name} from ${row.available} to ${to} available (${meta.label.toLowerCase()})`
 
   const save = (event: React.FormEvent) => {
     event.preventDefault()
     if (quantity === null) return setError("Enter a number.")
     if (to === row.available) return setError(reason === "recount" ? "That's the number in stock already." : "Enter a number other than 0.")
-    /* Receiving exactly what a shipment on its way holds books that shipment in, so it isn't counted twice. */
-    const shipment = reason === "received" ? row.incoming.find((i) => i.quantity === Math.abs(Math.round(quantity))) : undefined
     actions.adjustStock(row.variant.id, reason, quantity, shipment?.id)
     onOpenChange(false)
   }
@@ -347,7 +350,7 @@ function AdjustStock({ row, open, onOpenChange }: { row: Row; open: boolean; onO
                 <Button size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
                   Cancel
                 </Button>
-                <Button size="sm" variant="primary" type="submit" data-agent-confirm={to < row.available ? `Takes stock away from ${name}` : undefined}>
+                <Button size="sm" variant="primary" type="submit" data-agent-confirm={confirmation}>
                   Save
                 </Button>
               </span>
@@ -405,7 +408,7 @@ function AlertDialog({ row, onClose }: { row: Row | null; onClose: () => void })
           )}
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="primary" type="submit">
+            <Button variant="primary" type="submit" data-agent-confirm={row && (own ? `Sets the low-stock level for ${row.product.name}, ${row.title}, to ${value ?? 0}` : `Restores the store’s low-stock level of ${state.settings.lowStockAt} for ${row.product.name}, ${row.title}`)}>
               <SlidersHorizontal {...icon} />
               Save level
             </Button>

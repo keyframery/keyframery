@@ -221,11 +221,11 @@ export function ReviewsPage() {
             </MenuItem>
             <MenuSeparator />
             {r.status === "hidden" ? (
-              <MenuItem value="publish" onClick={() => setStatus([r.id], "published")}>
+              <MenuItem value="publish" data-agent-confirm={`Publishes “${r.title}” in the shop`} onClick={() => setStatus([r.id], "published")}>
                 Publish
               </MenuItem>
             ) : (
-              <MenuItem value="hide" onClick={() => setStatus([r.id], "hidden")} data-agent-confirm="Hides a customer's review from the shop">
+              <MenuItem value="hide" onClick={() => setStatus([r.id], "hidden")} data-agent-confirm={`Hides “${r.title}” from the shop`}>
                 Hide from the shop
               </MenuItem>
             )}
@@ -233,8 +233,8 @@ export function ReviewsPage() {
         )}
         bulkActions={(ids) => (
           <>
-            <DataTableBulkAction icon={<Eye {...icon} />} label="Publish" onClick={() => setStatus(ids, "published")} />
-            <DataTableBulkAction icon={<EyeOff {...icon} />} label="Hide" onClick={() => setStatus(ids, "hidden")} data-agent-confirm="Hides customers' reviews from the shop" />
+            <DataTableBulkAction icon={<Eye {...icon} />} label="Publish" data-agent-confirm={`Publishes ${state.reviews.filter((r) => ids.includes(r.id) && r.status !== "published").map((r) => `“${r.title}”`).join(", ")} in the shop`} onClick={() => setStatus(ids, "published")} />
+            <DataTableBulkAction icon={<EyeOff {...icon} />} label="Hide" onClick={() => setStatus(ids, "hidden")} data-agent-confirm={`Hides ${state.reviews.filter((r) => ids.includes(r.id) && r.status !== "hidden").map((r) => `“${r.title}”`).join(", ")} from the shop`} />
           </>
         )}
       />
@@ -321,7 +321,7 @@ export function ReviewPage({ id }: { id: string }) {
         actions={
           <Button
             onClick={() => actions.setReviewStatus(review.id, hidden ? "published" : "hidden")}
-            data-agent-confirm={hidden ? undefined : "Hides a customer's review from the shop"}
+            data-agent-confirm={hidden ? `Publishes “${review.title}” in the shop` : `Hides “${review.title}” from the shop`}
           >
             {hidden ? <Eye {...icon} /> : <EyeOff {...icon} />}
             {hidden ? "Publish review" : "Hide from the shop"}
@@ -453,7 +453,7 @@ function ReplyBox({ review, autoFocus }: { review: Review; autoFocus: boolean })
               <Pencil {...icon} />
               Edit
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => (actions.removeReply(review.id), setText(""), setEditing(true))} data-agent-confirm="Removes the shop's public reply">
+            <Button size="sm" variant="ghost" onClick={() => (actions.removeReply(review.id), setText(""), setEditing(true))} data-agent-confirm={`Removes the shop’s public reply to “${review.title}”`}>
               Remove
             </Button>
           </span>
@@ -492,7 +492,7 @@ function ReplyBox({ review, autoFocus }: { review: Review; autoFocus: boolean })
               Cancel
             </Button>
           )}
-          <Button size="sm" variant="primary" onClick={post} disabled={!text.trim()}>
+          <Button size="sm" variant="primary" onClick={post} disabled={!text.trim()} data-agent-confirm={`${review.reply ? "Updates" : "Posts"} the public reply to “${review.title}”: “${text.trim()}”`}>
             {review.reply ? "Save reply" : "Post reply"}
           </Button>
         </span>

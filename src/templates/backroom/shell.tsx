@@ -41,7 +41,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-import { AgentConfirm, HeaderAccount, ShortcutsDialog, SidebarAccount, SignOutDialog, WorkspaceSwitcher } from "./account"
+import { HeaderAccount, ShortcutsDialog, SidebarAccount, SignOutDialog, WorkspaceSwitcher } from "./account"
 import { AppearanceDrawer } from "./appearance"
 import { CommandMenu } from "./command-menu"
 import { Notifications } from "./notifications"
@@ -176,7 +176,6 @@ function ShellPanels() {
       <AppearanceDrawer open={open.appearance} onOpenChange={(next) => setOpen("appearance", next)} />
       <ShortcutsDialog />
       <SignOutDialog />
-      <AgentConfirm />
     </>
   )
 }
@@ -399,15 +398,15 @@ function ThemeMenu() {
       </MenuTrigger>
       <MenuContent align="end" className="w-40">
         <MenuRadioGroup value={theme} onValueChange={(value) => actions.setAppearance({ theme: value as Appearance["theme"] })}>
-          <MenuRadioItem value="light" label="Light">
+          <MenuRadioItem data-agent-confirm="Switches Backroom to light theme" value="light" label="Light">
             <Sun {...icon} className="text-muted-foreground" />
             Light
           </MenuRadioItem>
-          <MenuRadioItem value="dark" label="Dark">
+          <MenuRadioItem data-agent-confirm="Switches Backroom to dark theme" value="dark" label="Dark">
             <Moon {...icon} className="text-muted-foreground" />
             Dark
           </MenuRadioItem>
-          <MenuRadioItem value="system" label="System">
+          <MenuRadioItem data-agent-confirm="Matches the system theme in Backroom" value="system" label="System">
             <Monitor {...icon} className="text-muted-foreground" />
             System
           </MenuRadioItem>

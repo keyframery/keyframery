@@ -4,7 +4,10 @@
    bell has said, by day) and Help (answers, keyboard shortcuts and a message to support). */
 
 import { Check, CircleHelp, Keyboard, LifeBuoy, Search } from "lucide-react"
+import { withSource } from "@ui-sdk/react/observe"
 import * as React from "react"
+
+import { currentAgentSource } from "./agent"
 
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
 import {
@@ -156,8 +159,9 @@ function ConnectDialog({ app, onClose }: { app: App | null; onClose: () => void 
     event.preventDefault()
     if (value.trim().length < 3) return setError(`Enter the ${ask.label.toLowerCase()}.`)
     setBusy(true)
+    const source = currentAgentSource()
     await new Promise((resolve) => setTimeout(resolve, 700))
-    actions.connectApp(app.id, value.trim())
+    withSource(source, () => actions.connectApp(app.id, value.trim()))
     onClose()
   }
   return (
@@ -185,7 +189,7 @@ function ConnectDialog({ app, onClose }: { app: App | null; onClose: () => void 
           </LabelledField>
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="primary" type="submit" disabled={busy}>
+            <Button variant="primary" type="submit" disabled={busy} data-agent-confirm={`Connects ${app.name} to ${value.trim() || "the specified account"}`}>
               {busy ? "Connecting…" : `Connect ${app.name}`}
             </Button>
           </DialogFooter>
@@ -283,7 +287,7 @@ export function NotificationsPage() {
               <SegmentedControlItem value="all">All</SegmentedControlItem>
               <SegmentedControlItem value="unread">Unread</SegmentedControlItem>
             </SegmentedControl>
-            <Button disabled={!unread} onClick={() => actions.markNotificationsRead("all")}>
+            <Button disabled={!unread} data-agent-confirm="Marks all notifications as read" onClick={() => actions.markNotificationsRead("all")}>
               <Check {...icon} />
               Mark all read
             </Button>
@@ -317,7 +321,7 @@ export function NotificationsPage() {
                   return (
                     <li key={n.id}>
                       {link ? (
-                        <Item size="sm" className="rounded-[10px] px-2.5 py-2.5 hover:bg-foreground/[0.04]" render={<a {...linkProps(router, n.to!, () => actions.markNotificationsRead([n.id]))} />}>
+                        <Item size="sm" className="rounded-[10px] px-2.5 py-2.5 hover:bg-foreground/[0.04]" data-agent-confirm={n.read ? undefined : `Opens “${n.title}” and marks the notification as read`} render={<a {...linkProps(router, n.to!, () => !n.read && actions.markNotificationsRead([n.id]))} />}>
                           {content}
                         </Item>
                       ) : (
@@ -460,7 +464,7 @@ export function HelpPage() {
                 </LabelledField>
               </CardContent>
               <CardFooter className="justify-end">
-                <Button variant="primary" type="submit">
+                <Button variant="primary" type="submit" data-agent-confirm={`Sends this sample support request about ${topic}: “${message.trim()}”`}>
                   Send
                 </Button>
               </CardFooter>

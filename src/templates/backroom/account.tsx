@@ -5,7 +5,7 @@
    that asks the person before an AI agent does something that can't be undone. */
 
 import { useShortcut, useShortcutHint } from "@ui-sdk/react/shortcuts"
-import { Bot, ChevronsUpDown, FlaskConical, Keyboard, LogOut, SlidersHorizontal } from "lucide-react"
+import { ChevronsUpDown, FlaskConical, Keyboard, LogOut, SlidersHorizontal } from "lucide-react"
 import * as React from "react"
 
 import {
@@ -38,7 +38,6 @@ import {
 } from "@/components/ui/menu"
 import { SidebarLabel, SidebarMenuButton } from "@/components/ui/sidebar"
 
-import { currentAsk, subscribeAsk } from "./agent"
 import { workspaces } from "./data"
 import { initials } from "./format"
 import { accountLinks } from "./routes"
@@ -85,7 +84,7 @@ export function WorkspaceSwitcher() {
           <MenuGroupLabel>Stores</MenuGroupLabel>
           <MenuRadioGroup value={current.id} onValueChange={(id) => actions.switchWorkspace(id as string)}>
             {workspaces.map((w) => (
-              <MenuRadioItem key={w.id} value={w.id} label={w.name} className="h-11 gap-2.5">
+              <MenuRadioItem key={w.id} value={w.id} label={w.name} data-agent-confirm={w.id === current.id ? undefined : `Switches to the ${w.name} store`} className="h-11 gap-2.5">
                 <WorkspaceMark id={w.id} size="sm" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate leading-none">{w.name}</span>
@@ -230,7 +229,7 @@ export function SignOutDialog() {
           <AlertDialogClose>Stay signed in</AlertDialogClose>
           <AlertDialogClose
             variant="destructive"
-            data-agent-confirm="Signs the person out of the admin"
+            data-agent-confirm={`Signs ${me(state)?.name ?? "you"} out of ${state.settings.name}`}
             onClick={() => {
               actions.signOut()
               if (router.exists("/sign-in")) router.navigate("/sign-in")
@@ -276,35 +275,6 @@ export function ShortcutsDialog() {
         </ul>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** When an AI agent asks to use a control marked `data-agent-confirm`, the person decides here. */
-export function AgentConfirm() {
-  const ask = React.useSyncExternalStore(subscribeAsk, currentAsk, () => null)
-  const [shown, setShown] = React.useState(ask)
-  React.useEffect(() => {
-    if (ask) setShown(ask)
-  }, [ask])
-  return (
-    <AlertDialog open={!!ask} onOpenChange={(next) => !next && ask?.resolve(false)}>
-      <AlertDialogBackdrop />
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogMedia>
-            <Bot {...icon} />
-          </AlertDialogMedia>
-          <AlertDialogTitle>Allow the assistant to do this?</AlertDialogTitle>
-          <AlertDialogDescription>{shown?.text}. It asked to do this for you; nothing happens unless you allow it.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose onClick={() => ask?.resolve(false)}>Don't allow</AlertDialogClose>
-          <AlertDialogClose variant="destructive" onClick={() => ask?.resolve(true)}>
-            Allow
-          </AlertDialogClose>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   )
 }
 

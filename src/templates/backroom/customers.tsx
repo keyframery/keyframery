@@ -261,7 +261,7 @@ function CustomerDialog({ open, onClose, customer }: { open: boolean; onClose: (
           </div>
           <DialogFooter>
             <DialogClose>Cancel</DialogClose>
-            <Button variant="primary" type="submit">
+            <Button variant="primary" type="submit" data-agent-confirm={customer ? `Saves details for ${customer.name}` : `Adds ${form.name.trim() || "the new customer"} to the store`}>
               {customer ? "Save" : "Add customer"}
             </Button>
           </DialogFooter>
@@ -401,7 +401,7 @@ export function CustomerPage({ id }: { id: string }) {
               <CardTitle>Note</CardTitle>
               <CardDescription>Only the team sees it.</CardDescription>
               <CardAction>
-                <Button size="sm" disabled={note === customer.note} onClick={() => actions.updateCustomer(customer.id, { note }, "Note saved")}>
+                <Button size="sm" disabled={note === customer.note} data-agent-confirm={note.trim() ? `Saves this internal note for ${customer.name}: “${note.trim()}”` : `Clears the internal note for ${customer.name}`} onClick={() => actions.updateCustomer(customer.id, { note }, "Note saved")}>
                   Save note
                 </Button>
               </CardAction>
@@ -466,6 +466,7 @@ export function CustomerPage({ id }: { id: string }) {
                           size="icon-sm"
                           aria-label={`Remove the ${t} tag`}
                           className="size-4 rounded-full [&_svg]:size-3"
+                          data-agent-confirm={`Removes the “${t}” tag from ${customer.name}`}
                           onClick={() => actions.updateCustomer(customer.id, { tags: customer.tags.filter((x) => x !== t) }, "Tag removed")}
                         >
                           <X {...icon} />
@@ -483,7 +484,7 @@ export function CustomerPage({ id }: { id: string }) {
                 }}
               >
                 <Input aria-label="New tag" placeholder="Add a tag" value={tag} onChange={(event) => setTag(event.target.value)} />
-                <Button type="submit" disabled={!tag.trim()}>
+                <Button type="submit" disabled={!tag.trim()} data-agent-confirm={`Adds the “${tag.trim()}” tag to ${customer.name}`}>
                   Add
                 </Button>
               </form>
@@ -497,7 +498,7 @@ export function CustomerPage({ id }: { id: string }) {
                   <span className="font-medium">Email newsletter</span>
                   <span className="text-[12px] text-muted-foreground">{customer.marketing ? "Agreed to receive the newsletter." : "Has not agreed to marketing email."}</span>
                 </span>
-                <Switch checked={customer.marketing} onCheckedChange={(next) => actions.updateCustomer(customer.id, { marketing: next === true }, next ? "Subscribed to the newsletter" : "Unsubscribed")} />
+                <Switch checked={customer.marketing} data-agent-confirm={customer.marketing ? `Unsubscribes ${customer.name} from the newsletter` : `Subscribes ${customer.name} to the newsletter`} onCheckedChange={(next) => actions.updateCustomer(customer.id, { marketing: next === true }, next ? "Subscribed to the newsletter" : "Unsubscribed")} />
               </label>
             </CardContent>
           </Card>
