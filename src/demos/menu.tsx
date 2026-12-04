@@ -15,6 +15,7 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "@/components/ui/menu"
+import { createToaster, ToastRegion } from "@/components/ui/toast"
 
 export const meta = { name: "Menu", group: "Menus" }
 
@@ -37,6 +38,13 @@ function Icon({ d }: { d: string }) {
 }
 
 const playlists = ["Road trip", "Late night focus", "Sunday cooking"]
+const actionMessages: Record<string, string> = {
+  "play-next": "Playing next",
+  queue: "Added to queue",
+  "new-playlist": "New playlist created",
+  share: "Track link copied",
+  remove: "Removed from library",
+}
 
 export const controls = {
   side: { type: "select", label: "Side", default: "bottom", options: ["top", "right", "bottom", "left"] },
@@ -104,6 +112,12 @@ export default function MenuDemo({
   danger?: string
   trigger?: string
 }) {
+  const [toast] = React.useState(createToaster)
+  React.useEffect(() => () => void toast.dismiss(), [toast])
+  const choose = (action: string) => {
+    toast.dismiss()
+    toast(actionMessages[action] ?? `Added to ${action}`, { dismissible: false })
+  }
   const theme = {
     "--menu-radius": `${radius}px`,
     "--menu-item-radius": `${radius * 8 / 14}px`,
@@ -121,7 +135,7 @@ export default function MenuDemo({
         <div className="mt-0.5 truncate text-[12px] text-muted-foreground">Lina Hart, live at the Roundhouse</div>
       </div>
       <span className="text-[12px] text-muted-foreground tabular-nums">3:42</span>
-      <Menu loop={loop} dismissible={dismissible} presentation={presentation} modal={modal === "pointer" ? "pointer" : modal === "modal"}>
+      <Menu loop={loop} dismissible={dismissible} presentation={presentation} modal={modal === "pointer" ? "pointer" : modal === "modal"} onAction={choose}>
         <MenuTrigger disabled={disabled} focusableWhenDisabled={focusableWhenDisabled} aria-label={`More actions for ${title}`} className="w-8 px-0">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden>
             <circle cx="3.5" cy="8" r="1.15" />
@@ -188,6 +202,7 @@ export default function MenuDemo({
           </MenuItem>
         </MenuContent>
       </Menu>
+      <ToastRegion toaster={toast} side="top" align="center" className="data-[side=top]:top-20" />
     </div>
   )
 }

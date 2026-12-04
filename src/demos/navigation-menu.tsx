@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
+import { Button } from "@/components/ui/button"
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -52,14 +53,26 @@ const about = [
   { title: "Help", hint: "Changes, refunds, contact" },
 ]
 
+type Page = { title: string; hint: string; section: string }
+
+const trips: Page = { title: "Your trips", hint: "Lisbon, 14–17 May · 12 travellers", section: "Trips" }
+const planner: Page = { title: "Plan your next trip", hint: "Choose a destination to start your itinerary.", section: "Trip planner" }
+
 function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
   return <ul className={"m-0 grid list-none gap-0.5 p-0 " + (className ?? "")}>{children}</ul>
 }
 
-function Row({ title, hint, icon }: { title: string; hint: string; icon?: string }) {
+function Row({ title, hint, icon, href, onClick, current }: {
+  title: string
+  hint: string
+  icon?: string
+  href: string
+  onClick: React.MouseEventHandler<HTMLAnchorElement>
+  current: boolean
+}) {
   return (
     <li>
-      <NavigationMenuLink href="#">
+      <NavigationMenuLink href={href} onClick={onClick} current={current}>
         {icon && (
           <NavigationMenuLinkIcon>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -77,7 +90,15 @@ function Row({ title, hint, icon }: { title: string; hint: string; icon?: string
 }
 
 /* The phone menu: the same sections, each one opening in place. */
-function MobileMenu({ open, items }: { open: boolean; items: number }) {
+function MobileMenu({ open, items, href, onNavigate, current, page, disabled }: {
+  open: boolean
+  items: number
+  href: string
+  onNavigate: (page: Page) => void
+  current: boolean
+  page: Page | null
+  disabled: boolean
+}) {
   const sections = [
     { value: "destinations", label: "Destinations", links: destinations },
     { value: "stays", label: "Stays", links: stays },
@@ -89,19 +110,28 @@ function MobileMenu({ open, items }: { open: boolean; items: number }) {
       data-mobile-nav
       data-open={open || undefined}
       inert={!open}
-      className="absolute inset-x-0 top-14 z-20 origin-top rounded-[14px] bg-background px-4 pb-2 opacity-0 shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_16px_40px_-16px_rgb(0_0_0/0.25)] transition-[opacity,scale,translate] duration-[calc(180ms*var(--kf-speed,1))] ease-house -translate-y-1 scale-[0.98] data-open:translate-y-0 data-open:scale-100 data-open:opacity-100 data-open:duration-[calc(320ms*var(--kf-speed,1))] data-open:ease-spring motion-reduce:transition-none dark:bg-card dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_16px_40px_-16px_rgb(0_0_0/0.7)]"
+      aria-hidden={!open || undefined}
+      className="absolute inset-x-0 top-14 z-20 origin-top rounded-[14px] bg-background px-4 pb-2 opacity-0 shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_16px_40px_-16px_rgb(0_0_0/0.25)] transition-[opacity,scale,translate] duration-[calc(180ms*var(--kf-speed,1))] ease-house -translate-y-1 scale-[0.98] data-open:translate-y-0 data-open:scale-100 data-open:opacity-100 data-open:duration-[calc(320ms*var(--kf-speed,1))] data-open:ease-spring motion-reduce:transition-none dark:bg-card dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_16px_40px_-16px_rgb(0_0_0/0.7)] @min-[36rem]:hidden"
     >
       <Accordion>
         {sections.map((s) => (
           <AccordionItem key={s.value} value={s.value} data-section={s.value}>
             <AccordionHeader>
-              <AccordionTrigger>{s.label}</AccordionTrigger>
+              <AccordionTrigger disabled={disabled}>{s.label}</AccordionTrigger>
             </AccordionHeader>
             <AccordionPanel>
               <ul className="-mt-1 grid gap-3 pb-1">
                 {s.links.slice(0, items).map((l) => (
                   <li key={l.title}>
-                    <a href="#" className="flex flex-col rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <a
+                      href={href}
+                      aria-current={page?.title === l.title ? "page" : undefined}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        onNavigate({ ...l, section: s.label })
+                      }}
+                      className="flex flex-col rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent"
+                    >
                       <span className="font-medium text-foreground">{l.title}</span>
                       <span className="text-[12px] text-muted-foreground">{l.hint}</span>
                     </a>
@@ -112,7 +142,10 @@ function MobileMenu({ open, items }: { open: boolean; items: number }) {
           </AccordionItem>
         ))}
       </Accordion>
-      <a href="#" aria-current="page" className="flex h-12 items-center text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <a href={href} onClick={(event) => {
+        event.preventDefault()
+        onNavigate(trips)
+      }} aria-current={current ? "page" : undefined} className="flex h-12 items-center text-[14px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
         Trips
       </a>
     </nav>
@@ -195,6 +228,22 @@ export default function NavigationMenuDemo({
     ...(highlight ? { "--navigation-menu-highlight": highlight } : {}),
   } as React.CSSProperties
   const [menu, setMenu] = React.useState(false)
+  const [page, setPage] = React.useState<Page | null>(null)
+  const previewId = React.useId()
+  const menuButton = React.useRef<HTMLButtonElement>(null)
+  const href = `#${previewId}`
+  const tripsCurrent = current && (page === null || page === trips)
+  const navigate = (next: Page): React.MouseEventHandler<HTMLAnchorElement> => (event) => {
+    event.preventDefault()
+    setPage(next)
+  }
+  const navigateMobile = (next: Page) => {
+    setPage(next)
+    if (closeOnSelect) {
+      setMenu(false)
+      menuButton.current?.focus()
+    }
+  }
   return (
     <div style={{ ...theme, maxWidth: width }} className="@container relative flex h-[420px] w-full max-w-[640px] flex-col">
       <header className="flex h-12 items-center gap-4 rounded-[14px] bg-background px-2 ps-4 shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.04)] dark:bg-card dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07)]">
@@ -206,7 +255,7 @@ export default function NavigationMenuDemo({
               <NavigationMenuContent keepMounted={keepMounted} hiddenUntilFound={hiddenUntilFound}>
                 <Panel className="w-[440px] grid-cols-2">
                   {destinations.slice(0, items).map((d) => (
-                    <Row key={d.title} {...d} />
+                    <Row key={d.title} {...d} href={href} current={page?.title === d.title} onClick={navigate({ ...d, section: "Destinations" })} />
                   ))}
                 </Panel>
               </NavigationMenuContent>
@@ -216,7 +265,7 @@ export default function NavigationMenuDemo({
               <NavigationMenuContent keepMounted={keepMounted} hiddenUntilFound={hiddenUntilFound}>
                 <Panel className="w-[300px]">
                   {stays.slice(0, items).map((s) => (
-                    <Row key={s.title} {...s} />
+                    <Row key={s.title} {...s} href={href} current={page?.title === s.title} onClick={navigate({ ...s, section: "Stays" })} />
                   ))}
                 </Panel>
               </NavigationMenuContent>
@@ -226,13 +275,13 @@ export default function NavigationMenuDemo({
               <NavigationMenuContent keepMounted={keepMounted} hiddenUntilFound={hiddenUntilFound}>
                 <Panel className="w-[240px]">
                   {about.slice(0, items).map((a) => (
-                    <Row key={a.title} {...a} />
+                    <Row key={a.title} {...a} href={href} current={page?.title === a.title} onClick={navigate({ ...a, section: "About" })} />
                   ))}
                 </Panel>
               </NavigationMenuContent>
             </NavigationMenuItem>
             <NavigationMenuItem>
-              <NavigationMenuLink href="#" current={current}>
+              <NavigationMenuLink href={href} current={tripsCurrent} onClick={navigate(trips)}>
                 Trips
               </NavigationMenuLink>
             </NavigationMenuItem>
@@ -240,13 +289,19 @@ export default function NavigationMenuDemo({
           <NavigationMenuIndicator />
           <NavigationMenuViewport side={side === "auto" ? undefined : side} align={align} />
         </NavigationMenu>
-        <a
-          href="#"
-          className="ms-auto inline-flex h-8 items-center rounded-[9px] bg-primary px-3 text-[13px] leading-none font-medium text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.25)] outline-none transition-[translate,scale] duration-[calc(100ms*var(--kf-speed,1))] ease-house focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px active:scale-[0.985]"
+        <Button
+          variant="primary"
+          className="ms-auto"
+          disabled={page === planner}
+          onClick={() => {
+            setPage(planner)
+            setMenu(false)
+          }}
         >
           {action}
-        </a>
+        </Button>
         <button
+          ref={menuButton}
           type="button"
           data-menu-button
           aria-label={menu ? "Close menu" : "Menu"}
@@ -265,7 +320,7 @@ export default function NavigationMenuDemo({
       <nav aria-label="Breadcrumb" className="mt-3 hidden px-1 @max-[36rem]:block">
         <ol className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
           <li>
-            <a href="#" className="rounded-[4px] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <a href={href} onClick={navigate({ ...about[1], section: "About" })} className="rounded-[4px] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
               Journal
             </a>
           </li>
@@ -275,18 +330,18 @@ export default function NavigationMenuDemo({
             </svg>
           </li>
           <li aria-current="page" className="font-medium text-foreground">
-            Autumn, slowly
+            {page?.title ?? "Autumn, slowly"}
           </li>
         </ol>
       </nav>
-      <MobileMenu open={menu} items={items} />
-      <div className="flex flex-1 flex-col justify-end px-4 pb-6 @max-[36rem]:px-1 @max-[36rem]:pb-2">
-        <p className="text-[12px] font-medium text-muted-foreground @max-[36rem]:hidden">Autumn, slowly</p>
+      <MobileMenu open={menu} items={items} href={href} onNavigate={navigateMobile} current={tripsCurrent} page={page} disabled={disabled} />
+      <div id={previewId} aria-live="polite" className="flex flex-1 flex-col justify-end px-4 pb-6 @max-[36rem]:px-1 @max-[36rem]:pb-2">
+        <p className="text-[12px] font-medium text-muted-foreground @max-[36rem]:hidden">{page?.section ?? "Autumn, slowly"}</p>
         <h2 className="mt-1.5 max-w-[420px] text-[28px] leading-[1.1] font-semibold tracking-tight @max-[36rem]:text-[24px]">
-          {headline}
+          {page?.title ?? headline}
         </h2>
         <p className="mt-2.5 max-w-[400px] text-[14px] text-muted-foreground">
-          Small hotels, long trains and one good meal a day, planned around the light.
+          {page?.hint ?? "Small hotels, long trains and one good meal a day, planned around the light."}
         </p>
       </div>
     </div>
