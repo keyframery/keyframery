@@ -191,6 +191,60 @@
     transition: none;
   }
 }
+
+/* New releases use the same badge in the sidebar, on cards and beside page titles. */
+.kf-new-badge[data-new-badge] {
+  --badge-height: 18px;
+  --badge-padding: 5px;
+  --badge-gap: 3px;
+  --badge-radius: 5px;
+  --badge-ink: var(--muted-foreground);
+  font-family: "Inter Variable", var(--font-sans);
+  font-weight: 550;
+  line-height: 1.3;
+  letter-spacing: normal;
+  box-shadow: none;
+  animation: kf-new-badge-in calc(180ms * var(--kf-speed, 1) * var(--kf-flourish, 1)) var(--ease-house) both;
+}
+.kf-new-badge[data-size="regular"] {
+  --badge-height: 21px;
+  --badge-font: 12px;
+  --badge-padding: 6px;
+  --badge-gap: 4px;
+}
+.kf-new-badge > .kf-new-badge-mark {
+  width: 10px;
+  height: 10px;
+}
+.kf-new-badge[data-size="regular"] > .kf-new-badge-mark {
+  width: 12px;
+  height: 12px;
+}
+.kf-new-badge[data-new-badge="a"] {
+  --badge-face: color-mix(in oklab, var(--cut) 8%, transparent);
+  --badge-ink: color-mix(in oklab, var(--cut) 70%, var(--primary));
+}
+.kf-new-badge[data-new-badge="b"] {
+  --badge-face: var(--muted);
+}
+.kf-new-badge[data-new-badge="b"]::before {
+  width: 7px;
+  height: 11px;
+  content: "";
+  background: var(--cut);
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 60% 62%, 60% 100%, 40% 100%, 40% 62%, 0 38%);
+}
+.kf-new-badge[data-new-badge="c"] {
+  --badge-ink: var(--primary);
+  border-inline: 1px solid var(--cut);
+}
+.kf-new-badge:is([data-new-badge="b"], [data-new-badge="c"]) > .kf-new-badge-mark {
+  display: none;
+}
+@keyframes kf-new-badge-in {
+  from { opacity: 0; translate: 0 2px; }
+}
+
 #nd-docs-layout #nd-page {
   padding-block-start: 24px;
   gap: 14px;

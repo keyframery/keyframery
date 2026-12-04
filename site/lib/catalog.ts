@@ -20,8 +20,12 @@ export const groupOrder = Object.keys(product.categories)
 
 export const entries = catalog.entries as Entry[]
 
-export const groups = [...groupOrder, ...new Set(entries.map((e) => e.group).filter((g) => !groupOrder.includes(g)))]
-  .map((group) => ({ group, items: entries.filter((e) => e.group === group) }))
-  .filter((g) => g.items.length > 0)
+export function groupEntries(items: readonly Entry[]) {
+  return [...new Set([...groupOrder, ...items.map((item) => item.group)])]
+    .map((group) => ({ group, items: items.filter((item) => item.group === group) }))
+    .filter((group) => group.items.length > 0)
+}
+
+export const groups = groupEntries(entries)
 
 export const entry = (slug: string) => entries.find((e) => e.slug === slug)

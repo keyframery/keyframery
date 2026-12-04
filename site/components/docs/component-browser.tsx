@@ -7,6 +7,8 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Input, InputClear, InputGroup } from "@/components/ui/input"
 
+import { NewBadge } from "./new-badge"
+
 type ComponentEntry = {
   slug: string
   name: string
@@ -15,6 +17,7 @@ type ComponentEntry = {
   sdk: string | null
   core: boolean
   moves: [string, string][]
+  newRelease?: boolean
 }
 
 /** The catalog stays on the server; only the small, serializable browsing index crosses over. */
@@ -74,10 +77,14 @@ export function ComponentBrowser({ entries, groups }: { entries: ComponentEntry[
                 <Link
                   key={entry.slug}
                   href={`/docs/components/${entry.slug}`}
+                  aria-description={entry.newRelease ? "New" : undefined}
                   className="group flex min-w-0 flex-col rounded-xl border bg-card p-5 outline-none transition-[background-color,border-color] duration-[calc(200ms*var(--kf-speed,1))] ease-house hover:border-foreground/25 hover:bg-muted/35 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                 >
                   <span className="flex items-center justify-between gap-3">
-                    <span className="text-[15px] font-semibold tracking-tight">{entry.name}</span>
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-[15px] font-semibold tracking-tight">{entry.name}</span>
+                      {entry.newRelease && <NewBadge size="regular" decorative />}
+                    </span>
                     <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
                   </span>
                   <span className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{entry.description}</span>

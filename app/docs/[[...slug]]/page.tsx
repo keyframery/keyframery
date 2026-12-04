@@ -6,12 +6,14 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
+import { NewBadge } from "@site/components/docs/new-badge"
 import { PageChips } from "@site/components/docs/page-chips"
 import { TemplateActions } from "@site/components/templates/template-actions"
 import { entries, entry } from "@site/lib/catalog"
 import { getMDXComponents } from "@site/components/mdx"
 import { firstPublished, lastChanged } from "@site/lib/dates"
 import { getDocsNavigation } from "@site/lib/docs-navigation"
+import { isNewDocsPage } from "@site/lib/new-releases"
 import { breadcrumbData, docData, faqData, JsonLd, pageMetadata } from "@site/lib/seo"
 import { getPageMarkdownUrl, gitConfig, url } from "@site/lib/shared"
 import { source } from "@site/lib/source"
@@ -53,6 +55,12 @@ export default async function Page(props: Props) {
       {component || template ? page.data.title : heading}
     </DocsTitle>
   )
+  const titleWithBadge = isNewDocsPage(page.url) ? (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+      {title}
+      <NewBadge size="regular" />
+    </div>
+  ) : title
   // What you can do with the page, then where to go next.
   const actions = (
     <>
@@ -108,10 +116,10 @@ export default async function Page(props: Props) {
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {template ? (
             <div className="flex min-w-0 items-center gap-2.5">
-              {title}
+              {titleWithBadge}
               <span className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium tracking-normal text-muted-foreground">{template.price}</span>
             </div>
-          ) : title}
+          ) : titleWithBadge}
           {/* One control on every docs page: the outer parent is the tray, the inner parent the bar the actions sit on (see .kf-actions in globals.css). */}
           <div className="kf-actions">
             <div className="kf-actions-bar">{actions}</div>
