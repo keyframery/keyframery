@@ -4,7 +4,7 @@ import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai"
 import * as React from "react"
 
-import { isAskAgentChange, pointer, runAskSteps, startAgent, type AskPermission } from "./agent"
+import { isAskAgentChange, pointer, runAskPointerTask, runAskSteps, startAgent, type AskPermission } from "./agent"
 import { backroomMotion } from "./appearance"
 import { AskAccessContext, unavailableMessage, type AskAccess } from "./ask-access"
 import { askConfig, type AskPermissionMode, type AskSuggestion } from "./ask-config"
@@ -308,10 +308,8 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
       lastToastOrder = toast.order
       if (isAskAgentChange()) toastIds.push(toast.id)
     })
-    pointer.resume()
-    pointer.reset()
     try {
-      await pointer.session(() => work(task))
+      await runAskPointerTask(() => work(task))
     } catch {
       if (!task.controller.signal.aborted) {
         task.answer = ""

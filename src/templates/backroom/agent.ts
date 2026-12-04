@@ -7,17 +7,23 @@ import { createAgentPointer } from "@/components/ui/agent-pointer"
 import { createApprovals } from "@/components/ui/approval"
 
 import { askConfig, type AskPermissionMode, type AskRiskyAction } from "./ask-config"
+import { trackAskScroll } from "./ask-scroll"
 
 export type AskPermission = { mode: AskPermissionMode; all: boolean }
 
+let askScroll: ReturnType<typeof trackAskScroll> | undefined
+
 export const pointer = createAgentPointer({
   resolveTarget(step) {
-    if (!step.confirm || typeof document === "undefined") return
-    const matching = [...document.querySelectorAll("[data-agent-confirm]")].filter((element) =>
+    if (typeof document === "undefined") return
+    const matching = step.confirm ? [...document.querySelectorAll("[data-agent-confirm]")].filter((element) =>
       element.getAttribute("data-agent-confirm") === step.confirm &&
       (element.checkVisibility?.({ visibilityProperty: true }) ?? true),
-    )
-    if (matching.length === 1) return matching[0]
+    ) : []
+    const marked = matching.length === 1 ? matching[0] : undefined
+    const target = marked ?? (askSignal && askScroll ? anchorFor(step) : undefined)
+    if (askSignal && target) askScroll?.target(target)
+    return marked
   },
 })
 export const approvals = createApprovals()
@@ -140,6 +146,20 @@ export function startAgent(): Agent | null {
   // during a concurrent Ask act must never authorize a WebMCP step.
   unregister ??= registerTools(agent, { allow: (step) => askSignal === undefined && !grantedWithoutCard.has(step) })
   return agent
+}
+
+/** Keep the starting horizontal position across all tool calls in one turn. */
+export async function runAskPointerTask(work: () => Promise<void>) {
+  const scroll = trackAskScroll()
+  askScroll = scroll
+  pointer.resume()
+  pointer.reset()
+  try {
+    await pointer.session(work)
+  } finally {
+    askScroll = undefined
+    scroll.restore()
+  }
 }
 
 /** The installed pointer forwards its own signal to act. Combine it with Stop's turn signal. */
