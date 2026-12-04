@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { onMount } from "svelte"
+
   import { Badge } from "$lib/components/keyframery/badge"
   import { Button } from "$lib/components/keyframery/button"
   import { NumberInput, NumberInputControl, NumberInputGroup } from "$lib/components/keyframery/number-input"
   import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "$lib/components/keyframery/popover"
   import { cn } from "$lib/utils"
 
+  import { currentAsk, subscribeAsk } from "./agent"
   import { count, day } from "./format"
   import { REASONS, stockAfter, type InventoryRow } from "./inventory"
   import { Choice, LabelledField } from "./kit"
@@ -35,6 +38,17 @@
     error = null
   }
 
+  /* While the assistant waits for the person to allow a change (a decrease asks first), focus moving to that
+     question and the press on Allow must not close the popover: the approved Save needs its form in the page.
+     It stays put until a moment after the answer, then closes on Save as usual. */
+  let asking = $state(false)
+  onMount(() =>
+    subscribeAsk(() => {
+      if (currentAsk()) asking = true
+      else setTimeout(() => (asking = false))
+    }),
+  )
+
   function save(event: SubmitEvent) {
     event.preventDefault()
     if (quantity === null) {
@@ -60,7 +74,7 @@
       {row.level === "out" ? "Out" : "Low"}
     </Badge>
   {/if}
-  <Popover {open} {onOpenChange}>
+  <Popover {open} {onOpenChange} dismissible={!asking}>
     <PopoverTrigger aria-label={`Adjust stock, ${name}, ${row.available} available`}>
       {#snippet render({ props, state, children })}
         <Button {...props} size="sm" class={cn(typeof props.class === "string" ? props.class : undefined, "min-w-14 justify-end px-2.5 tabular-nums")}>

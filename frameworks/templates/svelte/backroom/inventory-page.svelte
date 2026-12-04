@@ -56,7 +56,7 @@
     size: q.get("size")?.split(",").filter(Boolean) ?? [],
     finish: q.get("finish")?.split(",").filter(Boolean) ?? [],
   })
-  const page = $derived(Math.max(0, Number(q.get("page") ?? 1) - 1))
+  const page = $derived(Math.max(1, Number(q.get("page") ?? 1) || 1))
 
   const columns = $derived<DataTableColumnDef<Row>[]>([
     {
@@ -144,7 +144,7 @@
       )}
     defaultSort={{ id: "product", direction: "ascending" }}
     {page}
-    onPageChange={(next) => router.setQuery({ page: next ? String(next + 1) : null }, { replace: true })}
+    onPageChange={(next) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })}
     defaultPageSize={20}
     pageSizes={[20, 50, 100]}
     emptyTitle={show === "out" ? "Nothing is out of stock" : show === "low" ? "Nothing is running low" : "No variants match"}

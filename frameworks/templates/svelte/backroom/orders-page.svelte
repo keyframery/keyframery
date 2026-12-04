@@ -46,7 +46,7 @@
   const sort = $derived<DataTableSort>(sortParam
     ? { id: sortParam.replace(/^-/, ""), direction: sortParam.startsWith("-") ? "descending" : "ascending" }
     : { id: "number", direction: "descending" })
-  const page = $derived(Math.max(0, Number(q.get("page") ?? 1) - 1))
+  const page = $derived(Math.max(1, Number(q.get("page") ?? 1) || 1))
 
   const columns = $derived<DataTableColumnDef<Row>[]>([
     {
@@ -190,7 +190,7 @@
     {sort}
     onSortChange={(next) => router.setQuery({ sort: next && !(next.id === "number" && next.direction === "descending") ? `${next.direction === "descending" ? "-" : ""}${next.id}` : null, page: null }, { replace: true })}
     {page}
-    onPageChange={(next) => router.setQuery({ page: next ? String(next + 1) : null }, { replace: true })}
+    onPageChange={(next) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })}
     defaultPageSize={20}
     pageSizes={[10, 20, 50, 100]}
     {selected}

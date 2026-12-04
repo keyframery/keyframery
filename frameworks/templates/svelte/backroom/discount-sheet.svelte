@@ -98,7 +98,7 @@
           <div class="flex gap-2">
             <Input
               value={draft.code}
-              autofocus
+              data-autofocus
               spellcheck={false}
               placeholder="WINTER25"
               class="font-mono uppercase"

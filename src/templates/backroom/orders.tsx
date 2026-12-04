@@ -78,7 +78,7 @@ export function OrdersPage() {
   const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, q.get(key)?.split(",").filter(Boolean) ?? []]))
   const sortParam = q.get("sort")
   const sort = sortParam ? { id: sortParam.replace(/^-/, ""), direction: sortParam.startsWith("-") ? ("descending" as const) : ("ascending" as const) } : { id: "number", direction: "descending" as const }
-  const page = Math.max(0, Number(q.get("page") ?? 1) - 1)
+  const page = Math.max(1, Number(q.get("page") ?? 1) || 1)
 
   const columns = React.useMemo<DataTableColumnDef<Row>[]>(
     () => [
@@ -90,7 +90,7 @@ export function OrdersPage() {
         searchable: true,
         hideable: false,
         sticky: true,
-        cell: (o) => <InlineLink to={`/orders/${o.number}`} label={`Order ${o.number}`}>#{o.number}</InlineLink>,
+        cell: (o) => <InlineLink to={`/orders/${o.number}`} label={`Order ${o.number}`}>{`#${o.number}`}</InlineLink>,
       },
       { id: "date", header: "Date", accessor: (o) => o.createdAt, hideBelow: "md", cell: (o) => <span className="text-muted-foreground tabular-nums">{when(o.createdAt)}</span> },
       {
@@ -188,7 +188,7 @@ export function OrdersPage() {
         sort={sort}
         onSortChange={(next) => router.setQuery({ sort: next && !(next.id === "number" && next.direction === "descending") ? `${next.direction === "descending" ? "-" : ""}${next.id}` : null, page: null }, { replace: true })}
         page={page}
-        onPageChange={(next) => router.setQuery({ page: next ? String(next + 1) : null }, { replace: true })}
+        onPageChange={(next) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })}
         defaultPageSize={20}
         pageSizes={[10, 20, 50, 100]}
         selected={selected}
@@ -288,7 +288,7 @@ export function OrderPage({ number }: { number: number }) {
     <div className={pageStack}>
       <PageHeader
         back={{ to: "/orders", label: "Back to orders" }}
-        title={<span className="tabular-nums">#{order.number}</span>}
+        title={<span className="tabular-nums">{`#${order.number}`}</span>}
         badges={
           <>
             <PaymentBadge order={order} />
@@ -632,7 +632,7 @@ export function FulfilDialog({ order, onClose }: { order: Order | null; onClose:
       <DialogContent className="[--dialog-width:460px]">
         <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
           <DialogHeader>
-            <DialogTitle>Fulfil order #{order?.number}</DialogTitle>
+            <DialogTitle>{`Fulfil order #${order?.number ?? ""}`}</DialogTitle>
             <DialogDescription>{order ? `${plural(itemsIn(order), "print")} to ${order.address.city}, ${order.address.country}.` : ""}</DialogDescription>
           </DialogHeader>
           <LabelledField label="Carrier">
@@ -702,7 +702,7 @@ function RefundDialog({ order, onClose }: { order: Order | null; onClose: () => 
       <DialogContent className="[--dialog-width:460px]">
         <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
           <DialogHeader>
-            <DialogTitle>Refund order #{order?.number}</DialogTitle>
+            <DialogTitle>{`Refund order #${order?.number ?? ""}`}</DialogTitle>
             <DialogDescription>Up to {money(refundable)} can go back to the customer's card.</DialogDescription>
           </DialogHeader>
           <LabelledField label="Amount" error={error}>
@@ -747,7 +747,7 @@ export function CancelDialog({ order, onClose }: { order: Order | null; onClose:
       <AlertDialogBackdrop />
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Cancel order #{order?.number}?</AlertDialogTitle>
+          <AlertDialogTitle>{`Cancel order #${order?.number ?? ""}?`}</AlertDialogTitle>
           <AlertDialogDescription>
             {paid ? `The ${order ? money(order.total) : ""} payment goes back to the customer in full.` : "Its payment is voided."} This can't be undone.
           </AlertDialogDescription>

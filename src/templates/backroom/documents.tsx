@@ -193,7 +193,7 @@ function InvoiceSheet({ state, order, customer }: { state: State; order: Order; 
           <span className="text-[24px] leading-none font-semibold tracking-tight">Invoice</span>
           <span className="mt-1 font-medium tabular-nums">{invoiceNumber(order)}</span>
           <span className={cn("tabular-nums", muted)}>Issued {date(order.createdAt)}</span>
-          <span className={cn("tabular-nums", muted)}>Order #{order.number}</span>
+          <span className={cn("tabular-nums", muted)}>{`Order #${order.number}`}</span>
         </div>
       </div>
 
@@ -296,7 +296,7 @@ function PackingSlipSheet({ order, customer, state }: { order: Order; customer: 
         </div>
         <div className="flex flex-col items-start gap-1 sm:items-end sm:text-end">
           <span className="text-[24px] leading-none font-semibold tracking-tight">Packing slip</span>
-          <span className="mt-1 font-medium tabular-nums">Order #{order.number}</span>
+          <span className="mt-1 font-medium tabular-nums">{`Order #${order.number}`}</span>
           <span className={cn("tabular-nums", muted)}>Placed {date(order.createdAt)}</span>
         </div>
       </div>

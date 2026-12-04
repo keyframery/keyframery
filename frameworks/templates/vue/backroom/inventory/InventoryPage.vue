@@ -59,7 +59,7 @@ const filters = computed(() => {
     finish: q.get("finish")?.split(",").filter(Boolean) ?? [],
   }
 })
-const page = computed(() => Math.max(0, Number(router.query.get("page") ?? 1) - 1))
+const page = computed(() => Math.max(1, Number(router.query.get("page") ?? 1) || 1))
 
 const columns = computed<DataTableColumnDef<Row>[]>(() => [
   {
@@ -166,7 +166,7 @@ function setFilters(next: DataTableFilterValues) {
       :on-filters-change="setFilters"
       :default-sort="{ id: 'product', direction: 'ascending' }"
       :page="page"
-      :on-page-change="(next: number) => router.setQuery({ page: next ? String(next + 1) : null }, { replace: true })"
+      :on-page-change="(next: number) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })"
       :default-page-size="20"
       :page-sizes="[20, 50, 100]"
       :empty-title="show === 'out' ? 'Nothing is out of stock' : show === 'low' ? 'Nothing is running low' : 'No variants match'"

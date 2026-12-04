@@ -20,6 +20,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
+import { currentAsk, subscribeAsk } from "./agent"
 import type { Finish, Incoming, Product, Size, Variant } from "./data"
 import { count, day, plural } from "./format"
 import { Choice, icon, InlineLink, LabelledField, pageStack, PageHeader, PrintPhoto } from "./kit"
@@ -98,7 +99,7 @@ export function InventoryPage() {
     size: q.get("size")?.split(",").filter(Boolean) ?? [],
     finish: q.get("finish")?.split(",").filter(Boolean) ?? [],
   }
-  const page = Math.max(0, Number(q.get("page") ?? 1) - 1)
+  const page = Math.max(1, Number(q.get("page") ?? 1) || 1)
 
   const columns = React.useMemo<DataTableColumnDef<Row>[]>(
     () => [
@@ -212,7 +213,7 @@ export function InventoryPage() {
         }
         defaultSort={{ id: "product", direction: "ascending" }}
         page={page}
-        onPageChange={(next) => router.setQuery({ page: next ? String(next + 1) : null }, { replace: true })}
+        onPageChange={(next) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })}
         defaultPageSize={20}
         pageSizes={[20, 50, 100]}
         toolbar={
@@ -257,6 +258,13 @@ export function InventoryPage() {
 
 /** The Available cell: the number, and a popover to change it with a reason. */
 function AdjustStock({ row, open, onOpenChange }: { row: Row; open: boolean; onOpenChange: (open: boolean) => void }) {
+  /* While the assistant waits for the person to allow a change, the question sits outside the popover. Pressing
+     Allow or Don't allow must not close it, or the form the assistant is saving goes away. */
+  const [asking, setAsking] = React.useState(false)
+  React.useEffect(() => subscribeAsk(() => {
+    if (currentAsk()) setAsking(true)
+    else setTimeout(() => setAsking(false))
+  }), [])
   const { actions } = useStore()
   const [reason, setReason] = React.useState<StockReason>("received")
   const [quantity, setQuantity] = React.useState<number | null>(null)
@@ -290,7 +298,7 @@ function AdjustStock({ row, open, onOpenChange }: { row: Row; open: boolean; onO
           {row.level === "out" ? "Out" : "Low"}
         </Badge>
       )}
-      <Popover open={open} onOpenChange={onOpenChange}>
+      <Popover open={open} onOpenChange={onOpenChange} dismissible={!asking}>
         <PopoverTrigger aria-label={`Adjust stock, ${name}, ${row.available} available`} render={<Button size="sm" className="min-w-14 justify-end px-2.5 tabular-nums" />}>
           {count(row.available)}
         </PopoverTrigger>

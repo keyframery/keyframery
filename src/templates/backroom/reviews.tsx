@@ -170,7 +170,7 @@ export function ReviewsPage() {
   const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, q.get(key)?.split(",").filter(Boolean) ?? []]))
   const sortParam = q.get("sort")
   const sort = sortParam ? { id: sortParam.replace(/^-/, ""), direction: sortParam.startsWith("-") ? ("descending" as const) : ("ascending" as const) } : { id: "date", direction: "descending" as const }
-  const page = Math.max(0, Number(q.get("page") ?? 1) - 1)
+  const page = Math.max(1, Number(q.get("page") ?? 1) || 1)
 
   const waiting = rows.filter((r) => r.state === "needs_reply").length
   const setStatus = (ids: string[], status: Review["status"]) => {
@@ -206,7 +206,7 @@ export function ReviewsPage() {
         sort={sort}
         onSortChange={(next) => router.setQuery({ sort: next && !(next.id === "date" && next.direction === "descending") ? `${next.direction === "descending" ? "-" : ""}${next.id}` : null, page: null }, { replace: true })}
         page={page}
-        onPageChange={(next) => router.setQuery({ page: next ? String(next + 1) : null }, { replace: true })}
+        onPageChange={(next) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })}
         defaultPageSize={20}
         pageSizes={[10, 20, 50]}
         emptyTitle="No reviews match"
@@ -362,7 +362,7 @@ export function ReviewPage({ id }: { id: string }) {
                 </CardDescription>
                 <CardAction>
                   <InlineLink to={`/orders/${order.number}`} label={`Order ${order.number}`} className="tabular-nums">
-                    #{order.number}
+                    {`#${order.number}`}
                   </InlineLink>
                 </CardAction>
               </CardHeader>

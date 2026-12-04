@@ -430,6 +430,13 @@ function DeleteDialog({ ids, onClose }: { ids: string[] | null; onClose: (done: 
 
 const TEMPLATE = "code,kind,value,minimum,applies_to,starts,ends,limit\r\nSPRING15,percent,15,0,all,2027-03-01,2027-03-31,200\r\nKITCHEN10,amount,10,50,Kitchen,2027-01-10,,\r\n"
 
+/** A real calendar day written as YYYY-MM-DD: 2026-02-30 and 2026-99-99 are not. */
+function isDay(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value
+}
+
 /** Reads the CSV the Export button writes. Returns the discounts and a reason for each line it skipped. */
 function parseCsv(text: string): { list: Discount[]; skipped: string[] } {
   const [head, ...lines] = text.trim().split(/\r?\n/)
@@ -444,7 +451,9 @@ function parseCsv(text: string): { list: Discount[]; skipped: string[] } {
     if (!/^[A-Z0-9-]{3,20}$/.test(code)) return skipped.push(`Line ${i + 2}: "${cells.code ?? ""}" isn't a code.`)
     if (!["percent", "amount", "shipping"].includes(kind)) return skipped.push(`Line ${i + 2}: kind must be percent, amount or shipping.`)
     if (kind !== "shipping" && !(value > 0)) return skipped.push(`Line ${i + 2}: ${code} needs a value above 0.`)
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(cells.starts ?? "")) return skipped.push(`Line ${i + 2}: ${code} needs a start date like 2027-03-01.`)
+    if (!isDay(cells.starts)) return skipped.push(`Line ${i + 2}: ${code} needs a start date like 2027-03-01.`)
+    if (cells.ends && !isDay(cells.ends)) return skipped.push(`Line ${i + 2}: ${code} needs an end date like 2027-03-31, or none.`)
+    if (cells.ends && cells.ends < cells.starts) return skipped.push(`Line ${i + 2}: ${code} ends before it starts.`)
     list.push({
       id: `d${Date.now().toString(36)}${i}`,
       code,
@@ -453,7 +462,7 @@ function parseCsv(text: string): { list: Discount[]; skipped: string[] } {
       minimum: Math.round(Number(cells.minimum || 0) * 100),
       appliesTo: (["Coast", "Walks", "Places", "Kitchen"].includes(cells.applies_to) ? cells.applies_to : "all") as Discount["appliesTo"],
       startsAt: iso(Date.parse(`${cells.starts}T00:00:00Z`)),
-      endsAt: /^\d{4}-\d{2}-\d{2}$/.test(cells.ends ?? "") ? iso(Date.parse(`${cells.ends}T23:59:00Z`)) : undefined,
+      endsAt: cells.ends ? iso(Date.parse(`${cells.ends}T23:59:00Z`)) : undefined,
       limit: cells.limit ? Number(cells.limit) : null,
       used: 0,
       paused: false,

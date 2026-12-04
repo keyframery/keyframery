@@ -100,7 +100,7 @@ const sort = computed<DataTableSort>(() => {
   const param = router.query.get("sort")
   return param ? { id: param.replace(/^-/, ""), direction: param.startsWith("-") ? "descending" : "ascending" } : { id: "date", direction: "descending" }
 })
-const page = computed(() => Math.max(0, Number(router.query.get("page") ?? 1) - 1))
+const page = computed(() => Math.max(1, Number(router.query.get("page") ?? 1) || 1))
 const waiting = computed(() => rows.value.filter((r) => r.state === "needs_reply").length)
 
 function setFilters(next: DataTableFilterValues) {
@@ -141,7 +141,7 @@ function setStatus(ids: string[], status: Review["status"]) {
       :sort="sort"
       :on-sort-change="setSort"
       :page="page"
-      :on-page-change="(next: number) => router.setQuery({ page: next ? String(next + 1) : null }, { replace: true })"
+      :on-page-change="(next: number) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })"
       :default-page-size="20"
       :page-sizes="[10, 20, 50]"
       empty-title="No reviews match"

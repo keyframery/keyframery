@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, createTextVNode } from "vue"
+import { computed } from "vue"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/keyframery/avatar"
 import { Button } from "@/components/keyframery/button"
@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import type { Order } from "../data"
 import { ago, initials, money, plural } from "../format"
-import { itemsIn, linkLook, textNodes } from "../kit"
+import { itemsIn, linkLook } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { CHANNEL_LABEL, customerOf, useStore } from "../store"
 import OrderStatusBadges from "./OrderStatusBadges.vue"
@@ -20,7 +20,7 @@ const router = useRouter()
 const rows = computed(() => props.orders.map((order) => ({ order, customer: customerOf(state, order.customerId), to: `/orders/${order.number}` })))
 
 // The agent derives row context from text nodes. React gives the prefix and number separate nodes.
-const OrderNumber = ({ number }: { number: number }) => textNodes("#", number)
+const OrderNumber = ({ number }: { number: number }) => `#${number}`
 </script>
 
 <template>

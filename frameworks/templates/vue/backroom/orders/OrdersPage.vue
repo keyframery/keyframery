@@ -7,7 +7,7 @@ import { MenuItem, MenuSeparator } from "@/components/keyframery/menu"
 import type { Order } from "../data"
 import { ordersToCsv, storeSlug } from "../export"
 import { money, plural, when } from "../format"
-import { downloadText, FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PAYMENT, PaymentBadge, PersonAvatar, textNodes } from "../kit"
+import { downloadText, FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PAYMENT, PaymentBadge, PersonAvatar } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { CHANNEL_LABEL, customerOf, unfulfilledCount, useStore } from "../store"
 import FulfilDialog from "./FulfilDialog.vue"
@@ -45,7 +45,7 @@ const rows = computed<Row[]>(() =>
 const filters = computed(() => Object.fromEntries(FILTER_KEYS.map((key) => [key, q.value.get(key)?.split(",").filter(Boolean) ?? []])))
 const sortParam = computed(() => q.value.get("sort"))
 const sort = computed(() => sortParam.value ? { id: sortParam.value.replace(/^-/, ""), direction: sortParam.value.startsWith("-") ? ("descending" as const) : ("ascending" as const) } : { id: "number", direction: "descending" as const })
-const page = computed(() => Math.max(0, Number(q.value.get("page") ?? 1) - 1))
+const page = computed(() => Math.max(1, Number(q.value.get("page") ?? 1) || 1))
 const columns: DataTableColumnDef<Row>[] = [
   {
     id: "number",
@@ -55,7 +55,7 @@ const columns: DataTableColumnDef<Row>[] = [
     searchable: true,
     hideable: false,
     sticky: true,
-    cell: (o) => h(InlineLink, { to: `/orders/${o.number}`, label: `Order ${o.number}` }, () => textNodes("#", o.number)),
+    cell: (o) => h(InlineLink, { to: `/orders/${o.number}`, label: `Order ${o.number}` }, () => `#${o.number}`),
   },
   { id: "date", header: "Date", accessor: (o) => o.createdAt, hideBelow: "md", cell: (o) => h("span", { class: "text-muted-foreground tabular-nums" }, when(o.createdAt)) },
   {
@@ -173,7 +173,7 @@ function setSort(next: DataTableSort | null | undefined) {
       :sort="sort"
       @sort-change="setSort"
       :page="page"
-      @page-change="(next: number) => router.setQuery({ page: next ? String(next + 1) : null }, { replace: true })"
+      @page-change="(next: number) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })"
       :default-page-size="20"
       :page-sizes="[10, 20, 50, 100]"
       v-model:selected="selected"

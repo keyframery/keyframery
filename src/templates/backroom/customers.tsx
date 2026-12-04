@@ -361,7 +361,7 @@ export function CustomerPage({ id }: { id: string }) {
                       <TableRow key={o.number}>
                         <TableCell>
                           <InlineLink to={`/orders/${o.number}`} label={`Order ${o.number}`}>
-                            #{o.number}
+                            {`#${o.number}`}
                           </InlineLink>
                         </TableCell>
                         <TableCell className="text-muted-foreground tabular-nums">{when(o.createdAt)}</TableCell>

@@ -24,7 +24,7 @@ import { Textarea } from "@/components/keyframery/textarea"
 import { historyOf } from "../customers"
 import { ErrorPage } from "../errors"
 import { count, date, money, moneyWhole, plural, when } from "../format"
-import { FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PaymentBadge, PersonAvatar, textNodes } from "../kit"
+import { FulfilmentBadge, icon, InlineLink, itemsIn, pageStack, PageHeader, PaymentBadge, PersonAvatar } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { useStore } from "../store"
 import CustomerDialog from "./CustomerDialog.vue"
@@ -57,7 +57,7 @@ const lastOrderAge = computed(() => history.value.last ? Math.round((Date.now() 
 const encodeQuery = (email: string) => encodeURIComponent(email)
 
 /* Keep the prefix and number as separate text nodes, as React does, for the SDK's row summary. */
-const OrderNumber: FunctionalComponent<{ number: number }> = ({ number }) => textNodes("#", number)
+const OrderNumber: FunctionalComponent<{ number: number }> = ({ number }) => `#${number}`
 </script>
 
 <template>

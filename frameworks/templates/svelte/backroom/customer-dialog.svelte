@@ -67,7 +67,7 @@
         <DialogDescription>{customer ? "Changes show on their orders and invoices from now on." : "Add someone who ordered by phone, by email or in person."}</DialogDescription>
       </DialogHeader>
       <div class="grid gap-3 sm:grid-cols-2">
-        {@render field("name", "Name", { autofocus: true, autocomplete: "off" }, "sm:col-span-2")}
+        {@render field("name", "Name", { "data-autofocus": "", autocomplete: "off" }, "sm:col-span-2")}
         {@render field("email", "Email", { type: "email", autocomplete: "off" })}
         {@render field("phone", "Phone", { type: "tel", autocomplete: "off" })}
         {@render field("company", "Shop or gallery (wholesale)", {}, "sm:col-span-2")}

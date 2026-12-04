@@ -18,12 +18,17 @@
   const body = $derived(model.rows.slice(model.timed ? 1 : 0))
   let viewport: HTMLDivElement | null = $state(null)
   const remembered: Partial<Record<View, number>> = {}
+  /* The timed view the viewport shows, kept outside the reactive graph: a scroll event can arrive after the
+     calendar is torn down, and reading its deriveds then is stale (Svelte warns derived_inert). */
+  let scrolling: View | null = null
   $effect(() => {
     const element = viewport
     const currentView = view
     const timed = model.timed
     const scrollRow = model.scrollRow
-    if (!element || !timed) return
+    scrolling = element && timed ? currentView : null
+    const release = () => { scrolling = null }
+    if (!element || !timed) return release
     untrack(() => {
       const initial = element.querySelector<HTMLElement>('[data-initial-time]')
       const header = element.querySelector<HTMLElement>('[data-grid-header]')
@@ -34,13 +39,14 @@
         element.scrollTop = remembered[currentView] ?? top
       }
     })
+    return release
   })
 </script>
 
 {#if model.rows.length}
   <EventCalendarViewport bind:ref={viewport}
     class={cn("relative min-w-0 flex-1 overflow-auto overscroll-contain", model.timed && "max-h-[42rem] @max-[660px]:max-h-[29rem]")}
-    onscroll={(event) => { if (model.timed) remembered[view] = event.currentTarget.scrollTop }}
+    onscroll={(event) => { if (scrolling) remembered[scrolling] = event.currentTarget.scrollTop }}
   >
     <EventCalendarGrid
       value={view} rows={model.rows.length} cols={model.columns} aria-label={model.heading}

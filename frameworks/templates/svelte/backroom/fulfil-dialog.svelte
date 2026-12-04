@@ -53,7 +53,7 @@
         <Choice label="Carrier" value={carrier} onChange={(next) => { carrier = next }} options={CARRIERS} />
       </LabelledField>
       <LabelledField label="Tracking number" error={error} hint="From the shipping label.">
-        <Input value={tracking} autofocus autocomplete="off" spellcheck={false} placeholder={carrier === "An Post" ? "CE123456789IE" : "1234567890"} onValueChange={(next) => {
+        <Input value={tracking} data-autofocus autocomplete="off" spellcheck={false} placeholder={carrier === "An Post" ? "CE123456789IE" : "1234567890"} onValueChange={(next) => {
             tracking = next
             error = null
           }} />

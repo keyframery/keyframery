@@ -217,7 +217,7 @@ function Thread({ conversation: c, keepView }: { conversation: Conversation; kee
               )}
               {order && (
                 <MenuItem value="order" onClick={() => router.navigate(`/orders/${order.number}`)}>
-                  View order #{order.number}
+                  View order {`#${order.number}`}
                 </MenuItem>
               )}
               {who && (
@@ -351,7 +351,7 @@ function Thread({ conversation: c, keepView }: { conversation: Conversation; kee
               .slice(0, 4)
               .map((o) => (
                 <li key={o.number} className="flex items-center justify-between gap-2 text-[12.5px]">
-                  <InlineLink to={`/orders/${o.number}`}>#{o.number}</InlineLink>
+                  <InlineLink to={`/orders/${o.number}`}>{`#${o.number}`}</InlineLink>
                   <span className="text-muted-foreground tabular-nums">{ago(o.createdAt)}</span>
                 </li>
               ))}

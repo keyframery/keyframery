@@ -127,8 +127,8 @@
     onFiltersChange={(f) => router.setQuery({ status: f.status?.length ? f.status.join(",") : null, page: null }, { replace: true })}
     sort={sort}
     onSortChange={(s) => router.setQuery({ sort: s && !(s.id === "date" && s.direction === "descending") ? `${s.direction === "descending" ? "-" : ""}${s.id}` : null, page: null }, { replace: true })}
-    page={Math.max(0, Number(q.get("page") ?? 1) - 1)}
-    onPageChange={(p) => router.setQuery({ page: p ? String(p + 1) : null }, { replace: true })}
+    page={Math.max(1, Number(q.get("page") ?? 1) || 1)}
+    onPageChange={(p) => router.setQuery({ page: p > 1 ? String(p) : null }, { replace: true })}
     defaultPageSize={20}
     pageSizes={[10, 20, 50]}
     emptyTitle="No payouts match"

@@ -405,10 +405,10 @@ function RecentOrders({ orders }: { orders: Order[] }) {
                     <div className="flex flex-col gap-1">
                       {router.exists(to) ? (
                         <Button variant="ghost" size="sm" className={`${linkLook} self-start`} render={<a {...linkProps(router, to)} />}>
-                          #{o.number}
+                          {`#${o.number}`}
                         </Button>
                       ) : (
-                        <span className="text-[13px] leading-none font-semibold tabular-nums">#{o.number}</span>
+                        <span className="text-[13px] leading-none font-semibold tabular-nums">{`#${o.number}`}</span>
                       )}
                       <span className="text-[12px] leading-none text-muted-foreground tabular-nums">{ago(o.createdAt)}</span>
                     </div>

@@ -550,12 +550,67 @@ async function agentRefund(page, base) {
   await page.getByText("Partly refunded", { exact: true }).first().waitFor()
 }
 
+/* An agent lowers stock by one with a Correction. Lowering stock asks the person first: refusing keeps the
+   number, allowing saves it. */
+async function agentAdjustStock(page, base) {
+  const confirm = page.getByRole("alertdialog", { name: "Allow the assistant to do this?" })
+  const available = async () => {
+    /* While the popover plays its exit, its trigger is still named by the open popover's title. */
+    await page.waitForFunction(() => window.__kfAgent.snapshot().some((entry) => entry.component === "popover" && /^Adjust stock, The jetty, 30×40 cm · Unframed, \d+ available$/.test(entry.label ?? ""))).catch(() => {})
+    const entries = await page.evaluate(() => window.__kfAgent.snapshot())
+    const trigger = entries.find((entry) => entry.component === "popover" && /^Adjust stock, The jetty, 30×40 cm · Unframed, \d+ available$/.test(entry.label ?? ""))
+    assert.ok(trigger, "The agent can find the stock popover")
+    return { ref: trigger.ref, count: Number(trigger.label.match(/(\d+) available$/)[1]) }
+  }
+  async function request() {
+    await page.goto(`${base}/inventory?product=p01`, { waitUntil: "commit" })
+    await page.getByRole("heading", { name: "Inventory", exact: true }).waitFor()
+    await page.waitForFunction(() => window.__kfAgent?.snapshot().length)
+    const before = await available()
+    const opened = await agentAct(page, [{ ref: before.ref, action: "press" }])
+    assert.ok(opened.ok, JSON.stringify(opened))
+    let entries = await page.evaluate(() => window.__kfAgent.snapshot())
+    const reason = entries.find((entry) => entry.component === "select" && entry.label === "Reason")
+    assert.ok(reason, "The agent can read the Reason select")
+    const changed = await agentAct(page, [{ ref: reason.ref, action: "setValue", args: ["correction"] }])
+    assert.ok(changed.ok, JSON.stringify(changed))
+    await page.waitForFunction(() => window.__kfAgent.snapshot().some((entry) => entry.component === "number-input" && entry.label === "Change by"))
+    entries = await page.evaluate(() => window.__kfAgent.snapshot())
+    const amount = entries.find((entry) => entry.component === "number-input" && entry.label === "Change by")
+    const set = await agentAct(page, [{ ref: amount.ref, action: "setValue", args: [-1] }])
+    assert.ok(set.ok, JSON.stringify(set))
+    entries = await page.evaluate(() => window.__kfAgent.snapshot())
+    const save = entries.find((entry) => entry.component === "button" && entry.label === "Save")
+    assert.ok(save, "The agent can find Save")
+    return { before: before.count, step: { ref: save.ref, action: "press" } }
+  }
+
+  const first = await request()
+  const [denied] = await Promise.all([
+    agentAct(page, [first.step]),
+    confirm.getByRole("button", { name: "Don't allow", exact: true }).click(),
+  ])
+  assert.equal(denied.ok, false)
+  /* Refusing keeps the form open with the draft, as the person left it; they close it themselves. */
+  await page.locator('[data-slot="popover-content"]').getByRole("button", { name: "Cancel", exact: true }).click()
+  await page.waitForFunction(() => !window.__kfAgent.snapshot().some((entry) => entry.component === "popover" && entry.open))
+  assert.equal((await available()).count, first.before)
+
+  const second = await request()
+  const [result] = await Promise.all([
+    agentAct(page, [second.step]),
+    confirm.getByRole("button", { name: "Allow", exact: true }).click(),
+  ])
+  assert.ok(result.ok, JSON.stringify(result))
+  await page.waitForFunction((count) => window.__kfAgent.snapshot().some((entry) => entry.component === "popover" && entry.label === `Adjust stock, The jetty, 30×40 cm · Unframed, ${count} available`), second.before - 1)
+}
+
 const flows = [
   signInWithCode, fulfilOrder, refundOrder, cancelOrder, createOrder,
   editVariantPrice, adjustVariantStock, addAndExportCustomer, reviewFlow, discountFlow,
   payoutFlow, printAndDownloadInvoice, inboxFlow, changeTeamRole,
   changeAppearance, commandSearchOrder, toggleSidebar, ordersHistory, fulfilOrderWithKeyboard, markOrderPaid,
-  agentChangeTheme, agentFulfil, agentRefund, agentSignOutConfirmation,
+  agentChangeTheme, agentFulfil, agentRefund, agentAdjustStock, agentSignOutConfirmation,
 ]
 
 const bases = process.argv.slice(2).map((url) => url.replace(/\/$/, ""))
@@ -586,7 +641,7 @@ try {
       page.setDefaultNavigationTimeout(120000)
       page.setDefaultTimeout(stepTimeout)
       page.on("pageerror", (error) => errors.push(error.message))
-      page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()) })
+      page.on("console", (message) => { if (message.type() === "error" || (message.type() === "warning" && /derived_inert|hydrat/i.test(message.text()))) errors.push(message.text()) })
       checked++
       const name = new URL(base).port + "-" + flow.name
       try {

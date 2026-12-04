@@ -67,7 +67,7 @@ const sort = computed<DataTableSort>(() => {
     : { id: "date", direction: "descending" }
 })
 const filters = computed(() => ({ status: router.query.get("status")?.split(",").filter(Boolean) ?? [] }))
-const page = computed(() => Math.max(0, Number(router.query.get("page") ?? 1) - 1))
+const page = computed(() => Math.max(1, Number(router.query.get("page") ?? 1) || 1))
 
 function setFilters(value: DataTableFilterValues) {
   router.setQuery({ status: value.status?.length ? value.status.join(",") : null, page: null }, { replace: true })
@@ -79,7 +79,7 @@ function setSort(value: DataTableSort) {
 }
 
 function setPage(value: number) {
-  router.setQuery({ page: value ? String(value + 1) : null }, { replace: true })
+  router.setQuery({ page: value > 1 ? String(value) : null }, { replace: true })
 }
 
 function download(payout?: Payout) {

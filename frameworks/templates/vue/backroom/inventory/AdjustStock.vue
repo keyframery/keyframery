@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, onBeforeUnmount, ref, watch } from "vue"
 
 import { Badge } from "@/components/keyframery/badge"
 import { Button } from "@/components/keyframery/button"
@@ -7,6 +7,7 @@ import { NumberInput, NumberInputControl, NumberInputGroup } from "@/components/
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/keyframery/popover"
 import { cn } from "@/lib/utils"
 
+import { currentAsk, subscribeAsk } from "../agent"
 import { count, day } from "../format"
 import { REASONS, stockAfter, type Row } from "../inventory"
 import { Choice, LabelledField } from "../kit"
@@ -16,6 +17,13 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{ row: Row; open: boolean }>()
 const emit = defineEmits<{ "update:open": [open: boolean] }>()
 const { actions } = useStore()
+/* While the assistant waits for the person to allow a change, the question sits outside the popover. Pressing
+   Allow or Don't allow must not close it, or the form the assistant is saving goes away. */
+const asking = ref(false)
+onBeforeUnmount(subscribeAsk(() => {
+  if (currentAsk()) asking.value = true
+  else setTimeout(() => (asking.value = false))
+}))
 const reason = ref<StockReason>("received")
 const quantity = ref<number | null>(null)
 const error = ref<string | null>(null)
@@ -63,7 +71,7 @@ function save() {
       <span aria-hidden="true" :class="cn('size-1.5 rounded-full', row.level === 'out' ? 'bg-destructive' : 'bg-[var(--chart-4)]')" />
       {{ row.level === "out" ? "Out" : "Low" }}
     </Badge>
-    <Popover :open="open" @update:open="emit('update:open', $event)">
+    <Popover :open="open" :dismissible="!asking" @update:open="emit('update:open', $event)">
       <PopoverTrigger :aria-label="`Adjust stock, ${name}, ${row.available} available`">
         <template #render="{ props: trigger }">
           <Button v-bind="trigger" size="sm" class="min-w-14 justify-end px-2.5 tabular-nums">{{ count(row.available) }}</Button>
