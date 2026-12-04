@@ -203,8 +203,9 @@ Edit `askConfig` in `components/backroom/ask-config.ts`. This file is shared wit
 
 | Setting | What it controls |
 | --- | --- |
-| `defaultMode` | Starts new sessions in `"every"` (Every change). Choose a value from `modes`. |
-| `modes` | Offers `"every"` (Every change), `"risky"` (Only risky ones) and `"never"` (Never this session) by default. Keep at least one. |
+| `defaultMode` | Uses `"every"` (Every change) when there is no saved choice. Choose a value from `modes`. |
+| `rememberMode` | Defaults to `false`, which keeps the choice in this tab's session and shows **Never (this session)**. Set to `true` to remember the choice in this browser across visits and show **Never**. |
+| `modes` | Offers `"every"` (Every change), `"risky"` (Only risky ones) and `"never"` (Never) by default. Keep at least one. |
 | `riskyActions` | In Only risky ones, Ask confirms `refund`, `cancel`, `delete`, `remove`, `role-change`, `plan-change`, `sign-out` and `bulk` by default. |
 | `suggestions` | Lists prompt buttons as `{ id, text }` entries. Defaults to four sample shop prompts. Use `[]` to hide them. |
 | `shopName` | Names the shop in the system prompt. Defaults to Tideline Prints. |

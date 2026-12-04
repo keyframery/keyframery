@@ -15,6 +15,7 @@ import { toaster, useStore, workspaceOf, type StoreCheckpoint, type StoreWrite }
 
 const { modes, suggestions } = askConfig
 const defaultMode = modes.includes(askConfig.defaultMode) ? askConfig.defaultMode : modes[0]
+const permissionStorage = askConfig.rememberMode ? "localStorage" : "sessionStorage"
 
 type Notice = { message: string; fallback?: boolean; detail?: unknown }
 
@@ -162,16 +163,16 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
 
   React.useEffect(() => {
     try {
-      const saved = sessionStorage.getItem(permissionKey)
+      const saved = window[permissionStorage].getItem(permissionKey)
       const mode = modes.find((entry) => entry === saved)
       if (mode) setPermission(mode)
-    } catch { /* Session storage may be unavailable. */ }
+    } catch { /* Storage may be unavailable. */ }
   }, [])
 
   function setPermissionMode(mode: AskPermissionMode) {
     if (active.current || !modes.includes(mode)) return
     setPermission(mode)
-    try { sessionStorage.setItem(permissionKey, mode) } catch { /* Use the in-memory setting. */ }
+    try { window[permissionStorage].setItem(permissionKey, mode) } catch { /* Use the in-memory setting. */ }
   }
 
   React.useEffect(() => {
