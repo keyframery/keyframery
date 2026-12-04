@@ -6,6 +6,7 @@ import * as React from "react"
 
 import { pointer, runAskSteps, startAgent } from "./agent"
 import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskError, type AskMetadata } from "./ask-contract"
+import { playReceipt } from "./ask-example"
 import { hostedAskEndpoint, unavailableMessage, useHostedAsk } from "./ask-hosted"
 import { useRouter } from "./router"
 import { useStore, type StoreCheckpoint, type StoreWrite } from "./store"
@@ -309,6 +310,15 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
   const displayed = working && streamed && active.current
     ? turns.map((turn) => turn.id === active.current?.id ? { ...turn, answer: streamed } : turn)
     : turns
+  const canPlayExample = host.status === "unavailable" || notice?.code === "limit" || notice?.code === "unavailable"
+  const playExample = canPlayExample ? () => {
+    const bridge = startAgent()
+    if (!bridge) return
+    void runTask(suggestions[0].text, async (task) => {
+      const answer = await playReceipt(bridge, router.path, task.controller.signal)
+      if (!task.controller.signal.aborted) task.answer = answer
+    })
+  } : undefined
   const fallbackNotice = host.status === "unavailable" ? unavailableMessage : pending ? "Verifying access…" : undefined
 
   return (
@@ -324,6 +334,7 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
       },
       stop: () => interrupt(false), takeOver: () => interrupt(true),
       notice: notice?.message ?? fallbackNotice,
+      playExample,
       challenge: host.challenge,
       undoWarning: undoWarning ? { confirm: () => applyUndo(undoWarning), cancel: () => setUndoWarning(undefined) } : undefined,
     }}>

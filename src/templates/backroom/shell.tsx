@@ -8,6 +8,7 @@
    sidebar off the page, "plain" is a column with a hairline. Density "compact" tightens the page
    and the sidebar through CSS variables (--br-*), so pages that use them follow. */
 
+import { Button as ButtonPart } from "@ui-sdk/react/button"
 import { CollapsibleTrigger as CollapsibleTriggerPart } from "@ui-sdk/react/collapsible"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
 import { ChevronRight, Monitor, Moon, Search, SlidersHorizontal, Sun } from "lucide-react"
@@ -254,7 +255,7 @@ function NavEntry({ item }: { item: NavItem }) {
 
   /* A page with no sub-pages: a link. On the rail it names itself in a tooltip. */
   if (!children.length) {
-    const button = <SidebarMenuButton isActive={isActive(router.path, item.to)} {...linkProps(router, item.to)} href={router.href(item.to)} aria-label={rail ? item.label : undefined} />
+    const button = <SidebarMenuButton render={<ButtonPart render={<a />} />} isActive={isActive(router.path, item.to)} {...linkProps(router, item.to)} href={router.href(item.to)} aria-label={rail ? item.label : undefined} />
     return (
       <SidebarMenuItem>
         {rail ? (
@@ -303,7 +304,7 @@ function NavEntry({ item }: { item: NavItem }) {
           <SidebarMenu className="relative ms-[1.375rem] mt-px border-s border-border ps-2">
             {children.map((child) => (
               <SidebarMenuItem key={child.to}>
-                <SidebarMenuButton isActive={child === activeChild} {...linkProps(router, child.to)} href={router.href(child.to)} className="h-7 text-[12.5px]">
+                <SidebarMenuButton render={<ButtonPart render={<a />} />} isActive={child === activeChild} {...linkProps(router, child.to)} href={router.href(child.to)} className="h-7 text-[12.5px]">
                   <SidebarLabel>{child.label}</SidebarLabel>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -339,7 +340,7 @@ function Header({ crumbs }: { crumbs: Crumb[] }) {
         "data-scrolled:bg-[color-mix(in_oklab,var(--background)_82%,transparent)] data-scrolled:shadow-[0_1px_0_var(--border)] data-scrolled:backdrop-blur-md",
       )}
     >
-      <SidebarTrigger className="rtl:[&_svg]:-scale-x-100" />
+      <SidebarTrigger render={<ButtonPart />} className="rtl:[&_svg]:-scale-x-100" />
       <Separator orientation="vertical" className="mx-1 h-4 self-center" />
       <Breadcrumb className="min-w-0 flex-1">
         <BreadcrumbList className="flex-nowrap">
