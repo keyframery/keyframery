@@ -11,7 +11,7 @@ import { askConfig, type AskPermissionMode, type AskSuggestion } from "./ask-con
 import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskMetadata } from "./ask-contract"
 import { compactObservation } from "./ask-observation"
 import { useRouter } from "./router"
-import { useStore, workspaceOf, type StoreCheckpoint, type StoreWrite } from "./store"
+import { toaster, useStore, workspaceOf, type StoreCheckpoint, type StoreWrite } from "./store"
 
 const { modes, suggestions } = askConfig
 const defaultMode = modes.includes(askConfig.defaultMode) ? askConfig.defaultMode : modes[0]
@@ -37,7 +37,7 @@ type Task = {
   answer?: string
   ended?: boolean
 }
-type Undo = { id: string; before: StoreCheckpoint; after: StoreCheckpoint; editedDuring: boolean }
+type Undo = { id: string; before: StoreCheckpoint; after: StoreCheckpoint; editedDuring: boolean; toastIds: string[] }
 
 type Ask = {
   enabled: boolean
@@ -300,6 +300,14 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
     const unsubscribeMotion = backroomMotion.subscribe(({ value }) => {
       if (isAskAgentChange()) record(`Motion style set to ${value}`)
     })
+    const toastIds: string[] = []
+    let lastToastOrder = toaster.toasts()[0]?.order ?? 0
+    const unsubscribeToasts = toaster.subscribe(() => {
+      const [toast] = toaster.toasts()
+      if (!toast || toast.order <= lastToastOrder) return
+      lastToastOrder = toast.order
+      if (isAskAgentChange()) toastIds.push(toast.id)
+    })
     pointer.resume()
     pointer.reset()
     try {
@@ -312,12 +320,13 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
     } finally {
       unsubscribe()
       unsubscribeMotion()
+      unsubscribeToasts()
       const reversibleWrites = task.writes.filter(reversible)
       const [first] = reversibleWrites
       const label = reversibleWrites.length === 0 ? undefined
         : reversibleWrites.length === 1 && first === "receipt" ? "Undo receipt"
         : reversibleWrites.length === 1 && first === "order/fulfil" ? "Undo fulfilment" : "Undo changes"
-      if (label) undoable.current = { id: task.id, before, after: checkpoint(), editedDuring: editedSince(before) }
+      if (label) undoable.current = { id: task.id, before, after: checkpoint(), editedDuring: editedSince(before), toastIds }
       const answer = task.answer ?? (task.writes.length ? "" : "Ask couldn't complete that request.")
       updateTurn(task.id, (turn) => ({ ...turn, answer, refused: isAskRefusal(answer), undoLabel: label }))
       active.current = null
@@ -360,6 +369,7 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
     const saved = undoable.current
     if (!saved || saved.id !== id || active.current) return
     restore(saved.before)
+    for (const toastId of saved.toastIds) toaster.dismiss(toastId)
     undoable.current = null
     setUndoWarning(undefined)
     updateTurn(id, (turn) => ({ ...turn, undoLabel: undefined, undone: true }))
