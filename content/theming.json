@@ -3614,12 +3614,12 @@
     ],
     [
       "--event-calendar-accent",
-      "Selection, now line and fallback category",
-      "--primary"
+      "Today's date, the now line and its time",
+      "oklch(0.63 0.21 25), brighter in dark"
     ],
     [
       "--event-calendar-event-surface",
-      "Fallback event fill",
+      "Fill of an event with no category colour",
       "--accent"
     ],
     [

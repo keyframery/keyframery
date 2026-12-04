@@ -1373,6 +1373,10 @@
       "Cancel a range, move, resize or open dialog."
     ],
     [
+      "Delete or Backspace",
+      "Ask to delete the focused event. Cancel has focus; Escape keeps the event."
+    ],
+    [
       "Move or Resize",
       "Choose an event action, adjust it with the arrows and press Enter to apply."
     ]

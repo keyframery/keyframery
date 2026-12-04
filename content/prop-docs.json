@@ -759,5 +759,6 @@
   "EventCalendar.workingHours": "Informational working windows in the display zone.",
   "EventCalendar.backgroundRanges": "Named availability and blocked bands.",
   "EventCalendar.agentEventLabel": "Returns an agent-readable label or null to omit an event from discovery.",
-  "EventCalendar.speed": "Overrides animation speed for the calendar and its overlays."
+  "EventCalendar.speed": "Overrides animation speed for the calendar and its overlays.",
+  "EventCalendar.presentation": "How event details open: a popover beside the event (auto or popover, a sheet on phones), a dialog, or a side panel (panel)."
 }

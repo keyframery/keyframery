@@ -1494,6 +1494,10 @@
       [
         "Preview",
         "A snapped outline follows the pointer when drafting or editing an interval."
+      ],
+      [
+        "Remove",
+        "A deleted event collapses where it stood and its neighbours glide into the room. Undo plays it in reverse. Reduced motion removes it at once."
       ]
     ]
   }
