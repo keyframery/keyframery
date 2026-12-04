@@ -104,7 +104,7 @@ const CustomFields = defineComponent({ setup: () => () => props.editorFields?.(p
           </div>
         </div>
         <p aria-live="polite" :class="cn('ps-[3.75rem] text-xs tabular-nums text-muted-foreground', length <= 0 && 'text-destructive')">
-          {{ length > 0 ? formatDuration(length * 60_000, locale) : "Ends before it starts" }}
+          <span dir="auto">{{ length > 0 ? formatDuration(length * 60_000, locale) : "Ends before it starts" }}</span>
         </p>
       </div>
       <div v-if="lists.length" class="grid grid-cols-2 gap-2 max-sm:grid-cols-1">

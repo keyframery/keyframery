@@ -478,7 +478,7 @@ function EventForm({ state, draft, editorFields }: { state: EventCalendarState; 
             </div>
           })}
           <p aria-live="polite" className={cn("ps-[3.75rem] text-xs tabular-nums text-muted-foreground", length <= 0 && "text-destructive")}>
-            {length > 0 ? formatDuration(length * 60_000, locale) : "Ends before it starts"}
+            <span dir="auto">{length > 0 ? formatDuration(length * 60_000, locale) : "Ends before it starts"}</span>
           </p>
         </div>
         {(calendars.length > 0 || categories.length > 0 || draft.calendarId || draft.categoryId) && <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
