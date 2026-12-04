@@ -13,7 +13,6 @@ import { execFileSync } from "node:child_process"
 import { integrateContent } from "./integrate-content.mjs"
 import fs from "node:fs"
 import path from "node:path"
-import ts from "typescript"
 
 const root = path.resolve(import.meta.dirname, "..")
 integrateContent(root)
@@ -171,41 +170,6 @@ for (const slug of slugs) {
 }
 
 /* ---- templates: whole pages and apps (src/templates/<slug>), installed into components/<slug>/ ---- */
-function rewriteBackroomAssets(file, code) {
-  if (!code.includes("/demo/")) return code
-  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
-  const edits = []
-  const visit = (node) => {
-    const isMedia = (ts.isStringLiteral(node) && node.text.startsWith("/demo/")) ||
-      (ts.isTemplateExpression(node) && node.head.text.startsWith("/demo/"))
-    if (isMedia) {
-      const asset = `demoAsset(${node.getText(source).replace("/demo/", "")})`
-      edits.push({ start: node.getStart(source), end: node.getEnd(), value: ts.isJsxAttribute(node.parent) ? `{${asset}}` : asset })
-      return
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(source)
-  if (!edits.length) return code
-  for (const { start, end, value } of edits.reverse()) code = code.slice(0, start) + value + code.slice(end)
-  // Imports in the installed copy follow the original header and client directive.
-  const start = source.statements.find(ts.isImportDeclaration)?.getStart(source) ?? source.statements[0].getStart(source)
-  return code.slice(0, start) + 'import { demoAsset } from "./demo-assets"\n' + code.slice(start)
-}
-
-function backroomAssets() {
-  const demo = path.join(root, "public", "demo")
-  const files = fs.readdirSync(demo, { recursive: true }).filter((file) => /\.(jpg|svg)$/.test(file)).sort()
-  const assets = Object.fromEntries(files.map((file) => {
-    const mime = file.endsWith(".svg") ? "image/svg+xml" : "image/jpeg"
-    return [file, `data:${mime};base64,${fs.readFileSync(path.join(demo, file)).toString("base64")}`]
-  }))
-  const license = fs.readFileSync(path.join(demo, "brands/LICENSE-SVGL.txt"), "utf8")
-  return `// Backroom's sample photos and app logos.\n/*\n${license}*/\n` +
-    `const assets: Record<string, string> = ${JSON.stringify(assets, null, 2)}\n\n` +
-    `export const demoAsset = (name: string) => assets[name]\n`
-}
-
 const templatesDir = src("templates")
 const templateSlugs = fs.existsSync(templatesDir)
   ? fs.readdirSync(templatesDir).filter((name) => fs.statSync(path.join(templatesDir, name)).isDirectory()).sort()
@@ -236,19 +200,17 @@ for (const slug of templateSlugs) {
       localDeps(code, slug).forEach((d) => reg.add(`@keyframery/${d}`))
     }
     const rewritten = rewrite(code)
-    if (slug === "backroom") {
-      if (server) {
-        // Keep the Node modules with the route so client-only Vite projects skip them together.
-        const name = path.basename(file)
-        const target = `app/api/ask/${name === "install-route.ts" ? "route.ts" : name}`
-        addFile(target, rewritten.replaceAll('from "@/templates/backroom/', 'from "@/components/backroom/'), target)
-      } else addFile(`components/${slug}/${file}`, rewriteBackroomAssets(file, rewritten))
+    if (server) {
+      // Keep the Node modules with the route so client-only Vite projects skip them together.
+      const name = path.basename(file)
+      const target = `app/api/ask/${name === "install-route.ts" ? "route.ts" : name}`
+      addFile(target, rewritten.replaceAll('from "@/templates/backroom/', 'from "@/components/backroom/'), target)
     } else {
-      // Other templates keep their hosted demo media.
+      // The photos stay on keyframery.com until a project swaps in its own. A path can open with any
+      // quote: data.ts builds each print's photo in a template string.
       addFile(`components/${slug}/${file}`, rewritten.replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/"))
     }
   }
-  if (slug === "backroom") addFile("components/backroom/demo-assets.ts", backroomAssets())
   const entry = templateFacts.match(new RegExp(`slug: "${slug}"[\\s\\S]*?\\n  \\}`))?.[0] ?? ""
   const description = entry.match(/description:\s*"([^"]+)"/)?.[1]
   if (!description) console.warn(`! no description for the ${slug} template in site/lib/templates.ts`)

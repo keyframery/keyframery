@@ -89,10 +89,18 @@ for (const name of ["agent-pointer", "approval"]) {
   assert.ok(backroom.registryDependencies.includes(`@keyframery/${name}`), `Backroom must install ${name}`)
   assert.ok(fs.existsSync(path.join(root, "public/r", `${name}.json`)), `Missing generated ${name} registry item`)
 }
+const backroomMediaFiles = new Set(["account.tsx", "auth.tsx", "data.ts", "extras.ts"])
+const hostedDemoUrl = /(["'`])https:\/\/keyframery\.com\/demo\/[^"'`\s]+/g
 for (const file of backroom.files) {
   assert.doesNotMatch(file.content, /turnstile|ASK_DATABASE_URL|\bNEON_[A-Z0-9_]+\b|@neon\/ai-sdk-provider|recorded example/i, `Hosted Ask leaked into ${file.path}`)
-  assert.doesNotMatch(file.content, /https?:\/\/(?:www\.)?keyframery\.com(?!\/docs(?:\/|["'`]))/i, `Hosted URL leaked into ${file.path}`)
+  const name = path.basename(file.path)
+  const sampleMedia = !file.target && backroomMediaFiles.has(name)
+    ? fs.readFileSync(path.join(root, "src/templates/backroom", name), "utf8").match(/(["'`])\/demo\/[^"'`\s]+/g) ?? []
+    : []
+  assert.deepEqual(file.content.match(hostedDemoUrl) ?? [], sampleMedia.map((url) => url.replace("/demo/", "https://keyframery.com/demo/")), `Unexpected sample media in ${file.path}`)
+  assert.doesNotMatch(file.content.replace(hostedDemoUrl, ""), /https?:\/\/(?:www\.)?keyframery\.com(?!\/docs(?:\/|["'`]))/i, `Hosted URL leaked into ${file.path}`)
 }
+assert.ok(!backroom.files.some((file) => file.path.endsWith("/demo-assets.ts")), "Backroom must not embed sample media")
 console.log(`Registry: ${slugs.length} installable components and ${templates.length} templates verified; core files, aliases, pinned SDK versions, local dependencies and template assets complete.`)
 
 const svelte = buildSvelteItems()
