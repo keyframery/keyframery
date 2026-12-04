@@ -16,5 +16,6 @@ const forwarded = computed(() => {
 <template>
   <parts.Inset v-bind="forwarded" :class="cn(insetClass, attrs.class as any)">
     <template #default="scope"><slot v-bind="scope" /></template>
+    <template v-if="$slots.render" #render="scope"><slot name="render" v-bind="scope" /></template>
   </parts.Inset>
 </template>

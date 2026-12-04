@@ -79,6 +79,28 @@ const svelteSlugs = [...svelte.values()].filter((item) => item.type === "registr
 const vue = JSON.parse(fs.readFileSync(path.join(root, "public/r/vue/registry.json"), "utf8"))
 const vueSlugs = vue.items.filter((item) => item.type === "registry:component").map((item) => item.name)
 assert.deepEqual(svelteSlugs, vueSlugs, "Svelte must install the same component catalog as Vue")
+
+const backroomVueDir = path.join(root, "frameworks/templates/vue/backroom")
+const backroomVue = JSON.parse(fs.readFileSync(path.join(root, "public/r/vue/backroom.json"), "utf8"))
+assert.equal(backroomVue.type, "registry:block")
+assert.ok(vue.items.some((item) => item.name === "backroom" && item.type === backroomVue.type), "The Vue index must list Backroom")
+const backroomSources = fs.readdirSync(backroomVueDir, { recursive: true }).filter((file) => /\.(vue|ts|css)$/.test(file)).sort()
+assert.deepEqual(backroomVue.files.map((file) => file.path), backroomSources.map((file) => `registry/components/backroom/${file}`))
+const vueTestDeps = JSON.parse(fs.readFileSync(path.join(root, "frameworks/test/vue/package.json"), "utf8")).dependencies
+for (const name of ["@ui-sdk/core", "@ui-sdk/vue"]) {
+  assert.ok(backroomVue.dependencies.includes(`${name}@${vueTestDeps[name]}`), `Vue Backroom must pin ${name}`)
+}
+const backroomVueDeps = new Set()
+for (const [index, file] of backroomVue.files.entries()) {
+  assert.equal(file.type, "registry:component")
+  const source = fs.readFileSync(path.join(backroomVueDir, backroomSources[index]), "utf8")
+  assert.equal(file.content, source.replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/"), `${file.path} is stale`)
+  for (const match of source.matchAll(/["']@\/components\/keyframery\/([\w-]+)["']/g)) backroomVueDeps.add(match[1])
+}
+for (const dependency of backroomVueDeps) assert.ok(vueSlugs.includes(dependency), `Vue Backroom imports missing ${dependency}`)
+assert.deepEqual(backroomVue.registryDependencies, ["motion", ...[...backroomVueDeps].sort()].map((slug) => `https://keyframery.com/r/vue/${slug}.json`))
+console.log(`Registry (Vue): Backroom includes ${backroomSources.length} files and ${backroomVueDeps.size} components.`)
+
 for (const [name, expected] of svelte) {
   const filename = path.join(root, "public/r/svelte", `${name}.json`)
   assert.ok(fs.existsSync(filename), `Missing Svelte registry item ${name}; run node scripts/frameworks/build-registry-svelte.mjs`)
