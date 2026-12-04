@@ -172,10 +172,25 @@ export default function DataTableDemo({
 }) {
   const [orders, setOrders] = React.useState(seedOrders)
   const [selected, setSelected] = React.useState<string[]>([])
+  const [notice, setNotice] = React.useState("")
   const columns = React.useMemo(() => columnsFor(sticky), [sticky])
 
   const update = (ids: string[], change: (o: Order) => Order | null) =>
     setOrders((now) => now.flatMap((o) => (ids.includes(o.id) ? (change(o) ?? []) : [o])))
+
+  function exportOrders(ids: string[]) {
+    const rows = orders.filter((order) => ids.includes(order.id))
+    const csv = [
+      "Order,Customer,Date,Payment,Fulfilment,Items,Total (EUR)",
+      ...rows.map((order) => [order.number, order.customer, order.date, order.payment, order.fulfilment, order.items, order.total]
+        .map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")),
+    ].join("\r\n")
+    const download = document.createElement("a")
+    download.href = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`
+    download.download = "orders.csv"
+    download.click()
+    setNotice(rows.length === 1 ? "1 order exported" : `${rows.length} orders exported`)
+  }
 
   const theme = {
     maxWidth: width,
@@ -191,10 +206,13 @@ export default function DataTableDemo({
     <div style={theme} className="flex w-full flex-col gap-4 self-start">
       <div>
         <div className="text-[15px] font-semibold tracking-tight">{title}</div>
-        <div className="mt-1 text-[12px] text-muted-foreground tabular-nums">{orders.length} orders in the last 8 weeks</div>
+        <div role="status" className="mt-1 text-[12px] text-muted-foreground tabular-nums">
+          {notice || `${orders.length} orders in the last 8 weeks`}
+        </div>
       </div>
       <DataTable<Order>
         key={`${pageSize}-${hidden}`}
+        className="[&_tbody_tr:not([data-selected]):hover]:bg-transparent [&_tbody_tr:not([data-selected]):hover>td]:bg-none!"
         label={title}
         data={orders}
         columns={columns}
@@ -205,13 +223,18 @@ export default function DataTableDemo({
         pageSizes={[5, 8, 10, 20, 50]}
         defaultHiddenColumns={hidden === "none" ? [] : [hidden]}
         selected={selected}
-        onSelectedChange={(next) => setSelected(next)}
+        onSelectedChange={(next) => {
+          setSelected(next)
+          setNotice("")
+        }}
         searchPlaceholder={searchPlaceholder}
         rowActions={
           rowMenu
             ? (o) => (
                 <>
-                  <MenuItem value="view">View order</MenuItem>
+                  <MenuItem value="view" onSelect={() => setNotice(`#${o.number} · ${o.customer} · ${o.items} ${o.items === 1 ? "item" : "items"} · ${euro.format(o.total)}`)}>
+                    View order
+                  </MenuItem>
                   <MenuItem value="ship" disabled={o.fulfilment === "Shipped" || o.fulfilment === "Delivered"} onSelect={() => update([o.id], (x) => ({ ...x, fulfilment: "Shipped" }))}>
                     Mark as shipped
                   </MenuItem>
@@ -219,7 +242,11 @@ export default function DataTableDemo({
                     Refund
                   </MenuItem>
                   <MenuSeparator />
-                  <MenuItem value="cancel" destructive onSelect={() => update([o.id], () => null)}>
+                  <MenuItem value="cancel" destructive onSelect={() => {
+                    update([o.id], () => null)
+                    setSelected((now) => now.filter((id) => id !== o.id))
+                    setNotice("")
+                  }}>
                     Cancel order
                   </MenuItem>
                 </>
@@ -232,9 +259,10 @@ export default function DataTableDemo({
               data-bulk="ship"
               icon={<Truck size={16} strokeWidth={1.75} aria-hidden />}
               label="Mark as shipped"
+              disabled={!orders.some((order) => ids.includes(order.id) && (order.fulfilment === "Unfulfilled" || order.fulfilment === "Packed"))}
               onClick={() => update(ids, (x) => (x.fulfilment === "Delivered" ? x : { ...x, fulfilment: "Shipped" }))}
             />
-            <DataTableBulkAction data-bulk="export" icon={<Download size={16} strokeWidth={1.75} aria-hidden />} label="Export" />
+            <DataTableBulkAction data-bulk="export" icon={<Download size={16} strokeWidth={1.75} aria-hidden />} label="Export" onClick={() => exportOrders(ids)} />
             <DataTableBulkAction
               tone="destructive"
               data-bulk="cancel"
@@ -243,6 +271,7 @@ export default function DataTableDemo({
               onClick={() => {
                 update(ids, () => null)
                 setSelected([])
+                setNotice("")
               }}
             />
           </>
