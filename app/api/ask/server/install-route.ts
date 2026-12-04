@@ -1,0 +1,12 @@
+import type { LanguageModel } from "ai"
+
+import { createAskHandlers } from "./template"
+
+export const maxDuration = 60
+
+// Set this to your provider's AI SDK model. Keep credentials in server environment variables.
+const model: LanguageModel | undefined = undefined
+
+// Before going live, authenticate this endpoint and authorise every write on your server for the
+// signed-in user, including Undo if backed by your API. Ask's approvals let the user review changes.
+export const { GET, POST } = createAskHandlers(model)

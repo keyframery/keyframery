@@ -232,7 +232,7 @@ function BestSellers({ rows, labels, period, loading }: { rows: ReturnType<typeo
   const router = useRouter()
   const step = Math.max(1, Math.ceil(labels.length / BEST_SELLER_BARS))
   return (
-    <Card className="min-w-0">
+    <Card className="@container min-w-0">
       <CardHeader>
         <CardTitle>Best sellers</CardTitle>
         <CardDescription>Prints by units sold, last {period} days</CardDescription>
@@ -251,7 +251,7 @@ function BestSellers({ rows, labels, period, loading }: { rows: ReturnType<typeo
                     {loading ? <Skeleton className="h-3 w-16" /> : `${plural(row.units, "unit")} · ${moneyWhole(row.revenue)}`}
                   </span>
                 </span>
-                <span className="w-24 shrink-0">
+                <span className="hidden w-24 shrink-0 @min-[18rem]:block">
                   {!loading && (
                     <Sparkline
                       type="bar"

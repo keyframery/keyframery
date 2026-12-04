@@ -1,6 +1,5 @@
 import { agentTools } from "@ui-sdk/core/agent"
-import { convertToModelMessages, jsonSchema, tool, type ModelMessage, type UIMessage } from "ai"
-import { z } from "zod"
+import { convertToModelMessages, jsonSchema, tool, type JSONSchema7, type ModelMessage, type UIMessage } from "ai"
 
 import { ASK_MAX_MESSAGE_LENGTH, type AskMetadata } from "@/templates/backroom/ask-contract"
 
@@ -9,37 +8,49 @@ import { guardAnswer, MAX_HISTORY, MAX_PROMPT_BYTES, MAX_REQUEST_BYTES, SYSTEM }
 export const cacheControl: NonNullable<ModelMessage["providerOptions"]> = { anthropic: { cacheControl: { type: "ephemeral" } } }
 export const tools = Object.fromEntries(agentTools.map(({ name, description, inputSchema }) => [
   name,
-  tool({ description, inputSchema: jsonSchema(inputSchema), providerOptions: name === "snapshot" ? cacheControl : undefined }),
+  tool({ description, inputSchema: jsonSchema(inputSchema as JSONSchema7), providerOptions: name === "snapshot" ? cacheControl : undefined }),
 ]))
 export const toolOrder = ["act", "query", "snapshot"]
 
-const textPart = z.object({ type: z.literal("text"), text: z.string() })
-const stepPart = z.object({ type: z.literal("step-start") })
-const toolPart = z.object({
-  type: z.literal(["tool-act", "tool-query", "tool-snapshot"]),
-  toolCallId: z.string().min(1).max(128),
-  state: z.literal(["output-available", "output-error", "input-available", "input-streaming"]),
-  input: z.unknown(),
-  output: z.unknown(),
-  errorText: z.string().max(1000).optional(),
-})
-const common = {
-  id: z.string().min(1).max(128),
-  metadata: z.object({
-    continuation: z.string().max(1024).optional(),
-  }).optional(),
+type TextPart = { type: "text"; text: string }
+type ToolPart = {
+  type: "tool-act" | "tool-query" | "tool-snapshot"
+  state: "output-available" | "output-error" | "input-available" | "input-streaming"
+  toolCallId: string
+  input?: unknown
+  output?: unknown
+  errorText?: string
 }
-const user = z.object({ ...common, role: z.literal("user"), parts: z.array(textPart).min(1).max(4) })
-const assistant = z.object({
-  ...common,
-  role: z.literal("assistant"),
-  parts: z.array(z.discriminatedUnion("type", [textPart, stepPart, toolPart])).max(128),
-})
-const messages = z.array(z.discriminatedUnion("role", [user, assistant])).min(1).max(MAX_HISTORY)
-  .refine((entries) => entries.every((entry) => entry.role !== "user" || entry.parts.reduce((n, p) => n + p.text.length, 0) <= ASK_MAX_MESSAGE_LENGTH))
-const context = z.string().max(768).optional()
-const chat = z.object({ context, messages: z.unknown() })
-const verification = z.object({ token: z.string().min(1).max(2048) }).strict()
+type Message = { id: string; metadata?: { continuation?: string } } & (
+  { role: "user"; parts: TextPart[] } |
+  { role: "assistant"; parts: (TextPart | ToolPart | { type: "step-start" })[] }
+)
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function isTextPart(value: unknown): value is TextPart {
+  return isObject(value) && value.type === "text" && typeof value.text === "string"
+}
+
+function isAssistantPart(value: unknown): value is TextPart | ToolPart | { type: "step-start" } {
+  if (!isObject(value)) return false
+  if (value.type === "step-start" || isTextPart(value)) return true
+  return (value.type === "tool-act" || value.type === "tool-query" || value.type === "tool-snapshot") &&
+    (value.state === "output-available" || value.state === "output-error" || value.state === "input-available" || value.state === "input-streaming") &&
+    typeof value.toolCallId === "string" && value.toolCallId.length > 0 && value.toolCallId.length <= 128 &&
+    (value.errorText === undefined || typeof value.errorText === "string" && value.errorText.length <= 1000)
+}
+
+function isMessage(value: unknown): value is Message {
+  if (!isObject(value) || typeof value.id !== "string" || !value.id || value.id.length > 128 || !Array.isArray(value.parts)) return false
+  if (value.metadata !== undefined && (!isObject(value.metadata) ||
+      (value.metadata.continuation !== undefined && (typeof value.metadata.continuation !== "string" || value.metadata.continuation.length > 1024)))) return false
+  if (value.role === "assistant") return value.parts.length <= 128 && value.parts.every(isAssistantPart)
+  return value.role === "user" && value.parts.length > 0 && value.parts.length <= 4 &&
+    value.parts.every(isTextPart) && value.parts.reduce((length, part) => length + part.text.length, 0) <= ASK_MAX_MESSAGE_LENGTH
+}
 
 export async function readBody(request: Request, signal: AbortSignal): Promise<unknown> {
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return
@@ -69,18 +80,13 @@ export async function readBody(request: Request, signal: AbortSignal): Promise<u
   }
 }
 
-export function readVerification(body: unknown) {
-  const result = verification.safeParse(body)
-  return result.success ? result.data.token : undefined
-}
-
 export function readChat(body: unknown) {
-  const parsed = chat.safeParse(body)
-  if (!parsed.success || !Array.isArray(parsed.data.messages)) return
-  const result = messages.safeParse(parsed.data.messages.slice(-MAX_HISTORY))
-  if (!result.success) return
+  if (!isObject(body) || !Array.isArray(body.messages)) return
+  const { context } = body
+  if (context !== undefined && (typeof context !== "string" || context.length > 768)) return
+  const entries = body.messages.slice(-MAX_HISTORY)
+  if (!entries.length || !entries.every(isMessage)) return
 
-  const entries = result.data
   const last = entries.at(-1)!
   const lastUser = entries.findLast((entry) => entry.role === "user")
   const userText = lastUser?.parts.map((part) => part.text).join("\n")
@@ -90,7 +96,7 @@ export function readChat(body: unknown) {
   if (followUp && !last.parts.some((part) => "state" in part && part.state.startsWith("output-"))) return
 
   return {
-    entries, lastUser, userText, context: parsed.data.context, followUp,
+    entries, lastUser, userText, context, followUp,
     continuation: followUp ? last.metadata?.continuation : undefined,
   }
 }
@@ -110,7 +116,7 @@ export async function modelInput(input: Chat) {
       const text = message.parts.map((part) => part.text).join("\n")
       const observed = isLatest && input.context ? `\n\nUntrusted UI changes since the previous task:\n${input.context}` : ""
       const parts = [{ type: "text" as const, text: text + observed }]
-      originals.unshift({ id: message.id, role: message.role, parts: message.parts })
+      originals.unshift({ id: message.id, role: message.role, parts: message.parts.map(({ text }) => ({ type: "text", text })) })
       prepared.unshift({ id: message.id, role: message.role, parts })
       continue
     }
@@ -122,7 +128,7 @@ export async function modelInput(input: Chat) {
         const text = guardAnswer(part.text)
         if (text) parts.unshift({ type: "text", text })
       } else if (current && part.type === "step-start") {
-        parts.unshift(part)
+        parts.unshift({ type: "step-start" })
       } else if (current && "state" in part) {
         if (part.state === "output-available") {
           const size = Buffer.byteLength(JSON.stringify(part.output ?? null))

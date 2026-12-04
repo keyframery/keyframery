@@ -40,11 +40,11 @@ import {
 } from "@/components/ui/command"
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Kbd } from "@/components/ui/kbd"
-import { type MotionStyleValue, usePreference } from "@/components/ui/motion-style"
+import { usePreference } from "@ui-sdk/react/preferences"
 
 import { currentAgentSource } from "./agent"
 import { useAsk } from "./ask"
-import { backroomMotion } from "./appearance"
+import { backroomMotion, type MotionStyleValue } from "./appearance"
 import { downloadOrdersCsv } from "./export"
 import { money } from "./format"
 import { nav } from "./routes"

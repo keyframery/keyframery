@@ -1,5 +1,7 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto"
+import { createHmac, randomBytes } from "node:crypto"
 import { z } from "zod"
+
+import { readSignedPayload, signPayload } from "./server/continuation"
 
 const DEV_SITE_KEY = "1x00000000000000000000AA"
 const DEV_SECRET_KEY = "1x0000000000000000000000000000000AA"
@@ -7,7 +9,6 @@ const DEV_SIGNING_KEY = randomBytes(32)
 const PASS_MS = 30 * 60_000
 const COOKIE_SECONDS = 24 * 60 * 60
 export const COOKIE = "kf_ask"
-export const TURN_MS = 5 * 60_000
 
 const id = z.string().uuid()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -49,24 +50,11 @@ type Config = NonNullable<ReturnType<typeof askConfig>>
 type Purpose = "session" | "continuation"
 
 export function sign(config: Config, purpose: Purpose, value: unknown) {
-  const payload = Buffer.from(JSON.stringify(value)).toString("base64url")
-  const signature = createHmac("sha256", config.signingKey).update(purpose + "." + payload).digest("base64url")
-  return payload + "." + signature
+  return signPayload(config.signingKey, purpose, value)
 }
 
-export function readSigned<T>(config: Config, purpose: Purpose, token: string | undefined, schema: z.ZodType<T>): T | undefined {
-  if (!token || token.length > 4096) return
-  const [payload, signature, extra] = token.split(".")
-  if (!payload || !signature || extra !== undefined || !/^[\w-]{43}$/.test(signature)) return
-  const expected = createHmac("sha256", config.signingKey).update(purpose + "." + payload).digest()
-  const actual = Buffer.from(signature, "base64url")
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return
-  try {
-    const result = schema.safeParse(JSON.parse(Buffer.from(payload, "base64url").toString("utf8")))
-    return result.success ? result.data : undefined
-  } catch {
-    return
-  }
+export function readSigned<T>(config: Config, purpose: Purpose, token: string | undefined, schema: z.ZodType<T>) {
+  return readSignedPayload(config.signingKey, purpose, token, (value) => schema.safeParse(value).data)
 }
 
 export function sessionOf(config: Config, value: string | undefined, now: number) {
@@ -94,10 +82,6 @@ export function sessionCookie(config: Config, session: AskSession, now: number) 
 
 export function visitorCode(config: Config, id: string, day: string) {
   return createHmac("sha256", config.signingKey).update(`visitor:${day}:${id}`).digest("hex").slice(0, 32)
-}
-
-export function promptCode(userId: string, text: string) {
-  return createHash("sha256").update(JSON.stringify([userId, text])).digest("base64url")
 }
 
 export async function verifyTurnstile(config: Config, response: string, hostname: string, signal: AbortSignal) {

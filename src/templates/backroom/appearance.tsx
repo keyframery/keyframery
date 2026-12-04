@@ -7,12 +7,13 @@
 
    `useApplyAppearance` puts the choices on the page; `AppearanceDrawer` is the settings sheet. */
 
+import { createPreference } from "@ui-sdk/core"
+import { usePreference } from "@ui-sdk/react/preferences"
 import { Monitor, Moon, RotateCcw, Sun } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Drawer, DrawerBackdrop, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
-import { createMotionStyle, MotionStyleSwitcher, type MotionStyleValue, usePreference } from "@/components/ui/motion-style"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { cn } from "@/lib/utils"
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from "@/components/ui/slider"
@@ -20,8 +21,19 @@ import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, Slide
 import { useShellState } from "./shell-state"
 import { type Appearance, DEFAULT_APPEARANCE, useStore } from "./store"
 
-/** The admin's motion style. On <html>, so popups follow it; not saved between visits. */
-export const backroomMotion = createMotionStyle({ storageKey: null })
+const motionLabels = {
+  subtle: "Subtle", calm: "Calm", springy: "Springy", snappy: "Snappy", playful: "Playful",
+} as const
+
+export type MotionStyleValue = keyof typeof motionLabels
+
+// Apply the attribute in useApplyAppearance so a Next.js layout can hydrate first.
+export const backroomMotion = createPreference({
+  values: Object.keys(motionLabels) as MotionStyleValue[],
+  defaultValue: "subtle",
+  attribute: "data-motion",
+  global: false,
+})
 
 /* Each style's own speed, from the motion tokens. The speed setting multiplies it. */
 const STYLE_SPEED: Record<MotionStyleValue, number> = { subtle: 0.7, calm: 1.35, springy: 1, snappy: 0.6, playful: 1.15 }
@@ -32,12 +44,17 @@ export function useApplyAppearance(appearance: Appearance) {
 
   React.useEffect(() => {
     const html = document.documentElement
-    const before = { dark: html.classList.contains("dark"), scheme: html.style.colorScheme, dir: html.getAttribute("dir"), speed: html.style.getPropertyValue("--kf-speed") }
+    const before = {
+      dark: html.classList.contains("dark"), scheme: html.style.colorScheme, dir: html.getAttribute("dir"),
+      motion: html.getAttribute("data-motion"), speed: html.style.getPropertyValue("--kf-speed"),
+    }
     return () => {
       html.classList.toggle("dark", before.dark)
       html.style.colorScheme = before.scheme
       if (before.dir === null) html.removeAttribute("dir")
       else html.setAttribute("dir", before.dir)
+      if (before.motion === null) html.removeAttribute("data-motion")
+      else html.setAttribute("data-motion", before.motion)
       if (before.speed) html.style.setProperty("--kf-speed", before.speed)
       else html.style.removeProperty("--kf-speed")
     }
@@ -62,7 +79,9 @@ export function useApplyAppearance(appearance: Appearance) {
   }, [appearance.dir])
 
   React.useEffect(() => {
-    document.documentElement.style.setProperty("--kf-speed", String(+(STYLE_SPEED[motion] * appearance.speed).toFixed(3)))
+    const html = document.documentElement
+    html.setAttribute("data-motion", motion)
+    html.style.setProperty("--kf-speed", String(+(STYLE_SPEED[motion] * appearance.speed).toFixed(3)))
   }, [motion, appearance.speed])
 }
 
@@ -202,7 +221,18 @@ export function AppearanceSections({ className, group }: { className?: string; g
       {group !== "look" && (
         <>
           <Section title="Motion style" hint="How every panel, menu and number moves." changed={motion !== "subtle"} onReset={() => backroomMotion.set("subtle")}>
-            <MotionStyleSwitcher preference={backroomMotion} className={cn(fill, "[--segmented-control-item-padding:0.375rem]")} />
+            <SegmentedControl
+              aria-label="Motion style"
+              value={motion}
+              onValueChange={(next, details) => {
+                if (next) backroomMotion.set(next as MotionStyleValue, { reason: "press", event: details.event })
+              }}
+              className={cn(fill, "[--segmented-control-item-padding:0.375rem]")}
+            >
+              {backroomMotion.values.map((value) => (
+                <SegmentedControlItem key={value} value={value}>{motionLabels[value]}</SegmentedControlItem>
+              ))}
+            </SegmentedControl>
             <MotionPreview motion={motion} speed={a.speed} inPanel={!group} />
           </Section>
           <Section title="Motion speed" hint="Slower or quicker than the style's own pace." changed={a.speed !== DEFAULT_APPEARANCE.speed} onReset={() => set({ speed: DEFAULT_APPEARANCE.speed })}>

@@ -6,12 +6,8 @@ import { elementOf } from "@ui-sdk/react/observe"
 import { createAgentPointer } from "@/components/ui/agent-pointer"
 import { createApprovals } from "@/components/ui/approval"
 
-export const askPermissionModes = {
-  every: "Every change",
-  risky: "Only risky ones",
-  never: "Never (this session)",
-} as const
-export type AskPermissionMode = keyof typeof askPermissionModes
+import { askConfig, type AskPermissionMode, type AskRiskyAction } from "./ask-config"
+
 export type AskPermission = { mode: AskPermissionMode; all: boolean }
 
 export const pointer = createAgentPointer({
@@ -65,10 +61,20 @@ function anchorFor(step: AgentAction) {
   }
 }
 
+const riskPatterns: Record<Exclude<AskRiskyAction, "bulk">, RegExp> = {
+  refund: /^Refunds\b/,
+  cancel: /^Cancels\b/,
+  delete: /^Deletes\b/,
+  remove: /^Removes\b/,
+  "role-change": /^Changes .+’s role to /,
+  "plan-change": /^Changes the store's plan to /,
+  "sign-out": /^Signs .+ out of /,
+}
+
 export function isRiskyChange(step: AgentAction) {
-  const text = step.confirm ?? ""
-  return /^(Refunds|Cancels|Deletes|Removes)\b|^Changes (?:.+’s role to |the store's plan to )|^Signs .+ out of /.test(text) ||
-    !!anchorFor(step)?.closest("[data-data-table-bulk]")
+  return askConfig.riskyActions.some((action) => action === "bulk"
+    ? !!anchorFor(step)?.closest("[data-data-table-bulk]")
+    : riskPatterns[action].test(step.confirm ?? ""))
 }
 
 export function taskCanApproveAll(request: NonNullable<ReturnType<typeof currentAsk>>) {

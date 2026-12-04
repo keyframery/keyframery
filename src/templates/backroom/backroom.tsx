@@ -16,13 +16,11 @@
 
 import * as React from "react"
 
-import { MotionStyle } from "@/components/ui/motion-style"
-
 import { startAgent } from "./agent"
 import { AskProvider } from "./ask"
 import { AskPanel, BackroomToasts } from "./ask-panel"
 import { AskPointer } from "./ask-pointer"
-import { backroomMotion, useApplyAppearance } from "./appearance"
+import { useApplyAppearance } from "./appearance"
 import { ErrorPage, PageErrorBoundary } from "./errors"
 import { PageEffects, RouterProvider, titleOf, useRouter } from "./router"
 import { routes } from "./routes"
@@ -32,11 +30,15 @@ import { me, StoreProvider, useStore } from "./store"
 /* The bridge hears components as they are made, so it starts before the first render. */
 if (typeof window !== "undefined") startAgent()
 
-export function Backroom({ basePath = "/admin", initialPath }: { basePath?: string; initialPath?: string }) {
+export function Backroom({ basePath = "/admin", initialPath, askEndpoint = "/api/ask" }: {
+  basePath?: string
+  initialPath?: string
+  askEndpoint?: string | null
+}) {
   return (
     <StoreProvider>
       <RouterProvider basePath={basePath} routes={routes} initialPath={initialPath}>
-        <App />
+        <App askEndpoint={askEndpoint} />
       </RouterProvider>
     </StoreProvider>
   )
@@ -48,7 +50,7 @@ export function Backroom({ basePath = "/admin", initialPath }: { basePath?: stri
    base layer and without weight, so any font the project sets on <body> itself still wins. */
 const fontRule = "@layer base { :where(body:has([data-backroom])) { font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif) } }"
 
-function App() {
+function App({ askEndpoint }: { askEndpoint: string | null }) {
   const { state } = useStore()
   const router = useRouter()
   useApplyAppearance(state.appearance)
@@ -76,9 +78,8 @@ function App() {
       <style href="br-font" precedence="default">
         {fontRule}
       </style>
-      <MotionStyle preference={backroomMotion} />
       <PageEffects title={title} storeName={state.settings.name} />
-      <AskProvider enabled={router.basePath === "/templates/backroom"}>
+      <AskProvider endpoint={askEndpoint}>
         {page}
         {(bare || signedOut) && <AskPanel floating />}
         <AskPointer />

@@ -3,6 +3,8 @@
 import Link from "next/link"
 import * as React from "react"
 
+import { AskAccessContext } from "@/templates/backroom/ask-access"
+import { HostedAskAccess } from "@site/lib/ask/ask-hosted"
 import { Backroom } from "@/templates/backroom/backroom"
 import { RoundLanding } from "@/templates/round/round"
 
@@ -13,7 +15,13 @@ type View = { render: (props: { slug: string; path: string }) => React.ReactNode
 
 const views: Record<string, View> = {
   round: { render: () => <RoundLanding />, light: true, back: true },
-  backroom: { render: ({ slug, path }) => <Backroom basePath={`/templates/${slug}`} initialPath={path} /> },
+  backroom: {
+    render: ({ slug, path }) => (
+      <AskAccessContext value={HostedAskAccess}>
+        <Backroom basePath={`/templates/${slug}`} initialPath={path} />
+      </AskAccessContext>
+    ),
+  },
 }
 
 /** A template on its own page. `path` is the address inside a template that has pages of its own. */

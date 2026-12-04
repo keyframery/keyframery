@@ -16,8 +16,8 @@ import { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItemIndicator, MenuRa
 import { ToastRegion } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 
-import { askPermissionModes, type AskPermissionMode } from "./agent"
 import { useAsk } from "./ask"
+import { askConfig, askPermissionModes, type AskPermissionMode } from "./ask-config"
 import { ASK_MAX_MESSAGE_LENGTH } from "./ask-contract"
 import { AskDecision, AskRunControls, useAskPointer } from "./ask-pointer"
 import { toaster } from "./store"
@@ -263,7 +263,7 @@ function AskThread({
               <MenuGroup>
                 <MenuGroupLabel>Ask before changes</MenuGroupLabel>
                 <MenuRadioGroup<AskPermissionMode> value={ask.permissionMode} onValueChange={ask.setPermissionMode}>
-                  {(Object.keys(askPermissionModes) as AskPermissionMode[]).map((mode) => (
+                  {askConfig.modes.map((mode) => (
                     <MenuRadioItem closeOnSelect key={mode} value={mode} label={askPermissionModes[mode]}>
                       <span>{askPermissionModes[mode]}</span>
                       <MenuItemIndicator className="ms-auto" />
@@ -322,21 +322,17 @@ function AskThread({
         {ask.notice && (
           <div className="mt-3 space-y-2 border-t border-border pt-3">
             <p role="status" className="text-muted-foreground">{ask.notice}</p>
-            {ask.playExample && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => ask.playExample?.()} disabled={ask.working} className="border border-border bg-none">
-                Watch a recorded example
+            {ask.fallbackAction && (
+              <Button type="button" size="sm" variant="ghost" onClick={ask.fallbackAction.run} disabled={ask.working} className="border border-border bg-none">
+                {ask.fallbackAction.label}
               </Button>
             )}
           </div>
         )}
       </div>
       <div className="shrink-0 space-y-2 border-t border-border p-3">
-        {ask.challenge}
-        {ask.remainingTries !== undefined && ask.remainingTries <= 3 && (
-          <p className="text-[12px] text-muted-foreground">
-            {ask.remainingTries} {ask.remainingTries === 1 ? "try" : "tries"} left today
-          </p>
-        )}
+        {ask.accessControls}
+        {ask.footer}
         <form
           className="flex items-center gap-2"
           onSubmit={(event) => {

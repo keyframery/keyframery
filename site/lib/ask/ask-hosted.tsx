@@ -2,10 +2,9 @@
 
 import * as React from "react"
 
-import type { AskAvailability } from "./ask-contract"
-
-export const hostedAskEndpoint = "/api/ask"
-export const unavailableMessage = "Live Ask is unavailable right now."
+import { unavailableMessage, type AskAccessProps } from "@/templates/backroom/ask-access"
+import { playReceipt } from "./ask-example"
+import type { AskAvailability, HostedAskError, HostedAskMetadata } from "./contract"
 
 type Turnstile = {
   render(node: HTMLElement, options: {
@@ -94,7 +93,7 @@ function Challenge({ endpoint, siteKey, onResult }: { endpoint: string; siteKey:
 }
 
 /** Hosted verification is independent of the app's bridge and sample store. */
-export function useHostedAsk(endpoint: string | null, open: boolean) {
+export function HostedAskAccess({ endpoint, open, children }: AskAccessProps) {
   const [availability, setAvailability] = React.useState<AskAvailability>()
   const [attempt, setAttempt] = React.useState(0)
   const refresh = React.useCallback(() => {
@@ -124,5 +123,27 @@ export function useHostedAsk(endpoint: string | null, open: boolean) {
   const challenge = open && endpoint && status === "checking" && availability?.siteKey
     ? <Challenge key={attempt} endpoint={endpoint} siteKey={availability.siteKey} onResult={onResult} />
     : undefined
-  return { status, challenge, refresh, remainingTries: availability?.remainingTries } as const
+  return children({
+    enabled: endpoint !== null,
+    status,
+    waitMessage: "Verifying access…",
+    controls: challenge,
+    describeError(problem) {
+      const error = problem as Partial<HostedAskError> | undefined
+      if (error?.code === "verification") {
+        refresh()
+        return "Please verify access and try again."
+      }
+      if (error?.code === "limit" && error.reason === "daily") return "You’ve used today’s Ask tries."
+      if (error?.code === "limit" && error.reason !== "task") return "Ask has reached its limit for now."
+    },
+    footer(metadata, problem) {
+      const error = problem as Partial<HostedAskError> | undefined
+      const last = (metadata as readonly (HostedAskMetadata | undefined)[]).findLast((item) => item?.remainingTries !== undefined)
+      const remaining = error?.reason === "daily" ? 0 : last?.remainingTries ?? availability?.remainingTries
+      if (remaining === undefined || remaining > 3) return
+      return <p className="text-[12px] text-muted-foreground">{remaining} {remaining === 1 ? "try" : "tries"} left today</p>
+    },
+    example: { label: "Watch a recorded example", request: "Receive 12 Pebble shore frames", run: playReceipt },
+  })
 }

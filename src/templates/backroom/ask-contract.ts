@@ -5,20 +5,10 @@ export function isAskRefusal(text: string) {
   return text.trim() === ASK_REFUSAL
 }
 
-export type AskAvailability = {
-  available: boolean
-  verified: boolean
-  siteKey: string | null
-  remainingTries?: number
-}
-
-export type AskErrorCode = "limit" | "verification" | "unavailable" | "invalid"
-
 export type AskError = {
-  code: AskErrorCode
+  code: "limit" | "unavailable" | "invalid"
   message: string
-  retryAfter?: number
-  reason?: "task" | "daily"
+  reason?: "task"
 }
 
 export type AskUsage = {
@@ -34,5 +24,4 @@ export type AskMetadata = {
   retries?: number
   usage?: AskUsage
   continuation?: string
-  remainingTries?: number
 }

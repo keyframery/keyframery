@@ -10,13 +10,18 @@ const registry = JSON.parse(fs.readFileSync(path.join(root, "registry.json"), "u
 const items = new Map(registry.items.map((item) => [item.name, item]))
 const slugs = fs.readdirSync(path.join(root, "src/components/ui")).filter((file) => file.endsWith(".tsx")).map((file) => file.slice(0, -4))
 const sdk = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).dependencies
-/* Where the shadcn CLI installs a file, relative to the project's alias folders. Files carry no `target`
-   (see build-registry.mjs): the CLI keeps the part of the path after "components/" or "lib/". */
+const askRoute = "app/api/ask/route.ts"
+/* Where the shadcn CLI installs a file. Component and lib paths stay relative to the project's aliases. */
 function installedAt(file) {
   assert.ok(!file.target, `${file.path} has a target; the CLI would install it outside app/ or resources/js/`)
   return file.path.replace(/^registry\//, "")
 }
 for (const item of registry.items) for (const file of item.files ?? []) {
+  if (item.name === "backroom" && file.target && /^app\/api\/ask\/[a-z-]+\.ts$/.test(file.target)) {
+    assert.equal(file.type, "registry:page")
+    assert.equal(file.path, `registry/${file.target}`)
+    continue
+  }
   installedAt(file)
   assert.match(file.path, /^registry\/(components|lib)\//, `${file.path} must sit under registry/components or registry/lib`)
 }
@@ -64,13 +69,29 @@ for (const slug of templates) {
   assert.ok(items.get(slug), `Missing registry template ${slug}`)
   const generated = JSON.parse(fs.readFileSync(path.join(root, "public/r", `${slug}.json`), "utf8"))
   for (const file of generated.files) {
-    const local = file.content.match(/["'`]\/demo\/[^"'`\s]*/)
+    const local = file.content.replace(/\/\*\*[^]*?\*\//g, "").match(/["'`]\/demo\/[^"'`\s]*/)
     assert.ok(!local, `${slug}/${path.basename(file.path)} points at a file on this site: ${local?.[0]}`)
     assert.ok(!/"@\/components\/(ui|primitives|core)\//.test(file.content), `Source alias was not rewritten in ${slug}/${path.basename(file.path)}`)
   }
   for (const dependency of generated.registryDependencies ?? []) {
     if (dependency.startsWith("@keyframery/")) assert.ok(items.has(dependency.slice(12)), `${slug} refers to missing ${dependency}`)
   }
+}
+const backroom = JSON.parse(fs.readFileSync(path.join(root, "public/r/backroom.json"), "utf8"))
+const route = backroom.files.find((file) => file.target === askRoute)
+assert.equal(route?.type, "registry:page", "Backroom must install an App Router endpoint")
+assert.match(route.content, /from ["']\.\/template["']/)
+assert.ok(backroom.files.filter((file) => file.target?.startsWith("app/api/ask/")).length > 1, "Backroom must put its Node modules beside the App Router endpoint")
+for (const name of ["ai", "@ai-sdk/react"]) {
+  assert.ok(backroom.dependencies.includes(`${name}@${sdk[name]}`), `Backroom must pin ${name}`)
+}
+for (const name of ["agent-pointer", "approval"]) {
+  assert.ok(backroom.registryDependencies.includes(`@keyframery/${name}`), `Backroom must install ${name}`)
+  assert.ok(fs.existsSync(path.join(root, "public/r", `${name}.json`)), `Missing generated ${name} registry item`)
+}
+for (const file of backroom.files) {
+  assert.doesNotMatch(file.content, /turnstile|ASK_DATABASE_URL|\bNEON_[A-Z0-9_]+\b|@neon\/ai-sdk-provider|recorded example/i, `Hosted Ask leaked into ${file.path}`)
+  assert.doesNotMatch(file.content, /https?:\/\/(?:www\.)?keyframery\.com(?!\/docs(?:\/|["'`]))/i, `Hosted URL leaked into ${file.path}`)
 }
 console.log(`Registry: ${slugs.length} installable components and ${templates.length} templates verified; core files, aliases, pinned SDK versions, local dependencies and template assets complete.`)
 

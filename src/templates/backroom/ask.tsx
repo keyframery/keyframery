@@ -4,21 +4,19 @@ import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai"
 import * as React from "react"
 
-import { askPermissionModes, isAskAgentChange, pointer, runAskSteps, startAgent, type AskPermission, type AskPermissionMode } from "./agent"
+import { isAskAgentChange, pointer, runAskSteps, startAgent, type AskPermission } from "./agent"
 import { backroomMotion } from "./appearance"
-import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskError, type AskMetadata } from "./ask-contract"
-import { playReceipt } from "./ask-example"
-import { hostedAskEndpoint, unavailableMessage, useHostedAsk } from "./ask-hosted"
+import { AskAccessContext, unavailableMessage, type AskAccess } from "./ask-access"
+import { askConfig, type AskPermissionMode, type AskSuggestion } from "./ask-config"
+import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskMetadata } from "./ask-contract"
 import { compactObservation } from "./ask-observation"
 import { useRouter } from "./router"
 import { useStore, workspaceOf, type StoreCheckpoint, type StoreWrite } from "./store"
 
-const suggestions = [
-  { id: "receive-stock", text: "Receive 12 Pebble shore frames" },
-  { id: "fulfil-order", text: "Fulfil Matteo Gallagher's order #1460" },
-  { id: "out-of-stock", text: "Show out-of-stock variants" },
-  { id: "paid-unshipped", text: "Show paid orders that haven't shipped" },
-] as const
+const { modes, suggestions } = askConfig
+const defaultMode = modes.includes(askConfig.defaultMode) ? askConfig.defaultMode : modes[0]
+
+type Notice = { message: string; fallback?: boolean; detail?: unknown }
 
 type Message = UIMessage<AskMetadata>
 type Turn = {
@@ -51,16 +49,16 @@ type Ask = {
   permissionMode: AskPermissionMode
   setPermissionMode(mode: AskPermissionMode): void
   canSend: boolean
-  remainingTries?: number
+  footer?: React.ReactNode
   turns: readonly Turn[]
-  suggestions: readonly { id: string; text: string }[]
+  suggestions: readonly AskSuggestion[]
   send(text: string): void
   stop(): void
   takeOver(): void
   undo(id: string): void
-  playExample?: () => void
+  fallbackAction?: { label: string; run(): void }
   notice?: string
-  challenge?: React.ReactNode
+  accessControls?: React.ReactNode
   undoWarning?: { confirm(): void; cancel(): void }
 }
 
@@ -126,33 +124,52 @@ function reversible(type: Task["writes"][number]) {
   return !["appearance/set", "session/signIn", "session/signOut", "workspace/switch", "period/set"].includes(type)
 }
 
-export function AskProvider({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
+export function AskProvider({ endpoint, children }: { endpoint: string | null; children: React.ReactNode }) {
+  const Access = React.use(AskAccessContext)
+  const [open, setOpen] = React.useState(false)
+  return (
+    <Access endpoint={endpoint} open={open}>
+      {(access) => (
+        <AskSession access={access} endpoint={endpoint} open={access.enabled && open} setOpen={setOpen}>
+          {children}
+        </AskSession>
+      )}
+    </Access>
+  )
+}
+
+function AskSession({ access, endpoint, open, setOpen, children }: {
+  access: AskAccess
+  endpoint: string | null
+  open: boolean
+  setOpen(open: boolean): void
+  children: React.ReactNode
+}) {
   const { checkpoint, restore, editedSince, subscribeAskWrites } = useStore()
   const router = useRouter()
-  const endpoint = enabled ? hostedAskEndpoint : null
-  const [open, setOpen] = React.useState(false)
+  const { enabled } = access
   const [pending, setPending] = React.useState<string>()
   const [working, setWorking] = React.useState(false)
-  const [permissionMode, setPermission] = React.useState<AskPermissionMode>("every")
+  const [permissionMode, setPermission] = React.useState(defaultMode)
   const [turns, setTurns] = React.useState<Turn[]>([])
-  const [notice, setNotice] = React.useState<AskError>()
+  const [notice, setNotice] = React.useState<Notice>()
   const [undoWarning, setUndoWarning] = React.useState<string>()
   const active = React.useRef<Task | null>(null)
   const undoable = React.useRef<Undo | null>(null)
   const observations = React.useRef(new Map<string, string>())
-  const host = useHostedAsk(endpoint, open)
   const deepLink = router.query.get("ask")
   const draftSuggestion = suggestions.find(({ id }) => id === deepLink)?.text
 
   React.useEffect(() => {
     try {
-      const mode = sessionStorage.getItem(permissionKey)
-      if (mode && Object.hasOwn(askPermissionModes, mode)) setPermission(mode as AskPermissionMode)
+      const saved = sessionStorage.getItem(permissionKey)
+      const mode = modes.find((entry) => entry === saved)
+      if (mode) setPermission(mode)
     } catch { /* Session storage may be unavailable. */ }
   }, [])
 
   function setPermissionMode(mode: AskPermissionMode) {
-    if (active.current) return
+    if (active.current || !modes.includes(mode)) return
     setPermission(mode)
     try { sessionStorage.setItem(permissionKey, mode) } catch { /* Use the in-memory setting. */ }
   }
@@ -175,11 +192,11 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
   }, [enabled])
 
   const transport = React.useMemo(() => new DefaultChatTransport<Message>({
-    api: hostedAskEndpoint,
+    api: endpoint ?? undefined,
     prepareSendMessagesRequest({ messages }) {
       return { body: { messages: compactHistory(messages), context: active.current?.context } }
     },
-  }), [])
+  }), [endpoint])
 
   const { messages, sendMessage, addToolOutput, stop: stopChat } = useChat<Message>({
     transport,
@@ -187,20 +204,13 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
       !active.current.controller.signal.aborted && lastAssistantMessageIsCompleteWithToolCalls(state),
     onError(error) {
       if (active.current?.controller.signal.aborted) return
-      let problem: AskError = { code: "unavailable", message: unavailableMessage }
-      try {
-        const parsed = JSON.parse(error.message) as Partial<AskError>
-        if (parsed.code === "limit") problem = {
-          code: parsed.code,
-          reason: parsed.reason,
-          message: parsed.reason === "task" ? "Ask reached this task’s limit. Changes so far are kept."
-            : parsed.reason === "daily" ? "You’ve used today’s Ask tries."
-            : "Ask has reached its limit for now.",
-        }
-        if (parsed.code === "verification") problem = { code: parsed.code, message: "Please verify access and try again." }
-      } catch { /* The gateway can also fail while streaming. */ }
-      if (problem.code === "verification") host.refresh()
-      setNotice(problem)
+      let detail: { code?: string; reason?: string } | undefined
+      try { detail = JSON.parse(error.message) ?? undefined } catch { /* The model can fail while streaming. */ }
+      const described = access.describeError?.(detail)
+      const message = described ?? (detail?.code === "limit"
+        ? "Ask reached this task’s limit. Changes so far are kept."
+        : unavailableMessage)
+      setNotice({ message, detail, fallback: !described || detail?.code === "limit" })
       if (active.current) active.current.answer = ""
     },
     onFinish({ message, isError, isAbort }) {
@@ -297,7 +307,7 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
     } catch {
       if (!task.controller.signal.aborted) {
         task.answer = ""
-        setNotice({ code: "unavailable", message: unavailableMessage })
+        setNotice({ message: unavailableMessage, fallback: true })
       }
     } finally {
       unsubscribe()
@@ -316,22 +326,22 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
   }
 
   React.useEffect(() => {
-    if (!pending || !open || host.status === "checking") return
+    if (!pending || !open || access.status === "checking") return
     setPending(undefined)
-    if (host.status === "ready") {
+    if (access.status === "ready") {
       void runTask(pending, async (task) => {
         await sendMessage({ id: task.id, role: "user", parts: [{ type: "text", text: pending }] })
         if (task.answer === undefined && !task.controller.signal.aborted) {
           task.answer = ""
-          setNotice({ code: "unavailable", message: "Live Ask couldn't finish this request." })
+          setNotice({ message: "Live Ask couldn't finish this request.", fallback: true })
         }
       })
     }
-  }, [pending, open, host.status])
+  }, [pending, open, access.status])
 
   function send(input: string) {
     const text = input.trim().slice(0, ASK_MAX_MESSAGE_LENGTH)
-    if (!enabled || !text || active.current || pending || host.status === "unavailable") return
+    if (!enabled || !text || active.current || pending || access.status === "unavailable") return
     setNotice(undefined)
     setPending(text)
   }
@@ -368,24 +378,25 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
   const displayed = working && streamed && active.current
     ? turns.map((turn) => turn.id === active.current?.id ? { ...turn, answer: streamed } : turn)
     : turns
-  const canPlayExample = host.status === "unavailable" || notice?.code === "limit" || notice?.code === "unavailable"
-  const playExample = canPlayExample ? () => {
-    const bridge = startAgent()
-    if (!bridge) return
-    void runTask(suggestions[0].text, async (task) => {
-      const answer = await playReceipt(bridge, router.path, task.controller.signal, task.permission)
-      if (!task.controller.signal.aborted) task.answer = answer
-    })
+  const example = (access.status === "unavailable" || notice?.fallback) ? access.example : undefined
+  const fallbackAction = example ? {
+    label: example.label,
+    run() {
+      const bridge = startAgent()
+      if (!bridge) return
+      void runTask(example.request, async (task) => {
+        const answer = await example.run(bridge, router.path, task.controller.signal, task.permission)
+        if (!task.controller.signal.aborted) task.answer = answer
+      })
+    },
   } : undefined
-  const fallbackNotice = host.status === "unavailable" ? unavailableMessage : pending ? "Verifying access…" : undefined
-  const remainingTries = notice?.reason === "daily" ? 0 : messages.findLast((message) =>
-    message.metadata?.remainingTries !== undefined)?.metadata?.remainingTries ?? host.remainingTries
+  const fallbackNotice = access.status === "unavailable" ? unavailableMessage : pending ? access.waitMessage : undefined
 
   return (
     <AskContext value={{
       enabled, open, draftSuggestion, working, permissionMode, setPermissionMode, turns: displayed, suggestions, send, undo,
-      canSend: !working && !pending && host.status !== "unavailable",
-      remainingTries,
+      canSend: !working && !pending && access.status !== "unavailable",
+      footer: access.footer?.(messages.map(({ metadata }) => metadata), notice?.detail),
       show: () => enabled && setOpen(true),
       close: () => {
         if (active.current) return
@@ -395,8 +406,8 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
       },
       stop: () => interrupt(false), takeOver: () => interrupt(true),
       notice: notice?.message ?? fallbackNotice,
-      playExample,
-      challenge: host.challenge,
+      fallbackAction,
+      accessControls: access.controls,
       undoWarning: undoWarning ? { confirm: () => applyUndo(undoWarning), cancel: () => setUndoWarning(undefined) } : undefined,
     }}>
       {children}

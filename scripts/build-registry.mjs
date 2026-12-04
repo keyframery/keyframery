@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process"
 import { integrateContent } from "./integrate-content.mjs"
 import fs from "node:fs"
 import path from "node:path"
+import ts from "typescript"
 
 const root = path.resolve(import.meta.dirname, "..")
 integrateContent(root)
@@ -20,7 +21,7 @@ const outDir = path.resolve(root, process.argv[2] ?? "public/r")
 const src = (...p) => path.join(root, "src", ...p)
 const descriptions = JSON.parse(fs.readFileSync(path.join(root, "content/components.json"), "utf8"))
 
-/* Pin UI SDK to the exact version the components were tested against: it is in beta. */
+/* Keep UI SDK and the AI SDK client and server on their tested versions. */
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"))
 const pin = (name) => `${name}@${pkg.dependencies[name]}`
 
@@ -53,7 +54,9 @@ function npmDeps(code) {
       deps.add(pin("@ui-sdk/react"))
       deps.add(pin("@ui-sdk/core"))
     }
-    else if (!spec.startsWith("@/") && !spec.startsWith(".") && spec !== "react" && spec !== "react-dom")
+    else if (spec === "ai" || spec === "@ai-sdk/react") deps.add(pin(spec))
+    else if (!spec.startsWith("@/") && !spec.startsWith(".") && !spec.startsWith("node:") &&
+        spec !== "react" && spec !== "react-dom")
       deps.add(spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0])
   }
   return deps
@@ -84,8 +87,7 @@ for (const [, name, body] of css.matchAll(/\[data-motion="(\w+)"\]\s*\{([^}]+)\}
     [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
   )
 }
-/* No file has a `target`. The shadcn CLI puts a targeted file at the project root (or src/), which is
-   outside the app in React Router (app/) and Laravel (resources/js/). Without one, the CLI places each
+/* Components have no `target`. Without one, the CLI places each
    file under the project's own components or lib alias, keeping the path after "components/" or "lib/":
    registry/components/keyframery/tabs.tsx installs as <components>/keyframery/tabs.tsx everywhere. */
 const motionItem = {
@@ -169,6 +171,41 @@ for (const slug of slugs) {
 }
 
 /* ---- templates: whole pages and apps (src/templates/<slug>), installed into components/<slug>/ ---- */
+function rewriteBackroomAssets(file, code) {
+  if (!code.includes("/demo/")) return code
+  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
+  const edits = []
+  const visit = (node) => {
+    const isMedia = (ts.isStringLiteral(node) && node.text.startsWith("/demo/")) ||
+      (ts.isTemplateExpression(node) && node.head.text.startsWith("/demo/"))
+    if (isMedia) {
+      const asset = `demoAsset(${node.getText(source).replace("/demo/", "")})`
+      edits.push({ start: node.getStart(source), end: node.getEnd(), value: ts.isJsxAttribute(node.parent) ? `{${asset}}` : asset })
+      return
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  if (!edits.length) return code
+  for (const { start, end, value } of edits.reverse()) code = code.slice(0, start) + value + code.slice(end)
+  // Imports in the installed copy follow the original header and client directive.
+  const start = source.statements.find(ts.isImportDeclaration)?.getStart(source) ?? source.statements[0].getStart(source)
+  return code.slice(0, start) + 'import { demoAsset } from "./demo-assets"\n' + code.slice(start)
+}
+
+function backroomAssets() {
+  const demo = path.join(root, "public", "demo")
+  const files = fs.readdirSync(demo, { recursive: true }).filter((file) => /\.(jpg|svg)$/.test(file)).sort()
+  const assets = Object.fromEntries(files.map((file) => {
+    const mime = file.endsWith(".svg") ? "image/svg+xml" : "image/jpeg"
+    return [file, `data:${mime};base64,${fs.readFileSync(path.join(demo, file)).toString("base64")}`]
+  }))
+  const license = fs.readFileSync(path.join(demo, "brands/LICENSE-SVGL.txt"), "utf8")
+  return `// Backroom's sample photos and app logos.\n/*\n${license}*/\n` +
+    `const assets: Record<string, string> = ${JSON.stringify(assets, null, 2)}\n\n` +
+    `export const demoAsset = (name: string) => assets[name]\n`
+}
+
 const templatesDir = src("templates")
 const templateSlugs = fs.existsSync(templatesDir)
   ? fs.readdirSync(templatesDir).filter((name) => fs.statSync(path.join(templatesDir, name)).isDirectory()).sort()
@@ -178,19 +215,40 @@ for (const slug of templateSlugs) {
   const files = []
   const deps = new Set()
   const reg = new Set(["@keyframery/motion"])
-  fs.mkdirSync(path.join(genDir, "components", slug), { recursive: true })
-  for (const file of fs.readdirSync(path.join(templatesDir, slug)).sort()) {
+  function addFile(relative, code, target) {
+    const filename = path.join(genDir, relative)
+    fs.mkdirSync(path.dirname(filename), { recursive: true })
+    fs.writeFileSync(filename, code)
+    files.push(target
+      ? { path: `registry/${relative}`, type: "registry:page", target }
+      : { path: `registry/${relative}`, type: "registry:component" })
+  }
+  const templateDir = path.join(templatesDir, slug)
+  const sources = fs.readdirSync(templateDir)
+  const serverDir = path.join(root, "app/api/ask/server")
+  if (slug === "backroom") sources.push(...fs.readdirSync(serverDir).map((file) => `server/${file}`))
+  for (const file of sources.sort()) {
     if (!/\.(tsx|ts|css)$/.test(file)) continue
-    const code = fs.readFileSync(path.join(templatesDir, slug, file), "utf8")
+    const server = file.startsWith("server/")
+    const code = fs.readFileSync(server ? path.join(serverDir, path.basename(file)) : path.join(templateDir, file), "utf8")
     if (!file.endsWith(".css")) {
       npmDeps(code).forEach((d) => deps.add(d))
       localDeps(code, slug).forEach((d) => reg.add(`@keyframery/${d}`))
     }
-    // The photos stay on keyframery.com until a project swaps in its own. A path can open with any
-    // quote: data.ts builds each print's photo in a template string.
-    fs.writeFileSync(path.join(genDir, "components", slug, file), rewrite(code).replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/"))
-    files.push({ path: `registry/components/${slug}/${file}`, type: "registry:component" })
+    const rewritten = rewrite(code)
+    if (slug === "backroom") {
+      if (server) {
+        // Keep the Node modules with the route so client-only Vite projects skip them together.
+        const name = path.basename(file)
+        const target = `app/api/ask/${name === "install-route.ts" ? "route.ts" : name}`
+        addFile(target, rewritten.replaceAll('from "@/templates/backroom/', 'from "@/components/backroom/'), target)
+      } else addFile(`components/${slug}/${file}`, rewriteBackroomAssets(file, rewritten))
+    } else {
+      // Other templates keep their hosted demo media.
+      addFile(`components/${slug}/${file}`, rewritten.replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/"))
+    }
   }
+  if (slug === "backroom") addFile("components/backroom/demo-assets.ts", backroomAssets())
   const entry = templateFacts.match(new RegExp(`slug: "${slug}"[\\s\\S]*?\\n  \\}`))?.[0] ?? ""
   const description = entry.match(/description:\s*"([^"]+)"/)?.[1]
   if (!description) console.warn(`! no description for the ${slug} template in site/lib/templates.ts`)

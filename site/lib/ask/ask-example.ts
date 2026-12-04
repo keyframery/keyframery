@@ -1,4 +1,4 @@
-import { runAskSteps, type AskPermission, type startAgent } from "./agent"
+import { runAskSteps, type AskPermission, type startAgent } from "@/templates/backroom/agent"
 
 type Bridge = NonNullable<ReturnType<typeof startAgent>>
 type Step = Parameters<Bridge["act"]>[0]["steps"][number]
