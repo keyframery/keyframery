@@ -1,37 +1,48 @@
 -- Ask Backroom counters. Run by hand in the Neon SQL editor.
 -- Set ASK_DATABASE_URL for the Ask route's server runtime after applying the schema.
--- The app reserves a generation before calling the gateway and later settles measured usage.
--- No IP is stored. Visitor keys are keyed hashes of the opaque visitor id and the UTC day.
-
+-- The app reserves each generation against the site budget and settles measured cost.
+-- Visitor rows count tasks. No IP is stored.
 begin;
 
 create table if not exists public.ask_usage (
   day date not null,
   visitor text not null,
-  tokens int not null default 0 check (tokens >= 0),
-  requests int not null default 0 check (requests >= 0),
+  tasks int not null default 0 check (tasks >= 0),
   cost_microusd bigint not null default 0 check (cost_microusd >= 0),
-  request_times timestamptz[] not null default '{}',
+  task_times timestamptz[] not null default '{}',
   primary key (day, visitor)
 );
 
--- All admissions lock the site row first. The visitor and site checks and updates share a transaction.
+-- On a database that already has the phase 1 counters, add task-specific
+-- columns and leave historical generation counts untouched.
+alter table public.ask_usage add column if not exists tasks int not null default 0 check (tasks >= 0);
+alter table public.ask_usage add column if not exists task_times timestamptz[] not null default '{}';
+
+create table if not exists public.ask_generation (
+  day date not null,
+  visitor text not null,
+  task text not null,
+  step int not null check (step > 0),
+  primary key (day, visitor, task, step)
+);
+
+-- All admissions lock the site row first. The checks and reservation share a transaction.
 create or replace function public.reserve_ask(
   usage_day date,
   visitor_key text,
   requested_at timestamptz,
-  reserved_tokens int,
+  task_key text,
+  task_step int,
   reserved_cost bigint,
-  token_limit int,
+  daily_limit int,
   rate_limit int,
-  site_limit bigint,
-  starts_task boolean
-) returns table (reason text, first_request_ms bigint)
+  site_limit bigint
+) returns table (reason text, first_task_ms bigint, tasks_used int)
 language plpgsql
 as $$
 declare
   site_cost bigint;
-  visitor_tokens int;
+  visitor_tasks int;
   recent timestamptz[];
 begin
   insert into public.ask_usage (day, visitor) values (usage_day, 'site')
@@ -39,26 +50,44 @@ begin
   select cost_microusd into site_cost from public.ask_usage
     where day = usage_day and visitor = 'site' for update;
 
-  insert into public.ask_usage (day, visitor) values (usage_day, visitor_key)
-    on conflict (day, visitor) do nothing;
-  select tokens, array(select stamp from unnest(request_times) as stamp
-    where stamp > requested_at - interval '1 minute' order by stamp)
-    into visitor_tokens, recent from public.ask_usage
-    where day = usage_day and visitor = visitor_key for update;
-
-  if starts_task and cardinality(recent) >= rate_limit then
-    return query select 'rate'::text, (extract(epoch from recent[1]) * 1000)::bigint;
-  elsif visitor_tokens + reserved_tokens > token_limit then
-    return query select 'tokens'::text, null::bigint;
-  elsif site_cost + reserved_cost > site_limit then
-    return query select 'budget'::text, null::bigint;
-  else
-    update public.ask_usage
-      set tokens = tokens + reserved_tokens, requests = requests + case when starts_task then 1 else 0 end, cost_microusd = cost_microusd + reserved_cost,
-          request_times = case when visitor <> 'site' and starts_task then array_append(recent, requested_at) else request_times end
-      where day = usage_day and visitor in ('site', visitor_key);
-    return query select 'ok'::text, null::bigint;
+  if exists (select 1 from public.ask_generation
+      where day = usage_day and visitor = visitor_key and task = task_key and step = task_step) then
+    return query select 'replay'::text, null::bigint, null::int;
+    return;
   end if;
+
+  if task_step = 1 then
+    insert into public.ask_usage (day, visitor) values (usage_day, visitor_key)
+      on conflict (day, visitor) do nothing;
+    select tasks, array(select stamp from unnest(task_times) as stamp
+      where stamp > requested_at - interval '1 minute' order by stamp)
+      into visitor_tasks, recent from public.ask_usage
+      where day = usage_day and visitor = visitor_key for update;
+
+    if visitor_tasks >= daily_limit then
+      return query select 'daily'::text, null::bigint, visitor_tasks;
+      return;
+    elsif cardinality(recent) >= rate_limit then
+      return query select 'rate'::text, (extract(epoch from recent[1]) * 1000)::bigint, visitor_tasks;
+      return;
+    end if;
+  end if;
+
+  if site_cost + reserved_cost > site_limit then
+    return query select 'budget'::text, null::bigint, visitor_tasks;
+    return;
+  end if;
+
+  insert into public.ask_generation (day, visitor, task, step)
+    values (usage_day, visitor_key, task_key, task_step);
+  update public.ask_usage set cost_microusd = cost_microusd + reserved_cost
+    where day = usage_day and visitor = 'site';
+  if task_step = 1 then
+    visitor_tasks := visitor_tasks + 1;
+    update public.ask_usage set tasks = visitor_tasks, task_times = array_append(recent, requested_at)
+      where day = usage_day and visitor = visitor_key;
+  end if;
+  return query select 'ok'::text, null::bigint, visitor_tasks;
 end;
 $$;
 

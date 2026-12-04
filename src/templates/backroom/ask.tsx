@@ -49,6 +49,7 @@ type Ask = {
   permissionMode: AskPermissionMode
   setPermissionMode(mode: AskPermissionMode): void
   canSend: boolean
+  remainingTries?: number
   turns: readonly Turn[]
   suggestions: readonly { id: string; text: string }[]
   send(text: string): void
@@ -184,7 +185,13 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
       let problem: AskError = { code: "unavailable", message: unavailableMessage }
       try {
         const parsed = JSON.parse(error.message) as Partial<AskError>
-        if (parsed.code === "limit") problem = { code: parsed.code, message: "Ask has reached its limit for now." }
+        if (parsed.code === "limit") problem = {
+          code: parsed.code,
+          reason: parsed.reason,
+          message: parsed.reason === "task" ? "Ask reached this task’s limit. Changes so far are kept."
+            : parsed.reason === "daily" ? "You’ve used today’s Ask tries."
+            : "Ask has reached its limit for now.",
+        }
         if (parsed.code === "verification") problem = { code: parsed.code, message: "Please verify access and try again." }
       } catch { /* The gateway can also fail while streaming. */ }
       if (problem.code === "verification") host.refresh()
@@ -345,11 +352,14 @@ export function AskProvider({ enabled, children }: { enabled: boolean; children:
     })
   } : undefined
   const fallbackNotice = host.status === "unavailable" ? unavailableMessage : pending ? "Verifying access…" : undefined
+  const remainingTries = notice?.reason === "daily" ? 0 : messages.findLast((message) =>
+    message.metadata?.remainingTries !== undefined)?.metadata?.remainingTries ?? host.remainingTries
 
   return (
     <AskContext value={{
       enabled, open, draftSuggestion, working, permissionMode, setPermissionMode, turns: displayed, suggestions, send, undo,
       canSend: !working && !pending && host.status !== "unavailable",
+      remainingTries,
       show: () => enabled && setOpen(true),
       close: () => {
         if (active.current) return

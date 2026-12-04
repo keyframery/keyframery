@@ -9,6 +9,7 @@ export type AskAvailability = {
   available: boolean
   verified: boolean
   siteKey: string | null
+  remainingTries?: number
 }
 
 export type AskErrorCode = "limit" | "verification" | "unavailable" | "invalid"
@@ -17,6 +18,7 @@ export type AskError = {
   code: AskErrorCode
   message: string
   retryAfter?: number
+  reason?: "task" | "daily"
 }
 
 export type AskUsage = {
@@ -29,5 +31,5 @@ export type AskMetadata = {
   step: number
   usage?: AskUsage
   continuation?: string
-  receipt?: string
+  remainingTries?: number
 }

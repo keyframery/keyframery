@@ -5,11 +5,11 @@ import type { NextRequest } from "next/server"
 
 import type { AskAvailability, AskError, AskErrorCode, AskMetadata, AskUsage } from "@/templates/backroom/ask-contract"
 
-import { DAILY_SITE_MICROUSD, reserveRun, usageCharge, utcDay } from "./limits"
+import { DAILY_SITE_MICROUSD, DAILY_TASKS, fitsTaskInput, reserveRun, usageCost, utcDay } from "./limits"
 import { modelInput, readBody, readChat, readVerification, tools } from "./messages"
 import { guardTextStream, MAX_MODEL_STEPS, MAX_OUTPUT_TOKENS, SYSTEM } from "./policy"
 import {
-  askConfig, continuationSchema, COOKIE, promptCode, readSigned, receiptSchema, renewSession, sessionCookie,
+  askConfig, continuationSchema, COOKIE, promptCode, readSigned, renewSession, sessionCookie,
   sessionOf, sign, TURN_MS, verified, verifyTurnstile, visitorCode,
 } from "./session"
 
@@ -24,9 +24,9 @@ const errors: Record<AskErrorCode, { status: number; message: string }> = {
   invalid: { status: 400, message: "Ask couldn’t read that request." },
 }
 
-function errorResponse(code: AskErrorCode, retryAfter?: number) {
+function errorResponse(code: AskErrorCode, retryAfter?: number, reason?: AskError["reason"]) {
   const { message, status } = errors[code]
-  const result: AskError = { code, message, retryAfter }
+  const result: AskError = { code, message, retryAfter, reason }
   const headers = new Headers(noStore)
   if (retryAfter) headers.set("Retry-After", String(retryAfter))
   return Response.json(result, { status, headers })
@@ -36,7 +36,11 @@ export function GET(request: NextRequest) {
   const now = Date.now()
   const config = askConfig()
   const session = config && sessionOf(config, request.cookies.get(COOKIE)?.value, now)
-  const result: AskAvailability = { available: !!config, verified: !!session && verified(session, now), siteKey: config?.siteKey ?? null }
+  const counts = session?.counts
+  const result: AskAvailability = {
+    available: !!config, verified: !!session && verified(session, now), siteKey: config?.siteKey ?? null,
+    remainingTries: counts?.day === utcDay(now) ? DAILY_TASKS - counts.tasks : undefined,
+  }
   return Response.json(result, { headers: noStore })
 }
 
@@ -89,20 +93,19 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (!session || !verified(session, now)) return errorResponse("verification")
+  if (!session) return errorResponse("verification")
   const chat = readChat(body)
   if (!chat) return errorResponse("invalid")
   const day = utcDay(now)
   const prompt = promptCode(chat.lastUser.id, chat.userText)
-  const previous = readSigned(config, "continuation", chat.continuation, continuationSchema)
+  const previous = chat.followUp ? readSigned(config, "continuation", chat.continuation, continuationSchema) : undefined
   if (chat.followUp && (!previous || previous.visitor !== session.id || previous.prompt !== prompt ||
       previous.step < 1 || previous.step >= MAX_MODEL_STEPS || previous.expires <= now)) return errorResponse("invalid")
+  if (!previous && !verified(session, now)) return errorResponse("verification")
 
   const expires = previous?.expires ?? now + TURN_MS
   const step = (previous?.step ?? 0) + 1
-  const receipt = readSigned(config, "receipt", chat.receipt, receiptSchema)
-  const credit = receipt?.visitor === session.id && receipt.day === day ? receipt : undefined
-  const id = randomUUID()
+  const spent = previous?.inputTokens ?? 0
 
   let input
   try {
@@ -111,20 +114,23 @@ export async function POST(request: NextRequest) {
     return errorResponse("invalid")
   }
   if (!input) return errorResponse("invalid")
+  // Check the UTF-8 bound before a call, then carry forward measured input usage when available.
+  if (!fitsTaskInput(spent, input.inputBytes)) return errorResponse("limit", undefined, "task")
 
   try {
     const reservation = await reserveRun({
-      id,
+      task: prompt,
+      step,
       visitor: visitorCode(config, session.id, day),
       now,
-      startsTask: !chat.followUp,
-      // A pessimistic per-request bound in UTF-8 bytes, including prompts and schemas.
-      tokens: input.inputBytes + MAX_OUTPUT_TOKENS,
       siteBudget: siteBudget(),
-    }, session.counts, credit)
-    if (!reservation.ok) return errorResponse("limit", reservation.retryAfter)
+    }, session.counts)
+    if (!reservation.ok) return reservation.reason === "replay" ? errorResponse("invalid")
+      : errorResponse("limit", reservation.retryAfter, reservation.reason === "daily" ? "daily" : undefined)
     const headers = new Headers(noStore)
     if (reservation.counts) headers.set("Set-Cookie", sessionCookie(config, { ...session, counts: reservation.counts }, now))
+    const counts = reservation.counts ?? session.counts
+    const remainingTries = counts?.day === day ? DAILY_TASKS - counts.tasks : undefined
 
     const generation = streamText({
       model: neon("claude-haiku-5-5"),
@@ -140,9 +146,9 @@ export async function POST(request: NextRequest) {
       onError: () => {}, // Provider errors can include credential-bearing request details.
       onFinish: async ({ totalUsage }) => {
         const usage = usageOf(totalUsage)
-        // With no completed provider usage, leave both reservations charged.
+        // With no completed provider usage, retain the site's reservation.
         if (!usage) return
-        const charge = usageCharge(usage, totalUsage.inputTokenDetails.cacheReadTokens, totalUsage.inputTokenDetails.cacheWriteTokens)
+        const charge = usageCost(usage, totalUsage.inputTokenDetails.cacheReadTokens, totalUsage.inputTokenDetails.cacheWriteTokens)
         try {
           await reservation.settle(charge)
         } catch {
@@ -158,16 +164,15 @@ export async function POST(request: NextRequest) {
       sendReasoning: false,
       onError: () => errors.unavailable.message,
       messageMetadata({ part }): AskMetadata | undefined {
+        if (part.type === "start" && remainingTries !== undefined) return { step, remainingTries }
         if (part.type !== "finish") return
         const usage = usageOf(part.totalUsage)
         return {
           step,
           usage,
+          remainingTries,
           continuation: part.finishReason === "tool-calls" && step < MAX_MODEL_STEPS
-            ? sign(config, "continuation", { visitor: session.id, prompt, step, expires })
-            : undefined,
-          receipt: usage && reservation.counts
-            ? sign(config, "receipt", { visitor: session.id, day, id, tokens: usage.totalTokens })
+            ? sign(config, "continuation", { visitor: session.id, prompt, step, expires, inputTokens: spent + (usage?.inputTokens ?? input.inputBytes) })
             : undefined,
         }
       },

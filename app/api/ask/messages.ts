@@ -25,7 +25,6 @@ const common = {
   id: z.string().min(1).max(128),
   metadata: z.object({
     continuation: z.string().max(1024).optional(),
-    receipt: z.string().max(1024).optional(),
   }).optional(),
 }
 const user = z.object({ ...common, role: z.literal("user"), parts: z.array(textPart).min(1).max(4) })
@@ -87,10 +86,9 @@ export function readChat(body: unknown) {
 
   const followUp = last.role === "assistant"
   if (followUp && !last.parts.some((part) => "state" in part && part.state.startsWith("output-"))) return
-  const receipt = entries.findLast((entry) => entry.metadata?.receipt)?.metadata?.receipt
 
   return {
-    entries, lastUser, userText, context: parsed.data.context, followUp, receipt,
+    entries, lastUser, userText, context: parsed.data.context, followUp,
     continuation: followUp ? last.metadata?.continuation : undefined,
   }
 }

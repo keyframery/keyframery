@@ -16,26 +16,19 @@ const sessionSchema = z.object({
   id,
   verifiedUntil: integer,
   expires: integer,
-  counts: z.object({
+  counts: z.union([z.object({
     day,
-    tokens: integer,
-    recent: z.array(z.object({ id, at: integer })).max(6),
-    pending: z.object({ id, tokens: integer }).optional(),
-  }).optional(),
+    tasks: integer,
+    recent: z.array(z.object({ id: z.string().max(128), at: integer })).max(6),
+  }), z.object({ tokens: integer }).transform(() => undefined)]).optional(),
 })
 export const continuationSchema = z.object({
   visitor: id,
   prompt: z.string(),
   step: integer,
+  inputTokens: integer,
   expires: integer,
 })
-export const receiptSchema = z.object({
-  visitor: id,
-  day,
-  id,
-  tokens: integer,
-})
-
 export type AskSession = z.infer<typeof sessionSchema>
 
 export function askConfig() {
@@ -53,7 +46,7 @@ export function askConfig() {
 }
 
 type Config = NonNullable<ReturnType<typeof askConfig>>
-type Purpose = "session" | "continuation" | "receipt"
+type Purpose = "session" | "continuation"
 
 export function sign(config: Config, purpose: Purpose, value: unknown) {
   const payload = Buffer.from(JSON.stringify(value)).toString("base64url")

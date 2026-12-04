@@ -124,5 +124,5 @@ export function useHostedAsk(endpoint: string | null, open: boolean) {
   const challenge = open && endpoint && status === "checking" && availability?.siteKey
     ? <Challenge key={attempt} endpoint={endpoint} siteKey={availability.siteKey} onResult={onResult} />
     : undefined
-  return { status, challenge, refresh } as const
+  return { status, challenge, refresh, remainingTries: availability?.remainingTries } as const
 }

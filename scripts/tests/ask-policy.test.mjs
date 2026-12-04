@@ -22,11 +22,11 @@ function load(file) {
 
 const { ASK_REFUSAL, isAskRefusal } = load("src/templates/backroom/ask-contract.ts")
 const { guardAnswer, guardTextStream } = load("app/api/ask/policy.ts")
-const { createMemoryLimits, DAILY_SITE_MICROUSD, DAILY_TOKENS, RESERVE_MICROUSD, usageCharge } = load("app/api/ask/limits.ts")
-const { receiptSchema, readSigned, renewSession, sessionCookie, sessionOf, sign, verified } = load("app/api/ask/session.ts")
+const { createMemoryLimits, DAILY_SITE_MICROUSD, DAILY_TASKS, fitsTaskInput, RESERVE_MICROUSD, TASK_INPUT_TOKENS, usageCost } = load("app/api/ask/limits.ts")
+const { continuationSchema, readSigned, renewSession, sessionCookie, sessionOf, sign, verified } = load("app/api/ask/session.ts")
 const now = Date.UTC(2026, 11, 4, 12)
 const run = (id, options) => ({
-  id, now, visitor: "visitor", tokens: 1000, startsTask: true, siteBudget: DAILY_SITE_MICROUSD, ...options,
+  task: id, step: 1, now, visitor: "visitor", siteBudget: DAILY_SITE_MICROUSD, ...options,
 })
 
 test("refusals are recognized as the complete fixed line", () => {
@@ -88,33 +88,35 @@ test("the text stream forwards tools and omits their preliminary text", async ()
 
 test("the sliding minute counts task starts and never blocks a continuation", () => {
   const quota = createMemoryLimits()
-  for (let i = 0; i < 6; i += 1) assert.equal(quota.reserve(run("run-" + i, { now: now + i })).ok, true)
-  for (let i = 0; i < 9; i += 1) assert.equal(quota.reserve(run("continuation-" + i, { startsTask: false })).ok, true)
+  for (let i = 0; i < 6; i += 1) assert.equal(quota.reserve(run("task-" + i, { now: now + i })).ok, true)
+  for (let step = 2; step <= 10; step += 1) assert.equal(quota.reserve(run("task-0", { step, now: now + 8 })).ok, true)
+  assert.equal(quota.reserve(run("task-0", { step: 4, now: now + 9 })).reason, "replay")
   assert.deepEqual(quota.reserve(run("excess", { now: now + 59_999 })), { ok: false, reason: "rate", retryAfter: 1 })
   assert.equal(quota.reserve(run("next", { now: now + 60_000 })).ok, true)
   assert.equal(quota.reserve(run("other", { visitor: "different" })).ok, true)
 })
 
-test("daily visitor reservations enforce the token limit and reconcile measured tokens", () => {
+test("the visitor gets 20 tasks per UTC day, including with signed fallback counts", () => {
   const quota = createMemoryLimits()
-  const first = quota.reserve(run("first", { tokens: DAILY_TOKENS }))
-  assert.equal(first.ok, true)
-  assert.equal(quota.reserve(run("extra")).reason, "tokens")
-  first.settle({ tokens: 640, cost: 75 })
-  const second = quota.reserve(run("second", { tokens: DAILY_TOKENS - 640 }), first.counts)
-  assert.equal(second.ok, true)
-  assert.equal(quota.reserve(run("after")).reason, "tokens")
-  assert.equal(quota.reserve(run("next-day", { now: now + 86_400_000 })).ok, true)
+  let last
+  for (let i = 0; i < DAILY_TASKS; i += 1) {
+    last = quota.reserve(run("task-" + i, { now: now + i * 60_000 }))
+    assert.equal(last.counts.tasks, i + 1)
+  }
+  const later = now + DAILY_TASKS * 60_000
+  assert.equal(quota.reserve(run("task-19", { now: later, step: 2 })).ok, true)
+  assert.equal(quota.reserve(run("excess", { now: later })).reason, "daily")
+  assert.equal(createMemoryLimits().reserve(run("excess", { now: later }), last.counts).reason, "daily")
+  const next = quota.reserve(run("next-day", { now: now + 86_400_000 }), last.counts)
+  assert.equal(next.counts.tasks, 1)
 })
 
-test("fallback cookie counters seed a fresh instance and only the matching receipt releases its hold", () => {
-  const first = createMemoryLimits().reserve(run("first", { tokens: DAILY_TOKENS }))
-  assert.equal(createMemoryLimits().reserve(run("extra"), first.counts, { id: "unrelated", tokens: 0 }).reason, "tokens")
-  const replacement = createMemoryLimits().reserve(run("extra"), first.counts, { id: "first", tokens: 500 })
-  assert.equal(replacement.counts.tokens, 1500)
-  const quota = createMemoryLimits()
-  const recent = Array.from({ length: 6 }, (_, i) => ({ id: "previous-" + i, at: now }))
-  assert.equal(quota.reserve(run("seventh"), { ...first.counts, tokens: 0, recent }).reason, "rate")
+test("the 150K per-task cap reserves remaining input before another generation", () => {
+  assert.equal(fitsTaskInput(75_000, 50_000), true)
+  assert.equal(fitsTaskInput(125_000, 25_001), false)
+  assert.equal(fitsTaskInput(TASK_INPUT_TOKENS - 1, 1), true)
+  assert.equal(fitsTaskInput(TASK_INPUT_TOKENS, 1), false)
+  assert.equal(fitsTaskInput(0, 25_001), true)
 })
 
 test("site reserves before admitting concurrent requests and releases only measured usage", () => {
@@ -124,17 +126,17 @@ test("site reserves before admitting concurrent requests and releases only measu
   const second = quota.reserve(run("second", { ...limit, visitor: "two" }))
   assert.equal(first.ok && second.ok, true)
   assert.equal(quota.reserve(run("third", { ...limit, visitor: "three" })).reason, "budget")
-  first.settle({ tokens: 20, cost: 10 })
-  first.settle({ tokens: 20, cost: 10 })
+  first.settle(10)
+  first.settle(10)
   assert.equal(quota.reserve(run("still-full", limit)).reason, "budget")
-  second.settle({ tokens: 50, cost: 30 })
+  second.settle(30)
   assert.equal(quota.reserve(run("third", { ...limit, visitor: "three" })).ok, true)
   assert.equal(createMemoryLimits().reserve(run("tiny", { siteBudget: 1 })).reason, "budget")
 })
 
 test("Haiku pricing includes read and write cache tokens and the long-context tier", () => {
-  assert.deepEqual(usageCharge({ inputTokens: 1000, outputTokens: 200, totalTokens: 1200 }, 500, 100), { tokens: 1200, cost: 158 })
-  assert.equal(usageCharge({ inputTokens: 100_001, outputTokens: 200, totalTokens: 100_201 }).cost, 50_501)
+  assert.equal(usageCost({ inputTokens: 1000, outputTokens: 200, totalTokens: 1200 }, 500, 100), 158)
+  assert.equal(usageCost({ inputTokens: 100_001, outputTokens: 200, totalTokens: 100_201 }), 50_501)
 })
 
 test("verification is time limited and fallback/continuation signatures are purpose bound", () => {
@@ -148,8 +150,9 @@ test("verification is time limited and fallback/continuation signatures are purp
   assert.equal(sessionOf(config, value + "x", now), undefined)
   assert.equal(verified(session, now + 30 * 60_000), false)
   assert.equal(sessionOf(config, value, now + 86_400_000), undefined)
-  const receipt = { id, visitor: id, day: "2026-12-04", tokens: 123 }
-  const token = sign(config, "receipt", receipt)
-  assert.deepEqual(readSigned(config, "receipt", token, receiptSchema), receipt)
-  assert.equal(readSigned(config, "continuation", token, receiptSchema), undefined)
+  const continuation = { visitor: id, prompt: "hash", step: 2, expires: now + 60_000, inputTokens: 123 }
+  const token = sign(config, "continuation", continuation)
+  assert.deepEqual(readSigned(config, "continuation", token, continuationSchema), continuation)
+  assert.equal(readSigned(config, "session", token, continuationSchema), undefined)
+  assert.equal(sessionOf(config, sign(config, "session", { ...session, counts: { tokens: 123 } }), now).id, id)
 })
