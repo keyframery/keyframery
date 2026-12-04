@@ -66,6 +66,8 @@ export default function Page() {
 }
 ```
 
+For a client-only React app, pass `askEndpoint={null}` to keep Ask off. The installed `app/api/ask/route.ts` runs in the Next.js App Router.
+
 </Tab>
 <Tab value="Vue">
 
@@ -150,6 +152,71 @@ Use the import alias from your `components.json`: new SvelteKit projects use `#l
 Backroom owns every address under `basePath`, like `/admin/orders/1458`, so this one route is all it needs.
 
 To have a coding agent do it, and then rewrite it for your store, use **Copy for your coding agent** at the top of this page and paste the result into Claude Code, Cursor or Codex.
+
+## AI assistant
+
+Ask Backroom finds orders and makes changes on the same screens you use.<br />
+[Agent Pointer](/docs/components/agent-pointer) shows each move, and approvals let you decide what runs.<br />
+The panel records each change and lets you undo the latest task.
+
+[Try it live](https://keyframery.com/templates/backroom?ask=1)
+
+### Set up Ask
+
+<Steps>
+<Step>
+
+#### Install Backroom
+
+Follow the [React install steps](#install) in a Next.js App Router project. The command also adds Agent Pointer, Approval and `app/api/ask/route.ts`. Ask stays off until you set a model.
+
+</Step>
+<Step>
+
+#### Choose a model
+
+In `app/api/ask/route.ts`, replace `undefined` on the `model` line with an AI SDK `LanguageModel` that supports tools. A Gateway model ID works as a string. For a direct provider, install its package and import the provider in this same file.
+
+- **Vercel AI Gateway.** Use `"anthropic/claude-haiku-4.5"` with `AI_GATEWAY_API_KEY`.
+- **Anthropic.** Use `anthropic("claude-haiku-4-5-20251001")` from `@ai-sdk/anthropic` with `ANTHROPIC_API_KEY`.
+- **Neon.** Use `neon("claude-haiku-5-5")` from `@neon/ai-sdk-provider` with `NEON_AI_GATEWAY_BASE_URL` and `NEON_AI_GATEWAY_TOKEN`.
+
+</Step>
+<Step>
+
+#### Set the environment and restart
+
+To keep Ask hidden if credentials are missing, have the model line return `undefined` until the required variables are set.
+
+Add your provider's variables to `.env.local` and restart Next.js. Keep those variables on the server, without a `NEXT_PUBLIC_` prefix. Open `/admin` and choose **Ask** next to Search, or press `⌘J` (`Ctrl+J` on Windows and Linux).
+
+If requests from one task can go to different server instances, set the same private `ASK_SESSION_SECRET` on each instance so they can verify the task's continuation.
+
+</Step>
+</Steps>
+
+### Configure Ask
+
+Edit `askConfig` in `components/backroom/ask-config.ts`. This file is shared with the browser. Keep model settings and credentials in the route.
+
+| Setting | What it controls |
+| --- | --- |
+| `defaultMode` | Starts new sessions in `"every"` (Every change). Choose a value from `modes`. |
+| `modes` | Offers `"every"` (Every change), `"risky"` (Only risky ones) and `"never"` (Never this session) by default. Keep at least one. |
+| `riskyActions` | In Only risky ones, Ask confirms `refund`, `cancel`, `delete`, `remove`, `role-change`, `plan-change`, `sign-out` and `bulk` by default. |
+| `suggestions` | Lists prompt buttons as `{ id, text }` entries. Defaults to four sample shop prompts. Use `[]` to hide them. |
+| `shopName` | Names the shop in the system prompt. Defaults to Tideline Prints. |
+| `stepCap` | Limits a task to 10 model steps by default. Use a positive whole number. |
+| `taskTokenCap` | Allows up to 150,000 input and output tokens per task by default. Ask checks the remaining budget before each model step. |
+
+For example, to start in **Only risky ones** and leave **Never** out of the menu, set `defaultMode: "risky"` and `modes: ["every", "risky"]`.
+
+### Approvals and Undo
+
+- **Approvals.** Every change is the default. A person can approve one change, decline it, or approve all remaining changes for that task. They can also stop Ask or take over.
+- **Undo.** The sample store restores its state before the latest task. If the person has edited the store since then, Undo asks first. When you connect your own data, implement Undo on your server for writes it can reverse.
+- **Server authorisation.** Authenticate the Ask route and authorise every write on your server for the signed-in user, including Undo. Ask's approvals let the user review changes. Your server enforces access.
+- **Topic guard.** Ask is scoped to this shop's admin. It refuses unrelated requests, and the route filters code-like answers.
 
 ## Make it yours
 
