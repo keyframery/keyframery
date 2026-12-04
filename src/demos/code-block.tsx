@@ -108,12 +108,13 @@ export default function CodeBlockDemo({
               type="button"
               data-step={s.id}
               aria-pressed={step === s.id}
-              onClick={() => setStep(s.id)}
+              aria-disabled={step === s.id || undefined}
+              onClick={step === s.id ? undefined : () => setStep(s.id)}
               className={[
-                "h-7 rounded-[9px] px-2.5 text-[12px] leading-none font-medium whitespace-nowrap outline-none transition-[color,scale] duration-[calc(150ms*var(--kf-speed,1))] ease-house active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                "h-7 rounded-[9px] px-2.5 text-[12px] leading-none font-medium whitespace-nowrap outline-none transition-[color,scale] duration-[calc(150ms*var(--kf-speed,1))] ease-house focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
                 step === s.id
                   ? "bg-background text-foreground shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08)]"
-                  : "text-muted-foreground hover:text-foreground",
+                  : "cursor-pointer text-muted-foreground hover:text-foreground active:scale-[calc(1-0.04*var(--kf-flourish,1))]",
               ].join(" ")}
             >
               {s.label}
@@ -133,7 +134,7 @@ export default function CodeBlockDemo({
           </CodeBlockTitle>
           <CodeBlockActions>
             <span className="me-1 text-[11.5px] text-muted-foreground @max-[30rem]:hidden">TypeScript</span>
-            <CodeBlockCopyButton />
+            <CodeBlockCopyButton className="data-copied:cursor-default" />
           </CodeBlockActions>
         </CodeBlockHeader>
         <CodeBlockContent aria-label="pickup-slots.ts" />

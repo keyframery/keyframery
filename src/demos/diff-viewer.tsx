@@ -211,6 +211,7 @@ export default function DiffViewerDemo({
   const [run, setRun] = React.useState(0)
   const [shown, setShown] = React.useState(view)
   const [decided, setDecided] = React.useState(0)
+  const [expanded, setExpanded] = React.useState(false)
   React.useEffect(() => setShown(view), [view])
 
   const theme = {
@@ -236,12 +237,14 @@ export default function DiffViewerDemo({
         <button
           type="button"
           data-action="restart"
+          disabled={!decided && !expanded && shown === view}
           onClick={() => {
             setRun((n) => n + 1)
             setDecided(0)
             setShown(view)
+            setExpanded(false)
           }}
-          className="h-7 shrink-0 cursor-pointer rounded-[8px] px-2.5 text-[12px] leading-none font-medium text-muted-foreground outline-none transition-colors duration-[calc(150ms*var(--kf-speed,1))] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+          className="h-7 shrink-0 cursor-pointer rounded-[8px] px-2.5 text-[12px] leading-none font-medium text-muted-foreground outline-none transition-colors duration-[calc(150ms*var(--kf-speed,1))] hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground motion-reduce:transition-none"
         >
           Start over
         </button>
@@ -254,6 +257,9 @@ export default function DiffViewerDemo({
         filename="src/lib/rate-limit.ts"
         view={shown}
         onViewChange={setShown}
+        onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest('[data-slot="diff-viewer-fold"]')) setExpanded(true)
+        }}
         review={review}
         wordDiff={wordDiff}
         lineNumbers={lineNumbers}
@@ -266,8 +272,8 @@ export default function DiffViewerDemo({
           <DiffViewerTitle />
           <DiffViewerStats />
           <DiffViewerActions>
-            <DiffViewerViewSwitch />
-            <DiffViewerCopyButton />
+            <DiffViewerViewSwitch className="*:data-selected:cursor-default" />
+            <DiffViewerCopyButton className="data-copied:cursor-default" />
           </DiffViewerActions>
         </DiffViewerHeader>
         <DiffViewerContent />

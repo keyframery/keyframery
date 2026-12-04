@@ -139,7 +139,7 @@ export default function ColorPickerDemo({
               </ColorPickerSlider>
               <ColorPickerSwatches aria-label="Suggested colours" className="flex-nowrap justify-between gap-0">
                 {presets.slice(0, presetCount).map((preset) => (
-                  <ColorPickerSwatchItem key={preset} value={preset} />
+                  <ColorPickerSwatchItem key={preset} value={preset} className="data-selected:cursor-default" />
                 ))}
               </ColorPickerSwatches>
               <div className="flex items-center gap-2">
