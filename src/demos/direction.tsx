@@ -86,6 +86,7 @@ const names = { ar: "العربية", he: "עברית" }
 
 function Trip({ start, lang }: { start: Dir; lang: "ar" | "he" }) {
   const [dir, setDir] = React.useState<Dir>(start)
+  const [tab, setTab] = React.useState("ride")
   const t = dir === "rtl" ? copy[lang] : copy.en
 
   return (
@@ -105,7 +106,7 @@ function Trip({ start, lang }: { start: Dir; lang: "ar" | "he" }) {
         </DirectionToggle>
       </div>
 
-      <Tabs defaultValue="ride">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label={t.title}>
           <TabsTab value="ride" data-tab="ride">
             {t.ride}
@@ -139,7 +140,7 @@ function Trip({ start, lang }: { start: Dir; lang: "ar" | "he" }) {
         </TabsPanels>
       </Tabs>
 
-      <Item variant="muted" size="sm" render={<button type="button" />}>
+      <Item variant="muted" size="sm" render={<button type="button" aria-expanded={tab === "driver"} />} onClick={() => setTab(tab === "driver" ? "ride" : "driver")}>
         <ItemMedia variant="image">
           <img src="/demo/face-3.jpg" alt="" />
         </ItemMedia>

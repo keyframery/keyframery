@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -48,9 +49,6 @@ export const play = [
 ]
 
 /* What the Customize panel under the preview offers. The demo takes the same names as props. */
-
-const key =
-  "inline-flex h-8 cursor-pointer items-center justify-center rounded-[9px] bg-background px-3 text-[13px] leading-none font-medium text-foreground outline-none select-none shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] transition-[scale] duration-[calc(200ms*var(--kf-speed,1))] ease-pop active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] motion-reduce:transition-none"
 
 const plans = [
   { id: "solo", name: "Solo", price: "€0", note: "One trip at a time", seats: "1 traveller" },
@@ -130,6 +128,8 @@ export default function CardDemo({
     ...(light ? { "--card-light": light } : null),
   } as React.CSSProperties
   const [plan, setPlan] = React.useState("solo")
+  const [itinerary, setItinerary] = React.useState(false)
+  const contentId = React.useId()
   React.useEffect(() => {
     if (!plans.slice(0, plansCount).some((visible) => visible.id === plan)) setPlan("solo")
   }, [plansCount, plan])
@@ -138,7 +138,14 @@ export default function CardDemo({
   return (
     <div style={{ ...theme, maxWidth: width }} className="@container w-full">
       <div style={gap === 16 ? undefined : { gap }} className="flex items-start gap-4 @max-[36rem]:flex-col @max-[36rem]:gap-3">
-      <Card interactive={interactive} spotlight={spotlight} data-play="trip" style={cardWidth === 316 ? undefined : { width: cardWidth }} className="w-[316px] shrink-0 @max-[36rem]:w-full">
+      <Card
+        interactive={interactive}
+        spotlight={spotlight}
+        data-play="trip"
+        onClick={interactive ? () => setItinerary((open) => !open) : undefined}
+        style={cardWidth === 316 ? undefined : { width: cardWidth }}
+        className="w-[316px] shrink-0 @max-[36rem]:w-full"
+      >
         <CardHeader>
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
@@ -148,17 +155,36 @@ export default function CardDemo({
             </span>
           </CardAction>
         </CardHeader>
-        <CardContent className="grid grid-cols-2 gap-2">
-          <Stat label="Booked" value="5 of 6" />
-          <Stat label="Budget" value="€4,150" />
-          <Stat label="Lift passes" value="6" />
-          <Stat label="Lessons" value="3" />
+        <CardContent id={contentId} className="grid min-h-[122px] grid-cols-2 content-start gap-2">
+          {itinerary ? (
+            <>
+              <Stat label="8 Feb" value="Chalet check-in" />
+              <Stat label="9 Feb" value="Ski hire" />
+              <Stat label="10 Feb" value="First lesson" />
+              <Stat label="15 Feb" value="Check-out" />
+            </>
+          ) : (
+            <>
+              <Stat label="Booked" value="5 of 6" />
+              <Stat label="Budget" value="€4,150" />
+              <Stat label="Lift passes" value="6" />
+              <Stat label="Lessons" value="3" />
+            </>
+          )}
         </CardContent>
         <CardFooter className="justify-between">
           <span className="text-[12px] text-muted-foreground">{footer}</span>
-          <button type="button" className={key}>
-            {action}
-          </button>
+          <Button
+            type="button"
+            aria-expanded={itinerary}
+            aria-controls={contentId}
+            onClick={(event) => {
+              event.stopPropagation()
+              setItinerary((open) => !open)
+            }}
+          >
+            {itinerary ? "Trip summary" : action}
+          </Button>
         </CardFooter>
       </Card>
 
@@ -168,9 +194,10 @@ export default function CardDemo({
           return (
             <Card
               key={p.id}
-              interactive={interactive}
+              interactive={interactive && !checked}
               role="radio"
               aria-checked={checked}
+              aria-disabled={checked || undefined}
               tabIndex={checked ? 0 : -1}
               data-play={`plan-${p.id}`}
               data-pressed={pressed === p.id || undefined}
