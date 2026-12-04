@@ -32,17 +32,26 @@
   <img src="assets/readme/hero.gif" alt="Keyframery components playing live: Tabs, a Menu, a Calendar range, an OTP Input that turns red on a wrong code, a storage Meter and notification Switches, with the Calm, Springy, Snappy and Playful motion styles above" width="100%">
 </a>
 
+## New in 3.4
+
+**[Event Calendar](https://keyframery.com/docs/components/event-calendar)** is a full scheduling calendar for React, Vue and Svelte: week, day, month, agenda and year views, events you draw, drag and stretch with a pointer or the keyboard, time zones, and an undo that plays the change back. **[Backroom](https://keyframery.com/docs/templates/backroom)**, the free admin dashboard template, now installs in Vue and Svelte too.
+
+<a href="https://keyframery.com/docs/components/event-calendar">
+  <img src="assets/readme/event-calendar.jpg" alt="The Event Calendar in week view: a clinic's appointments laid out by day and hour, with the toolbar for Day, Week, Month, Agenda and Year above" width="100%">
+</a>
+
 <!-- product:body:start (written by scripts/stamp-copy.mjs from content/product.json) -->
 ## What is it?
 
 UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessibility and a bridge that lets AI agents read and use your interface. Keyframery is the component library on top. Every component renders UI SDK underneath and adds a finished look and motion written in plain CSS, and the shadcn CLI (shadcn-vue for Vue, shadcn-svelte for Svelte) copies the code into your project, so it's yours.
 
-- **[96 components](https://keyframery.com/docs/components)**: Everything UI SDK ships, plus cards, charts, data tables, sidebars and more, each with a live demo and a Customize panel.
+- **[97 components](https://keyframery.com/docs/components)**: Everything UI SDK ships, plus cards, charts, data tables, sidebars and more, each with a live demo and a Customize panel.
+- **[Event Calendar](https://keyframery.com/docs/components/event-calendar)**: New in 3.4: a scheduling calendar with week, day, month, agenda and year views. Draw, drag and stretch events with a pointer or the keyboard.
 - **[AI components](https://keyframery.com/docs/components#ai)**: For agent interfaces: Agent Pointer, Approval, Attachment, Bubble, Diff Viewer, Markdown, Message, Message Scroller, Prompt Composer, Reasoning, Tool Call and Trace.
 - **[Quiet by default](https://keyframery.com/docs/motion-styles)**: Subtle moves about as much as shadcn/ui. Calm, Springy, Snappy and Playful turn the motion up with one attribute. No animation library.
 - **[Sheets on phones](https://keyframery.com/docs/components/popover)**: Popovers, menus, selects and pickers open as a sheet from the bottom edge on small touch screens, and stay popovers everywhere else.
 - **[Agent view](https://keyframery.com/docs/agent-view)**: See the snapshot an AI agent reads from every component and run its actions. A skill for Claude Code and a prompt for any coding agent.
-- **[Create and templates](https://keyframery.com/create)**: Build a preset of colours, corners, font and motion and install it with one command. Two free templates: a landing page and an admin dashboard.
+- **[Create and templates](https://keyframery.com/create)**: Build a preset of colours, corners, font and motion and install it with one command. Two free templates: Round, a landing page, and Backroom, an admin dashboard for React, Vue and Svelte.
 - **[Your code](https://keyframery.com/docs/installation)**: Installed with the shadcn CLI (shadcn-vue for Vue, shadcn-svelte for Svelte) in React (Next.js, Vite, TanStack Start, React Router, Astro and Laravel), Vue (Vite and Nuxt) and Svelte (SvelteKit). Free and MIT-licensed.
 
 ## What's inside
@@ -63,6 +72,7 @@ Every component has a live demo, a Customize panel, five motion styles and [Agen
 | **Layout** | Cards, resizable panels, scroll areas, reading direction | [Card](https://keyframery.com/docs/components/card), [Direction](https://keyframery.com/docs/components/direction), [Resizable](https://keyframery.com/docs/components/resizable), [Scroll Area](https://keyframery.com/docs/components/scroll-area), [Separator](https://keyframery.com/docs/components/separator) |
 | **Media** | Aspect ratio frames and an image cropper | [Aspect Ratio](https://keyframery.com/docs/components/aspect-ratio), [Image Cropper](https://keyframery.com/docs/components/image-cropper) |
 | **Data** | Charts, tables, stats and a waterfall for request timings | [Chart](https://keyframery.com/docs/components/chart), [Data table](https://keyframery.com/docs/components/data-table), [Sparkline](https://keyframery.com/docs/components/sparkline), [Stat](https://keyframery.com/docs/components/stat), [Table](https://keyframery.com/docs/components/table), [Waterfall](https://keyframery.com/docs/components/waterfall) |
+| **Workspace** | An event calendar with week, day, month, agenda and year views for the apps people work in | [Event Calendar](https://keyframery.com/docs/components/event-calendar) |
 | **AI** | Messages, tool calls, approvals, diffs and composers for agent interfaces | [Agent Pointer](https://keyframery.com/docs/components/agent-pointer), [Approval](https://keyframery.com/docs/components/approval), [Attachment](https://keyframery.com/docs/components/attachment), [Bubble](https://keyframery.com/docs/components/bubble), [Diff Viewer](https://keyframery.com/docs/components/diff-viewer), [Markdown](https://keyframery.com/docs/components/markdown), [Message](https://keyframery.com/docs/components/message), [Message Scroller](https://keyframery.com/docs/components/message-scroller), [Prompt Composer](https://keyframery.com/docs/components/prompt-composer), [Reasoning](https://keyframery.com/docs/components/reasoning), [Tool Call](https://keyframery.com/docs/components/tool-call), [Trace](https://keyframery.com/docs/components/trace) |
 | **Motion** | The motion-style switcher and UI SDK preferences | [Motion Style](https://keyframery.com/docs/components/motion-style), [Preferences](https://keyframery.com/docs/components/preferences) |
 <!-- product:body:end -->
@@ -145,7 +155,23 @@ Pick a base colour, theme colour, radius, font and motion style on [keyframery.c
 
 ## Templates
 
-Whole landing pages built with Keyframery, free to install. **Round** is an interactive page for a bill-splitting app: a hero ring you divide by dragging, a currency switch that re-prices every figure, and a scroll that settles the debts on a screen-wide odometer.
+Whole pages built with Keyframery, free to install.
+
+**Backroom** is an admin dashboard for a small print shop: orders, products, inventory, customers, discounts, reviews, payouts, an inbox and sign-in, with working tables, filters, exports and Agent view. For React, Vue and Svelte.
+
+<a href="https://keyframery.com/docs/templates/backroom">
+  <img src="public/templates/backroom.jpg" alt="The Backroom admin dashboard: revenue, orders, average order and refund rate cards with sparklines, a revenue-by-channel bar chart and a best sellers list, beside a sidebar for the store" width="100%">
+</a>
+
+```bash
+npx shadcn@latest add @keyframery/backroom
+npx shadcn-vue@latest add https://keyframery.com/r/vue/backroom.json
+npx shadcn-svelte@latest add https://keyframery.com/r/svelte/backroom.json
+```
+
+[Open the live preview](https://keyframery.com/templates/backroom) · [Install guide](https://keyframery.com/docs/templates/backroom)
+
+**Round** is an interactive landing page for a bill-splitting app: a hero ring you divide by dragging, a currency switch that re-prices every figure, and a scroll that settles the debts on a screen-wide odometer.
 
 <a href="https://keyframery.com/docs/templates/round">
   <img src="assets/readme/template-round.jpg" alt="The Round landing page template: the headline Split it. Stay friends. beside a ring divided between four friends, with a tip slider and a Split evenly button" width="100%">
@@ -189,9 +215,8 @@ pnpm check:browser # demo screenshots and smoke checks; needs the lab on :4610
 - `src/components/primitives/`: the motion primitives, with the same parts and props as UI SDK
 - `src/components/ui/`: the finished components
 - `src/demos/`: self-playing demos, used by the lab and the website
-- `src/templates/`: the landing page templates
-- `HOUSE.md`, `MOTION.md` and `CORE.md`: design, motion, UI SDK and customization rules
-- `PROGRESS.md`: the current state and the plan
+- `src/templates/`: the page templates
+- `frameworks/`: the Vue and Svelte components, their test benches and the templates
 
 </details>
 

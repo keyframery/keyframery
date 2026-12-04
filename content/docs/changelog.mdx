@@ -1,8 +1,32 @@
 ---
 title: Changelog
 heading: "Changelog"
-description: "Read what's new in Keyframery, from Svelte support to Agent Pointer. Find the release that added a component or changed a motion style."
+description: "Read what's new in Keyframery, from the Event Calendar and Svelte support to Agent Pointer. Find the release that added a component or changed a motion style."
 ---
+
+## 3.4: Event Calendar, and Backroom for Vue and Svelte
+
+December 2026
+
+[Event Calendar](/docs/components/event-calendar) is a full scheduling calendar for React, Vue and Svelte, in a new Workspace category: week, day, month, agenda and year views, with events you create, move and resize by pointer, keyboard or its editor.
+
+- **Drag, stretch or type.** Draw an event on the grid, drag it to another time or day and pull its edge to change its length. It snaps to your interval, and every move works from the keyboard too.
+- **Moves you can follow.** The next week slides in from the side you went, a new view fades in, and a deleted event folds away while its neighbours close the gap. Undo plays it back. With reduced motion on, it changes at once.
+- **Fits your app.** Time zones, the first day of the week, 12 or 24 hours, compact rows, weekends on or off, and colours for the surface, grid, off hours and events, all in Customize.
+- **Agents can use it.** An AI agent reads the visible period and its events through UI SDK's bridge. It can change the view, go to a date, and select, create, move, resize or delete an event, the same way a person would.
+
+**Backroom for Vue and Svelte**
+
+- **The [Backroom](/docs/templates/backroom) admin dashboard now installs in Vue and Svelte.** Orders, products, inventory, customers, discounts, reviews, payouts, inbox, settings and sign-in, with the same screens and the same Agent view as the React version. `npx shadcn-vue@latest add https://keyframery.com/r/vue/backroom.json` adds it to a Vite or Nuxt app, and `npx shadcn-svelte@latest add https://keyframery.com/r/svelte/backroom.json` to a SvelteKit app.
+
+**UI SDK 0.1.0-beta.24**
+
+- **Built and tested on UI SDK `0.1.0-beta.24`.** The registry pins it, so adding a component brings a project up to beta.24.
+
+**Smaller changes**
+
+- **Backroom** keeps the page number in the address as the page you see, so `?page=2` opens page 2, and its discount import skips dates that don't exist, like 30 February.
+- **Item** renders on the server in Vue, so lists of items show before the page hydrates.
 
 ## 3.3: Keyframery for Svelte
 

@@ -1,8 +1,8 @@
 ---
 title: Backroom
 heading: "Backroom: a complete store admin on UI SDK"
-seoTitle: "Backroom: Free React Admin Dashboard Template"
-description: "Run a sample store in Backroom, a free React admin template built on Vercel's UI SDK. Adjust stock or print an invoice, then install it with shadcn."
+seoTitle: "Backroom: Free Admin Dashboard Template for React, Vue and Svelte"
+description: "Run a sample store in Backroom, a free admin template for React, Vue and Svelte on Vercel's UI SDK. Adjust stock or print an invoice, then install it."
 template: backroom
 full: true
 faq:
@@ -11,9 +11,11 @@ faq:
   - q: "Does it work with shadcn/ui?"
     a: "Yes. It installs with the shadcn CLI into the same components folder, and the Keyframery components it brings follow the shadcn conventions: you own the code and can edit every file."
   - q: "Does it need Next.js?"
-    a: "No. Backroom is plain React. It keeps its own addresses through the History API, so it needs one catch-all route in Next.js, React Router, TanStack Router or anything else that serves React 19 with Tailwind CSS v4."
+    a: "No. Backroom keeps its own addresses through the History API, so it needs one catch-all route: in Next.js, React Router or TanStack Router for React, Vite or Nuxt for Vue, and Vite or SvelteKit for Svelte, with Tailwind CSS v4."
+  - q: "Is it the same admin in Vue and Svelte?"
+    a: "Yes. The Vue and Svelte versions have the same pages, the same sample store and the same agent bridge, written with each framework's own tools: Vue components with the Composition API, and Svelte 5 with runes. Install them with shadcn-vue or shadcn-svelte."
   - q: "Is the data real?"
-    a: "It is a sample print shop, held in memory so every page works the moment you install it. Every change goes through one action in store.tsx, so pointing an action at your own API is the only change a page needs."
+    a: "It is a sample print shop, held in memory so every page works the moment you install it. Every change goes through one action in the store file, so pointing an action at your own API is the only change a page needs."
   - q: "What does agent ready mean?"
     a: "Every control is a UI SDK component, so an AI agent can read each page and use it through UI SDK's agent bridge, the same way a person does. Refunds, cancellations and deletes are marked so the agent has to ask the person first."
 ---
@@ -47,6 +49,9 @@ The shell around them has a collapsible sidebar (`⌘B`), a command menu (`⌘K`
 
 ## Install
 
+<Tabs groupId="framework" persist items={["React", "Vue", "Svelte"]}>
+<Tab value="React">
+
 ```npm
 npx shadcn@latest add @keyframery/backroom
 ```
@@ -61,6 +66,87 @@ export default function Page() {
 }
 ```
 
+</Tab>
+<Tab value="Vue">
+
+In a Vite or Nuxt project set up with [shadcn-vue](/docs/installation/vue):
+
+```npm
+npx shadcn-vue@latest add https://keyframery.com/r/vue/backroom.json
+```
+
+That copies the admin into `components/backroom/` and installs every Keyframery component it uses. In Vite, mount it from `App.vue` and serve the same page for `/admin` and everything under it:
+
+```vue title="src/App.vue"
+<script setup lang="ts">
+import Backroom from "@/components/backroom/backroom.vue"
+
+const basePath = "/admin"
+const initialPath = (window.location.pathname.slice(basePath.length) || "/") + window.location.search
+</script>
+
+<template>
+  <Backroom :base-path="basePath" :initial-path="initialPath" />
+</template>
+```
+
+In Nuxt, leave the admin out of component auto-imports, as you do Keyframery, or Nuxt warns that names like `BackroomShell` resolve to two files:
+
+```ts title="nuxt.config.ts"
+components: [{ path: "~/components", ignore: ["keyframery/**", "backroom/**"] }],
+```
+
+Then give it one catch-all page. `initialPath` lets the server render the same first page the browser shows:
+
+```vue title="app/pages/admin/[...path].vue"
+<script setup lang="ts">
+import Backroom from "@/components/backroom/backroom.vue"
+
+definePageMeta({ key: false })
+const basePath = "/admin"
+const route = useRoute()
+const path = route.fullPath.split("#")[0].slice(basePath.length) || "/"
+const initialPath = path.startsWith("?") ? `/${path}` : path
+</script>
+
+<template>
+  <Backroom :base-path="basePath" :initial-path="initialPath" />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte">
+
+In a SvelteKit or Vite project set up with [shadcn-svelte](/docs/installation/svelte):
+
+```npm
+npx shadcn-svelte@latest add https://keyframery.com/r/svelte/backroom.json
+```
+
+That copies the admin into `lib/components/backroom/` and installs every Keyframery component it uses. In SvelteKit, give it one catch-all route and let it write history through `goto`:
+
+```svelte title="src/routes/admin/[...path]/+page.svelte"
+<script lang="ts">
+  import { goto } from "$app/navigation"
+  import { page } from "$app/state"
+  import Backroom from "#lib/components/backroom/backroom.svelte"
+
+  const basePath = "/admin"
+  const initialPath = (page.url.pathname.slice(basePath.length) || "/") + page.url.search
+
+  function writeHistory(path: string, replace: boolean) {
+    return goto(new URL(path, window.location.origin), { shallow: true, replace, reset: false })
+  }
+</script>
+
+<Backroom {basePath} {initialPath} {writeHistory} />
+```
+
+Use the import alias from your `components.json`: new SvelteKit projects use `#lib`, older ones `$lib`. In Vite, `mount(Backroom, { target, props: { basePath: "/admin" } })` from your entry file and serve the same page for everything under `/admin`.
+
+</Tab>
+</Tabs>
+
 Backroom owns every address under `basePath`, like `/admin/orders/1458`, so this one route is all it needs.
 
 To have a coding agent do it, and then rewrite it for your store, use **Copy for your coding agent** at the top of this page and paste the result into Claude Code, Cursor or Codex.
@@ -68,9 +154,9 @@ To have a coding agent do it, and then rewrite it for your store, use **Copy for
 ## Make it yours
 
 - **Data** is in `data.ts` (orders, products, customers, team) and `extras.ts` (inbox, discounts, apps). Replace it, or load yours into the store.
-- **Actions** are all in `store.tsx`. Each page changes the store only through them, so swapping an action's body for a call to your API keeps every page working.
-- **Pages** are listed in `routes.tsx`. Add one there and it appears in the sidebar, the command menu and the breadcrumbs.
-- **Sign-in** goes through the `auth` object in `auth.tsx`. It is a stand-in that checks the sample team; connect it to your own auth before you go live.
+- **Actions** are all in the store (`store.tsx` in React, `store.ts` in Vue, `store.svelte.ts` in Svelte). Each page changes the store only through them, so swapping an action's body for a call to your API keeps every page working.
+- **Pages** are listed in `routes` (`routes.tsx` in React, `routes.ts` in Vue and Svelte). Add one there and it appears in the sidebar, the command menu and the breadcrumbs.
+- **Sign-in** goes through the `auth` object in the `auth` file. It is a stand-in that checks the sample team; connect it to your own auth before you go live.
 - **Look and feel** follow your theme. Colours come from your CSS variables, and it moves quietly by default, and `data-motion="springy"`, `"calm"`, `"snappy"` or `"playful"` on `<html>` changes how the whole admin moves. A new shadcn project starts with a grey theme, so its charts and warnings are grey too. For the colours in this preview, add the default [preset](/docs/presets) with `npx shadcn@latest add @keyframery/preset-k0`, or make your own on [Create](/create).
 - **Text** is set in your project's `--font-sans`. If your project has not set one yet, Backroom uses the system font until it does.
 
