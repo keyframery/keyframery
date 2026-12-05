@@ -1,6 +1,7 @@
 import { ConsentSettingsButton } from "@site/components/consent"
 import { Policy, PolicySection } from "@site/components/policy"
 import { pageMetadata } from "@site/lib/seo"
+import { hostName } from "@site/lib/hosting"
 
 export const metadata = pageMetadata({
   title: "Privacy policy",
@@ -46,7 +47,7 @@ export default function Page() {
             crawlers are not logged as page views.
           </li>
           <li>
-            <b>Request logs.</b> Netlify, which hosts the site, keeps standard request logs, such as IP address and browser, for a short time to run and
+            <b>Request logs.</b> {hostName}, which hosts the site, keeps standard request logs, such as IP address and browser, for a short time to run and
             protect the service. Component downloads from <code>keyframery.com/r</code> are ordinary requests and appear in those logs too.
           </li>
           <li>

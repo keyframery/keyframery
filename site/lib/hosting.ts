@@ -3,6 +3,8 @@
    or "branch-deploy" otherwise). Both are read at build time, which is when every page is rendered. */
 export const isProductionDeploy = process.env.VERCEL_ENV === "production" || process.env.CONTEXT === "production"
 
-/* True when Netlify built this deployment. Netlify's Open Source plan asks for "This site is powered by Netlify"
-   on the site, so the footer shows it on Netlify builds only and it goes away on its own back on Vercel. */
+/* True when Netlify built this deployment. */
 export const builtOnNetlify = process.env.NETLIFY === "true" || Boolean(process.env.CONTEXT)
+
+/* The host named on the privacy page, so it is right on whichever host built the site. */
+export const hostName = builtOnNetlify ? "Netlify" : "Vercel"
