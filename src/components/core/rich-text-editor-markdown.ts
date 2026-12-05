@@ -1,12 +1,18 @@
 import { MarkdownManager } from "@tiptap/markdown"
 import type { JSONContent } from "@tiptap/core"
+import { Image } from "@tiptap/extension-image"
+import { Table } from "@tiptap/extension-table/table"
 import type { Node as PMNode, Schema } from "@tiptap/pm/model"
 import { defaultEditorSchema, editorExtensions } from "@/components/core/rich-text-editor-extensions"
 import { ensureDocumentIds, maxDocumentLength, rectangularTables, safeImage, safeLink, type EditorPolicies } from "@/components/core/rich-text-editor-model"
 
 let manager: MarkdownManager | undefined
 function codec() {
-  return manager ??= new MarkdownManager({ extensions: editorExtensions({}, true), markedOptions: { gfm: true } })
+  const codecs = { image: Image, table: Table }
+  return manager ??= new MarkdownManager({
+    extensions: editorExtensions({}, true).map(extension => codecs[extension.name as keyof typeof codecs] ?? extension),
+    markedOptions: { gfm: true },
+  })
 }
 
 function literalHTML(text: string) {

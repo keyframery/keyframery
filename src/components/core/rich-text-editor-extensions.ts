@@ -1,8 +1,11 @@
-import { Extension, InputRule, Node, getSchema, textblockTypeInputRule, type Extensions } from "@tiptap/core"
+import { Extension, InputRule, Node, callOrReturn, getExtensionField, getSchema, mergeAttributes, textblockTypeInputRule, type Command, type CommandProps, type Editor, type Extensions, type RawCommands } from "@tiptap/core"
 import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit"
 import { Placeholder } from "@tiptap/extensions"
-import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table"
-import { Image } from "@tiptap/extension-image"
+import type { TableOptions } from "@tiptap/extension-table/table"
+import { TableCell } from "@tiptap/extension-table/cell"
+import { TableHeader } from "@tiptap/extension-table/header"
+import { TableRow } from "@tiptap/extension-table/row"
+import type { ImageOptions } from "@tiptap/extension-image"
 import { Link } from "@tiptap/extension-link"
 import { ListItem, TaskList, TaskItem, type TaskItemOptions } from "@tiptap/extension-list"
 import { TextAlign } from "@tiptap/extension-text-align"
@@ -13,14 +16,14 @@ import { Superscript } from "@tiptap/extension-superscript"
 import { Typography } from "@tiptap/extension-typography"
 import { Mention } from "@tiptap/extension-mention"
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details"
-import type { Schema } from "@tiptap/pm/model"
+import type { DOMOutputSpec, Schema } from "@tiptap/pm/model"
 import { Plugin, TextSelection } from "@tiptap/pm/state"
 import { closeHistory } from "@tiptap/pm/history"
 import { safeLink, type EditorPolicies, type HeadingLevel } from "@/components/core/rich-text-editor-model"
 
 export type EditorFeatures = {
-  tables?: boolean | Partial<(typeof Table)["options"]>
-  images?: boolean | Partial<(typeof Image)["options"]>
+  tables?: boolean | Partial<TableOptions>
+  images?: boolean | Partial<ImageOptions>
   link?: boolean | Partial<(typeof Link)["options"]>
   placeholder?: boolean | Partial<(typeof Placeholder)["options"]>
   codeBlock?: boolean | NonNullable<StarterKitOptions["codeBlock"]>
@@ -49,6 +52,7 @@ type ExtensionOptions = EditorPolicies & {
   canUseInputRule?: (name: string) => boolean
 }
 const config = <T>(value: boolean | T | undefined): Partial<T> => value && typeof value === "object" ? value : {}
+const calloutKind = (kind: unknown) => kind === "warning" || kind === "success" ? kind : "note"
 
 const BlockMetadata = Extension.create({
   name: "keyframeryDocumentAttributes",
@@ -87,8 +91,8 @@ const Callout = Node.create({
     return {
       kind: {
         default: "note",
-        parseHTML: element => element.getAttribute("data-rte-callout") === "warning" ? "warning" : "note",
-        renderHTML: attrs => ({ "data-rte-callout": attrs.kind === "warning" ? "warning" : "note" }),
+        parseHTML: element => calloutKind(element.getAttribute("data-rte-callout")),
+        renderHTML: attrs => ({ "data-rte-callout": calloutKind(attrs.kind) }),
       },
     }
   },
@@ -162,14 +166,80 @@ const EditorTaskItem = TaskItem.extend<TaskItemOptions & { taskLabel: () => stri
   },
 })
 
-const EditorImage = Image.extend({
+const EditorImage = Node.create<ImageOptions>({
+  name: "image",
+  addOptions: () => ({ inline: false, HTMLAttributes: {}, allowBase64: false, resize: false }),
+  inline() { return this.options.inline },
+  group() { return this.options.inline ? "inline" : "block" },
+  draggable: true,
   addAttributes() {
     return {
-      ...this.parent?.(),
+      src: { default: null }, alt: { default: null }, title: { default: null },
+      width: { default: null }, height: { default: null },
       align: {
         default: null,
         parseHTML: element => element.getAttribute("data-rte-align"),
         renderHTML: attributes => attributes.align ? { "data-rte-align": attributes.align } : {},
+      },
+    }
+  },
+  parseHTML: () => [{ tag: 'img[src]:not([src^="data:"])' }],
+  renderHTML({ HTMLAttributes }) { return ["img", mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)] },
+  addCommands() {
+    return { setImage: attrs => ({ commands }) => commands.insertContent({ type: this.name, attrs }) }
+  },
+})
+
+const tableActions = [
+  "addColumnBefore", "addColumnAfter", "deleteColumn", "addRowBefore", "addRowAfter", "deleteRow", "deleteTable",
+  "mergeCells", "splitCell", "toggleHeaderColumn", "toggleHeaderRow", "toggleHeaderCell", "mergeOrSplit",
+  "setCellAttribute", "goToNextCell", "goToPreviousCell", "fixTables", "setCellSelection",
+] as const
+export const tableCommands = new WeakMap<Editor, Partial<RawCommands>>()
+
+// The persisted schema and basic insertion stay synchronous. Editing and resizing attach when a table exists.
+const EditorTable = Node.create<Partial<TableOptions>>({
+  name: "table",
+  content: "tableRow+",
+  tableRole: "table",
+  isolating: true,
+  group: "block",
+  parseHTML: () => [{ tag: "table" }],
+  renderHTML({ node, HTMLAttributes }) {
+    const cols: DOMOutputSpec[] = []
+    for (let index = 0; index < (node.firstChild?.childCount ?? 0); index++) {
+      const { colspan, colwidth } = node.firstChild!.child(index).attrs
+      for (let col = 0; col < colspan; col++) cols.push(["col", { style: colwidth?.[col] ? `width: ${colwidth[col]}px` : null }])
+    }
+    const table: DOMOutputSpec = ["table", mergeAttributes(this.options.HTMLAttributes ?? {}, HTMLAttributes), ["colgroup", ...cols], ["tbody", 0]]
+    return this.options.renderWrapper ? ["div", { class: "tableWrapper" }, table] : table
+  },
+  extendNodeSchema(extension) {
+    return { tableRole: callOrReturn(getExtensionField(extension, "tableRole", extension)) }
+  },
+  addCommands() {
+    // All forwarded commands retain their installed Tiptap signatures, including `can()` and `chain()`.
+    const forwarded = Object.fromEntries(tableActions.map(name => [name,
+      (...args: unknown[]) => (props: CommandProps) => {
+        const command = tableCommands.get(props.editor)?.[name] as ((...args: unknown[]) => Command) | undefined
+        return command?.(...args)(props) ?? false
+      },
+    ]))
+    return {
+      ...forwarded,
+      insertTable: ({ rows = 3, cols = 3, withHeaderRow = true } = {}) => ({ tr, dispatch, editor }) => {
+        if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows * cols > 50_000) return false
+        if (dispatch) {
+          const { table, tableRow, tableHeader, tableCell } = editor.schema.nodes
+          const content = Array.from({ length: rows }, (_, row) => {
+            const cell = withHeaderRow && row === 0 ? tableHeader : tableCell
+            return tableRow.create(null, Array.from({ length: cols }, () => cell.createAndFill()!))
+          })
+          const offset = tr.selection.from + 1
+          tr.replaceSelectionWith(table.create(null, content)).scrollIntoView()
+          tr.setSelection(TextSelection.near(tr.doc.resolve(offset)))
+        }
+        return true
       },
     }
   },
@@ -294,19 +364,14 @@ export function editorExtensions(options: ExtensionOptions = {}, projection = fa
         }))
       },
     }).configure({ nested: true, taskLabel: () => current().labels?.task ?? "Task" }),
-    Table.extend({
-      addKeyboardShortcuts() {
-        const { Tab: _tab, "Shift-Tab": _shiftTab, ...keys } = this.parent?.() ?? {}
-        return keys
-      },
-    }).configure({
+    EditorTable.configure({
       resizable: !projection && features?.tables !== false,
       renderWrapper: true,
       HTMLAttributes: { "data-slot": "rich-text-editor-table" },
       ...config(features?.tables),
     }),
     TableRow, TableHeader.configure({ HTMLAttributes: { scope: "col" } }), TableCell,
-    EditorImage.extend({ addInputRules() { return [] } }).configure({
+    EditorImage.configure({
       ...config(features?.images),
       allowBase64: false,
       HTMLAttributes: { "data-slot": "rich-text-editor-image" },
@@ -354,10 +419,12 @@ export function editorExtensions(options: ExtensionOptions = {}, projection = fa
     emptyEditorClass: "is-editor-empty",
     emptyNodeClass: "is-empty",
     showOnlyCurrent: true,
+    includeChildren: true,
     ...config(features?.placeholder),
     placeholder: context => {
       const currentOptions = current()
-      if (currentOptions.features?.placeholder === false) return ""
+      if (currentOptions.features?.placeholder === false || context.editor.isEmpty || !context.hasAnchor ||
+        !context.editor.state.selection.empty) return ""
       const placeholder = config(currentOptions.features?.placeholder).placeholder
       return typeof placeholder === "function" ? placeholder(context) : placeholder ?? currentOptions.placeholder ?? "Type / for commands"
     },

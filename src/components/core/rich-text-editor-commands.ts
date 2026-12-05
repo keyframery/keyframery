@@ -9,7 +9,7 @@ import {
 
 export type EditorCommand =
   | { type: "mark"; mark: Mark["type"]; value?: string }
-  | { type: "block"; block: "paragraph" | "heading" | "quote" | "codeBlock" | "bulletList" | "orderedList" | "taskList" | "details" | "callout" | "warning"; level?: number; language?: string }
+  | { type: "block"; block: "paragraph" | "heading" | "quote" | "codeBlock" | "bulletList" | "orderedList" | "taskList" | "details" | "callout" | "warning" | "success"; level?: number; language?: string }
   | { type: "setCodeLanguage"; language: string }
   | { type: "align"; value: "start" | "center" | "end" | "justify" }
   | { type: "direction"; value: "ltr" | "rtl" | "auto" }
@@ -177,8 +177,9 @@ function blockCommand(command: Extract<EditorCommand, { type: "block" }>, props:
       return commands.insertContentAt({ from: range.start, to: range.end }, details)
     }
     case "callout":
-    case "warning": {
-      const kind = command.block === "callout" ? "note" : "warning"
+    case "warning":
+    case "success": {
+      const kind = command.block === "callout" ? "note" : command.block
       return editor.isActive("callout") ? commands.updateAttributes("callout", { kind }) : commands.wrapIn("callout", { kind })
     }
   }

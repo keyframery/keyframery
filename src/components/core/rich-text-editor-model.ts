@@ -1,8 +1,6 @@
-import { tokenize } from "@/components/core/code-block"
 import { defaultEditorSchema } from "@/components/core/rich-text-editor-extensions"
 import type { JSONContent } from "@tiptap/core"
 import { DOMParser as PMDOMParser, Fragment, Mark as PMMark, type DOMOutputSpec, type Node as PMNode, type Schema } from "@tiptap/pm/model"
-import { TableMap } from "@tiptap/pm/tables"
 
 export type Alignment = "start" | "center" | "end" | "justify"
 export type Direction = "ltr" | "rtl" | "auto"
@@ -29,7 +27,7 @@ export type Block =
   | { type: "image"; id: string; src: string; alt: string; title?: string; width?: number; height?: number; align?: "start" | "center" | "end" }
   | { type: "table"; id: string; rows: { id: string; cells: { id: string; header: boolean; blocks: Block[]; colspan?: number; rowspan?: number; colwidth?: number[] }[] }[] }
   | { type: "details"; open?: boolean; summary: Inline[]; blocks: Block[] }
-  | { type: "callout"; kind: "note" | "warning"; blocks: Block[] }
+  | { type: "callout"; kind: "note" | "warning" | "success"; blocks: Block[] }
   | { type: "extension"; content: JSONContent }
 export type DocumentV1 = { version: 1; type: "doc"; blocks: Block[] }
 export type RichTextValue =
@@ -326,8 +324,7 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
         })
         if (!rows.length || rows.some(row => row.childCount > 1000) || rows.length > 1000) badDocument()
         const table = schema.nodes.table.createChecked({ id }, rows)
-        const map = checkedTableMap(table)
-        if (!map.width || map.width * map.height > MAX_ITEMS || map.problems?.some(problem => problem.type !== "colwidth mismatch")) badDocument()
+        checkTableGeometry(table)
         return table
       }
       case "details": {
@@ -338,7 +335,7 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
         ])
       }
       case "callout":
-        if (!isChoice(node.kind, ["note", "warning"] as const)) badDocument()
+        if (!isChoice(node.kind, ["note", "warning", "success"] as const)) badDocument()
         return schema.nodes.callout.createChecked({ kind: node.kind }, blocks(node.blocks, depth + 1))
       case "extension": return extensionNode(node.content, depth + 1, false)
       default: return badDocument()
@@ -607,7 +604,7 @@ export function cleanHTML(input: string, owner: Document, policy?: EditorPolicie
       const widths = source.getAttribute("data-colwidth") ?? source.getAttribute("colwidth")
       if (widths && widths.split(",").every(width => validDimensions(Number(width)))) element.setAttribute("colwidth", widths)
     }
-    if (tag === "aside" && isChoice(source.getAttribute("data-rte-callout"), ["note", "warning"] as const)) {
+    if (tag === "aside" && isChoice(source.getAttribute("data-rte-callout"), ["note", "warning", "success"] as const)) {
       element.setAttribute("data-rte-callout", source.getAttribute("data-rte-callout")!)
     }
     if (tag === "details" && source.hasAttribute("open")) element.setAttribute("open", "")
@@ -704,7 +701,7 @@ export function cleanHTML(input: string, owner: Document, policy?: EditorPolicie
   return result
 }
 
-function checkedTableMap(table: PMNode) {
+function checkTableGeometry(table: PMNode) {
   let maxWidth = 0
   const rowWidths = Array<number>(table.childCount).fill(0)
   table.forEach((row, _offset, index) => {
@@ -718,7 +715,25 @@ function checkedTableMap(table: PMNode) {
     })
     if (maxWidth * table.childCount > MAX_ITEMS) badDocument()
   })
-  return TableMap.get(table)
+  if (!maxWidth || rowWidths.some(width => width !== maxWidth)) badDocument()
+  // This synchronous check keeps malformed persisted values out of the schema before table editing loads.
+  const occupied = new Uint8Array(maxWidth * table.childCount)
+  table.forEach((row, _offset, rowIndex) => {
+    let column = 0
+    row.forEach(cell => {
+      const { colspan, rowspan } = cell.attrs
+      while (column < maxWidth && occupied[rowIndex * maxWidth + column]) column++
+      if (column + colspan > maxWidth) badDocument()
+      for (let y = rowIndex; y < rowIndex + rowspan; y++) {
+        for (let x = column; x < column + colspan; x++) {
+          const position = y * maxWidth + x
+          if (occupied[position]) badDocument()
+          occupied[position] = 1
+        }
+      }
+      column += colspan
+    })
+  })
 }
 
 export function rectangularTables(doc: PMNode): PMNode {
@@ -728,8 +743,7 @@ export function rectangularTables(doc: PMNode): PMNode {
     const children = mapChildren(node, normalize)
     if (node.type.name === "table" && children.some(row => mapChildren(row, cell => cell.attrs.colspan > 1 || cell.attrs.rowspan > 1).some(Boolean))) {
       const table = node.copy(Fragment.fromArray(children))
-      const map = checkedTableMap(table)
-      if (!map.width || map.problems?.some(problem => problem.type !== "colwidth mismatch")) badDocument()
+      checkTableGeometry(table)
       return table
     }
     if (node.type.name === "table") {
@@ -774,25 +788,14 @@ function htmlSpec(spec: DOMOutputSpec, content: string): string {
   return `<${tag}${attrs}>${parts.map((part) => part === 0 ? content : htmlSpec(part as DOMOutputSpec, content)).join("")}</${tag}>`
 }
 const htmlNodes = new WeakMap<PMNode, string>()
-const previewNodes = new WeakMap<PMNode, string>()
 const highlightedLanguages = ["ts", "tsx", "js", "jsx", "json", "css", "html", "bash"] as const
+export type HighlightLanguage = typeof highlightedLanguages[number]
 export function highlightLanguage(language: unknown) {
   if (typeof language !== "string") return undefined
   const name = language.toLowerCase()
   if (name === "typescript") return "ts"
   if (name === "javascript") return "js"
   return highlightedLanguages.find(candidate => candidate === name)
-}
-function highlightedCode(node: PMNode, preview: boolean) {
-  const language = highlightLanguage(node.attrs.language)
-  if (!preview || !language) return htmlText(node.textContent)
-  const text = node.textContent
-  const lines = tokenize(text, language)
-  const html = lines.map((line) => line.map(({ text, kind }) =>
-    kind ? `<span data-code-token="${kind}">${htmlText(text)}</span>` : htmlText(text),
-  ).join("")).join("\n")
-  // The house code display tokenizer suppresses one terminal newline for its line numbers.
-  return text.endsWith("\n") ? `${html}\n` : html
 }
 function projectionSpec(node: PMNode): DOMOutputSpec | undefined {
   const { attrs } = node
@@ -826,15 +829,13 @@ function projectionSpec(node: PMNode): DOMOutputSpec | undefined {
     default: return node.type.spec.toDOM?.(node)
   }
 }
-function serializeHTML(node: PMNode, preview = false): string {
-  const cache = preview ? previewNodes : htmlNodes
-  const cached = cache.get(node)
+function serializeHTML(node: PMNode): string {
+  const cached = htmlNodes.get(node)
   if (cached !== undefined) return cached
   const type = node.type.name
   let html: string
   if (node.isText) html = htmlText(node.text ?? "")
-  else if (type === "codeBlock") html = highlightedCode(node, preview)
-  else html = mapChildren(node, (child) => serializeHTML(child, preview)).join("")
+  else html = mapChildren(node, serializeHTML).join("")
   if (type !== "doc" && !node.isText) {
     const spec = projectionSpec(node)
     if (spec) html = htmlSpec(spec, html)
@@ -846,16 +847,14 @@ function serializeHTML(node: PMNode, preview = false): string {
       : mark.type.spec.toDOM?.(mark, node.isInline)
     if (spec) html = htmlSpec(spec, html)
   }
-  cache.set(node, html)
+  htmlNodes.set(node, html)
   return html
 }
 export function writeHTML(node: PMNode): string {
   return serializeHTML(node) || "<p></p>"
 }
 
-export function writePreviewHTML(node: PMNode): string {
-  return serializeHTML(node, true) || "<p></p>"
-}
+export const writePreviewHTML = writeHTML
 
 const textBlocks = new WeakMap<PMNode, string>()
 export function documentText(doc: PMNode): string {

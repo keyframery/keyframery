@@ -57,7 +57,7 @@ function npmDeps(code) {
     else if (!spec.startsWith("@/") && !spec.startsWith(".") && !spec.startsWith("node:") &&
         spec !== "react" && spec !== "react-dom") {
       const name = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]
-      deps.add(name.startsWith("@tiptap/") ? pin(name) : name)
+      deps.add(name.startsWith("@tiptap/") || name === "shiki" ? pin(name) : name)
     }
   }
   return deps

@@ -28,6 +28,7 @@ const {
 } = await import("@/components/core/rich-text-editor-model")
 const { readMarkdown, writeMarkdown } = await import("@/components/core/rich-text-editor-markdown")
 const { defaultEditorSchema } = await import("@/components/core/rich-text-editor-extensions")
+const { loadCodeLanguage } = await import("@/components/core/rich-text-editor-highlight")
 hook.deregister()
 const editorSchema = defaultEditorSchema()
 const text = (value, marks) => ({ type: "text", text: value, ...(marks && { marks }) })
@@ -143,6 +144,18 @@ test("ragged parsed tables receive semantic empty cells", () => {
   assert.equal(rectangularTables(fixed), fixed)
 })
 
+test("persisted tables reject colliding spans even when occupied row widths agree", () => {
+  const blocks = document({
+    type: "table", id: "table-spans", rows: [
+      { id: "first-row", cells: [
+        cell("first-cell", false, "A"), { ...cell("tall-cell", false, "B"), rowspan: 2 }, cell("last-cell", false, "C"),
+      ] },
+      { id: "second-row", cells: [{ ...cell("wide-cell", false, "D"), colspan: 2 }] },
+    ],
+  })
+  assert.throws(() => readJSON(blocks), RangeError)
+})
+
 test("counts and excerpts operate on visible Unicode graphemes and words", () => {
   const doc = readJSON(document(paragraph(text("Hi "), { type: "mention", id: "m", label: "Mina" }, { type: "hardBreak" }, text("e\u0301 👩‍💻")), image, paragraph(text("End"))))
   assert.equal(documentText(doc), "Hi @Mina\né 👩‍💻\nEnd")
@@ -203,12 +216,15 @@ test("Markdown fenced code retains a literal trailing newline", () => {
   assert.equal(writeJSON(readMarkdown(writeMarkdown(doc).content)).blocks[0].text, "return ready;\n")
 })
 
-test("semantic preview highlights known code languages without changing canonical HTML", () => {
+test("code renders as literal text before the docs themes load", async () => {
   const doc = readJSON(document({ type: "codeBlock", language: "js", text: 'const label = "<receipt>";\n' }))
-  assert.match(writePreviewHTML(doc), /<span data-code-token="keyword">const<\/span>/)
+  assert.match(writePreviewHTML(doc), /<code>const label/)
   assert.match(writePreviewHTML(doc), /&lt;receipt&gt;/)
   assert.match(writePreviewHTML(doc), /\n<\/code>/)
-  assert.doesNotMatch(writeHTML(doc), /data-code-token/)
+  assert.doesNotMatch(writeHTML(doc), /data-rte-code-token/)
+  const highlight = await loadCodeLanguage("js")
+  const tokens = highlight('const label = "<receipt>";\n')
+  assert.deepEqual(tokens[0], { from: 0, to: 5, style: "--rte-code-light:#A0111F;--rte-code-dark:#FF9492" })
   const unsupported = readJSON(document({ type: "codeBlock", language: "constructor", text: "<receipt>" }))
   assert.equal(writePreviewHTML(unsupported), writeHTML(unsupported))
 })

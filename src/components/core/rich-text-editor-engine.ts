@@ -1,11 +1,9 @@
 import { Editor, Extension, type Extensions } from "@tiptap/core"
 import type { StarterKitOptions } from "@tiptap/starter-kit"
 import { isComposing } from "@ui-sdk/core"
-import { tokenize } from "@/components/core/code-block"
 import { closeHistory, redoDepth, undoDepth } from "@tiptap/pm/history"
 import { Slice, type Node as PMNode } from "@tiptap/pm/model"
 import { EditorState, Plugin, Selection, TextSelection, type Transaction } from "@tiptap/pm/state"
-import { isInTable } from "@tiptap/pm/tables"
 import { Decoration, DecorationSet, type DirectEditorProps, type EditorView } from "@tiptap/pm/view"
 import {
   assignStructuralIds, emptyDocument, moveBlock, runEditorCommand, selectionImage, selectionLink, selectionMarks,
@@ -22,6 +20,14 @@ import {
 } from "@/components/core/rich-text-editor-uploads"
 
 export type { EditorCommand, EditorFeatures, MarkState, ImageUploadState, UploadImage }
+
+function isInTable(state: EditorState) {
+  const { $head } = state.selection
+  for (let depth = $head.depth; depth > 0; depth--) {
+    if ($head.node(depth).type.spec.tableRole === "row") return true
+  }
+  return false
+}
 
 export type ChangeReason =
   | "input" | "composition-commit" | "format" | "input-rule" | "paste" | "drop"
@@ -42,6 +48,7 @@ export type ExecutionOptions = {
   source?: "agent"
   confirmed?: boolean
   replaceQuery?: EditorQuery
+  insertBelow?: EditorBookmark
 }
 export type EditorViewState = {
   ready: boolean
@@ -110,6 +117,7 @@ export type EditorController = {
   run(run: (editor: Editor) => unknown, options?: ExecutionOptions): boolean
   find(query?: string): void
   findNext(direction?: 1 | -1): void
+  prepareTable(): Promise<void>
   replaceMatch(value: string, all?: boolean): boolean
   block(action: "duplicate" | "copy" | "delete" | "up" | "down" | "move", position?: number, target?: number): boolean
   execute(command: EditorCommand, options?: ExecutionOptions): boolean
@@ -229,11 +237,12 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
   let editor: Editor
   let capture: Transaction | undefined
   let inputRuleTransactions: Transaction[] | undefined
-  let findQuery = ""
-  let findIndex = 0
-  let matches: { from: number; to: number }[] = []
-  let matchesDoc: PMNode | undefined
-  let matchedQuery = ""
+  let pendingFind = ""
+  let finder: ReturnType<typeof import("@/components/core/rich-text-editor-find").createFind> | undefined
+  let loadingFind = false
+  let featureDoc: PMNode | undefined
+  let tableLoad: Promise<void> | undefined
+  let imageLoad: Promise<void> | undefined
   const empty = () => editor.schema.topNodeType.createAndFill()!
   const createState = (doc: PMNode) => EditorState.create({ doc, schema: editor.schema, plugins: view.state.plugins })
   const enabled = (feature: keyof EditorFeatures) => options.features?.[feature] !== false
@@ -277,25 +286,6 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     return false
   }
 
-  function updateMatches(doc: PMNode) {
-    if (matchesDoc === doc && findQuery === matchedQuery) return
-    matchesDoc = doc
-    matchedQuery = findQuery
-    matches = []
-    if (!findQuery) return
-    const pattern = new RegExp(findQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu")
-    doc.descendants((node, pos) => {
-      if (!node.isTextblock) return
-      const text = node.textBetween(0, node.content.size, "", "\ufffc")
-      for (const match of text.matchAll(pattern)) {
-        const from = pos + 1 + match.index!
-        matches.push({ from, to: from + match[0].length })
-      }
-      return false
-    })
-    findIndex = Math.min(findIndex, Math.max(0, matches.length - 1))
-  }
-
   function read(): EditorViewState {
     const { state } = view
     const { anchor, head } = state.selection
@@ -308,7 +298,6 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     if (query?.kind === "mention" && (options.enableMentions === false || !enabled("mentions") || isMarkdown)) query = null
     if (query?.kind === "emoji" && !enabled("emoji")) query = null
     if (query?.kind === "slash" && options.enableSlashMenu === false) query = null
-    updateMatches(state.doc)
     const $from = state.selection.$from
     return {
       ready, empty: emptyDocument(state.doc), composing: composing || view.composing, focused, revision, bookmark,
@@ -318,11 +307,12 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       query, inTable: isInTable(state), link: selectionLink(state), image: selectionImage(state),
       canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0,
       codeLanguage: $from.parent.type.name === "codeBlock" ? $from.parent.attrs.language ?? "plaintext" : undefined,
-      find: { query: findQuery, total: matches.length, index: matches.length ? findIndex + 1 : 0 },
+      find: finder?.read(state.doc) ?? { query: pendingFind, total: 0, index: 0 },
     }
   }
   function publish() {
     if (destroyed) return
+    loadDocumentFeatures()
     const state = read()
     if (!previousBookmark || state.bookmark.anchor !== previousBookmark.anchor || state.bookmark.head !== previousBookmark.head || state.bookmark.revision !== previousBookmark.revision) {
       previousBookmark = state.bookmark
@@ -332,6 +322,32 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       last = state
       options.onState(state)
     }
+  }
+
+  function loadDocumentFeatures() {
+    const { doc } = view.state
+    if (featureDoc === doc || tableLoad && imageLoad) return
+    featureDoc = doc
+    doc.descendants(node => {
+      if (node.type.name === "table" && !tableLoad) {
+        void prepareTable()
+      }
+      if (node.type.name === "image" && !imageLoad) {
+        const extension = editor.extensionManager.extensions.find(item => item.name === "image")
+        if (!extension?.options.resize?.enabled) return false
+        imageLoad = import("@/components/core/rich-text-editor-image").then(({ activateImageResize }) => {
+          if (!destroyed) activateImageResize(editor, extension.options)
+        }).catch(() => { imageLoad = undefined })
+      }
+      return !(tableLoad && imageLoad)
+    })
+  }
+
+  function prepareTable() {
+    const tableOptions = editor.extensionManager.extensions.find(item => item.name === "table")?.options
+    return tableLoad ??= import("@/components/core/rich-text-editor-table").then(({ activateTables }) => {
+      if (!destroyed) activateTables(editor, tableOptions ?? {})
+    }).catch(() => { tableLoad = undefined })
   }
   function reconcileExternal() {
     if (accepting || composing || view.composing || !ready || destroyed) {
@@ -510,6 +526,12 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       const requested = execution.replaceQuery
       if (!sameQuery(editorQuery(current, revision), requested)) return false
       tr.delete(requested.from, requested.to)
+    } else if (execution.insertBelow) {
+      const { anchor, head, revision: base } = execution.insertBelow
+      if (base !== revision || !Number.isInteger(anchor) || anchor !== head ||
+        anchor <= 0 || anchor > current.doc.content.size || current.doc.resolve(anchor).depth !== 0) return false
+      tr.insert(anchor, current.schema.nodes.paragraph.create())
+      tr.setSelection(TextSelection.create(tr.doc, anchor + 1))
     } else if (execution.target) {
       const selection = selectionFor(current, execution.target, revision)
       if (!selection) return false
@@ -544,7 +566,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     if (command.type === "mark" && ((command.mark === "color" && !enabled("color")) || (command.mark === "highlight" && !enabled("highlight")))) return false
     if (command.type === "block") {
       if (command.block === "details" && !enabled("details")) return false
-      if ((command.block === "callout" || command.block === "warning") && !enabled("callouts")) return false
+      if ((command.block === "callout" || command.block === "warning" || command.block === "success") && !enabled("callouts")) return false
       if (command.block === "taskList" && !enabled("tasks")) return false
       if (command.block === "codeBlock" && (!enabled("codeBlock") || options.starterKit === false || options.starterKit?.codeBlock === false)) return false
       if (command.block === "quote" && (options.starterKit === false || options.starterKit?.blockquote === false)) return false
@@ -627,7 +649,42 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     },
   })
 
-  const highlightCache = new WeakMap<PMNode, ReturnType<typeof tokenize>>()
+  type Highlight = Awaited<ReturnType<typeof import("@/components/core/rich-text-editor-highlight").loadCodeLanguage>>
+  const highlightCache = new WeakMap<PMNode, ReturnType<Highlight>>()
+  const highlighters = new Map<NonNullable<ReturnType<typeof highlightLanguage>>, Highlight | null>()
+  let highlightDoc: PMNode | undefined
+  let codeDecorations: Decoration[] = []
+  function highlightedBlocks(doc: PMNode) {
+    if (highlightDoc === doc) return codeDecorations
+    highlightDoc = doc
+    codeDecorations = []
+    doc.descendants((node, pos) => {
+      if (node.type.name !== "codeBlock") return
+      const language = highlightLanguage(node.attrs.language)
+      if (!language || !node.textContent || node.content.size > 40_000) return false
+      const highlight = highlighters.get(language)
+      if (highlight === undefined) {
+        highlighters.set(language, null)
+        void import("@/components/core/rich-text-editor-highlight")
+          .then(({ loadCodeLanguage }) => loadCodeLanguage(language))
+          .then(render => {
+            if (destroyed) return
+            highlighters.set(language, render)
+            highlightDoc = undefined
+            view.setProps({})
+          }).catch(() => { /* Keep the code readable if an optional grammar fails to load. */ })
+      }
+      if (highlight) {
+        const tokens = highlightCache.get(node) ?? highlight(node.textContent)
+        highlightCache.set(node, tokens)
+        for (const { from, to, style } of tokens) {
+          if (to > from) codeDecorations.push(Decoration.inline(pos + 1 + from, pos + 1 + to, { "data-rte-code-token": "", style }))
+        }
+      }
+      return false
+    })
+    return codeDecorations
+  }
   const behavior = Extension.create({
     name: "keyframeryEditing",
     priority: 1000,
@@ -635,28 +692,8 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       return [new Plugin({
         props: {
           decorations(state) {
-            updateMatches(state.doc)
-            const decorations = matches.map(({ from, to }, index) => Decoration.inline(from, to, {
-              "data-rte-find-match": "",
-              ...(index === findIndex ? { "data-rte-find-current": "" } : {}),
-            }))
-            state.doc.descendants((node, pos) => {
-              if (node.type.name !== "codeBlock") return
-              const language = highlightLanguage(node.attrs.language)
-              if (!language) return false
-              const lines = highlightCache.get(node) ?? tokenize(node.textContent, language)
-              highlightCache.set(node, lines)
-              let from = pos + 1
-              for (const line of lines) {
-                for (const { text, kind } of line) {
-                  const to = from + text.length
-                  if (kind && to > from) decorations.push(Decoration.inline(from, to, { "data-code-token": kind }))
-                  from = to
-                }
-                from++
-              }
-              return false
-            })
+            const decorations = finder?.decorations(state.doc) ?? []
+            decorations.push(...highlightedBlocks(state.doc))
             return DecorationSet.create(state.doc, decorations).add(state.doc, uploads.decorations(state).find())
           },
         },
@@ -902,7 +939,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       editor.setEditable(canRun(), false)
       view.setProps({})
       publish()
-      options.onReady?.(editor)
+      void (tableLoad ?? Promise.resolve()).then(() => { if (!destroyed) options.onReady?.(editor) })
     }, () => {
       if (!destroyed) warning("markdown", "codec-load-failed")
     })
@@ -910,7 +947,10 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
   queueMicrotask(() => {
     if (destroyed) return
     publish()
-    if (!isMarkdown) options.onReady?.(editor)
+    if (!isMarkdown) {
+      if (tableLoad) void tableLoad.then(() => { if (!destroyed) options.onReady?.(editor) })
+      else options.onReady?.(editor)
+    }
   })
 
   return {
@@ -918,30 +958,34 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     view,
     execute,
     run,
+    prepareTable,
     find(query = "") {
       if (!enabled("find")) return
-      findQuery = query.slice(0, 250)
-      findIndex = 0
-      updateMatches(view.state.doc)
-      view.setProps({})
-      publish()
+      pendingFind = query.slice(0, 250)
+      if (finder) {
+        finder.query(pendingFind)
+        view.setProps({})
+        publish()
+      } else if (pendingFind && !loadingFind) {
+        loadingFind = true
+        void import("@/components/core/rich-text-editor-find").then(({ createFind }) => {
+          if (destroyed) return
+          finder = createFind()
+          finder.query(pendingFind)
+          view.setProps({})
+          publish()
+        }).catch(() => { loadingFind = false })
+      }
     },
     findNext(direction = 1) {
-      if (!enabled("find") || !matches.length) return
-      findIndex = (findIndex + matches.length + direction) % matches.length
-      view.setProps({})
-      const match = matches[findIndex]
-      const dom = view.domAtPos(match.from).node
-      const anchor = dom instanceof Element ? dom : dom.parentElement
-      anchor?.scrollIntoView({ block: "nearest" })
+      if (!enabled("find") || !finder) return
+      finder.next(view, direction)
       publish()
     },
     replaceMatch(value, all = false) {
-      if (!canRun() || !enabled("find") || composing || view.composing || typeof value !== "string" || !matches.length) return false
-      const tr = view.state.tr
-      const targets = all ? [...matches].reverse() : [matches[findIndex]]
-      for (const match of targets) tr.insertText(value, match.from, match.to)
-      return dispatchCommand(tr, {}, "format")
+      if (!canRun() || !enabled("find") || composing || view.composing || typeof value !== "string") return false
+      const tr = finder?.replace(view, value, all)
+      return !!tr && dispatchCommand(tr, {}, "format")
     },
     block(action, position, target) {
       if (!canRun() || !enabled("dragHandle") || composing || view.composing) return false

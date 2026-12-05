@@ -28,6 +28,7 @@ const { emptyDocument, assignStructuralIds, moveBlock, runEditorCommand, selecti
 const { acceptsImage } = await import("@/components/core/rich-text-editor-uploads")
 const { editorQuery } = await import("@/components/core/rich-text-editor-engine")
 const { editorExtensions } = await import("@/components/core/rich-text-editor-extensions")
+const { activateTables } = await import("@/components/core/rich-text-editor-table")
 hook.deregister()
 
 const p = (...content) => ({ type: "paragraph", content })
@@ -110,6 +111,7 @@ test("M04 image file metadata gates type and size before upload", () => {
 test("M05 tables stay rectangular with unique keys when rows and columns are inserted", () => {
   const state = setup([p()])
   const table = command(state, { type: "table", action: "insert", rows: 3, columns: 3 })
+  activateTables(table, {})
   const column = command(table, { type: "table", action: "addColumnAfter" })
   const row = command(column, { type: "table", action: "addRowAfter" })
   const [block] = writeJSON(row.state.doc).blocks
