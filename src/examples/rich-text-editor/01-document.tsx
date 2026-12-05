@@ -58,7 +58,7 @@ export default function DocumentExample() {
 
   return (
     <div className="@container w-full max-w-5xl">
-      <div className="grid min-w-0 gap-4 @3xl:grid-cols-[minmax(0,1fr)_10rem]">
+      <div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_10rem]">
         <RichTextEditor label="Dispatch notes" format="html" defaultValue={draft} onReady={setEditor} />
         {sections.length > 0 && (
           <nav aria-label="On this page" className="order-first min-w-0 @3xl:sticky @3xl:top-6 @3xl:order-none @3xl:self-start @3xl:pt-3">

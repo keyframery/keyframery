@@ -23,7 +23,7 @@
    --rich-text-editor-footer-size   12px
    --rich-text-editor-radius        14px
    --rich-text-editor-measure       68ch
-   --rich-text-editor-min-height    12rem
+   --rich-text-editor-min-height    auto, with a two-line editable area when empty
    --rich-text-editor-popup         --popover
    --rich-text-editor-popup-ink     --popover-foreground
    --rich-text-editor-popup-radius  14px
@@ -845,9 +845,9 @@ export const editorCSS = `
 .kf-editor-glyph { display: inline-flex; align-items: center; justify-content: center; inline-size: 1rem; block-size: 1rem; font-size: .75rem; }
 .kf-editor-glyph > svg { inline-size: 100%; block-size: 100%; }
 .kf-editor-text {
-  min-block-size: var(--rich-text-editor-min-height, 12rem);
+  min-block-size: var(--rich-text-editor-min-height, 0px);
   padding: var(--rte-padding);
-  padding-block-end: clamp(1.5rem, 4cqi, 2.25rem);
+  padding-block-end: clamp(1rem, 3cqi, 1.5rem);
   overflow-wrap: anywhere;
   font-size: var(--rte-body-size);
   line-height: var(--rich-text-editor-leading, 1.7);
@@ -858,16 +858,18 @@ export const editorCSS = `
 }
 [data-layout="composer"] .kf-editor-text { min-block-size: 0; padding: 1rem 1.125rem .5rem; }
 [data-slot="rich-text-editor-editable"] {
-  min-block-size: max(2em, calc(var(--rich-text-editor-min-height, 12rem) - 2 * var(--rte-padding)));
+  min-block-size: max(1lh, calc(var(--rich-text-editor-min-height, 0px) - 2 * var(--rte-padding)));
   outline: none;
   white-space: pre-wrap;
   caret-color: var(--rte-ink);
 }
+[data-empty] [data-slot="rich-text-editor-editable"] { min-block-size: max(2lh, calc(var(--rich-text-editor-min-height, 0px) - 2 * var(--rte-padding))); }
 [data-layout="composer"] [data-slot="rich-text-editor-editable"] { min-block-size: max(3lh, calc(var(--rich-text-editor-min-height, 0px) - 1.5rem)); }
 .kf-editor-text ::selection { background: var(--rte-selection); }
 .dark .kf-editor-text mark { color: var(--rich-text-editor-highlight-ink, var(--background)) !important; }
 .kf-editor-text :is(p, blockquote, ul, ol, pre, figure, hr, aside, .tableWrapper, [data-type="details"], [data-slot="rich-text-editor-table-scroll"]) { margin-block: 0 .9em; }
 .kf-editor-text :is(p, ul, ol, blockquote, pre, figure, hr, aside, [data-type="details"]):last-child { margin-block-end: 0; }
+[data-slot="rich-text-editor-editable"] > :last-child { margin-block-end: 0; }
 .kf-editor-text :is(h1, h2, h3, h4, h5, h6) {
   margin-block: 1.2em .4em;
   font-weight: 650;
@@ -1253,7 +1255,7 @@ export const editorCSS = `
 }
 @container rich-text (max-width: 448px) {
   .kf-editor-description, .kf-editor-text { padding-inline-end: 1.125rem; }
-  .kf-editor-text { padding-block: 1.625rem; }
+  .kf-editor-text { padding-block-start: 1.625rem; }
   .kf-editor-description { padding-block-start: 1.625rem; }
   [data-slot="rich-text-editor-floating-toolbar"] .kf-editor-block-type { inline-size: 80px; padding-inline: .375rem .25rem; }
   [data-slot="rich-text-editor-floating-toolbar"] .kf-editor-block-type > svg { inline-size: 13px; }

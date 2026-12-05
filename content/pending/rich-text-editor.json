@@ -96,7 +96,7 @@
     ["--rich-text-editor-selection", "Text and cell selection", "22% editor accent on the editor surface"],
     ["--rich-text-editor-radius", "Editor corners", "14px"],
     ["--rich-text-editor-measure", "Document reading measure", "68ch"],
-    ["--rich-text-editor-min-height", "Minimum writing height", "12rem in document, three lines in composer"],
+    ["--rich-text-editor-min-height", "Minimum writing height", "Two lines for an empty document, three lines in composer"],
     ["--rich-text-editor-popup", "Popup surface", "--popover"],
     ["--rich-text-editor-popup-ink", "Popup text", "--popover-foreground"],
     ["--rich-text-editor-popup-radius", "Popup corners", "14px"],
