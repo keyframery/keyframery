@@ -10,7 +10,7 @@ defineProps<{ label: string; shortcut?: string; triggerClass?: string }>()
   <Tooltip :delay="420">
     <TooltipTrigger class="kf-editor-tooltip-trigger">
       <template #render="{ props }">
-        <slot :trigger="{ ...props, class: cn(props.class as string, triggerClass) }" />
+        <slot :trigger="{ ...props, class: cn(triggerClass, props.class as string) }" />
       </template>
     </TooltipTrigger>
     <TooltipContent class="kf-editor-tooltip" side="bottom">
