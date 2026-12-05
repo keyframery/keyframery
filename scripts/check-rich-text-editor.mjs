@@ -1048,9 +1048,13 @@ async function suite(browser, kind, target, profile, selected) {
       await click(menu.getByRole("menuitem", { name: "Duplicate", exact: true }))
       assert.equal(await editable.getByText("First dispatch", { exact: true }).count(), 2)
       const openAgain = async () => {
+        await menu.waitFor({ state: "detached" })
         const first = editable.locator(":scope > p").first()
         if (mobile) await click(first)
-        else await first.hover()
+        else {
+          await page.mouse.move(0, 0)
+          await first.hover()
+        }
         await click(handle)
         await menu.waitFor()
       }
@@ -1067,6 +1071,7 @@ async function suite(browser, kind, target, profile, selected) {
       await click(menu.getByRole("menuitem", { name: "Turn into" }))
       await click(activeMenu().getByRole("menuitem", { name: "Heading 2", exact: true }))
       assert.equal(await editable.locator("h2").textContent(), "First dispatch")
+      await menu.waitFor({ state: "detached" })
       if (mobile) await click(editable.locator("h2"))
       else await editable.locator("h2").hover()
       const insert = root.locator(selector("block-insert"))
@@ -1095,9 +1100,14 @@ async function suite(browser, kind, target, profile, selected) {
       const end = { x: destination.x + 10, y: destination.y + destination.height - 3 }
       await page.mouse.move(start.x, start.y)
       await page.mouse.down()
-      await page.mouse.move(end.x, end.y, { steps: 8 })
-      await page.mouse.move(end.x + 2, end.y)
-      await page.mouse.up()
+      try {
+        await page.mouse.move(end.x, end.y, { steps: 8 })
+        await page.mouse.move(end.x + 2, end.y)
+        await page.mouse.move(end.x + 2, end.y)
+        await root.locator('[data-editor-drop="after"]').waitFor({ state: "attached" })
+      } finally {
+        await page.mouse.up()
+      }
       await frame(page)
       assert.deepEqual(await editable.locator(":scope > p").allTextContents(), ["Evening dispatch", "Final dispatch", "First dispatch"])
       await editable.focus()
@@ -1834,7 +1844,9 @@ for (const { kind, groups } of install ? [] : matrix) {
       const expected = reference?.results.find(candidate => candidate.id === result.id && candidate.status === "PASS")
       try {
         assert(expected, "React baseline needs a passing result for the same browser, profile and case")
-        assert.deepEqual(result.transcript, expected.transcript)
+        // The SDK's ARIA checker dispatches synthetic keys. Compare its pattern checks separately from user edits.
+        if (result.id === "ARIA") assert.deepEqual(result.details?.checks, expected.details?.checks)
+        else assert.deepEqual(result.transcript, expected.transcript)
         assert.deepEqual(result.details?.snapshot, expected.details?.snapshot)
         group.parity.push({ id: result.id, status: "PASS" })
         parityChecked++
@@ -1855,6 +1867,6 @@ const unavailable = matrix.filter(browser => browser.status).length
 const errors = allGroups.reduce((sum, group) => sum + group.errors.length, 0)
 const unknown = !declaredCases.size ? [] : [...only].filter(name => !declaredCases.has(name))
 if (unknown.length) console.error(`Unknown editor cases ${unknown.join(", ")}`)
-if (parityChecked || parityFailed) console.log(`${parityChecked} matching React transcripts and snapshots · ${parityFailed} differences.`)
+if (parityChecked || parityFailed) console.log(`${parityChecked} matching React transcripts, snapshots, or ARIA checks · ${parityFailed} differences.`)
 console.log(`${passed} passed · ${failed} failed · ${unavailable} browsers unavailable · ${errors} console/page errors. Evidence: ${evidence}`)
 if (failed || parityFailed || errors || unknown.length || !all.length || matrix.some(browser => browser.kind === "chromium" && browser.status)) process.exitCode = 1
