@@ -263,20 +263,14 @@ export function AskView({ data }: { data: AskData }) {
     () => [
       { id: "at", header: "When", accessor: (r) => r.at, cell: (r) => <span title={dateTime(r.at)} className="whitespace-nowrap text-muted-foreground tabular-nums">{ago(r.at)}</span> },
       {
-        id: "prompt", searchable: true, header: "They asked", accessor: (r) => `${r.prompt} ${r.answer}`,
-        cell: (r) => (
-          <span className="block max-w-[56ch]">
-            <span className="block whitespace-normal">{r.prompt || <span className="text-muted-foreground">(no text)</span>}</span>
-            {r.answer && <span className="mt-1 line-clamp-2 block whitespace-normal text-muted-foreground">{r.answer}</span>}
-          </span>
-        ),
+        id: "prompt", searchable: true, header: "They asked", accessor: (r) => r.prompt,
+        cell: (r) => <span className="block max-w-[72ch] whitespace-normal">{r.prompt || <span className="text-muted-foreground">(no text)</span>}</span>,
       },
       {
         id: "outcome", header: "Result", accessor: (r) => r.outcome,
         filter: { options: (["Did it", "Answered", "Limit", "Error", "Running"] as const).map((value) => ({ value })) },
         cell: (r) => <Badge variant={OUTCOME_VARIANT[r.outcome]}>{r.outcome}</Badge>,
       },
-      { id: "actions", searchable: true, header: "Actions", accessor: (r) => r.actions.join(" "), hideBelow: "md", cell: (r) => <span className="block max-w-[28ch] whitespace-normal font-mono text-[12px] text-muted-foreground">{r.actions.join(" → ")}</span> },
       { id: "country", header: "Country", accessor: (r) => (r.country ? countryName(r.country) : "Unknown"), hideBelow: "lg", cell: (r) => muted(r.country ? countryName(r.country) : "Unknown") },
       { id: "cost", header: "Cost", accessor: (r) => r.cost, hideBelow: "lg", cell: (r) => muted(dollars(r.cost)) },
       { id: "visitor", header: "Visitor", accessor: (r) => r.visitor, hideBelow: "lg", cell: (r) => <span className="font-mono text-[12px] text-muted-foreground">{r.visitor.slice(0, 8)}</span> },

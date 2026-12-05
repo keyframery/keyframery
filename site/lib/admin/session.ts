@@ -3,6 +3,7 @@ import "server-only"
 import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 
 import { cookies } from "next/headers"
+import { connection } from "next/server"
 import { redirect } from "next/navigation"
 
 /**
@@ -48,6 +49,8 @@ export function sessionValid(value: string | undefined, password: string | null,
 }
 
 export async function signedIn(): Promise<boolean> {
+  // Every admin page is per request (cookie + clock); tell Next before anything reads the time.
+  await connection()
   return sessionValid((await cookies()).get(SESSION_COOKIE)?.value, adminPassword())
 }
 
