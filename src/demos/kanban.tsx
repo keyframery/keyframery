@@ -65,6 +65,7 @@ export const controls = {
 type Fixture = "release" | "triage" | "save" | "details" | "large" | "fulfilment"
 type Density = (typeof controls.density.options)[number]
 type WipMode = (typeof controls.wipMode.options)[number]
+type CardChrome = (typeof controls.cardChrome.options)[number]
 type Glyph = typeof Circle
 
 const checkout = [
@@ -1053,7 +1054,7 @@ export default function KanbanDemo({
   counts?: boolean
   metadata?: boolean
   covers?: boolean
-  cardChrome?: (typeof controls.cardChrome.options)[number]
+  cardChrome?: CardChrome
   placeholder?: string
   columnFace?: string
   cardFace?: string
