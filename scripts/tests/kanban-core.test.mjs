@@ -179,7 +179,7 @@ test("P01 counts project live while a card is aimed, in both columns", () => {
   assert.equal(look(app, "column-count", "review").attrs["data-projected"], "up")
   assert.equal(look(app, "column-count", "ready").state.text, "1")
   assert.equal(look(app, "column-count", "ready").attrs["data-projected"], "down")
-  assert.equal(look(app, "column-reason", "review").state.text, "Over limit by 1 · 3 of 2")
+  assert.equal(look(app, "column-reason", "review").state.text, "Over limit · allows 2")
   assert.equal(look(app, "column", "review").attrs["data-drop-over"], "")
   assert.match(app.get().message, /Review, position 1 of 3\. Review will be over its limit, 3 of 2\./)
   app.api.keyCard(key("Escape"), "a")
@@ -195,7 +195,7 @@ test("P02 hard limits say why the drop is blocked, where it is aimed", () => {
   app.api.keyCard(key("ArrowRight"), "a")
   assert.match(app.get().drag.target.blocked, /capacity/)
   assert.equal(look(app, "column", "review").attrs["data-drop-state"], "blocked")
-  assert.equal(look(app, "column-reason", "review").state.text, "Over limit · Review allows 2. Drop blocked.")
+  assert.equal(look(app, "column-reason", "review").state.text, "Over limit · allows 2")
   assert.equal(look(app, "column-reason", "review").attrs["data-tone"], "blocked")
   assert.equal(app.get().message, "Review is full, 2 of 2. Drop blocked.")
   assert.equal(look(app, "list", "review").attrs["data-drop-open"], undefined, "a blocked column makes no room")
@@ -228,7 +228,7 @@ test("P03 the aimed slot opens for keyboard moves and stays shut at home", () =>
   assert.equal(app.get().message, "Moved Retry to Review, position 3. Review has 3 of 4.")
 })
 
-test("P04 the whole card is a pointer drag source, but not its controls or touch", () => {
+test("P04 card faces route mouse, pen and touch presses to drag while controls keep their own presses", () => {
   const app = kanban({ defaultValue: board() })
   const part = app.part("card", { value: "a" })
   const pointerdown = part.owner.slots.card.on.pointerdown
@@ -241,7 +241,7 @@ test("P04 the whole card is a pointer drag source, but not its controls or touch
   pointerdown({ pointerType: "mouse", target: target("kanban-card-handle") }, { api, key: "a" })
   pointerdown({ pointerType: "mouse", target: target("kanban-actions") }, { api, key: "a" })
   pointerdown({ pointerType: "mouse", target: target("input") }, { api, key: "a" })
-  assert.deepEqual(calls.map(call => [call[1], call[2]]), [["a", "card"], ["a", "card"]])
+  assert.deepEqual(calls.map(([event, id, kind]) => [event.pointerType, id, kind]), [["mouse", "a", "card"], ["pen", "a", "card"], ["touch", "a", "card"]])
 })
 
 test("P05 host vetoes keep their own reason even when the destination is over its advisory limit", () => {
