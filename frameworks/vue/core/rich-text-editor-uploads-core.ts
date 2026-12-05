@@ -1,5 +1,5 @@
-import { Decoration, DecorationSet } from "prosemirror-view"
-import type { EditorState, Transaction } from "prosemirror-state"
+import { Decoration, DecorationSet } from "@tiptap/pm/view"
+import type { EditorState, Transaction } from "@tiptap/pm/state"
 import { newStructuralId, safeImage, type UrlPolicy } from "@/components/keyframery/core/rich-text-editor-model-core"
 
 export type UploadResult = { src: string; alt?: string; title?: string }

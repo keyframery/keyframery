@@ -1,5 +1,5 @@
-<!-- Read-only delivery note -->
-<!-- A right-to-left document with links and tasks keeps its semantics in server HTML. -->
+<!-- Read-only delivery note
+A right-to-left document with links and tasks keeps its semantics in server HTML. -->
 <script setup lang="ts">
 import { RichTextEditor, type DocumentV1 } from "@/components/keyframery/rich-text-editor"
 
@@ -21,7 +21,6 @@ const note: DocumentV1 = {
 
 <template>
   <div class="w-full max-w-[630px]">
-    <RichTextEditor label="ملاحظات التوصيل" dir="rtl" locale="ar" layout="document" :read-only="true"
-      :default-value="note" counts="none" />
+    <RichTextEditor label="ملاحظات التوصيل" dir="rtl" locale="ar" layout="document" read-only :default-value="note" counts="none" />
   </div>
 </template>

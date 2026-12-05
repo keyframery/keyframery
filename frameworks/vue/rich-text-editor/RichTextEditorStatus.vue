@@ -1,14 +1,16 @@
 <script lang="ts">
 import type { PartProps } from "@/lib/keyframery"
-import { parts } from "./parts"
+import { defaultLabel, parts, type LabelFor } from "./parts"
 
-type OwnProps = {}
+type OwnProps = { labelFor?: LabelFor; onRetrySave?: () => void }
 export type RichTextEditorStatusProps = Omit<PartProps<typeof parts.Status>, keyof OwnProps> & OwnProps
 </script>
 
 <script setup lang="ts">
+import { Button } from "@/components/keyframery/button"
+
 defineOptions({ inheritAttrs: false })
-defineProps<OwnProps & /* @vue-ignore */ RichTextEditorStatusProps>()
+withDefaults(defineProps<OwnProps & /* @vue-ignore */ RichTextEditorStatusProps>(), { labelFor: defaultLabel })
 </script>
 
 <template>
@@ -16,7 +18,17 @@ defineProps<OwnProps & /* @vue-ignore */ RichTextEditorStatusProps>()
     <template #render="scope" v-if="$slots.render"><slot name="render" v-bind="scope" /></template>
     <template #default="scope">
       <slot v-bind="scope">
-        <parts.Summary :label="scope.state.label" :word-count="scope.state.wordCount" :character-count="scope.state.characterCount" :active-marks="scope.state.activeMarks" :excerpt="scope.state.excerpt">{{ scope.state.text }}</parts.Summary>
+        <parts.Summary :label="scope.state.label" :word-count="scope.state.wordCount"
+          :character-count="scope.state.characterCount" :active-marks="scope.state.activeMarks" :excerpt="scope.state.excerpt">
+          <template v-if="scope.state.text">
+            <span v-if="scope.state.saveState === 'saved'" class="kf-editor-status-dot" aria-hidden="true" />
+            {{ scope.state.text }}
+            <template v-if="scope.state.saveState === 'error' && onRetrySave">
+              <span aria-hidden="true">·</span>
+              <Button type="button" variant="ghost" size="sm" class="kf-editor-save-retry" @click="onRetrySave">{{ labelFor("retry", "Retry") }}</Button>
+            </template>
+          </template>
+        </parts.Summary>
       </slot>
     </template>
   </parts.Status>

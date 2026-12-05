@@ -1,5 +1,5 @@
-<!-- People and images -->
-<!-- Type @ for the team directory. A local upload simulation lets you retry the first image. -->
+<!-- People and images
+Type @ for the team directory. A local upload simulation lets you retry the first image. -->
 <script setup lang="ts">
 import { RichTextEditor, type DocumentV1, type RichTextEditorOptions } from "@/components/keyframery/rich-text-editor"
 
@@ -9,7 +9,7 @@ const draft: DocumentV1 = {
   ],
 }
 const directory = [
-  { id: "morgan", label: "Morgan Day", description: "Dispatch" },
+  { id: "morgan", label: "Morgan Day", description: "Dispatch", avatarUrl: "/demo/face-1.jpg" },
   { id: "mina", label: "Mina Patel", description: "Support" },
 ]
 
@@ -30,7 +30,10 @@ const searchMentions: NonNullable<RichTextEditorOptions["searchMentions"]> = asy
 const uploadImage: NonNullable<RichTextEditorOptions["uploadImage"]> = async (_file, { signal, onProgress }) => {
   onProgress(.3)
   await wait(350, signal)
-  if (!failed) { failed = true; throw new Error("The first upload is simulated to fail") }
+  if (!failed) {
+    failed = true
+    throw new Error("The first upload is simulated to fail")
+  }
   onProgress(1)
   return { src: "/demo/coast-3.jpg" }
 }

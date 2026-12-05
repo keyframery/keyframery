@@ -1,47 +1,31 @@
+import { type CommandProps, type JSONContent } from "@tiptap/core"
+import { Fragment, Slice, type MarkType, type Node as PMNode } from "@tiptap/pm/model"
+import { NodeSelection, Selection, type EditorState, type Transaction } from "@tiptap/pm/state"
+import { detailsNode } from "@/components/keyframery/core/rich-text-editor-extensions-core"
 import {
-  exitCode, lift, setBlockType, wrapIn,
-} from "prosemirror-commands"
-import { redo, undo } from "prosemirror-history"
-import {
-  InputRule, textblockTypeInputRule, wrappingInputRule,
-} from "prosemirror-inputrules"
-import { Fragment, Slice, type MarkType, type Node as PMNode } from "prosemirror-model"
-import {
-  liftListItem, sinkListItem, wrapInList,
-} from "prosemirror-schema-list"
-import { NodeSelection, Selection, TextSelection, type Command, type EditorState, type Transaction } from "prosemirror-state"
-import {
-  addColumnAfter, addColumnBefore, addRowAfter, addRowBefore, deleteColumn, deleteRow,
-  deleteTable, toggleHeaderRow,
-} from "prosemirror-tables"
-import {
-  editorSchema, newStructuralId, safeImage, safeLink, stylePresets,
-  type EditorPolicies, type Mark,
+  ensureDocumentIds, newStructuralId, preset, publicMarkTypes, safeImage, safeLink, validDimensions, validLanguage,
+  type EditorPolicies, type HeadingLevel, type Mark,
 } from "@/components/keyframery/core/rich-text-editor-model-core"
-
-const { nodes, marks } = editorSchema
-const listTypes = [nodes.bullet_list, nodes.ordered_list, nodes.task_list]
 
 export type EditorCommand =
   | { type: "mark"; mark: Mark["type"]; value?: string }
-  | { type: "block"; block: "paragraph" | "heading" | "quote" | "codeBlock" | "bulletList" | "orderedList" | "taskList"; level?: number; language?: string }
+  | { type: "block"; block: "paragraph" | "heading" | "quote" | "codeBlock" | "bulletList" | "orderedList" | "taskList" | "details" | "callout" | "warning" | "success"; level?: number; language?: string }
+  | { type: "setCodeLanguage"; language: string }
   | { type: "align"; value: "start" | "center" | "end" | "justify" }
   | { type: "direction"; value: "ltr" | "rtl" | "auto" }
   | { type: "link"; href: string; text?: string; title?: string }
   | { type: "image"; src: string; alt: string; decorative?: boolean; title?: string }
+  | { type: "imageSettings"; src?: string; alt?: string; decorative?: boolean; width?: number; height?: number; align?: "start" | "center" | "end" }
   | { type: "mention"; id: string; label: string }
   | { type: "insertText"; text: string }
-  | { type: "table"; action: "insert" | "addRowBefore" | "addRowAfter" | "deleteRow" | "addColumnBefore" | "addColumnAfter" | "deleteColumn" | "toggleHeader" | "deleteTable"; rows?: number; columns?: number }
+  | { type: "table"; action: "insert" | "addRowBefore" | "addRowAfter" | "deleteRow" | "addColumnBefore" | "addColumnAfter" | "deleteColumn" | "toggleHeader" | "deleteTable" | "mergeCells" | "splitCell"; rows?: number; columns?: number }
   | { type: "clearFormat" | "unlink" | "removeImage" | "undo" | "redo" | "indent" | "outdent" | "hardBreak" | "rule" | "clear" }
 
 export type MarkState = boolean | "mixed"
 
-export const indentList = sinkListItem(nodes.list_item)
-export const outdentList = liftListItem(nodes.list_item)
-
-function markRange(state: EditorState, type: MarkType) {
+function markRange(state: EditorState, type: MarkType | undefined) {
   const { $head, empty } = state.selection
-  if (!empty || !$head.parent.inlineContent) return null
+  if (!type || !empty || !$head.parent.inlineContent) return null
   const block = $head.parent
   const after = block.childAfter($head.parentOffset)
   const before = block.childBefore($head.parentOffset)
@@ -58,322 +42,270 @@ function markRange(state: EditorState, type: MarkType) {
 }
 
 export function selectionLink(state: EditorState) {
-  const inside = markRange(state, marks.link)?.mark
-  const { $from } = state.selection
-  const mark = inside ?? marks.link.isInSet($from.nodeAfter?.marks ?? [])
+  const type = state.schema.marks.link
+  const inside = markRange(state, type)?.mark
+  const mark = inside ?? type?.isInSet(state.selection.$from.nodeAfter?.marks ?? [])
   return mark ? { href: String(mark.attrs.href), title: mark.attrs.title as string | undefined } : null
 }
 
 export function selectionImage(state: EditorState) {
-  if (!(state.selection instanceof NodeSelection) || state.selection.node.type !== nodes.image) return null
-  const { src, alt, title } = state.selection.node.attrs
-  return { src: String(src), alt: String(alt), title: title as string | undefined }
+  if (!(state.selection instanceof NodeSelection) || state.selection.node.type.name !== "image") return null
+  const { src, alt, title, width, height, align } = state.selection.node.attrs
+  return {
+    src: String(src), alt: String(alt ?? ""), title: title as string | undefined,
+    width: width == null ? undefined : Number(width), height: height == null ? undefined : Number(height),
+    align: align as "start" | "center" | "end" | undefined,
+  }
 }
 
 export function selectionMarks(state: EditorState): Partial<Record<Mark["type"], MarkState>> {
   const { empty, $from, from, to } = state.selection
   const active: Partial<Record<Mark["type"], MarkState>> = {}
   if (empty) {
-    for (const mark of state.storedMarks ?? $from.marks()) active[mark.type.name as Mark["type"]] = true
+    for (const mark of state.storedMarks ?? $from.marks()) for (const key of publicMarkTypes(mark)) active[key] = true
     return active
   }
-  const seen = new Map<MarkType, number>()
+  const seen = new Map<Mark["type"], number>()
   let textNodes = 0
   state.doc.nodesBetween(from, to, (node) => {
     if (!node.isText) return
     textNodes++
-    for (const mark of node.marks) seen.set(mark.type, (seen.get(mark.type) ?? 0) + 1)
+    for (const mark of node.marks) for (const key of publicMarkTypes(mark)) seen.set(key, (seen.get(key) ?? 0) + 1)
   })
-  for (const [type, amount] of seen) active[type.name as Mark["type"]] = amount === textNodes || "mixed"
+  for (const [type, amount] of seen) active[type] = amount === textNodes || "mixed"
   return active
-}
-
-function editMark(mark: Mark["type"], value: string | undefined): Command {
-  return (state, dispatch) => {
-    const type = Object.hasOwn(marks, mark) ? marks[mark] : undefined
-    if (!type || mark === "link") return false
-    const styled = Object.hasOwn(stylePresets, mark)
-    if (styled && (typeof value !== "string" || !Object.hasOwn(stylePresets[mark as keyof typeof stylePresets], value))) return false
-    const { from, to, empty, $from } = state.selection
-    if ($from.parent.type === nodes.code_block) return false
-    const nextMark = type.create(styled ? { value } : undefined)
-    const tr = state.tr
-    if (empty) {
-      const current = state.storedMarks ?? $from.marks()
-      if (styled ? nextMark.isInSet(current) : type.isInSet(current)) tr.removeStoredMark(type)
-      else {
-        for (const currentMark of current) if (currentMark.type.excludes(type)) tr.removeStoredMark(currentMark.type)
-        tr.addStoredMark(nextMark)
-      }
-    } else {
-      let present = true
-      let hasText = false
-      state.doc.nodesBetween(from, to, (node) => {
-        if (!node.isText) return
-        hasText = true
-        present &&= Boolean(styled ? nextMark.isInSet(node.marks) : type.isInSet(node.marks))
-      })
-      if (!hasText) return false
-      if (present) tr.removeMark(from, to, type)
-      else {
-        // An explicit format command takes precedence over an excluding mark.
-        for (const other of Object.values(marks)) if (other !== type && other.excludes(type)) tr.removeMark(from, to, other)
-        tr.addMark(from, to, nextMark)
-      }
-    }
-    dispatch?.(tr.scrollIntoView())
-    return true
-  }
-}
-
-function changeBlockAttrs(attributes: { align?: string | null; dir?: string | null }, clear = false): Command {
-  return (state, dispatch) => {
-    const tr = state.tr
-    const { from, to, empty, $from } = state.selection
-    const update = (node: PMNode, pos: number) => {
-      if (node.type === nodes.paragraph || node.type === nodes.heading) {
-        const attrs = { ...node.attrs, ...attributes }
-        if (attrs.dir !== node.attrs.dir || attrs.align !== node.attrs.align) tr.setNodeMarkup(pos, null, attrs)
-      }
-    }
-    if (empty && $from.depth) update($from.parent, $from.before())
-    else state.doc.nodesBetween(from, to, update)
-    if (clear) tr.removeMark(from, to).setStoredMarks([])
-    if (!tr.docChanged && !tr.storedMarksSet) return false
-    dispatch?.(tr.scrollIntoView())
-    return true
-  }
-}
-
-function toggleList(kind: "bullet_list" | "ordered_list" | "task_list"): Command {
-  return (state, dispatch, view) => {
-    const { $from, $to } = state.selection
-    for (let depth = $from.depth - 1; depth > 0; depth--) {
-      const list = $from.node(depth)
-      if (!listTypes.includes(list.type)) continue
-      if (depth > $to.depth || $from.start(depth) !== $to.start(depth)) break
-      if (list.type === nodes[kind]) return outdentList(state, dispatch, view)
-      const pos = $from.before(depth)
-      const tr = state.tr.setNodeMarkup(pos, nodes[kind])
-      list.forEach((item, offset) => {
-        tr.setNodeMarkup(pos + 1 + offset, null, { ...item.attrs, checked: kind === "task_list" ? Boolean(item.attrs.checked) : null })
-      })
-      dispatch?.(tr.scrollIntoView())
-      return true
-    }
-    return wrapInList(nodes[kind])(state, dispatch, view)
-  }
-}
-
-function replaceSelection(node: PMNode): Command {
-  return (state, dispatch) => {
-    dispatch?.(state.tr.replaceSelectionWith(node, false).scrollIntoView())
-    return true
-  }
-}
-
-function editLink(command: Extract<EditorCommand, { type: "link" }> | { type: "unlink" }, policy: EditorPolicies, insertOnly = false): Command {
-  return (state, dispatch) => {
-    if (state.selection.$from.parent.type === nodes.code_block) return false
-    const { empty } = state.selection
-    const existing = insertOnly ? null : markRange(state, marks.link)
-    const { from, to } = existing ?? state.selection
-    const tr = state.tr
-    if (command.type === "unlink") {
-      if (empty && !existing) return false
-      dispatch?.(tr.removeMark(from, to, marks.link).removeStoredMark(marks.link).scrollIntoView())
-      return true
-    }
-    const href = safeLink(command.href, policy.linkPolicy)
-    if (!href || (command.title !== undefined && (typeof command.title !== "string" || command.title.length > 500))) return false
-    const text = command.text
-    if (text !== undefined && (typeof text !== "string" || !text.trim() || text.length > 10_000 || /[\r\n]/.test(text))) return false
-    const mark = marks.link.create({ href, title: command.title ?? null })
-    if (text !== undefined) tr.replaceWith(from, to, editorSchema.text(text, [mark]))
-    else if (from !== to) tr.removeMark(from, to, marks.code).addMark(from, to, mark)
-    else return false
-    dispatch?.(tr.scrollIntoView())
-    return true
-  }
-}
-
-const tableCommands = {
-  addRowBefore, addRowAfter, deleteRow, addColumnBefore, addColumnAfter, deleteColumn, toggleHeader: toggleHeaderRow, deleteTable,
-}
-
-function insertTable(rows = 3, columns = 3): Command {
-  return (state, dispatch) => {
-    if (!Number.isInteger(rows) || !Number.isInteger(columns) || rows < 1 || columns < 1 || rows * columns > 1000) return false
-    const table = nodes.table.create({ id: newStructuralId() },
-      Array.from({ length: rows }, (_, row) => nodes.table_row.create({ id: newStructuralId() },
-        Array.from({ length: columns }, () => (row ? nodes.table_cell : nodes.table_header).createAndFill({ id: newStructuralId() })!))))
-    const tr = state.tr.replaceSelectionWith(table, false)
-    const start = tr.doc.resolve(tr.mapping.map(state.selection.from, -1))
-    tr.setSelection(Selection.findFrom(start, 1, true) ?? tr.selection)
-    dispatch?.(tr.scrollIntoView())
-    return true
-  }
-}
-
-function blockCommand(command: Extract<EditorCommand, { type: "block" }>): Command | undefined {
-  switch (command.block) {
-    case "paragraph": return setBlockType(nodes.paragraph)
-    case "heading": {
-      const level = command.level ?? 1
-      if (Number.isInteger(level) && level >= 1 && level <= 6) return setBlockType(nodes.heading, { level })
-      return undefined
-    }
-    case "quote": return (state, dispatch, view) => {
-      const { $from, $to } = state.selection
-      const quote = $from.blockRange($to, parent => parent.type === nodes.blockquote)
-      if (quote && quote.depth > 0) {
-        const depth = quote.depth - 1
-        const index = $from.index(depth)
-        const content = state.doc.slice(quote.start, quote.end).content
-        if (!$from.node(depth).canReplace(index, index + 1, content)) return lift(state, dispatch, view)
-        dispatch?.(state.tr.lift(quote, depth).scrollIntoView())
-        return true
-      }
-      if (wrapIn(nodes.blockquote)(state, dispatch, view)) return true
-      // The first block in a list item must stay a paragraph. Quote the containing list.
-      const range = $from.blockRange($to, parent => parent.type !== nodes.list_item && !listTypes.includes(parent.type))
-      if (!range || !range.parent.canReplaceWith(range.startIndex, range.endIndex, nodes.blockquote)) return false
-      dispatch?.(state.tr.wrap(range, [{ type: nodes.blockquote }]).scrollIntoView())
-      return true
-    }
-    case "codeBlock":
-      if (command.language !== undefined && (typeof command.language !== "string" || !/^[\w+-]{1,30}$/.test(command.language))) return undefined
-      return setBlockType(nodes.code_block, { language: command.language ?? null })
-    case "bulletList": return toggleList("bullet_list")
-    case "orderedList": return toggleList("ordered_list")
-    case "taskList": return toggleList("task_list")
-  }
 }
 
 export function emptyDocument(doc: PMNode) {
   const first = doc.firstChild
-  return doc.childCount === 1 && first?.type === nodes.paragraph && first.childCount === 0
+  return doc.childCount === 1 && first?.type.name === "paragraph" && first.childCount === 0
 }
 
-export function resolveCommand(command: EditorCommand, policy: EditorPolicies = {}, insertOnly = false): Command | undefined {
-  switch (command.type) {
-    case "mark": return editMark(command.mark, command.value)
-    case "clearFormat": return changeBlockAttrs({ align: null, dir: null }, true)
-    case "align": return ["start", "center", "end", "justify"].includes(command.value) ? changeBlockAttrs({ align: command.value }) : undefined
-    case "direction": return ["ltr", "rtl", "auto"].includes(command.value) ? changeBlockAttrs({ dir: command.value }) : undefined
-    case "block": return blockCommand(command)
-    case "link": return editLink(command, policy, insertOnly)
-    case "unlink": return editLink({ type: "unlink" }, policy)
-    case "image": {
-      const src = safeImage(command.src, policy.imagePolicy)
-      if (!src || typeof command.alt !== "string" || (!command.alt.trim() && !command.decorative) || command.alt.length > 500) return undefined
-      if (command.title !== undefined && (typeof command.title !== "string" || command.title.length > 500)) return undefined
-      return (state, dispatch) => {
-        const image = selectionImage(state)
-        const node = nodes.image.create({
-          id: image && state.selection instanceof NodeSelection ? state.selection.node.attrs.id : newStructuralId(),
-          src, alt: command.decorative ? "" : command.alt.trim(), title: command.title ?? null,
-        })
-        return replaceSelection(node)(state, dispatch)
+function editLink(command: Extract<EditorCommand, { type: "link" }> | { type: "unlink" }, props: CommandProps, policy: EditorPolicies, insertOnly: boolean) {
+  const { state, tr } = props
+  const type = state.schema.marks.link
+  if (!type || state.selection.$from.parent.type.spec.code) return false
+  const existing = insertOnly ? null : markRange(state, type)
+  const { from, to } = existing ?? state.selection
+  if (command.type === "unlink") {
+    if (from === to) return false
+    tr.removeMark(from, to, type).removeStoredMark(type)
+    return true
+  }
+  const href = safeLink(command.href, policy.linkPolicy)
+  if (!href || (command.title !== undefined && (typeof command.title !== "string" || command.title.length > 500))) return false
+  const text = command.text
+  if (text !== undefined && (typeof text !== "string" || !text.trim() || text.length > 10_000 || /[\r\n]/.test(text))) return false
+  const mark = type.create({ href, title: command.title ?? null })
+  if (text !== undefined) tr.replaceWith(from, to, state.schema.text(text, [mark]))
+  else if (from !== to) {
+    if (state.schema.marks.code) tr.removeMark(from, to, state.schema.marks.code)
+    tr.addMark(from, to, mark)
+  } else return false
+  tr.setMeta("preventAutolink", true)
+  return true
+}
+
+function markCommand(mark: Mark["type"], value: string | undefined, { state, tr, commands }: CommandProps) {
+  const { empty, $from } = tr.selection
+  if (mark === "link" || mark === "extension" || (empty && (!$from.parent.inlineContent || $from.parent.type.spec.code))) return false
+  const styles = ["color", "highlight", "font", "size"] as const
+  const style = styles.find(type => type === mark)
+  if (style) {
+    const token = preset(style, value)
+    if (!token) return false
+    if (state.schema.marks.code) tr.removeMark(tr.selection.from, tr.selection.to, state.schema.marks.code).removeStoredMark(state.schema.marks.code)
+    // Refresh Tiptap's chainable state after removing the conflicting mark.
+    void state.tr
+    switch (style) {
+      case "color": return commands.setColor(token)
+      case "highlight": return commands.toggleHighlight({ color: token })
+      case "font": return commands.setFontFamily(token)
+      case "size": return commands.setFontSize(token)
+    }
+  }
+  if (!state.schema.marks[mark]) return false
+  if (mark !== "code" && state.schema.marks.code) {
+    tr.removeMark(tr.selection.from, tr.selection.to, state.schema.marks.code).removeStoredMark(state.schema.marks.code)
+    void state.tr
+  }
+  // Tiptap's toggle treats a partially marked range as active. The toolbar
+  // uses a tri-state range, so finish applying a mixed mark on the first press.
+  return selectionMarks(state)[mark] === true ? commands.unsetMark(mark) : commands.setMark(mark)
+}
+
+function blockCommand(command: Extract<EditorCommand, { type: "block" }>, props: CommandProps, summary: string) {
+  const { state, commands, editor, tr } = props
+  switch (command.block) {
+    case "paragraph": return commands.setParagraph()
+    case "heading": {
+      const level = command.level ?? 1
+      return Number.isInteger(level) && level >= 1 && level <= 6 && commands.setHeading({ level: level as HeadingLevel })
+    }
+    case "quote": {
+      const { $from, $to } = tr.selection
+      const quote = $from.blockRange($to, parent => parent.type.name === "blockquote")
+      if (quote && quote.depth > 0) {
+        const depth = quote.depth - 1
+        const index = $from.index(depth)
+        const content = state.doc.slice(quote.start, quote.end).content
+        if (!$from.node(depth).canReplace(index, index + 1, content)) return commands.toggleBlockquote()
+        tr.lift(quote, depth)
+        return true
       }
-    }
-    case "removeImage": return (state, dispatch) => {
-      if (!selectionImage(state)) return false
-      dispatch?.(state.tr.deleteSelection().scrollIntoView())
+      const list = new Set(["listItem", "taskItem", "bulletList", "orderedList", "taskList"])
+      const range = $from.blockRange($to, parent => !list.has(parent.type.name))
+      const blockquote = state.schema.nodes.blockquote
+      if (!range || !blockquote || !range.parent.canReplaceWith(range.startIndex, range.endIndex, blockquote)) return false
+      tr.wrap(range, [{ type: blockquote }])
       return true
     }
-    case "mention":
-      if (typeof command.id !== "string" || !/^[\p{L}\p{N}_.:@-]{1,120}$/u.test(command.id) ||
-          typeof command.label !== "string" || !command.label.trim() || command.label.length > 200) return undefined
-      return replaceSelection(nodes.mention.create({ id: command.id, label: command.label.trim().replace(/^@/, "") }))
-    case "insertText": return (state, dispatch) => {
-      if (typeof command.text !== "string" || command.text.length === 0 || command.text.length > 100_000) return false
-      const text = command.text.replace(/\r\n?/g, "\n")
-      const tr = state.tr
-      if (state.selection.$from.parent.type === nodes.code_block || !text.includes("\n")) tr.insertText(text)
-      else {
-        const paragraphs = text.split("\n").map((line) => nodes.paragraph.create(null, line ? editorSchema.text(line) : undefined))
-        tr.replaceSelection(Slice.maxOpen(Fragment.fromArray(paragraphs)))
-      }
-      dispatch?.(tr.scrollIntoView())
-      return true
+    case "codeBlock": {
+      const language = validLanguage(command.language)
+      if (command.language !== undefined && !language) return false
+      return commands.setCodeBlock(language ? { language } : undefined)
     }
-    case "table": return command.action === "insert"
-      ? insertTable(command.rows, command.columns)
-      : Object.hasOwn(tableCommands, command.action) ? tableCommands[command.action] : undefined
-    case "rule": return replaceSelection(nodes.horizontal_rule.create())
-    case "hardBreak": return (state, dispatch, view) => exitCode(state, dispatch, view)
-      || replaceSelection(nodes.hard_break.create())(state, dispatch)
-    case "indent": return indentList
-    case "outdent": return outdentList
-    case "undo": return undo
-    case "redo": return redo
-    case "clear": return (state, dispatch) => {
-      if (emptyDocument(state.doc)) return false
-      dispatch?.(state.tr.replaceWith(0, state.doc.content.size, nodes.paragraph.create()).scrollIntoView())
-      return true
+    case "bulletList": return commands.toggleBulletList()
+    case "orderedList": return commands.toggleOrderedList()
+    case "taskList": return commands.toggleTaskList()
+    case "details": {
+      if (editor.isActive("details")) return commands.unsetDetails()
+      const details: JSONContent = detailsNode(summary)
+      const range = tr.selection.$from.blockRange(tr.selection.$to)
+      if (!range || emptyDocument(state.doc)) return commands.insertContent(details)
+      details.content![1].content = tr.doc.slice(range.start, range.end).content.toJSON() ?? [{ type: "paragraph" }]
+      return commands.insertContentAt({ from: range.start, to: range.end }, details)
+    }
+    case "callout":
+    case "warning":
+    case "success": {
+      const kind = command.block === "callout" ? "note" : command.block
+      return editor.isActive("callout") ? commands.updateAttributes("callout", { kind }) : commands.wrapIn("callout", { kind })
     }
   }
 }
 
-function inlineRule(match: RegExp, type: MarkType) {
-  return new InputRule(match, (state, found, start, end) => {
-    const [, delimiters, text] = found
-    if (delimiters === undefined || text === undefined) return null
-    const from = start + found[0].length - delimiters.length
-    return state.tr.insertText(text, from, end).addMark(from, from + text.length, type.create()).removeStoredMark(type)
-  }, { inCodeMark: false })
+export function runEditorCommand(command: EditorCommand, props: CommandProps, policy: EditorPolicies & { labels?: Readonly<Record<string, string>> } = {}, insertOnly = false): boolean {
+  const { commands, state, editor } = props
+  const tr = state.tr
+  switch (command.type) {
+    case "mark": return markCommand(command.mark, command.value, props)
+    case "block": return blockCommand(command, props, policy.labels?.["details-summary"] ?? "Details")
+    case "setCodeLanguage":
+      return (command.language === "plaintext" || !!validLanguage(command.language)) &&
+        commands.updateAttributes("codeBlock", { language: command.language === "plaintext" ? null : command.language })
+    case "clearFormat":
+      commands.unsetAllMarks()
+      commands.resetAttributes("paragraph", ["textAlign", "dir"])
+      commands.resetAttributes("heading", ["textAlign", "dir"])
+      return true
+    case "align": return ["start", "center", "end", "justify"].includes(command.value) && commands.setTextAlign(command.value)
+    case "direction": {
+      if (!["ltr", "rtl", "auto"].includes(command.value)) return false
+      const { from, to } = tr.selection
+      tr.doc.nodesBetween(from, to, (node, position) => {
+        if (node.type.name === "paragraph" || node.type.name === "heading") tr.setNodeAttribute(position, "dir", command.value)
+      })
+      if (from === to && tr.selection.$from.depth > 0) {
+        const { $from } = tr.selection
+        if (["paragraph", "heading"].includes($from.parent.type.name)) tr.setNodeAttribute($from.before(), "dir", command.value)
+      }
+      return true
+    }
+    case "link": return editLink(command, props, policy, insertOnly)
+    case "unlink": return editLink({ type: "unlink" }, props, policy, insertOnly)
+    case "image": {
+      const src = safeImage(command.src, policy.imagePolicy)
+      if (!src || typeof command.alt !== "string" || (!command.alt.trim() && !command.decorative) || command.alt.length > 500) return false
+      if (command.title !== undefined && (typeof command.title !== "string" || command.title.length > 500)) return false
+      const attrs = { src, alt: command.decorative ? "" : command.alt.trim(), title: command.title ?? null }
+      if (selectionImage(state)) return commands.updateAttributes("image", attrs)
+      return commands.insertContent({ type: "image", attrs: { ...attrs, id: newStructuralId() } })
+    }
+    case "imageSettings": {
+      const image = selectionImage(state)
+      if (!image || !validDimensions(command.width) || !validDimensions(command.height)
+        || (command.align !== undefined && !["start", "center", "end"].includes(command.align))
+        || (command.alt !== undefined && (typeof command.alt !== "string" || command.alt.length > 500 || (!command.alt.trim() && !command.decorative)))) return false
+      const src = command.src === undefined ? undefined : safeImage(command.src, policy.imagePolicy)
+      if (src === null) return false
+      return commands.updateAttributes("image", {
+        ...(src !== undefined && { src }),
+        ...(command.alt !== undefined && { alt: command.decorative ? "" : command.alt.trim() }),
+        ...(command.width !== undefined && { width: command.width }),
+        ...(command.height !== undefined && { height: command.height }),
+        ...(command.align !== undefined && { align: command.align }),
+      })
+    }
+    case "removeImage": return !!selectionImage(state) && commands.deleteSelection()
+    case "mention":
+      if (typeof command.id !== "string" || !/^[\p{L}\p{N}_.:@-]{1,120}$/u.test(command.id) ||
+        typeof command.label !== "string" || !command.label.trim() || command.label.length > 200) return false
+      return commands.insertContent([
+        { type: "mention", attrs: { id: command.id, label: command.label.trim().replace(/^@/, "") } },
+        { type: "text", text: " " },
+      ])
+    case "insertText": {
+      if (typeof command.text !== "string" || !command.text.length || command.text.length > 100_000) return false
+      const text = command.text.replace(/\r\n?/g, "\n")
+      if (tr.selection.$from.parent.type.spec.code || !text.includes("\n")) tr.insertText(text)
+      else {
+        const { paragraph } = state.schema.nodes
+        const paragraphs = text.split("\n").map(line => paragraph.create(null, line ? state.schema.text(line) : undefined))
+        tr.replaceSelection(Slice.maxOpen(Fragment.fromArray(paragraphs)))
+      }
+      return true
+    }
+    case "table": {
+      const { rows = 3, columns: cols = 3, action } = command
+      if (action === "insert") {
+        if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows * cols > 1000) return false
+        return commands.insertTable({ rows, cols, withHeaderRow: true })
+      }
+      if (action === "toggleHeader") return commands.toggleHeaderRow()
+      const actions = ["addRowBefore", "addRowAfter", "deleteRow", "addColumnBefore", "addColumnAfter", "deleteColumn", "deleteTable", "mergeCells", "splitCell"] as const
+      return actions.includes(action) && commands[action]()
+    }
+    case "rule": return commands.setHorizontalRule()
+    case "hardBreak": return commands.setHardBreak()
+    case "indent": return commands.sinkListItem(editor.isActive("taskItem") ? "taskItem" : "listItem")
+    case "outdent": return commands.liftListItem(editor.isActive("taskItem") ? "taskItem" : "listItem")
+    case "undo": return commands.undoInputRule() || commands.undo()
+    case "redo": return commands.redo()
+    case "clear": return !emptyDocument(state.doc) && commands.clearContent()
+  }
 }
 
-export const editorInputRules = [
-  textblockTypeInputRule(/^(#{1,6}) $/, nodes.heading, (match) => ({ level: match[1]!.length })),
-  textblockTypeInputRule(/^```([a-zA-Z0-9_+-]{1,30})? $/, nodes.code_block, (match) => ({ language: match[1] ?? null })),
-  wrappingInputRule(/^([-+*]) $/, nodes.bullet_list),
-  wrappingInputRule(/^(\d{1,6})[.)] $/, nodes.ordered_list, (match) => ({ order: Number(match[1]) }), (match, previous) => previous.childCount + previous.attrs.order === Number(match[1])),
-  new InputRule(/^-?\s*\[([ xX])\] $/, (state, match, start, end) => {
-    const adjusted = state.tr.delete(start, end)
-    const $from = adjusted.selection.$from
-    const checked = match[1]?.toLowerCase() === "x"
-    if ($from.depth >= 3 && $from.node(-1).type === nodes.list_item && $from.node(-2).childCount === 1) {
-      const list = $from.node(-2)
-      if (list.type !== nodes.task_list) adjusted.setNodeMarkup($from.before(-2), nodes.task_list)
-      adjusted.setNodeMarkup($from.before(-1), null, { ...$from.node(-1).attrs, checked })
-      return adjusted
-    }
-    const staged = state.apply(adjusted)
-    let result: Transaction | null = null
-    wrapInList(nodes.task_list)(staged, (wrapped) => {
-      for (const step of wrapped.steps) adjusted.step(step)
-      adjusted.setSelection(TextSelection.create(adjusted.doc, wrapped.selection.from))
-      const item = adjusted.selection.$from
-      if (item.node(-1).type === nodes.list_item) {
-        adjusted.setNodeMarkup(item.before(-1), null, { id: newStructuralId(), checked })
-      }
-      result = adjusted
-    })
-    return result
-  }, { inCodeMark: false }),
-  wrappingInputRule(/^> $/, nodes.blockquote),
-  inlineRule(/(?:^|\s)(\*\*([^*\n]+)\*\*)$/, marks.bold),
-  inlineRule(/(?:^|\s)(\*([^*\n]+)\*)$/, marks.italic),
-  inlineRule(/(?:^|\s)(_(?!_)([^_\n]+)_)$/, marks.italic),
-  inlineRule(/(?:^|\s)(~~([^~\n]+)~~)$/, marks.strike),
-  inlineRule(/(?:^|\s)(`([^`\n]+)`)$/, marks.code),
-]
-
-export function ensureStructuralIds(tr: Transaction) {
-  const seen = new Set<string>()
-  tr.doc.descendants((node, position, parent) => {
-    if (!Object.hasOwn(node.attrs, "id") || node.type === nodes.mention) return
-    const previousId = typeof node.attrs.id === "string" ? node.attrs.id : ""
-    const id = previousId && !seen.has(previousId) ? previousId : newStructuralId()
-    seen.add(id)
-    const checked = node.type === nodes.list_item
-      ? parent?.type === nodes.task_list ? Boolean(node.attrs.checked) : null
-      : undefined
-    if (id !== previousId || (checked !== undefined && checked !== node.attrs.checked)) {
-      tr.setNodeMarkup(position, null, { ...node.attrs, id, ...(checked !== undefined && { checked }) })
-    }
+export function assignStructuralIds(tr: Transaction) {
+  const normalized = ensureDocumentIds(tr.doc)
+  if (normalized === tr.doc) return tr
+  normalized.descendants((node, pos) => {
+    if (node.attrs.id && tr.doc.nodeAt(pos)?.attrs.id !== node.attrs.id) tr.setNodeAttribute(pos, "id", node.attrs.id)
   })
   return tr
+}
+
+export function moveBlock(tr: Transaction, action: "duplicate" | "delete" | "up" | "down" | "move", position: number, target?: number) {
+  const { doc } = tr
+  const $from = doc.resolve(position)
+  const node = $from.depth === 0 && $from.nodeAfter
+  if (!node) return false
+  const index = $from.index()
+  if (action === "delete") {
+    tr.delete(position, position + node.nodeSize)
+    return true
+  }
+  if (action === "duplicate") {
+    tr.insert(position + node.nodeSize, node)
+    return true
+  }
+  const before = index > 0 ? position - doc.child(index - 1).nodeSize : undefined
+  const after = index + 1 < doc.childCount ? position + node.nodeSize + doc.child(index + 1).nodeSize : undefined
+  const to = action === "up" ? before : action === "down" ? after : target
+  if (to === undefined || to === position || to === position + node.nodeSize || to < 0 || to > doc.content.size || doc.resolve(to).depth !== 0) return false
+  tr.delete(position, position + node.nodeSize)
+  const destination = tr.mapping.map(to, -1)
+  tr.insert(destination, node)
+  tr.setSelection(Selection.near(tr.doc.resolve(destination)))
+  return true
 }

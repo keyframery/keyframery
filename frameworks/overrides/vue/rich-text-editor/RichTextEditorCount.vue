@@ -1,22 +1,35 @@
 <script lang="ts">
 import type { PartProps } from "@/lib/keyframery"
-import { parts } from "./parts"
+import { defaultLabel, parts, type LabelFor } from "./parts"
 
-type OwnProps = {}
+type OwnProps = { labelFor?: LabelFor; locale?: string; maxLength?: number }
 export type RichTextEditorCountProps = Omit<PartProps<typeof parts.Count>, keyof OwnProps> & OwnProps
 </script>
 
 <script setup lang="ts">
+import { computed } from "vue"
+
 defineOptions({ inheritAttrs: false })
-defineProps<OwnProps & /* @vue-ignore */ RichTextEditorCountProps>()
+const props = withDefaults(defineProps<OwnProps & /* @vue-ignore */ RichTextEditorCountProps>(), { labelFor: defaultLabel })
+
+const numberFormat = computed(() => {
+  try {
+    return new Intl.NumberFormat(props.locale)
+  } catch {
+    return new Intl.NumberFormat()
+  }
+})
 
 function countText({ words, characters, counts }: { words: number; characters: number; counts: string }) {
   if (counts === "none") return ""
-  const wordsText = `${words} ${words === 1 ? "word" : "words"}`
-  const charactersText = `${characters} ${characters === 1 ? "character" : "characters"}`
-  if (counts === "words") return wordsText
-  if (counts === "characters") return charactersText
-  return `${wordsText} · ${charactersText}`
+  const label = props.labelFor
+  const format = numberFormat.value.format
+  return [
+    counts !== "characters" && `${format(words)} ${words === 1 ? label("word", "word") : label("words", "words")}`,
+    counts !== "words" && (props.maxLength
+      ? `${format(characters)} / ${format(props.maxLength)} ${label("characters", "characters")}`
+      : `${format(characters)} ${characters === 1 ? label("character", "character") : label("characters", "characters")}`),
+  ].filter(Boolean).join(" · ")
 }
 </script>
 
@@ -24,9 +37,7 @@ function countText({ words, characters, counts }: { words: number; characters: n
   <parts.Count v-bind="$attrs">
     <template #render="scope" v-if="$slots.render"><slot name="render" v-bind="scope" /></template>
     <template #default="scope">
-      <slot v-bind="scope">
-        {{ countText(scope.state) }}
-      </slot>
+      <slot v-bind="scope">{{ countText(scope.state) }}</slot>
     </template>
   </parts.Count>
 </template>

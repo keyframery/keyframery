@@ -27,5 +27,14 @@ export { default as RichTextEditorClearDialog, type RichTextEditorClearDialogPro
 export { default as RichTextEditorSummary, type RichTextEditorSummaryProps } from "./RichTextEditorSummary.vue"
 export type {
   RichTextEditorOptions, DocumentV1, RichTextValue, EditorCommand, ChangeReason, EditorBookmark,
-  MentionItem, SlashItem, SearchContext,
+  MentionItem, SlashItem, SearchContext, RichTextEditorItem, RichTextEditorLabels,
 } from "@/components/keyframery/core/rich-text-editor-core"
+export { default as RichTextEditorBlockHandle, type RichTextEditorBlockHandleProps } from "./RichTextEditorBlockHandle.vue"
+export { default as RichTextEditorBlockInsert, type RichTextEditorBlockInsertProps } from "./RichTextEditorBlockInsert.vue"
+export { default as RichTextEditorBlockMenu, type RichTextEditorBlockMenuProps } from "./RichTextEditorBlockMenu.vue"
+export { default as RichTextEditorTablePicker, type RichTextEditorTablePickerProps } from "./RichTextEditorTablePicker.vue"
+export { default as RichTextEditorCellTools, type RichTextEditorCellToolsProps } from "./RichTextEditorCellTools.vue"
+export { default as RichTextEditorFindBar, type RichTextEditorFindBarProps } from "./RichTextEditorFindBar.vue"
+export { default as RichTextEditorCodeToolbar, type RichTextEditorCodeToolbarProps } from "./RichTextEditorCodeToolbar.vue"
+export { default as RichTextEditorImageToolbar, type RichTextEditorImageToolbarProps } from "./RichTextEditorImageToolbar.vue"
+export { commandMotion, panelMotion } from "./parts"

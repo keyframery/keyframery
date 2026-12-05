@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { PartProps } from "@/lib/keyframery"
-import { parts } from "./parts"
+import { highlightPreview, parts } from "./parts"
 
 type OwnProps = {}
 export type RichTextEditorPreviewProps = Omit<PartProps<typeof parts.Preview>, keyof OwnProps> & OwnProps
@@ -18,7 +18,7 @@ defineProps<OwnProps & /* @vue-ignore */ RichTextEditorPreviewProps>()
     <template #render="scope" v-if="$slots.render"><slot name="render" v-bind="scope" /></template>
     <template #default="scope">
       <slot v-bind="scope">
-        <div data-agent-hidden="" data-agent-secret="" v-html="scope.state.html" />
+        <div :key="scope.state.html" :ref="highlightPreview" data-agent-hidden="" data-agent-secret="" v-html="scope.state.html" />
       </slot>
     </template>
   </parts.Preview>
