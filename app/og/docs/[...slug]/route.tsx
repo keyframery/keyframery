@@ -3,6 +3,8 @@ import { notFound } from "next/navigation"
 import { ogImage } from "@site/lib/og"
 import { source } from "@site/lib/source"
 
+export const revalidate = false
+
 /* A social card per docs page: /og/docs/<path>/image.png */
 export async function GET(_req: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
   const { slug = [] } = await params

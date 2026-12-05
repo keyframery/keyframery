@@ -1,6 +1,8 @@
 import { allPosts } from "@site/lib/blog"
 import { SITE } from "@site/lib/shared"
 
+export const revalidate = false
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 const rfc822 = (day: string) => new Date(`${day}T12:00:00Z`).toUTCString()
 

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation"
 
 import { blog, longDate, readingTime } from "@site/lib/blog"
 
+export const revalidate = false
+
 /** The post's social card: Fumadocs' card is made for short docs titles, and a long post title runs into its description. */
 export async function GET(_req: Request, { params }: RouteContext<"/og/blog/[slug]/image.png">) {
   const { slug } = await params

@@ -1,4 +1,3 @@
-import { Suspense } from "react"
 import { findNeighbour } from "fumadocs-core/page-tree"
 import { DocsBody, DocsDescription, DocsPage, DocsTitle, MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/docs/page"
 import { createRelativeLink } from "fumadocs-ui/mdx"
@@ -27,15 +26,7 @@ function inline(text: string) {
   return text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))
 }
 
-export default function Page(props: Props) {
-  return (
-    <Suspense fallback={<DocsPage toc={[]}><div className="min-h-[60vh]" /></DocsPage>}>
-      <DocPageContent params={props.params} />
-    </Suspense>
-  )
-}
-
-async function DocPageContent(props: Props) {
+export default async function Page(props: Props) {
   const params = await props.params
   const page = source.getPage(params.slug)
   if (!page) notFound()

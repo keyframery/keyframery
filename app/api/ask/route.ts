@@ -18,6 +18,8 @@ import {
   sessionOf, sign, verified, verifyTurnstile, visitorCode,
 } from "./session"
 
+export const runtime = "nodejs"
+
 export const maxDuration = 60
 
 const noStore = { "Cache-Control": "no-store" }
