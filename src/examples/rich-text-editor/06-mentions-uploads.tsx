@@ -11,7 +11,7 @@ const draft: DocumentV1 = {
   ],
 }
 const directory = [
-  { id: "morgan", label: "Morgan Day", description: "Dispatch" },
+  { id: "morgan", label: "Morgan Day", description: "Dispatch", avatarUrl: "/demo/face-1.jpg" },
   { id: "mina", label: "Mina Patel", description: "Support" },
 ]
 

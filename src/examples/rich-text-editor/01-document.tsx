@@ -42,9 +42,18 @@ export default function DocumentExample() {
       })
       setSections(headings)
     }
-    updateOutline()
-    editor.on("update", updateOutline)
-    return () => { editor.off("update", updateOutline) }
+    const startOutline = () => {
+      if (editor.isDestroyed) return
+      updateOutline()
+      editor.on("update", updateOutline)
+    }
+    const supportsIdle = typeof window.requestIdleCallback === "function"
+    const pending = supportsIdle ? window.requestIdleCallback(startOutline, { timeout: 250 }) : window.setTimeout(startOutline, 0)
+    return () => {
+      if (supportsIdle) window.cancelIdleCallback(pending)
+      else window.clearTimeout(pending)
+      editor.off("update", updateOutline)
+    }
   }, [editor])
 
   return (

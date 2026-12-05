@@ -2,18 +2,35 @@
 // Draft with the local bridge. Dispatch stays a distinct action with an approval prompt for agents.
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
+import type { Editor } from "@tiptap/core"
 import { createAgent } from "@ui-sdk/react/agent"
 import { Button } from "@/components/ui/button"
 import { RichTextEditor } from "@/components/ui/rich-text-editor"
 
 export default function AgentComposer() {
-  const [status, setStatus] = useState<"idle" | "saved">("idle")
+  const editor = useRef<Editor | null>(null)
   const [message, setMessage] = useState("")
-  return <div className="w-full max-w-[630px] space-y-3">
-    <RichTextEditor label="Delivery follow-up" layout="composer" placeholder="Write a delivery update…" agentExcerpt saveState={status}
-      footerAction={<Button size="sm" variant="primary" data-agent-confirm="Send the delivery follow-up to Morgan"
-        onClick={() => setMessage("Mock reply sent")}>Send reply</Button>} />
+
+  function send() {
+    if (!editor.current?.getText().trim() || editor.current.view.composing) return
+    setMessage("Mock reply sent")
+  }
+
+  return <div className="w-full max-w-[630px] space-y-3" onKeyDownCapture={event => {
+    if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || event.altKey ||
+      event.shiftKey || event.nativeEvent.isComposing || editor.current?.view.composing) return
+    if (!editor.current?.view.dom.contains(event.target as Node)) return
+    event.preventDefault()
+    event.stopPropagation()
+    send()
+  }}>
+    <RichTextEditor label="Delivery follow-up" layout="composer" placeholder="Write a delivery update…" agentExcerpt counts="none"
+      onReady={instance => { editor.current = instance }}
+      footerAction={<Button type="button" size="sm" variant="primary" aria-label="Send reply" aria-keyshortcuts="Meta+Enter Control+Enter"
+        data-agent-confirm="Send the delivery follow-up to Morgan" onClick={send}>
+        Send <span aria-hidden className="opacity-70">⌘↵</span>
+      </Button>} />
     <div className="flex flex-wrap items-center gap-2">
       <Button size="sm" variant="ghost" onClick={async () => {
         const agent = createAgent()
@@ -22,7 +39,6 @@ export default function AgentComposer() {
         const result = await agent.act({ steps: [{ ref: editor.ref, action: "setValue", args: [{
           format: "markdown", content: "Hi Morgan,\n\nThe replacement is packed and will be collected this afternoon.",
         }] }] })
-        if (result.ok) setStatus("saved")
         setMessage(result.ok ? "Draft ready for review" : "Draft was kept")
       }}>Draft with agent</Button>
       <span className="text-xs text-muted-foreground" role="status">{message}</span>

@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react"
 import { createRoot } from "react-dom/client"
 import { createAgent } from "@ui-sdk/react/agent"
-import { Button } from "@ui-sdk/react/button"
 import { Extension, type Editor } from "@tiptap/core"
 
+import { Button } from "@/components/ui/button"
 import { RichTextEditor, type RichTextEditorProps } from "@/components/ui/rich-text-editor"
 import { createRichTextFixture, editorFixtureProps } from "./rich-text-editor"
 
@@ -34,6 +34,10 @@ const examples = {
   document: () => import("@/examples/rich-text-editor/01-document"),
   comment: () => import("@/examples/rich-text-editor/02-comment-composer"),
 }
+const people: Record<string, { description: string; avatarUrl?: string }> = {
+  morgan: { description: "Dispatch", avatarUrl: "/demo/face-1.jpg" },
+  mina: { description: "Support" },
+}
 
 export async function mountRichTextProof() {
   const name = new URLSearchParams(window.location.search).get("example")
@@ -50,6 +54,8 @@ export async function mountRichTextProof() {
   let v2: ProofOptions = {}
   let ready: Editor | undefined
   const onReady = (editor: Editor) => { ready = editor }
+  const searchMentions: NonNullable<RichTextEditorProps["searchMentions"]> = async (query, context) =>
+    (await fixture.searchMentions(query, context)).map(person => ({ ...person, ...people[person.id] }))
   const host = document.createElement("main")
   host.className = "mx-auto w-full max-w-4xl p-4"
   host.dataset.richTextProof = ""
@@ -63,6 +69,8 @@ export async function mountRichTextProof() {
     return <>
       <RichTextEditor key={state.epoch} {...config} {...options}
         onReady={onReady}
+        searchMentions={searchMentions}
+        onRetrySave={() => void fixture.save()}
         {...(customItems ? {
           extensions: [proofExtension],
           toolbar: ["bold", "|", customItem],
@@ -71,9 +79,10 @@ export async function mountRichTextProof() {
         } : {})}
       />
       <div className="mt-3 flex flex-wrap gap-3">
-        <Button onClick={() => void fixture.save()}>Save draft</Button>
-        <Button onClick={fixture.rollback}>Rollback failed draft</Button>
-        <Button data-agent-confirm="Send the reply to Morgan" onClick={() => void fixture.send()}>Send reply</Button>
+        <Button type="button" size="sm" onClick={() => void fixture.save()}>Save draft</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={fixture.rollback}>Rollback failed draft</Button>
+        <Button type="button" size="sm" variant="primary" data-agent-confirm="Send the reply to Morgan"
+          onClick={() => void fixture.send()}>Send reply</Button>
       </div>
       <output data-proof-epoch={state.epoch} data-proof-save={state.saveState} data-proof-sent={state.sent} />
     </>
