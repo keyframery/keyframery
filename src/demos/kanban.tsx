@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Circle, CircleCheck, CircleDot, Ellipsis, GripVertical, ListFilter, PanelRightOpen, Play, Plus, Square, SquareCheck, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Circle, CircleCheck, Ellipsis, GripVertical, ListFilter, PanelRightOpen, Play, Plus, Square, SquareCheck, X } from "lucide-react"
 import { createAgent } from "@ui-sdk/react/agent"
 
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -20,7 +20,7 @@ import {
   Kanban, KanbanActions, KanbanAddTrigger, KanbanBulkActions, KanbanCard, KanbanCardCover, KanbanCardHandle,
   KanbanCardMeta, KanbanCardSelect, KanbanCardTitle, KanbanCollapseTrigger, KanbanColumn, KanbanColumnBody,
   KanbanColumnCount, KanbanColumnHandle, KanbanColumnHeader, KanbanColumnPicker, KanbanColumnReason, KanbanColumnTitle, KanbanDropIndicator,
-  KanbanEditor, KanbanEmpty, KanbanList, KanbanStatus, KanbanViewport, capacityReason, useKanban, useKanbanState,
+  KanbanEditor, KanbanEmpty, KanbanList, KanbanStatus, KanbanViewport, capacityReason, kanbanProjection, useKanban, useKanbanState,
   type KanbanChangeDetails, type KanbanOptions, type KanbanState, type KanbanValue, type SaveState,
 } from "@/components/ui/kanban"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
@@ -88,7 +88,6 @@ const checkout = [
 
 const owners: Record<string, string> = { AG: "Amara Gill", JL: "Jules Lee", MR: "Mina Rao", SN: "Sam Nordin" }
 const metadataById: Record<string, { label: string; owner: string; date?: string }> = {}
-const statusIcon: Record<string, Glyph> = { ready: Circle, progress: CircleDot, review: ArrowUpRight, shipped: CircleCheck }
 const releaseValue: KanbanValue = { columnOrder: [], columns: {}, cards: {}, cardOrder: {} }
 for (const [id, title, cards] of checkout) {
   releaseValue.columnOrder.push(id)
@@ -137,8 +136,20 @@ function Icon({ icon: Glyph }: { icon: Glyph }) {
   return <Glyph aria-hidden="true" width={16} height={16} strokeWidth={1.5} />
 }
 
+function ColumnIcon({ id }: { id: string }) {
+  if (id === "shipped") return <Icon icon={CircleCheck} />
+  if (id !== "progress" && id !== "review") return <Icon icon={Circle} />
+  return (
+    <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d={id === "progress" ? "M12 12V4a8 8 0 0 1 8 8Z" : "M12 12V4a8 8 0 1 1-8 8Z"} fill="currentColor" />
+    </svg>
+  )
+}
+
 const ghost = "bg-none! shadow-none! hover:bg-accent data-open:bg-accent"
 const smallKey = `h-7 w-7 shrink-0 px-0 text-muted-foreground ${ghost}`
+const headerGhost = `text-muted-foreground ${ghost}`
 const panel = "grid gap-4"
 const row = "flex min-w-0 items-center gap-2"
 
@@ -158,16 +169,24 @@ function LabelDot({ label }: { label: string }) {
   return <span data-kanban-label-dot={label.toLowerCase()} aria-hidden="true" />
 }
 
+const avatarHues = [263, 185, 228, 310, 28, 150, 63, 350]
+function assigneeHue(name: string) {
+  let hash = 2166136261
+  for (const char of name) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619)
+  return avatarHues[(hash >>> 0) % avatarHues.length]
+}
+
 function CardMeta({ id, detail }: { id: string; detail?: Detail }) {
   const metadata = metadataById[id]
   const label = detail?.label ?? metadata?.label
   const due = detail?.due ?? metadata?.date
+  const owner = metadata && owners[metadata.owner]
   if (!label && !due && !metadata) return null
   return (
     <KanbanCardMeta value={id} className="flex min-w-0 items-center gap-2">
       {label && <span data-kanban-card-label className="flex min-w-0 items-center gap-1.5" aria-label={label}><LabelDot label={label} /><span className="truncate">{label}</span></span>}
       {due && <span data-kanban-due data-overdue={due < checkoutToday ? "" : undefined} className="flex items-center gap-1 whitespace-nowrap"><Icon icon={CalendarDays} />{shortDate.format(new Date(due))}</span>}
-      {metadata && <Avatar data-kanban-assignee size="sm" role="img" aria-label={owners[metadata.owner]}><AvatarFallback>{metadata.owner}</AvatarFallback></Avatar>}
+      {owner && <Avatar data-kanban-assignee size="sm" role="img" aria-label={owner} style={{ "--kanban-avatar-hue": assigneeHue(owner) } as React.CSSProperties}><AvatarFallback>{metadata.owner}</AvatarFallback></Avatar>}
     </KanbanCardMeta>
   )
 }
@@ -464,7 +483,7 @@ function ColumnActions({ id, order, setLimit }: { id: string; order: string[]; s
     (s) => [s.value.columns[id], s.collapsed.includes(id), s.value.cardOrder[id]?.length === 0, writable(s)] as const, sameFields)
   const index = order.indexOf(id)
   return (
-    <Menu>
+    <Menu presentation="popover">
       <MenuTrigger aria-label={`Actions for ${column.title}`} render={<Button variant="ghost" size="icon-sm" className={ghost} />}><Icon icon={Ellipsis} /></MenuTrigger>
       <MenuContent className="min-w-40" align="end">
         {editable && <MenuItem value="rename" onSelect={() => board.edit("column", id)}>Rename column</MenuItem>}
@@ -509,8 +528,9 @@ const Ticket = React.memo(function Ticket({ id, column, metadata, covers, detail
           <MenuTrigger aria-label={`Actions for ${id}`} disabled={disabled} render={<Button variant="ghost" size="icon-sm" className={ghost} />}><Icon icon={Ellipsis} /></MenuTrigger>
           <MenuContent className="min-w-36" align="end">
             <MenuItem value="details" onSelect={() => openDetails(id)}>Open details</MenuItem>
+            {selectable && <MenuItem value="select" onSelect={(event) => board.selectCard(id, event)}>{selected ? "Deselect" : "Select"}</MenuItem>}
             {editable && <>
-              <MenuItem value="move" onSelect={() => openMove([id])}>Move card</MenuItem>
+              <MenuItem value="move" onSelect={() => openMove([id])}>Move to…</MenuItem>
               <MenuItem value="edit" onSelect={() => board.edit("card", column, id)}>Edit title</MenuItem>
               <MenuItem value="remove" destructive onSelect={() => { board.requestRemoveCard(id) }}>Remove card</MenuItem>
             </>}
@@ -550,7 +570,7 @@ const Column = React.memo(function Column({ id, counts, metadata, covers, detail
     <KanbanColumn value={id}>
       <KanbanColumnHeader value={id}>
         <span data-kanban-status-icon data-shipped={id === "shipped" ? "" : undefined} data-kanban-header-extra>
-          <Icon icon={statusIcon[id] ?? Circle} />
+          <ColumnIcon id={id} />
         </span>
         <KanbanColumnTitle value={id}>{column.title}</KanbanColumnTitle>
         {counts && <KanbanColumnCount value={id} />}
@@ -582,12 +602,12 @@ const Column = React.memo(function Column({ id, counts, metadata, covers, detail
   )
 })
 
-function ColumnPicker() {
+function ColumnPicker({ counts }: { counts: boolean }) {
   const board = useKanban()
-  const [value, activeColumn, aim] = useKanbanState((s) => [s.value, s.activeColumn,
-    s.drag?.kind === "card" && !s.drag.pointer ? s.drag.target : null] as const, sameFields)
+  const [value, activeColumn, drag, wipMode] = useKanbanState((s) => [s.value, s.activeColumn, s.drag, s.wipMode] as const, sameFields)
   const order = value.columnOrder
   const index = Math.max(0, order.indexOf(activeColumn))
+  const aim = drag?.kind === "card" && !drag.pointer ? drag.target : null
   const target = aim?.columnId !== order[index] ? aim : null
   if (!order.length) return null
   return (
@@ -595,8 +615,8 @@ function ColumnPicker() {
       <KanbanColumnPicker aria-label="Board columns">
         <Choice name="Column" value={order[index]} items={order.map((id) => {
           const column = value.columns[id]
-          const count = value.cardOrder[id].length
-          return { id, title: `${column.title} · ${count}${column.wipLimit === undefined ? "" : ` / ${column.wipLimit}`}` }
+          const { projected, limit } = kanbanProjection({ value, drag, wipMode }, id)
+          return { id, title: counts ? `${column.title} · ${projected}${limit === undefined ? "" : ` / ${limit}`}` : column.title }
         })} onChange={(id) => board.showColumn(id)} />
         <span dir="ltr" className="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{index + 1} / {order.length}</span>
         <Button variant="ghost" className={smallKey} aria-label="Previous column" disabled={index === 0} onClick={() => board.showColumn(order[index - 1])}><span className="rtl:rotate-180"><Icon icon={ArrowLeft} /></span></Button>
@@ -679,9 +699,9 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
           <h2 className="font-semibold tracking-tight">{label}</h2>
         </div>
         <div className={row}>
-          {story && <Button data-kanban-replay size="icon-sm" variant="ghost" className={ghost} aria-label="Replay" onClick={replay}><Icon icon={Play} /></Button>}
+          {story && <Button data-kanban-replay size="icon-sm" variant="ghost" className={headerGhost} aria-label="Replay" onClick={replay}><Icon icon={Play} /></Button>}
           {fixture !== "large" && fixture !== "fulfilment" && <Menu presentation="popover">
-            <MenuTrigger aria-label={filter ? `Filter, ${filter} active` : "Filter"} render={<Button variant="ghost" size="sm" className={ghost} />}>
+            <MenuTrigger aria-label={filter ? `Filter, ${filter} active` : "Filter"} render={<Button variant="ghost" size="sm" className={`${headerGhost} @max-[399px]:px-1.75`} />}>
               <Icon icon={ListFilter} /><span className="hidden @min-[400px]:inline">Filter</span>
               {filter && <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">1</span>}
             </MenuTrigger>
@@ -706,7 +726,7 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
         <Button type="submit" size="sm">Go to card</Button>
       </form>}
       {fixture === "fulfilment" && <FulfilmentCommands />}
-      <ColumnPicker />
+      <ColumnPicker counts={counts} />
       <KanbanViewport>
         {(columnOrder.length ? columnOrder : value.columnOrder).map((id) => value.columns[id] && (
           <Column key={id} id={id} counts={counts} metadata={metadata} covers={covers} details={details} openDetails={setDetailId} openMove={setMove} setLimit={setLimitId} />
@@ -715,13 +735,10 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
         {editing && <div data-kanban-add-column data-editing={editor?.kind === "column" && !editor.columnId ? "" : undefined}>
           {editor?.kind === "column" && !editor.columnId
             ? <InlineEditor />
-            : <KanbanAddTrigger kind="column"><Icon icon={Plus} /><span data-kanban-new-column-label>Add column</span></KanbanAddTrigger>}
+            : <KanbanAddTrigger kind="column"><Icon icon={Plus} /><span data-kanban-new-column-label aria-hidden="true">Add column</span></KanbanAddTrigger>}
         </div>}
       </KanbanViewport>
       {selected.length > 0 && <BulkActions selected={selected} value={value} mode={wipMode} editable={editing} filtered={Boolean(visibleCardIds)} />}
-      <footer data-kanban-footer className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
-        <span>{count} {count === 1 ? "card" : "cards"} · {value.columnOrder.length} {value.columnOrder.length === 1 ? "column" : "columns"}</span>
-      </footer>
       {saveState.status !== "idle" && <KanbanStatus data-kanban-save>
         {saveState.status === "rejected" ? saveState.message : saveState.status === "saving" ? "Saving…" : "Saved"}
         {saveState.status === "rejected" && <Button size="sm" variant="ghost" onClick={(event) => onRetry(event.nativeEvent)}>Retry</Button>}
@@ -836,7 +853,7 @@ function ControlledBoard({ fixture, initialValue, density, controlsStyle, progre
     }, rejectMove ? 1100 : 420)
   }
   return (
-    <div ref={frame} className="relative w-full min-w-0 max-w-[var(--kanban-demo-width,76.25rem)]">
+    <div ref={frame} data-kanban-triage={fixture === "triage" ? "" : undefined} className="relative w-full min-w-0 max-w-[var(--kanban-demo-width,76.25rem)]">
       <Kanban
         label={label}
         value={value}

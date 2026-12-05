@@ -1229,6 +1229,7 @@ export const kanban = definePrimitive({
         const state = store.get()
         const column = state.drag?.target?.columnId
         const list = kind === "card" && column && openSlot(state, column) ? context.element("list", column) : undefined
+        const reason = kind === "card" && column ? context.element("column-reason", column) : undefined
         const end = list?.hasAttribute("data-drop-end")
         const anchor = end ? list : list?.querySelector<HTMLElement>(":scope > [data-drop-before]")
         // Read the painted slot while its surrounding cards make room, including in a scrolled list.
@@ -1245,13 +1246,17 @@ export const kanban = definePrimitive({
           preview.el.style.inlineSize = `${Number.parseFloat(slot.width) * zoom}px`
           preview.el.style.blockSize = `${height}px`
           preview.move(event.clientX + left - origin.left, event.clientY + top - origin.top)
-          const reason = column ? context.element("column-reason", column) : undefined
-          return [anchor, list, reason].some(el => el?.getAnimations().some(animation => animation.playState === "running"))
         } else {
           preview.el.style.inlineSize = `${origin.width}px`
           preview.el.style.blockSize = `${origin.height}px`
-          preview.move(x, y)
+          const notice = reason?.hasAttribute("data-open") ? reason.getBoundingClientRect() : undefined
+          const left = origin.left + x - event.clientX
+          const top = origin.top + y - event.clientY
+          const coversNotice = notice && left < notice.right && left + origin.width > notice.left &&
+            top < notice.bottom && top + origin.height > notice.top
+          preview.move(x, coversNotice ? y + notice.bottom - top + 4 : y)
         }
+        return [anchor, list, reason].some(el => el?.getAnimations().some(animation => animation.playState === "running"))
       }
       const scroll = (now: number) => {
         frame = 0
