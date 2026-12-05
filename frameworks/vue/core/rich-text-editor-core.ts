@@ -1152,7 +1152,7 @@ const richTextEditor = definePrimitive({
         draggedBlock = undefined
         release()
         element.removeAttribute("data-dragging")
-        context.element("viewport")?.querySelector("[data-editor-drop]")?.removeAttribute("data-editor-drop")
+        context.element("viewport")?.removeAttribute("data-editor-drop")
       }
       const click = (event: MouseEvent) => {
         const action = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-editor-action]")?.dataset.editorAction : undefined
@@ -1190,12 +1190,13 @@ const richTextEditor = definePrimitive({
         element.removeEventListener("click", click)
         element.removeEventListener("mousedown", keepCodeSelection)
         element.removeEventListener("focusout", codeFocusSettled)
-        stopDrag()
+        if (kind === "block-handle") stopDrag()
       }
     }
     const bindViewportEvents = (element: HTMLElement) => {
-      const root = element.closest<HTMLElement>("[data-slot=rich-text-editor]") ?? element
       const owner = element.ownerDocument
+      let root: HTMLElement | undefined
+      let disposed = false
       const mouse = (event: PointerEvent) => {
         if (!(event.target instanceof Element) || event.pointerType === "touch" || store.get().readOnly || draggedBlock || grabbedBlock && event.buttons) return
         const state = store.get()
@@ -1230,7 +1231,8 @@ const richTextEditor = definePrimitive({
         }
       }
       const leave = () => {
-        if (store.get().panel === "block" || store.get().panel === "turn-into" || store.get().panel === "table" || insertBelow) return
+        const { panel } = store.get()
+        if (draggedBlock || grabbedBlock || panel === "block" || panel === "turn-into" || panel === "table" || insertBelow) return
         hoveredBlock = null
         hoveredCell = null
         hoveredCode = null
@@ -1242,17 +1244,27 @@ const richTextEditor = definePrimitive({
           ?? topLevelBlock(owner.elementFromPoint(event.clientX, event.clientY))
         const rect = block?.getBoundingClientRect()
         const after = !!rect && event.clientY > rect.top + rect.height / 2
-        return { block, after }
+        return { block, rect, after }
       }
       const dragOver = (event: DragEvent) => {
         if (draggedBlock === undefined) return
         event.preventDefault()
         event.stopImmediatePropagation()
         if (event.dataTransfer) event.dataTransfer.dropEffect = "move"
-        const { block, after } = dropTarget(event)
-        const marker = element.querySelector("[data-editor-drop]")
-        if (marker !== block) marker?.removeAttribute("data-editor-drop")
-        block?.setAttribute("data-editor-drop", after ? "after" : "before")
+        const { rect, after } = dropTarget(event)
+        if (!rect) {
+          element.removeAttribute("data-editor-drop")
+          return
+        }
+        // Keep the indicator outside the document so ProseMirror leaves it in place.
+        const viewport = element.getBoundingClientRect()
+        element.style.setProperty("--rte-drop-x", `${rect.left - viewport.left + element.scrollLeft}px`)
+        element.style.setProperty("--rte-drop-y", `${(after ? rect.bottom - 2 : rect.top) - viewport.top + element.scrollTop}px`)
+        element.style.setProperty("--rte-drop-width", `${rect.width}px`)
+        element.setAttribute("data-editor-drop", after ? "after" : "before")
+      }
+      const dragLeave = (event: DragEvent) => {
+        if (!(event.relatedTarget instanceof Node) || !element.contains(event.relatedTarget)) element.removeAttribute("data-editor-drop")
       }
       const drop = (event: DragEvent) => {
         const source = draggedBlock
@@ -1266,7 +1278,7 @@ const richTextEditor = definePrimitive({
           editor.block("move", source.position, position + (after ? size : 0))
         }
         draggedBlock = undefined
-        element.querySelector("[data-editor-drop]")?.removeAttribute("data-editor-drop")
+        element.removeAttribute("data-editor-drop")
       }
       const click = (event: MouseEvent) => {
         const link = event.target instanceof Element ? event.target.closest("a[href]") : null
@@ -1277,15 +1289,23 @@ const richTextEditor = definePrimitive({
           if (setPanel("link", event)) keyboardAnchor = editor.view.dom
         })
       }
-      root.addEventListener("pointermove", mouse)
-      root.addEventListener("pointerleave", leave)
+      // Some adapters bind the viewport before it becomes a child of the root.
+      queueMicrotask(() => {
+        if (disposed) return
+        root = context.element("root") ?? element.closest<HTMLElement>("[data-slot=rich-text-editor]") ?? element
+        root.addEventListener("pointermove", mouse)
+        root.addEventListener("pointerleave", leave)
+      })
       element.addEventListener("dragover", dragOver, true)
+      element.addEventListener("dragleave", dragLeave, true)
       element.addEventListener("drop", drop, true)
       element.addEventListener("click", click)
       return () => {
-        root.removeEventListener("pointermove", mouse)
-        root.removeEventListener("pointerleave", leave)
+        disposed = true
+        root?.removeEventListener("pointermove", mouse)
+        root?.removeEventListener("pointerleave", leave)
         element.removeEventListener("dragover", dragOver, true)
+        element.removeEventListener("dragleave", dragLeave, true)
         element.removeEventListener("drop", drop, true)
         element.removeEventListener("click", click)
       }
@@ -1294,13 +1314,15 @@ const richTextEditor = definePrimitive({
       let previousWidth = -1
       let previousItems: Tool[] | undefined
       let content: HTMLElement | undefined
-      const root = bubble ? element : element.closest<HTMLElement>("[data-slot=rich-text-editor]") ?? element
+      const measureRoot = () => bubble ? element
+        : context.element("root") ?? element.closest<HTMLElement>("[data-slot=rich-text-editor]") ?? element
       const window = element.ownerDocument.defaultView
       const sticky = () => {
         if (bubble || store.get().toolbar !== "sticky") {
           element.removeAttribute("data-stuck")
           return
         }
+        const root = measureRoot()
         const composer = element.closest("[data-editor-composer-row]")
         const rail = (composer ?? element).getBoundingClientRect()
         const bounds = root.getBoundingClientRect()
@@ -1311,6 +1333,7 @@ const richTextEditor = definePrimitive({
       }
       const update = () => {
         sticky()
+        const root = measureRoot()
         const state = store.get()
         const tools = bubble ? state.bubbles : state.tools
         const target = root.querySelector<HTMLElement>("[data-slot=rich-text-editor-editable]") ?? undefined

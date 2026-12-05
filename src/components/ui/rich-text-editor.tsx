@@ -1042,18 +1042,18 @@ export const editorCSS = `
 .kf-editor-text .column-resize-handle { position: absolute; inset-block: 0; inset-inline-end: -1px; inline-size: 1px; z-index: 3; background: color-mix(in oklab, var(--ring) 42%, transparent); }
 .kf-editor-text .resize-cursor { cursor: col-resize; }
 .kf-editor-text .ProseMirror-dropcursor-block { background: var(--ring); }
-.kf-editor-text [data-editor-drop] { position: relative; }
-.kf-editor-text [data-editor-drop]::after {
+.kf-editor-text[data-editor-drop] { position: relative; }
+.kf-editor-text[data-editor-drop]::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
+  left: var(--rte-drop-x);
+  top: var(--rte-drop-y);
+  inline-size: var(--rte-drop-width);
   block-size: 2px;
   border-radius: 1px;
   background: var(--ring);
   pointer-events: none;
 }
-.kf-editor-text [data-editor-drop="after"]::after { inset-block-start: auto; inset-block-end: 0; }
 .kf-editor-text .ProseMirror-gapcursor { display: none; position: absolute; pointer-events: none; }
 .kf-editor-text .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
 .kf-editor-text .ProseMirror-gapcursor::after { content: ""; display: block; inline-size: 1em; border-block-start: 1px solid currentColor; }
