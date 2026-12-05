@@ -1079,23 +1079,35 @@ export const kanban = definePrimitive({
         const from = layer.el.getBoundingClientRect()
         if (win.matchMedia("(prefers-reduced-motion: reduce)").matches) { layer.remove(); return }
         let timer: number | undefined
+        let landing: HTMLElement | undefined
         const clear = () => {
           win.clearTimeout(timer)
           layer.remove()
+          landing?.removeAttribute("data-kanban-landing")
           if (cleanupPreview === clear) cleanupPreview = undefined
         }
         cleanupPreview = clear
         win.requestAnimationFrame(() => {
           if (cleanupPreview !== clear) return
-          const to = target()?.getBoundingClientRect()
+          const el = target()
+          const to = el?.getBoundingClientRect()
           const near = to && to.width && to.height && to.right > 0 && to.left < win.innerWidth && to.bottom > 0 && to.top < win.innerHeight
-          layer.el.style.setProperty("--kanban-settle-x", near ? `${to.left - from.left}px` : "0px")
-          layer.el.style.setProperty("--kanban-settle-y", near ? `${to.top - from.top}px` : "0px")
+          // Fly the copy from where it was let go into the card's new place. The card waits
+          // under it, unseen, so the board never shows the card twice.
+          if (near) {
+            const left = Number.parseFloat(layer.el.style.left) || from.left
+            const top = Number.parseFloat(layer.el.style.top) || from.top
+            layer.el.style.translate = `${to.left - left}px ${to.top - top}px`
+            landing = el
+            landing?.setAttribute("data-kanban-landing", "")
+          }
           const styles = win.getComputedStyle(viewport)
           const flourished = Number(styles.getPropertyValue("--kf-flourish")) > 0
           layer.el.style.setProperty("--kanban-settle-ease", styles.getPropertyValue(flourished ? "--ease-spring" : "--ease-house"))
           layer.el.dataset.kanbanSettling = near ? "move" : "fade"
-          layer.el.addEventListener("transitionend", clear, { once: true })
+          layer.el.addEventListener("transitionend", (event) => {
+            if (event.target === layer.el && (event.propertyName === "translate" || event.propertyName === "opacity")) clear()
+          })
           const speed = Number.parseFloat(styles.getPropertyValue("--kf-speed")) || 1
           timer = win.setTimeout(clear, 350 * speed + 30)
         })
