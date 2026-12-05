@@ -1676,19 +1676,19 @@
       "moves": [
         [
           "Press",
-          "Formatting keys settle into their pressed state, and mixed selections retain a distinct underline."
+          "A formatting key takes a quiet filled state while its mark is active."
         ],
         [
           "Rise",
-          "Selection tools and insertion choices open from the active text or command."
-        ],
-        [
-          "Draw",
-          "Task boxes mark completion without moving the caret."
+          "Selection tools and command menus appear beside their anchor."
         ],
         [
           "Glide",
-          "The selected suggestion follows the keyboard or pointer through the result list."
+          "The highlighted result follows the arrow keys in an open suggestion list."
+        ],
+        [
+          "Preview",
+          "An insertion guide shows where a dragged block will land."
         ]
       ]
     },

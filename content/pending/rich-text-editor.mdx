@@ -1,15 +1,98 @@
-<Callout>
-  Give the editor a visible label and keep the value format fixed for its lifetime. Use a framework key when switching drafts and resetting their history.
-</Callout>
+## Add your own features
 
-### Choose a draft format
+Use `extensions` to append your own Tiptap extensions or extensions from npm. The [Custom extension example](#custom-extension) adds a review stamp and runs the same command from the toolbar, selection menu and slash menu.
 
-JSON preserves all supported marks, document directions, stable IDs and structure. HTML is a sanitized semantic projection. Markdown supports headings, common marks, fenced code, tasks and simple tables. When Markdown cannot represent formatting or an entity ID, the editor reports the loss through `onImportWarning`. Use JSON for a lossless working draft.
+### Configure the built-ins
 
-### Save and upload
+Pass `starterKit` options to configure the standard editing tools. Use `features` for the rest of the editor and `headingLevels` to choose the headings offered when writing.
 
-Accept each local value immediately. The host owns persistence, conflict handling and send. Keep an acknowledged revision so a failed save can be retried or explicitly restored. An image upload receives an abort signal and progress callback. The placeholder stays local until an allowed image URL and alt text are available. A decorative image can explicitly use empty alt text.
+Set a feature to `false` to turn it off. `tables`, `images`, `link`, `placeholder` and `codeBlock` also accept extension options.
 
-### Agents
+```tsx
+<RichTextEditor
+  label="Field notes"
+  starterKit={{ horizontalRule: false }}
+  features={{ tables: false, link: { autolink: false } }}
+  headingLevels={[1, 2]}
+/>
+```
 
-The editor exposes drafting, insertion and formatting actions. Draft values are redacted by default. `agentExcerpt` allows a short summary when the host's privacy policy permits it. Clear and replacement route through confirmation. A host that adds Send supplies its own approval requirement.
+### Arrange the commands
+
+Pass `toolbar={true}` for the default toolbar or `toolbar={false}` to leave the selection toolbar, slash menu and block handle. A list can combine built-in IDs, `"|"` separators and custom items. The same item can appear in `bubbleMenu` and `slashCommands`.
+
+`isActive` controls the pressed state and `isDisabled` checks whether the command can run in the current selection. Set `shortcut` on a toolbar or selection toolbar item to run its command from the editor. `Mod` resolves to Command on Apple platforms and Control elsewhere.
+
+```tsx
+"use client"
+
+import { Highlighter } from "lucide-react"
+import { RichTextEditor, type RichTextEditorItem } from "@/components/keyframery/rich-text-editor"
+
+const highlight: RichTextEditorItem = {
+  id: "review-highlight",
+  label: "Highlight for review",
+  icon: Highlighter,
+  shortcut: "Mod+Shift+H",
+  isActive: editor => editor.isActive("highlight"),
+  isDisabled: editor => !editor.can().toggleHighlight(),
+  run: editor => editor.chain().focus().toggleHighlight().run(),
+}
+
+export function ReviewNotes() {
+  return <RichTextEditor label="Review notes"
+    toolbar={["heading", "|", "bold", "italic", highlight]}
+    bubbleMenu={["bold", "link", highlight]}
+    slashCommands={[highlight]} />
+}
+```
+
+### Work with the editor instance
+
+`onReady` gives you the Tiptap `Editor` after it mounts. Use it for commands, selection, or a host feature such as the live outline in the [Document example](#document).
+
+```tsx
+"use client"
+
+import { useRef } from "react"
+import type { Editor } from "@tiptap/core"
+import { Button } from "@/components/keyframery/button"
+import { RichTextEditor } from "@/components/keyframery/rich-text-editor"
+
+export function Draft() {
+  const editor = useRef<Editor | null>(null)
+
+  return (
+    <>
+      <RichTextEditor label="Release notes" onReady={instance => { editor.current = instance }} />
+      <Button onClick={() => editor.current?.chain().focus().selectAll().run()}>
+        Select draft
+      </Button>
+    </>
+  )
+}
+```
+
+### Translate the tools
+
+Set `locale` for word and character segmentation, `dir` for reading direction, and `labels` for the copy in the controls. Use a built-in item ID for a command label.
+
+```tsx
+<RichTextEditor label="Notes de livraison" locale="fr"
+  placeholder="Tapez / pour les commandes"
+  labels={{ bold: "Gras", italic: "Italique", link: "Lien", find: "Rechercher", cancel: "Annuler" }} />
+```
+
+## Choose a draft format
+
+Keep the value format fixed for the life of the editor. Use a React key when switching draft identities. Pass `defaultValue` for an uncontrolled editor or `value` with `onValueChange` when the host owns the state. Accept the candidate synchronously before saving it. Call `details.cancel()` to refuse it.
+
+Versioned JSON retains the supported structure, IDs, marks and directions. HTML is a sanitized semantic projection. Markdown preserves standard syntax for common marks, code, tasks and simple tables. Use `onImportWarning` to surface format loss, including style information or mention IDs that Markdown cannot carry.
+
+## Save and upload
+
+The host owns persistence, conflict handling and send. Pass the current `saveState` and keep the last acknowledged revision so the host can retry a failed save or restore that version. `uploadImage` receives the file, a stable ID, an abort signal and a progress callback. Uploads stay local until the editor has an allowed URL and alternative text. An explicitly decorative image uses empty alt text.
+
+## Agents
+
+The UI SDK bridge exposes drafting, insertion and formatting actions. Draft values are redacted by default. Set `agentExcerpt` to allow a bounded plain-text summary when host policy permits it. Clear and replacement use confirmation. A host that offers Send supplies its own approval.

@@ -1387,32 +1387,108 @@
       "Focus the selection toolbar when open, or the fixed toolbar."
     ],
     [
-      "ArrowLeft / ArrowRight",
-      "Move through the focused formatting toolbar."
+      "Alt+Shift+B",
+      "Focus the handle for the current block. Press Enter to open its actions."
     ],
     [
-      "Ctrl / ⌘ + B, I, U",
+      "ArrowLeft / ArrowRight",
+      "Move between commands in the focused toolbar."
+    ],
+    [
+      "Enter / Space",
+      "Activate a focused command or toggle a focused task."
+    ],
+    [
+      "Ctrl / ⌘ + B / I / U",
       "Toggle bold, italic or underline."
     ],
     [
-      "Ctrl / ⌘ + Shift+X or E",
-      "Toggle strike with Shift+X, or inline code with E."
+      "Ctrl / ⌘ + Shift+X",
+      "Toggle strikethrough."
+    ],
+    [
+      "Ctrl / ⌘ + E",
+      "Toggle inline code."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+H",
+      "Toggle highlight."
+    ],
+    [
+      "Ctrl / ⌘ + , / .",
+      "Toggle subscript or superscript."
     ],
     [
       "Ctrl / ⌘ + K",
-      "Open the link form. Escape restores the editor selection."
+      "Open link editing for the selection."
+    ],
+    [
+      "Ctrl / ⌘ + F",
+      "Open find and replace inside the editor."
+    ],
+    [
+      "Enter / Shift+Enter",
+      "Go to the next or previous result from the find field."
     ],
     [
       "Ctrl / ⌘ + Z / Shift+Z",
-      "Undo and redo. Ctrl+Y also redoes on Windows."
+      "Undo or redo. Ctrl+Y also redoes on Windows."
+    ],
+    [
+      "Ctrl / ⌘ + A",
+      "Select the editor content."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+V",
+      "Paste plain text where supported by the browser."
+    ],
+    [
+      "Ctrl / ⌘ + Alt+0",
+      "Switch to a paragraph."
+    ],
+    [
+      "Ctrl / ⌘ + Alt+1 / 2 / 3",
+      "Switch to the chosen heading level."
+    ],
+    [
+      "Ctrl / ⌘ + Alt+C",
+      "Toggle a code block."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+E / J",
+      "Center or justify the text."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+B",
+      "Toggle a quote."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+7 / 8 / 9",
+      "Toggle a numbered, bulleted or task list."
     ],
     [
       "Shift+Enter",
-      "Insert a line break."
+      "Insert a line break in the document."
     ],
     [
-      "ArrowUp / ArrowDown, Enter",
-      "Browse and choose an open suggestion or menu item."
+      "Backspace",
+      "Restore the literal text immediately after an input rule changes it."
+    ],
+    [
+      "/, @, :",
+      "Open block commands, mention suggestions or emoji suggestions while typing."
+    ],
+    [
+      "ArrowUp / ArrowDown",
+      "Move through an open menu or suggestion list."
+    ],
+    [
+      "Home / End / Page Up / Page Down",
+      "Jump through an open menu or suggestion list."
+    ],
+    [
+      "Enter",
+      "Choose the highlighted suggestion or apply the active edit form."
     ],
     [
       "Tab / Shift+Tab",
@@ -1420,7 +1496,11 @@
     ],
     [
       "Escape",
-      "Close the current panel. In the editor, Escape then Tab leaves a table or list."
+      "Close the active panel. In the editor, Escape then Tab leaves a table or list."
+    ],
+    [
+      "Ctrl / ⌘ + Enter",
+      "Exit a code block, or send from the comment composer example."
     ]
   ]
 }

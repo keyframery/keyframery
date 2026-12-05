@@ -3652,27 +3652,77 @@
     [
       "--rich-text-editor-toolbar",
       "Formatting rail",
-      "--muted"
+      "45% muted mixed with the editor surface"
     ],
     [
       "--rich-text-editor-selection",
-      "Selected text",
-      "--accent"
+      "Text selection",
+      "22% primary mixed with accent"
     ],
     [
       "--rich-text-editor-radius",
       "Editor corners",
-      "12px"
+      "14px"
     ],
     [
       "--rich-text-editor-measure",
       "Document reading measure",
-      "64ch"
+      "68ch"
     ],
     [
       "--rich-text-editor-min-height",
       "Minimum writing height",
       "12rem"
+    ],
+    [
+      "--rich-text-editor-popup",
+      "Popup surface",
+      "--popover"
+    ],
+    [
+      "--rich-text-editor-popup-ink",
+      "Popup text",
+      "--popover-foreground"
+    ],
+    [
+      "--rich-text-editor-popup-radius",
+      "Popup corners",
+      "14px"
+    ],
+    [
+      "--rich-text-editor-key-radius",
+      "Command corners",
+      "8px"
+    ],
+    [
+      "--rich-text-editor-body-size",
+      "Document text size",
+      "1rem"
+    ],
+    [
+      "--rich-text-editor-leading",
+      "Document line height",
+      "1.7"
+    ],
+    [
+      "--rich-text-editor-row-height",
+      "Popup row height",
+      "32px"
+    ],
+    [
+      "--rich-text-editor-inset",
+      "Document side margin",
+      "clamp(2.5rem, 9cqi, 4.5rem)"
+    ],
+    [
+      "--rich-text-editor-code-accent",
+      "Syntax keywords and literals",
+      "--destructive"
+    ],
+    [
+      "--rich-text-editor-code-string",
+      "Syntax strings",
+      "58% success green mixed with the editor ink"
     ]
   ]
 }

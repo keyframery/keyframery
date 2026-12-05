@@ -11,8 +11,8 @@ export default function AgentComposer() {
   const [status, setStatus] = useState<"idle" | "saved">("idle")
   const [message, setMessage] = useState("")
   return <div className="w-full max-w-[630px] space-y-3">
-    <RichTextEditor label="Delivery follow-up" placeholder="Write a delivery update…" agentExcerpt saveState={status}
-      footerAction={<Button size="sm" data-agent-confirm="Send the delivery follow-up to Morgan"
+    <RichTextEditor label="Delivery follow-up" layout="composer" placeholder="Write a delivery update…" agentExcerpt saveState={status}
+      footerAction={<Button size="sm" variant="primary" data-agent-confirm="Send the delivery follow-up to Morgan"
         onClick={() => setMessage("Mock reply sent")}>Send reply</Button>} />
     <div className="flex flex-wrap items-center gap-2">
       <Button size="sm" variant="ghost" onClick={async () => {
