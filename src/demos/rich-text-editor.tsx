@@ -1,37 +1,35 @@
 "use client"
 
 import * as React from "react"
-import { Button } from "@/components/ui/button"
+import type { Editor } from "@tiptap/core"
 import { RichTextEditor, type DocumentV1 } from "@/components/ui/rich-text-editor"
 
 export const meta = { name: "Rich Text Editor", group: "Workspace" }
 
-export const play = [{ click: "[data-editor-demo=start]", wait: 900 }]
-
-const beats = [
-  ["select", 1250],
-  ["bold", 1200],
-  ["tracking", 220],
-  ["insert", 1400],
-  ["link", 1400],
-  ["save", 3000],
-  ["replay", 720],
-  ["reset", 1450],
-] as const
+export const play = [
+  { click: "[data-editor-demo=type-first]", wait: 650 },
+  { click: "[data-editor-demo=type-rest]", wait: 1400 },
+  { click: "[data-editor-demo=select]", wait: 1100 },
+  { click: "[data-slot=rich-text-editor-floating-command][data-command=bold]", wait: 1450 },
+  { click: "[data-editor-demo=slash]", wait: 1400 },
+  { click: "[data-editor-demo=task]", wait: 800 },
+  { hover: "[data-slot=rich-text-editor-editable] > p:nth-of-type(2)", wait: 850 },
+  { click: "[data-editor-demo=move]", wait: 2400 },
+]
 
 export const controls = {
-  layout: { type: "select", label: "Layout", options: ["composer", "document"], default: "composer", group: "Layout" },
+  layout: { type: "select", label: "Layout", options: ["document", "composer"], default: "document", group: "Layout" },
   toolbar: { type: "select", label: "Toolbar", options: ["inline", "sticky", "hidden"], default: "inline", group: "Layout" },
   counts: { type: "select", label: "Counts", options: ["both", "words", "characters", "none"], default: "both", group: "Layout" },
   radius: { type: "slider", label: "Radius", min: 0, max: 24, default: 12, unit: "px", group: "Layout" },
-  measure: { type: "slider", label: "Reading measure", min: 28, max: 74, default: 64, unit: "ch", group: "Layout" },
-  height: { type: "slider", label: "Minimum height", min: 128, max: 290, default: 192, unit: "px", group: "Layout" },
+  measure: { type: "slider", label: "Reading measure", min: 28, max: 74, default: 68, unit: "ch", group: "Layout" },
+  height: { type: "slider", label: "Minimum height", min: 128, max: 340, default: 240, unit: "px", group: "Layout" },
   surface: { type: "color", label: "Paper", default: "", group: "Colours" },
   ink: { type: "color", label: "Text", default: "", group: "Colours" },
   mutedInk: { type: "color", label: "Secondary text", default: "", group: "Colours" },
   toolbarColor: { type: "color", label: "Toolbar", default: "", group: "Colours" },
   selection: { type: "color", label: "Selection", default: "", group: "Colours" },
-  placeholder: { type: "text", label: "Placeholder", default: "Write a reply…", group: "Behaviour" },
+  placeholder: { type: "text", label: "Placeholder", default: "Type / for commands", group: "Behaviour" },
   floatingToolbar: { type: "switch", label: "Selection tools", default: true, group: "Behaviour" },
   markdownShortcuts: { type: "switch", label: "Markdown shortcuts", default: true, group: "Behaviour" },
   enableTables: { type: "switch", label: "Tables", default: true, group: "Behaviour" },
@@ -41,28 +39,38 @@ export const controls = {
   spellCheck: { type: "switch", label: "Spellcheck", default: true, group: "Behaviour" },
 } as const
 
-const date = "Friday, 4 December"
-const tracking = "https://example.com/tracking"
-const reply: DocumentV1 = {
-  version: 1, type: "doc", blocks: [
-    { type: "paragraph", content: [{ type: "text", text: "Hi Morgan," }] },
-    { type: "paragraph", content: [{ type: "text", text: `Your replacement is on its way. It should arrive by ${date}. You can follow its progress on the tracking page.` }] },
-    { type: "paragraph", content: [{ type: "text", text: "Thanks for your patience,\nMina" }] },
+const release = "Release notes"
+const summary = "Drafts now save as you type, so you can close a note and pick it up later."
+const takeaway = "Start with a clean page, then make it yours."
+const typed = "Made for the way you write."
+const emptyLine: DocumentV1["blocks"][number] = { type: "paragraph", content: [] }
+const draft: DocumentV1 = {
+  type: "doc", version: 1, blocks: [
+    { type: "heading", level: 1, content: [{ type: "text", text: release }] },
+    { type: "paragraph", content: [{ type: "text", text: summary }] },
+    { type: "paragraph", content: [{ type: "text", text: takeaway }] },
+    { ...emptyLine },
   ],
 }
 const finished: DocumentV1 = {
-  ...reply,
-  blocks: [reply.blocks[0], { type: "paragraph", content: [
-    { type: "text", text: "Your replacement is on its way. It should arrive by " },
-    { type: "text", text: date, marks: [{ type: "bold" }] },
-    { type: "text", text: ". You can follow its progress on the " },
-    { type: "text", text: "tracking page", marks: [{ type: "link", href: tracking }] },
-    { type: "text", text: "." },
-  ] }, reply.blocks[2]],
+  ...draft,
+  blocks: [
+    draft.blocks[0], draft.blocks[1],
+    { type: "paragraph", content: [
+      { type: "text", text: "Made for " },
+      { type: "text", text: "the way you write", marks: [{ type: "bold" }] },
+      { type: "text", text: "." },
+    ] },
+    { type: "list", kind: "task", items: [{
+      id: "release-checklist", checked: false,
+      blocks: [{ type: "paragraph", content: [{ type: "text", text: "Share the release notes" }] }],
+    }] },
+    draft.blocks[2],
+    { ...emptyLine },
+  ],
 }
 const people = [{ id: "morgan", label: "Morgan Day" }, { id: "mina", label: "Mina Patel" }]
 const motionQuery = "(prefers-reduced-motion: reduce)"
-const reducedMotion = () => matchMedia(motionQuery).matches
 function subscribeMotion(update: () => void) {
   const media = matchMedia(motionQuery)
   media.addEventListener("change", update)
@@ -78,120 +86,93 @@ type DemoProps = Pick<React.ComponentProps<typeof RichTextEditor>,
 }
 
 export default function RichTextEditorDemo({
-  layout = "composer", toolbar = "inline", counts = "both",
-  radius = 12, measure = 64, height = 192,
+  layout = "document", toolbar = "inline", counts = "both",
+  radius = 12, measure = 68, height = 240,
   surface = "", ink = "", mutedInk = "", toolbarColor = "", selection = "",
-  placeholder = "Write a reply…", floatingToolbar = true, markdownShortcuts = true,
+  placeholder = "Type / for commands", floatingToolbar = true, markdownShortcuts = true,
   enableTables = true, enableSlashMenu = true, enableMentions = true, readOnly = false, spellCheck = true,
 }: DemoProps = {}) {
   const stage = React.useRef<HTMLDivElement>(null)
-  const reduced = React.useSyncExternalStore(subscribeMotion, reducedMotion, () => false)
-  const [value, setValue] = React.useState<DocumentV1>(reply)
-  const [status, setStatus] = React.useState<"idle" | "saved">("idle")
-  const [sent, setSent] = React.useState(false)
-  const [playing, setPlaying] = React.useState(false)
-  const [cycle, setCycle] = React.useState(0)
-  const [replaying, setReplaying] = React.useState(false)
-  const defaults = layout === "composer" && toolbar === "inline" && counts === "both" &&
-    radius === 12 && measure === 64 && height === 192 && !surface && !ink && !mutedInk && !toolbarColor && !selection &&
-    placeholder === "Write a reply…" && floatingToolbar && markdownShortcuts && enableTables && enableSlashMenu &&
+  const ready = React.useRef<Editor | null>(null)
+  const reduced = React.useSyncExternalStore(subscribeMotion, () => matchMedia(motionQuery).matches, () => false)
+  const [saved, setSaved] = React.useState(false)
+  const defaults = layout === "document" && toolbar === "inline" && counts === "both" &&
+    radius === 12 && measure === 68 && height === 240 && !surface && !ink && !mutedInk && !toolbarColor && !selection &&
+    placeholder === "Type / for commands" && floatingToolbar && markdownShortcuts && enableTables && enableSlashMenu &&
     enableMentions && !readOnly && spellCheck
+  const onReady = React.useCallback((editor: Editor) => { ready.current = editor }, [])
+  const active = () => defaults && !reduced && !document.hidden && !!ready.current && !ready.current.isDestroyed
 
-  React.useEffect(() => {
-    const frame = stage.current
-    if (!frame || !playing || !defaults || reduced) return
-    const owner = frame.ownerDocument
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let visible = false
-    let index = 0
-    let remaining = 0
-    let scheduled = 0
-
-    function pause() {
-      if (timer !== undefined) {
-        clearTimeout(timer)
-        remaining = Math.max(0, scheduled - performance.now())
-        timer = undefined
-      }
-    }
-    function resume() {
-      if (!visible || owner.hidden || timer !== undefined) return
-      scheduled = performance.now() + remaining
-      timer = setTimeout(() => {
-        timer = undefined
-        const [name, hold] = beats[index]
-        index = (index + 1) % beats.length
-        frame?.querySelector<HTMLElement>(`[data-editor-demo="${name}"]`)?.click()
-        remaining = hold
-        resume()
-      }, remaining)
-    }
-    function visibility() {
-      if (visible && !owner.hidden) resume()
-      else pause()
-    }
-    function yieldToUser(event: Event) {
-      if (!event.isTrusted) return
-      pause()
-      setPlaying(false)
-      setReplaying(false)
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting && entry.intersectionRatio >= 0.6
-      visibility()
-    }, { threshold: [0, 0.6] })
-    observer.observe(frame)
-    owner.addEventListener("visibilitychange", visibility)
-    owner.addEventListener("pointerdown", yieldToUser, true)
-    owner.addEventListener("keydown", yieldToUser, true)
-    return () => {
-      pause()
-      observer.disconnect()
-      owner.removeEventListener("visibilitychange", visibility)
-      owner.removeEventListener("pointerdown", yieldToUser, true)
-      owner.removeEventListener("keydown", yieldToUser, true)
-    }
-  }, [playing, defaults, reduced])
-
-  const active = () => defaults && !reduced && !document.hidden
-  const command = (name: string) =>
-    stage.current?.querySelector<HTMLElement>(`[data-slot=rich-text-editor-toolbar] [data-command="${name}"]`)?.click()
-
+  function typeFirst() {
+    if (!active()) return
+    ready.current?.chain().focus("end", { scrollIntoView: false }).insertContent({ type: "text", text: "Made for " }).run()
+  }
   function selectPhrase(phrase: string) {
-    const editable = stage.current?.querySelector<HTMLElement>("[data-slot=rich-text-editor-editable]")
-    if (!editable) return
-    const owner = editable.ownerDocument
-    const walker = owner.createTreeWalker(editable, NodeFilter.SHOW_TEXT)
-    while (walker.nextNode()) {
-      const node = walker.currentNode
-      const from = node.textContent?.indexOf(phrase) ?? -1
-      if (from < 0) continue
-      editable.focus({ preventScroll: true })
-      owner.getSelection()?.setBaseAndExtent(node, from, node, from + phrase.length)
-      return
-    }
+    if (!active()) return
+    const editor = ready.current
+    editor?.state.doc.descendants((node, position) => {
+      const start = node.text?.indexOf(phrase) ?? -1
+      if (start >= 0) editor.commands.setTextSelection({ from: position + start, to: position + start + phrase.length })
+    })
+  }
+  function openSlash() {
+    if (!active()) return
+    ready.current?.chain().focus("end", { scrollIntoView: false }).splitBlock()
+      .insertContent({ type: "text", text: "/task" }).run()
+  }
+  function insertTask() {
+    if (!active()) return
+    const task = stage.current?.querySelector<HTMLElement>('[data-slot=rich-text-editor-slash-item]')
+    task?.click()
+    if (ready.current?.isActive("taskItem")) ready.current.commands.insertContent("Share the release notes")
+  }
+  function moveBlock() {
+    if (!active()) return
+    const editor = ready.current
+    const editable = editor?.view.dom
+    const source = editable?.querySelector<HTMLElement>(":scope > p:nth-of-type(2)")
+    const task = editable?.querySelector<HTMLElement>(':scope > ul[data-type="taskList"]')
+    const handle = stage.current?.querySelector<HTMLElement>('[data-slot=rich-text-editor-block-handle]')
+    if (!source || !task || !handle || !editable) return
+
+    const from = source.getBoundingClientRect()
+    source.dispatchEvent(new PointerEvent("pointermove", {
+      bubbles: true, pointerType: "mouse", clientX: from.left, clientY: from.top + from.height / 2,
+    }))
+    const transfer = new DataTransfer()
+    handle.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: transfer }))
+    const to = task.getBoundingClientRect()
+    const drop = { bubbles: true, cancelable: true, clientX: to.left + 26, clientY: to.bottom - 3, dataTransfer: transfer }
+    task.dispatchEvent(new DragEvent("dragover", drop))
+    task.dispatchEvent(new DragEvent("drop", drop))
+    handle.dispatchEvent(new DragEvent("dragend", { bubbles: true, dataTransfer: transfer }))
+    editor?.commands.blur()
+    setSaved(editor?.getText().trimEnd().endsWith(takeaway) ?? false)
   }
 
   const theme = {
     "--rich-text-editor-radius": `${radius}px`,
     "--rich-text-editor-measure": `${measure}ch`,
     "--rich-text-editor-min-height": `${height}px`,
-    ...(surface && { "--rich-text-editor-surface": surface }),
-    ...(ink && { "--rich-text-editor-ink": ink }),
-    ...(mutedInk && { "--rich-text-editor-muted-ink": mutedInk }),
-    ...(toolbarColor && { "--rich-text-editor-toolbar": toolbarColor }),
-    "--rich-text-editor-selection": selection || "color-mix(in oklab, var(--ring) 23%, var(--accent))",
+    "--rich-text-editor-surface": surface || undefined,
+    "--rich-text-editor-ink": ink || undefined,
+    "--rich-text-editor-muted-ink": mutedInk || undefined,
+    "--rich-text-editor-toolbar": toolbarColor || undefined,
+    "--rich-text-editor-selection": selection || undefined,
   } as React.CSSProperties
 
   return (
-    <div ref={stage} data-editor-playing={playing && defaults && !reduced ? "" : undefined} className="w-full min-w-0 max-w-[630px]">
+    <div ref={stage} className="w-full min-w-0 max-w-[52rem]">
       <RichTextEditor
-        key={reduced ? "poster" : cycle}
-        value={reduced ? finished : value}
-        onValueChange={next => { if (typeof next !== "string") setValue(next) }}
-        label="Reply to Morgan"
-        subtitle="Order #4281"
+        key={reduced ? "poster" : "draft"}
+        defaultValue={reduced ? finished : draft}
+        onReady={onReady}
+        onValueChange={(_, details) => {
+          if (details.source === "agent") stage.current?.dispatchEvent(new CustomEvent("keyframery:agent-action", { bubbles: true }))
+          setSaved(false)
+        }}
+        label="Release notes draft"
+        subtitle="Product updates"
         placeholder={placeholder}
         layout={layout}
         toolbar={toolbar}
@@ -204,42 +185,17 @@ export default function RichTextEditorDemo({
         readOnly={readOnly}
         spellCheck={spellCheck}
         searchMentions={async query => people.filter(person => person.label.toLowerCase().includes(query.toLowerCase()))}
-        saveState={reduced ? "saved" : status}
+        saveState={reduced || saved ? "saved" : "idle"}
         style={theme}
-        footerAction={<Button size="sm" variant="primary" disabled={readOnly || sent} data-agent-confirm="Send the demo reply to Morgan" onClick={() => setSent(true)}>{sent ? "Reply sent" : "Send reply"}</Button>}
       />
       <div hidden data-agent-hidden>
-        <button type="button" data-editor-demo="start" onClick={() => { if (defaults && !reduced) setPlaying(true) }} />
-        <button type="button" data-editor-demo="select" onClick={() => { if (active()) selectPhrase(date) }} />
-        <button type="button" data-editor-demo="bold" onClick={() => { if (active()) command("bold") }} />
-        <button type="button" data-editor-demo="tracking" onClick={() => { if (active()) selectPhrase("tracking page") }} />
-        <button type="button" data-editor-demo="insert" onClick={() => { if (active()) command("insert") }} />
-        <button type="button" data-editor-demo="link" onClick={() => {
-          if (!active()) return
-          const items = stage.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []
-          Array.from(items).find(item => item.textContent?.trim() === "Link")?.click()
-        }} />
-        <button type="button" data-editor-demo="save" onClick={() => {
-          if (!active()) return
-          const input = stage.current?.querySelector<HTMLInputElement>("[data-slot=rich-text-editor-link-popover] input[name=href]")
-          if (!input?.form) return
-          input.value = tracking
-          input.form.requestSubmit()
-          const selection = stage.current?.ownerDocument.getSelection()
-          if (selection?.rangeCount) selection.collapseToEnd()
-          const link = stage.current?.querySelector<HTMLAnchorElement>(`a[href="${tracking}"]`)
-          if (link?.textContent === "tracking page") setStatus("saved")
-        }} />
-        <button type="button" data-editor-demo="replay" onClick={() => { if (active()) setReplaying(true) }} />
-        <button type="button" data-editor-demo="reset" onClick={() => {
-          if (!active()) return
-          setReplaying(false)
-          setValue(reply)
-          setStatus("idle")
-          setCycle(current => current + 1)
-        }} />
+        <button type="button" data-editor-demo="type-first" onClick={typeFirst} />
+        <button type="button" data-editor-demo="type-rest" onClick={() => { if (active()) ready.current?.commands.insertContent({ type: "text", text: typed.slice(9) }) }} />
+        <button type="button" data-editor-demo="select" onClick={() => selectPhrase("the way you write")} />
+        <button type="button" data-editor-demo="slash" onClick={openSlash} />
+        <button type="button" data-editor-demo="task" onClick={insertTask} />
+        <button type="button" data-editor-demo="move" onClick={moveBlock} />
       </div>
-      {replaying && <span className="absolute start-3 top-3 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground" data-agent-hidden>Replaying</span>}
     </div>
   )
 }

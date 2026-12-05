@@ -1,32 +1,35 @@
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import { createRequire } from "node:module"
+import { readFileSync } from "node:fs"
+import { registerHooks } from "node:module"
 import test from "node:test"
 import ts from "typescript"
 
-const require = createRequire(import.meta.url)
-const modules = new Map()
-function load(name) {
-  if (modules.has(name)) return modules.get(name).exports
-  const filename = new URL(`../../src/components/core/${name}.ts`, import.meta.url)
-  const module = { exports: {} }
-  modules.set(name, module)
-  const { outputText } = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
-  })
-  new Function("require", "module", "exports", outputText)(
-    (specifier) => specifier.startsWith("@/components/core/") ? load(specifier.split("/").at(-1)) : require(specifier),
-    module,
-    module.exports,
-  )
-  return module.exports
-}
+const sourceRoot = new URL("../../src/", import.meta.url)
+const hook = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith("@/components/core/")) return next(new URL(`${specifier.slice(2)}.ts`, sourceRoot).href, context)
+    return next(specifier, context)
+  },
+  load(url, context, next) {
+    if (!url.startsWith(sourceRoot.href) || !url.endsWith(".ts")) return next(url, context)
+    return {
+      format: "module",
+      shortCircuit: true,
+      source: ts.transpileModule(readFileSync(new URL(url), "utf8"), {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+      }).outputText,
+    }
+  },
+})
 
 const {
-  documentCounts, documentExcerpt, documentText, editorSchema, emptyDocument,
+  documentCounts, documentExcerpt, documentText, emptyDocument,
   ensureDocumentIds, maxDocumentLength, newStructuralId, readJSON, rectangularTables, safeImage, safeLink, writeHTML, writeJSON, writePreviewHTML,
-} = load("rich-text-editor-model")
-const { readMarkdown, writeMarkdown } = load("rich-text-editor-markdown")
+} = await import("@/components/core/rich-text-editor-model")
+const { readMarkdown, writeMarkdown } = await import("@/components/core/rich-text-editor-markdown")
+const { defaultEditorSchema } = await import("@/components/core/rich-text-editor-extensions")
+hook.deregister()
+const editorSchema = defaultEditorSchema()
 const text = (value, marks) => ({ type: "text", text: value, ...(marks && { marks }) })
 const paragraph = (...content) => ({ type: "paragraph", content })
 const document = (...blocks) => ({ version: 1, type: "doc", blocks })
@@ -115,19 +118,11 @@ test("server HTML projection escapes text and attributes and preserves semantic 
   assert.equal(html, writeHTML(model))
 })
 
-test("pending uploads never appear in the public document or counts", () => {
-  const onlyUpload = editorSchema.nodes.doc.create(null, editorSchema.nodes.upload.create({ id: "upload-a" }))
-  assert.deepEqual(writeJSON(onlyUpload), emptyDocument)
-  assert.equal(writeHTML(onlyUpload), "<p></p>")
-  assert.equal(documentText(onlyUpload), "")
-  assert.deepEqual(documentCounts(onlyUpload), { wordCount: 0, characterCount: 0 })
-})
-
 test("structural IDs are unique while existing nodes keep IDs", () => {
   const a = newStructuralId()
   assert.notEqual(a, newStructuralId())
-  const item = editorSchema.nodes.list_item.createAndFill({ id: a })
-  const list = editorSchema.nodes.task_list.create(null, [item, item])
+  const item = editorSchema.nodes.taskItem.createAndFill({ id: a })
+  const list = editorSchema.nodes.taskList.create(null, [item, item])
   const doc = editorSchema.nodes.doc.create(null, list)
   const result = ensureDocumentIds(doc)
   assert.equal(result.firstChild.firstChild.attrs.id, a)
@@ -137,14 +132,14 @@ test("structural IDs are unique while existing nodes keep IDs", () => {
 })
 
 test("ragged parsed tables receive semantic empty cells", () => {
-  const header = editorSchema.nodes.table_header.createAndFill()
-  const row = editorSchema.nodes.table_row
+  const header = editorSchema.nodes.tableHeader.createAndFill()
+  const row = editorSchema.nodes.tableRow
   const doc = editorSchema.nodes.doc.create(null, editorSchema.nodes.table.create(null, [
-    row.create(null, [header, header]), row.create(null, editorSchema.nodes.table_cell.createAndFill()),
+    row.create(null, [header, header]), row.create(null, editorSchema.nodes.tableCell.createAndFill()),
   ]))
   const fixed = rectangularTables(doc)
   assert.equal(fixed.firstChild.lastChild.childCount, 2)
-  assert.equal(fixed.firstChild.lastChild.lastChild.type, editorSchema.nodes.table_cell)
+  assert.equal(fixed.firstChild.lastChild.lastChild.type, editorSchema.nodes.tableCell)
   assert.equal(rectangularTables(fixed), fixed)
 })
 
@@ -216,4 +211,25 @@ test("semantic preview highlights known code languages without changing canonica
   assert.doesNotMatch(writeHTML(doc), /data-code-token/)
   const unsupported = readJSON(document({ type: "codeBlock", language: "constructor", text: "<receipt>" }))
   assert.equal(writePreviewHTML(unsupported), writeHTML(unsupported))
+})
+
+test("v2 markup and metadata round-trip without changing the versioned document format", () => {
+  const merged = {
+    ...table,
+    rows: [{
+      id: "merged-row",
+      cells: [{ ...cell("merged-cell", true, "Owner"), colspan: 2, colwidth: [124, 140] }],
+    }, table.rows[1]],
+  }
+  const input = document(
+    { type: "details", open: true, summary: [text("Implementation")], blocks: [paragraph(text("Ship on Friday"))] },
+    { type: "callout", kind: "warning", blocks: [paragraph(text("Check the migration first"))] },
+    { ...image, width: 350, height: 200, align: "center" },
+    merged,
+  )
+  const node = readJSON(input)
+  assert.deepEqual(writeJSON(node), input)
+  assert.match(writeHTML(node), /<details open="">/)
+  assert.match(writeHTML(node), /<aside data-rte-callout="warning">/)
+  assert.match(writeHTML(node), /colspan="2" data-colwidth="124,140"/)
 })
