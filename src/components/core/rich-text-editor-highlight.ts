@@ -31,7 +31,13 @@ export function loadCodeLanguage(language: HighlightLanguage) {
       shiki.loadLanguageSync(grammar.default)
       return (code: string) => {
         const tokens: CodeToken[] = []
-        const lines = shiki.codeToTokensWithThemes(code, { lang: language, themes })
+        let lines: ReturnType<typeof shiki.codeToTokensWithThemes>
+        try {
+          lines = shiki.codeToTokensWithThemes(code, { lang: language, themes })
+        } catch {
+          // A grammar error should leave the original code readable and editable.
+          return tokens
+        }
         for (const line of lines) {
           for (const token of line) {
             const { light, dark } = token.variants
@@ -55,7 +61,7 @@ export function highlightCodePreview(container: HTMLElement) {
   for (const code of container.querySelectorAll<HTMLElement>("pre[data-rte-language] > code")) {
     const language = highlightLanguage(code.parentElement?.dataset.rteLanguage)
     const text = code.textContent
-    if (!language || !text || text.length > 40_000) continue
+    if (!language || !text) continue
     void loadCodeLanguage(language).then(render => {
       if (!code.isConnected || code.textContent !== text) return
       const doc = code.ownerDocument

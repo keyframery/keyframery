@@ -14,7 +14,7 @@ import { readJSON, stylePresets, writePreviewHTML, type DocumentV1, type Mark, t
 
 type Format = "json" | "html" | "markdown"
 type Value = DocumentV1 | string
-type Panel = "more" | "insert" | "table" | "table-picker" | "link" | "image" | "clear" | "mention" | "slash" | "emoji" | "block" | "turn-into" | "find" | "color" | "highlight" | "heading"
+type Panel = "more" | "insert" | "table" | "table-picker" | "link" | "image" | "clear" | "mention" | "slash" | "emoji" | "block" | "turn-into" | "find" | "color" | "highlight" | "heading" | "align" | "emoji-picker"
 type RichTextEditorLabels = Readonly<Record<string, string>>
 type RichTextEditorItem = {
   id: string
@@ -27,7 +27,7 @@ type RichTextEditorItem = {
   run: (editor: Editor) => void
 }
 type ToolList = readonly (string | RichTextEditorItem)[]
-type MentionItem = { id: string; label: string; description?: string }
+type MentionItem = { id: string; label: string; description?: string; role?: string; email?: string; avatarUrl?: string }
 type SlashItem = { id: string; label: string; keywords?: string[]; command: EditorCommand }
 type SearchContext = { signal: AbortSignal }
 type SaveState = "idle" | "saving" | "saved" | "error"
@@ -52,17 +52,19 @@ type RichTextEditorOptions = Omit<Partial<EditorOptions>, "onChange" | "onState"
   slashCommands?: ToolList | readonly (SlashItem | RichTextEditorItem | string)[]
   searchSlashCommands?: (query: string, context: SearchContext) => Promise<readonly (SlashItem | RichTextEditorItem | string)[]>
   saveState?: SaveState
+  onRetrySave?: () => void
   agentExcerpt?: boolean
 }
 
 type Tool = {
   id: string
   label: string
-  glyph?: string
   icon?: unknown
   shortcut?: string
+  hint?: string
   group?: string
   swatch?: string
+  destructive?: boolean
   separator?: boolean
   custom?: RichTextEditorItem
   blockAction?: "copy" | "duplicate" | "delete" | "up" | "down"
@@ -71,59 +73,70 @@ type Tool = {
 }
 type Choice = Tool & { mention?: MentionItem; keywords?: string[]; emoji?: string }
 
-const linkTool: Tool = { id: "link", label: "Link", glyph: "Link", panel: "link" }
+const linkTool: Tool = { id: "link", label: "Link", panel: "link" }
 const fixedTools: Tool[] = [
-  { id: "bold", label: "Bold", glyph: "B", command: { type: "mark", mark: "bold" } },
-  { id: "italic", label: "Italic", glyph: "I", command: { type: "mark", mark: "italic" } },
-  { id: "underline", label: "Underline", glyph: "U", command: { type: "mark", mark: "underline" } },
+  { id: "bold", label: "Bold", command: { type: "mark", mark: "bold" } },
+  { id: "italic", label: "Italic", command: { type: "mark", mark: "italic" } },
+  { id: "underline", label: "Underline", command: { type: "mark", mark: "underline" } },
   linkTool,
-  { id: "insert", label: "Insert", glyph: "+", panel: "insert" },
-  { id: "table-tools", label: "Table tools", glyph: "Table", panel: "table" },
+  { id: "insert", label: "Insert", panel: "insert" },
+  { id: "table-tools", label: "Table tools", panel: "table" },
   { id: "more", label: "More", panel: "more" },
   { id: "heading", label: "Turn into", panel: "heading" },
   { id: "color", label: "Text colour", panel: "color" },
   { id: "highlight", label: "Highlight", panel: "highlight" },
   { id: "find", label: "Find and replace", panel: "find" },
+  { id: "align", label: "Alignment", panel: "align" },
 ]
 const markTools: Tool[] = ([
   ["strike", "Strikethrough"], ["code", "Inline code"], ["subscript", "Subscript"], ["superscript", "Superscript"],
 ] as const).map(([mark, label]) => ({ id: mark, label, command: { type: "mark", mark } }))
 const blocks: Tool[] = ([
-  ["paragraph", "Paragraph"], ["bulletList", "Bulleted list"], ["orderedList", "Numbered list"],
+  ["paragraph", "Text"], ["bulletList", "Bulleted list"], ["orderedList", "Numbered list"],
   ["taskList", "Task list"], ["quote", "Quote"], ["codeBlock", "Code block"],
-  ["details", "Toggle"], ["callout", "Note callout"], ["warning", "Warning callout"],
+  ["details", "Toggle"], ["callout", "Note callout"], ["warning", "Warning callout"], ["success", "Success callout"],
 ] as const).map(([block, label]) => ({ id: block, label, command: { type: "block", block } }))
 const headings: Tool[] = Array.from({ length: 6 }, (_, index) => ({
-  id: `heading-${index + 1}`, label: `Heading ${index + 1}`,
+  id: `heading-${index + 1}`, label: `Heading ${index + 1}`, hint: "#".repeat(index + 1),
   command: { type: "block", block: "heading", level: index + 1 },
 }))
-const insertTools: Tool[] = [
+const blockHints: Record<string, string> = {
+  bulletList: "-", orderedList: "1.", taskList: "[]", quote: ">", codeBlock: "```",
+}
+const insertImage: Tool = { id: "image", label: "Image", panel: "image" }
+const insertTable: Tool = { id: "insert-table", label: "Table", panel: "table-picker" }
+const insertDivider: Tool = { id: "rule", label: "Divider", hint: "---", command: { type: "rule" } }
+const insertEmoji: Tool = { id: "emoji-picker", label: "Emoji", panel: "emoji-picker" }
+const slashTools: Tool[] = [
   ...headings.map(tool => ({ ...tool, group: "Text" })),
-  ...blocks.slice(1).map(tool => ({ ...tool, group: "Blocks" })),
-  { id: "insert-table", label: "Table", group: "Insert", panel: "table-picker" },
-  { id: "image", label: "Image", group: "Insert", panel: "image" },
-  { id: "rule", label: "Divider", group: "Insert", command: { type: "rule" } },
-  { id: "hard-break", label: "Line break", group: "Insert", command: { type: "hardBreak" } },
-  { ...linkTool, group: "Insert" },
+  ...blocks.slice(1).map(tool => ({ ...tool, group: "Blocks", hint: blockHints[tool.id] })),
+  ...[insertTable, insertImage, insertDivider, { id: "hard-break", label: "Line break", command: { type: "hardBreak" } } satisfies Tool, linkTool]
+    .map(tool => ({ ...tool, group: "Insert" })),
 ]
+const insertTools = [insertImage, insertTable, insertDivider, ...["callout", "warning", "success", "details", "codeBlock"]
+  .flatMap(id => blocks.filter(tool => tool.id === id)), insertEmoji]
 const tableTools: Tool[] = ([
-  ["addRowBefore", "Insert row above"], ["addRowAfter", "Insert row below"], ["deleteRow", "Delete row"],
-  ["addColumnBefore", "Insert column before"], ["addColumnAfter", "Insert column after"], ["deleteColumn", "Delete column"],
-  ["toggleHeader", "Toggle header row"], ["mergeCells", "Merge cells"], ["splitCell", "Split cell"],
-  ["deleteTable", "Delete table"],
-] as const).map(([action, label]) => ({ id: action, label, command: { type: "table", action } }))
+  ["addRowBefore", "Insert row above", "Row"], ["addRowAfter", "Insert row below", "Row"], ["deleteRow", "Delete row", "Row"],
+  ["addColumnBefore", "Insert column before", "Column"], ["addColumnAfter", "Insert column after", "Column"], ["deleteColumn", "Delete column", "Column"],
+  ["mergeCells", "Merge cells", "Cell"], ["splitCell", "Split cell", "Cell"],
+  ["toggleHeader", "Toggle header row", "Table"], ["deleteTable", "Delete table", "Table"],
+] as const).map(([action, label, group]) => ({
+  id: action, label, group, destructive: action === "deleteTable", command: { type: "table", action },
+}))
+const alignTools: Tool[] = (["start", "center", "end", "justify"] as const).map(value => ({
+  id: `align-${value}`, label: `Align ${value}`, command: { type: "align", value },
+}))
 const moreTools: Tool[] = [
-  ...markTools, ...blocks.slice(0, 1), ...insertTools,
-  ...fixedTools.filter(tool => ["color", "highlight", "find", "insert"].includes(tool.id)),
-  ...(["start", "center", "end", "justify"] as const).map((value): Tool => ({
-    id: `align-${value}`, label: `Align ${value}`, command: { type: "align", value },
-  })),
+  ...markTools, ...blocks.slice(0, 1), ...slashTools, insertEmoji,
+  ...fixedTools.filter(tool => ["color", "find", "insert", "align"].includes(tool.id)),
+  ...alignTools,
   ...(["auto", "ltr", "rtl"] as const).map((value): Tool => ({
     id: `direction-${value}`, label: { auto: "Automatic direction", ltr: "Left to right", rtl: "Right to left" }[value],
     command: { type: "direction", value },
   })),
   ...(Object.keys(stylePresets) as (keyof typeof stylePresets)[]).flatMap(mark => Object.keys(stylePresets[mark]).map((value): Tool => ({
     id: `${mark}-${value}`, label: `${mark.charAt(0).toUpperCase()}${mark.slice(1)} · ${value}`,
+    group: mark === "highlight" ? "Highlight" : mark === "color" ? "Text colour" : undefined,
     swatch: mark === "color" || mark === "highlight" ? (stylePresets[mark] as Record<string, string>)[value] : undefined,
     command: { type: "mark", mark, value },
   }))),
@@ -137,12 +150,13 @@ const moreTools: Tool[] = [
 ]
 
 const emptyJSON: DocumentV1 = { version: 1, type: "doc", blocks: [{ type: "paragraph", content: [] }] }
-const statusLabels: Record<SaveState, string> = { idle: "", saving: "Saving draft…", saved: "Draft saved", error: "Draft not saved" }
+const statusLabels: Record<SaveState, string> = { idle: "", saving: "Saving…", saved: "Saved", error: "Couldn’t save" }
 const panelLabels: Record<Panel, string> = {
   more: "Formatting commands", insert: "Insert block", table: "Table commands", link: "Edit link",
   image: "Insert image", clear: "Clear draft?", mention: "People", slash: "Insert block",
   emoji: "Emoji", block: "Block actions", "turn-into": "Turn into", "table-picker": "Insert table",
   find: "Find and replace", color: "Text colour", highlight: "Highlight", heading: "Turn into",
+  align: "Alignment", "emoji-picker": "Emoji",
 }
 
 const shortcuts: Partial<Record<string, string>> = {
@@ -151,8 +165,9 @@ const shortcuts: Partial<Record<string, string>> = {
 }
 const toolById = new Map([...fixedTools, ...moreTools, ...tableTools].map(tool => [tool.id, { ...tool, shortcut: shortcuts[tool.id] }]))
 const defaultToolbar = ["undo", "redo", "|", "heading", "|", "bold", "italic", "underline", "strike", "code", "|",
-  "link", "highlight", "color", "|", "insert", "more"]
-const defaultBubble = ["heading", "|", "bold", "italic", "underline", "strike", "code", "|", "link", "color", "highlight", "more"]
+  "link", "color", "|", "bulletList", "orderedList", "taskList", "|", "align", "|", "insert", "|", "more"]
+const composerToolbar = ["bold", "italic", "link", "bulletList", "code", "more"]
+const defaultBubble = ["heading", "|", "bold", "italic", "underline", "strike", "code", "|", "link", "color"]
 const blockTools: Tool[] = [
   { id: "turn-into", label: "Turn into", panel: "turn-into" },
   { id: "duplicate", label: "Duplicate", blockAction: "duplicate" },
@@ -161,11 +176,12 @@ const blockTools: Tool[] = [
   { id: "move-down", label: "Move down", blockAction: "down" },
   { id: "delete", label: "Delete block", blockAction: "delete" },
 ]
-const emojiChoices: Choice[] = [
-  ["smile", "🙂"], ["grin", "😁"], ["laugh", "😂"], ["heart", "❤️"], ["thumbsup", "👍"],
-  ["wave", "👋"], ["party", "🎉"], ["sparkles", "✨"], ["fire", "🔥"], ["check", "✅"],
-  ["eyes", "👀"], ["rocket", "🚀"], ["thinking", "🤔"], ["clap", "👏"], ["memo", "📝"],
-].map(([label, emoji]) => ({ id: `emoji:${label}`, label: `:${label}:`, emoji }))
+async function editorEmoji(feature: EditorOptions["features"]) {
+  const custom = feature?.emoji
+  return typeof custom === "object" ? Object.entries(custom).slice(0, 500).map(([name, emoji]) =>
+    ({ id: `emoji:${name}`, label: `:${name}:`, emoji })) :
+    (await import("@/components/core/rich-text-editor-emoji")).emojiChoices
+}
 const optionLabel = (labels: RichTextEditorLabels | undefined, key: string, fallback = key) =>
   labels?.[key] ?? labels?.[fallback] ?? fallback
 const localized = <T extends Tool>(tool: T, options: RichTextEditorOptions): T => ({
@@ -189,10 +205,11 @@ function available(tool: Tool, options: RichTextEditorOptions) {
   if (features?.find === false && tool.panel === "find") return false
   if (features?.tasks === false && command?.type === "block" && command.block === "taskList") return false
   if (features?.details === false && command?.type === "block" && command.block === "details") return false
-  if (features?.callouts === false && command?.type === "block" && ["callout", "warning"].includes(command.block)) return false
-  if (features?.textAlign === false && command?.type === "align") return false
+  if (features?.callouts === false && command?.type === "block" && ["callout", "warning", "success"].includes(command.block)) return false
+  if (features?.textAlign === false && (command?.type === "align" || tool.panel === "align")) return false
+  if (features?.emoji === false && tool.panel === "emoji-picker") return false
   if (features?.codeBlock === false && command?.type === "block" && command.block === "codeBlock") return false
-  if (features?.color === false && (tool.panel === "color" || tool.id.startsWith("color-"))) return false
+  if (features?.color === false && (tool.id.startsWith("color-") || tool.panel === "color" && features?.highlight === false)) return false
   if (features?.highlight === false && (tool.panel === "highlight" || tool.id.startsWith("highlight-"))) return false
   if (command?.type === "block" && command.block === "heading") {
     const heading = options.starterKit && options.starterKit.heading
@@ -210,8 +227,8 @@ function available(tool: Tool, options: RichTextEditorOptions) {
     "bulletList", "orderedList", "bold", "italic", "strike", "underline", "code", "hardBreak"].includes(starterFeature)
   if (isStarterFeature && (starter === false || starter && Reflect.get(starter, starterFeature) === false)) return false
   if (options.format === "markdown" && (tool.panel === "color" || tool.panel === "highlight" ||
-    command?.type === "align" || command?.type === "direction" ||
-    command?.type === "block" && ["details", "callout", "warning"].includes(command.block) ||
+    tool.panel === "align" || command?.type === "align" || command?.type === "direction" ||
+    command?.type === "block" && ["details", "callout", "warning", "success"].includes(command.block) ||
     command?.type === "mark" && !markdownMarks.has(command.mark))) return false
   return true
 }
@@ -291,7 +308,7 @@ function initialHTML(value: Value, options: RichTextEditorOptions) {
 function editorSettings(options: RichTextEditorOptions) {
   return {
     label: options.label ?? optionLabel(options.labels, "editor", "Rich text editor"),
-    placeholder: options.placeholder ?? optionLabel(options.labels, "placeholder", "Type / for commands"),
+    placeholder: optionLabel(options.labels, "emptyDocument", "Start writing…"),
     layout: options.layout ?? "document",
     toolbar: options.toolbar === false || options.toolbar === "hidden" ? "hidden"
       : options.toolbarSticky || options.toolbar === "sticky" ? "sticky" : "inline",
@@ -339,17 +356,18 @@ type EditorState = ReturnType<typeof editorSettings> & {
   tableSize: { rows: number; cols: number }
   blockAvailable: boolean
   tableAvailable: boolean
+  contextCode: HTMLElement | null
   activity: Record<string, { active: boolean; disabled: boolean }>
 }
 type ToolProps = { value: string }
 type ChoiceProps = { value: string; label?: string }
 const flag = (value: unknown) => value ? "" : undefined
 const inlinePanels: readonly Panel[] = ["mention", "slash", "emoji"]
-const menuPanels: readonly Panel[] = ["more", "insert", "table", "block", "turn-into", "color", "highlight", "heading"]
+const menuPanels: readonly Panel[] = ["more", "insert", "table", "block", "turn-into", "color", "highlight", "heading", "align", "emoji-picker"]
 const isInline = (panel: Panel | null) => panel !== null && inlinePanels.includes(panel)
 const popupSlot: Partial<Record<Panel, string>> = {
   more: "slash-menu", insert: "slash-menu", slash: "slash-menu", emoji: "slash-menu", heading: "slash-menu",
-  color: "slash-menu", highlight: "slash-menu", mention: "mention-list", link: "link-popover",
+  color: "slash-menu", highlight: "slash-menu", align: "slash-menu", "emoji-picker": "slash-menu", mention: "mention-list", link: "link-popover",
   table: "table-menu", "table-picker": "table-picker", block: "block-menu", "turn-into": "block-menu", find: "find-bar",
 }
 const showsSelectionTools = (state: EditorState) => !!(state.floatingToolbar && state.view &&
@@ -363,7 +381,7 @@ const richTextEditor = definePrimitive({
     format: "string", value: "value", defaultValue: "value", onValueChange: "callback",
     label: "string", labelledBy: "string", describedBy: "string", placeholder: "string", locale: "string", dir: "string",
     readOnly: "boolean", disabled: "boolean", required: "boolean", invalid: "boolean",
-    layout: "string", toolbar: "value", toolbarSticky: "boolean", bubbleMenu: "value", labels: "value", counts: "string", saveState: "string",
+    layout: "string", toolbar: "value", toolbarSticky: "boolean", bubbleMenu: "value", labels: "value", counts: "string", saveState: "string", onRetrySave: "callback",
     extensions: "value", starterKit: "value", features: "value", headingLevels: "value", onReady: "callback", maxLength: "number",
     expanded: "boolean", defaultExpanded: "boolean", onExpandedChange: "callback",
     floatingToolbar: "boolean", markdownShortcuts: "boolean", spellCheck: "boolean", autoCorrect: "string",
@@ -382,14 +400,14 @@ const richTextEditor = definePrimitive({
       toolbarStop: null, floatingStop: null, floatingFocused: false, floatingPresent: false,
       highlight: null, panel: null, panelLeaving: false, choices: [], searchStatus: "",
       preview: false, previewHTML: "", uploads: [],
-      tools: toolsFor(Array.isArray(options.toolbar) ? options.toolbar : defaultToolbar, options),
+      tools: toolsFor(Array.isArray(options.toolbar) ? options.toolbar : options.layout === "composer" ? composerToolbar : defaultToolbar, options),
       bubbles: toolsFor(Array.isArray(options.bubbleMenu) ? options.bubbleMenu : defaultBubble, options),
-      visibleTools: [], overflow: [], visibleBubbles: [], bubbleOverflow: [], tableSize: { rows: 2, cols: 2 }, blockAvailable: false, tableAvailable: false, activity: {},
+      visibleTools: [], overflow: [], visibleBubbles: [], bubbleOverflow: [], tableSize: { rows: 2, cols: 2 }, blockAvailable: false, tableAvailable: false, contextCode: null, activity: {},
     }
   },
   sync: (options) => ({
     ...editorSettings(options),
-    tools: toolsFor(Array.isArray(options.toolbar) ? options.toolbar : defaultToolbar, options),
+    tools: toolsFor(Array.isArray(options.toolbar) ? options.toolbar : options.layout === "composer" ? composerToolbar : defaultToolbar, options),
     bubbles: toolsFor(Array.isArray(options.bubbleMenu) ? options.bubbleMenu : defaultBubble, options),
     ...(options.value === undefined ? {} : { value: options.value }),
     ...(options.expanded === undefined ? {} : { expanded: options.expanded }),
@@ -421,12 +439,31 @@ const richTextEditor = definePrimitive({
     let grabbedBlock: { position: number; revision: number } | undefined
     let draggedBlock: { position: number; revision: number } | undefined
     let hoveredCell: HTMLElement | null = null
+    let hoveredCode: HTMLElement | null = null
+    let codeTakingFocus = false
     let imageEdit = false
     const labelFor = (key: string, fallback = key) => optionLabel(context.options().labels, key, fallback)
     const panelLabel = (panel: Panel) => labelFor(panel, panelLabels[panel])
     const toolFor = (id: string, state = store.get()) =>
       state.tools.find(tool => tool.id === id) ?? state.bubbles.find(tool => tool.id === id) ??
       (toolById.has(id) ? localized(toolById.get(id)!, context.options()) : undefined)
+    const railState = () => {
+      const current = editor?.editor
+      const { $from } = current?.state.selection ?? {}
+      const parent = $from?.parent
+      const block = parent?.type.name === "heading" ? `heading-${parent.attrs.level}`
+        : parent?.type.name === "codeBlock" ? "codeBlock"
+        : current?.isActive("blockquote") ? "quote"
+        : ["taskList", "bulletList", "orderedList", "callout", "details"].find(id => current?.isActive(id)) ?? "paragraph"
+      const color = current?.getAttributes("textStyle").color
+      const justify = parent?.attrs.textAlign
+      const blockLabel = block === "codeBlock" ? labelFor("blockTypeCode", "Code") : toolFor(block)?.label ?? labelFor("paragraph", "Text")
+      return {
+        blockLabel,
+        textColor: Object.values(stylePresets.color).find(value => value === color && value !== "inherit"),
+        alignment: justify === "left" ? "start" : justify === "right" ? "end" : justify || "start",
+      }
+    }
     const syncActivity = (view: EditorViewState) => {
       if (!editor) return {}
       const activity: EditorState["activity"] = {}
@@ -437,6 +474,9 @@ const richTextEditor = definePrimitive({
           active: tool.custom.isActive?.(editor.editor) ?? false,
           disabled: tool.custom.isDisabled?.(editor.editor) ?? false,
         }
+      }
+      for (const id of ["bulletList", "orderedList", "taskList", "link"]) {
+        activity[id] = { active: editor.editor.isActive(id), disabled: false }
       }
       activity.undo = { active: false, disabled: !view.canUndo }
       activity.redo = { active: false, disabled: !view.canRedo }
@@ -451,6 +491,8 @@ const richTextEditor = definePrimitive({
     let dismissed = ""
     let proposedReplacement: RichTextValue | null = null
     let proposedQuery: EditorQuery | null = null
+    let linkBookmark: EditorBookmark | undefined
+    let insertBelow: EditorBookmark | undefined
     let confirmationRevision: number | undefined
     let modalReturnsToEditor = false
     let panelExit: Exit | undefined
@@ -491,6 +533,8 @@ const richTextEditor = definePrimitive({
       stopSearch()
       proposedReplacement = null
       proposedQuery = null
+      linkBookmark = undefined
+      insertBelow = undefined
       confirmationRevision = undefined
       const finish = () => store.set({ panel: null, panelLeaving: false, choices: [], highlight: null, searchStatus: "" })
       const slot = popupSlot[panel]
@@ -528,7 +572,8 @@ const richTextEditor = definePrimitive({
       if (previous === "find" && panel !== "find") editor.find("")
       const fromMenu = previous !== null && menuPanels.includes(previous)
       stopSearch()
-      proposedQuery = query ?? null
+      if (query || !fromMenu) proposedQuery = query ?? null
+      if (panel === "insert" && previous !== "insert") insertBelow = undefined
       confirmationRevision = panel === "clear" ? editor.read().revision : undefined
       modalReturnsToEditor = false
       menuTypeahead.reset()
@@ -537,22 +582,34 @@ const richTextEditor = definePrimitive({
       else if (trigger?.isConnected && !trigger.closest("[data-slot=rich-text-editor-slash-menu], [data-slot=rich-text-editor-block-menu]")) opener = trigger
       keyboardAnchor = undefined
       imageEdit = panel === "image" && trigger?.dataset.editorAction === "edit-image"
+      linkBookmark = panel === "link" ? editor.read().bookmark : undefined
       const document = editor.view.dom.ownerDocument
       const focused = document.activeElement
       if ((panel === "image" || panel === "clear") && !opener && focused instanceof HTMLElement && focused !== document.body) opener = focused
-      const tools = {
+      const panelTools: Partial<Record<Panel, Tool[]>> = {
         more: [...store.get().overflow, ...store.get().bubbleOverflow,
           ...moreTools.filter(tool => !tool.swatch)],
         table: tableTools,
         insert: [...insertTools, ...choicesFor(options.slashCommands, options)],
         block: blockTools,
         "turn-into": [...blocks, ...headings],
-        heading: [...blocks, ...headings],
-        color: moreTools.filter(tool => tool.id.startsWith("color-")),
+        heading: [blocks[0], ...headings, ...blocks.slice(1)],
+        align: alignTools,
+        color: moreTools.filter(tool => tool.swatch),
         highlight: moreTools.filter(tool => tool.id.startsWith("highlight-")),
-      }[panel as "more" | "table" | "insert" | "block" | "turn-into" | "heading" | "color" | "highlight"] ?? []
-      if (panel === "table-picker") store.set({ tableSize: { rows: 2, cols: 2 } })
-      showChoices(panel, tools.filter(tool => available(tool, options)).map(tool => localized(tool, options)))
+      }
+      const tools = panelTools[panel] ?? []
+      if (panel === "table-picker") {
+        void editor.prepareTable()
+        store.set({ tableSize: { rows: 2, cols: 2 } })
+      }
+      showChoices(panel, tools.filter(tool => available(tool, options)).map(tool => localized(tool, options)),
+        panel === "emoji-picker" ? labelFor("searching", "Searching…") : "")
+      if (panel === "emoji-picker") void editorEmoji(options.features).then(choices => {
+        if (store.get().panel === panel && !store.get().panelLeaving) showChoices(panel, choices)
+      }).catch(() => {
+        if (store.get().panel === panel && !store.get().panelLeaving) showChoices(panel, [], labelFor("suggestionsUnavailable", "Suggestions unavailable"))
+      })
       return true
     }
     const suggestion = (query: EditorQuery | null) => {
@@ -570,14 +627,22 @@ const richTextEditor = definePrimitive({
       }
       activeQuery = query
       const kind = query.kind
-      const customEmoji = options.features?.emoji
-      const emoji = typeof customEmoji === "object" ? Object.entries(customEmoji).slice(0, 500).map(([name, character]) => ({
-        id: `emoji:${name}`, label: `:${name}:`, emoji: character,
-      })) : emojiChoices
-      const builtins = (kind === "slash" ? [...insertTools, ...choicesFor(options.slashCommands, options)] : kind === "emoji" ? emoji : [])
+      if (kind === "emoji") {
+        const noEmoji = labelFor("noEmoji", "No matching emoji")
+        showChoices(kind, [], labelFor("searching", "Searching…"))
+        void editorEmoji(options.features).then(choices => {
+          if (activeQuery !== query) return
+          const matches = choices.filter(tool => matchesChoice(tool, query.query))
+          showChoices(kind, matches, matches.length ? "" : noEmoji)
+        }).catch(() => {
+          if (activeQuery === query) showChoices(kind, [], labelFor("suggestionsUnavailable", "Suggestions unavailable"))
+        })
+        return
+      }
+      const builtins = (kind === "slash" ? [...slashTools, ...choicesFor(options.slashCommands, options)] : [])
         .map(tool => localized(tool, options)).filter(tool => available(tool, options) && matchesChoice(tool, query.query))
       const search = kind === "mention" ? options.searchMentions : kind === "slash" ? options.searchSlashCommands : undefined
-      const noResults = kind === "emoji" ? labelFor("noEmoji", "No matching emoji") : labelFor("noCommands", "No matching commands")
+      const noResults = labelFor("noCommands", "No matching commands")
       showChoices(kind, builtins, search ? labelFor("searching", "Searching…") : builtins.length ? "" : noResults)
       if (!search) return
       const controller = new AbortController()
@@ -617,6 +682,7 @@ const richTextEditor = definePrimitive({
       const execution: ExecutionOptions = {
         event, focus: !event || !(event instanceof MouseEvent) || event.detail !== 0 || !!state.panel,
         ...(query ? { replaceQuery: query, reason: "slash-command" } : {}),
+        insertBelow,
       }
       if (state.panel === "turn-into" && blockPosition !== undefined) {
         editor.editor.commands.setTextSelection(blockPosition + 1)
@@ -630,9 +696,9 @@ const richTextEditor = definePrimitive({
       if (store.get().panelLeaving) return false
       const choice = store.get().choices.find(item => item.id === id)
       if (!choice) return false
-      if (choice.emoji && activeQuery) {
+      if (choice.emoji) {
         const done = editor?.execute({ type: "insertText", text: choice.emoji }, {
-          event, replaceQuery: activeQuery, focus: true,
+          event, replaceQuery: activeQuery ?? proposedQuery ?? undefined, insertBelow, focus: true,
         }) ?? false
         if (done) close()
         return done
@@ -660,8 +726,10 @@ const richTextEditor = definePrimitive({
         else if (list.keydown(event) !== undefined) return true
       }
       if (event.altKey && event.key === "F10") {
-        if (floating.items().length) floating.focus()
-        else toolbar.focus()
+        if (floating.items().length) {
+          store.set({ floatingFocused: true })
+          floating.focus()
+        } else toolbar.focus()
         return true
       }
       if (event.altKey && event.shiftKey && (event.code === "KeyB" || event.key.toLowerCase() === "b") && state.dragHandle) {
@@ -697,6 +765,7 @@ const richTextEditor = definePrimitive({
       },
       onFocusChange(focused, event) {
         const target = (event as FocusEvent).relatedTarget
+        codeTakingFocus = !focused && target instanceof Node && !!context.element("code-toolbar")?.contains(target)
         if (!focused && target instanceof Node && context.element("floating-toolbar")?.contains(target)) {
           store.set({ floatingFocused: true })
         }
@@ -771,10 +840,30 @@ const richTextEditor = definePrimitive({
         const form = el.querySelector("form")
         form?.setAttribute("data-agent-hidden", "")
       }
-      const unplace = modal ? undefined : position(() => anchor(panel, selected), el, {
+      const unplace = modal ? undefined : position(() => {
+        const target = anchor(panel, selected)
+        if (!selected || !target || !editor) return target
+        return { getBoundingClientRect() {
+          const rect = target.getBoundingClientRect()
+          const content = editor!.view.dom.getBoundingClientRect()
+          const width = el.offsetWidth
+          const half = width / 2
+          const center = Math.min(content.right - half, Math.max(content.left + half, rect.left + rect.width / 2))
+          return new DOMRect(center, rect.top, 0, rect.height)
+        } }
+      }, el, {
         side: selected ? "top" : "bottom",
-        align: panel === "find" ? "end" : selected ? "center" : "start", sideOffset: 7, collisionPadding: 10,
+        align: panel === "find" ? "end" : selected ? "center" : "start", sideOffset: 8, collisionPadding: 8,
       })
+      const scroll = el.querySelector("[data-editor-slash-scroll]")
+      const fade = () => {
+        if (scroll) scroll.toggleAttribute("data-scroll-fade", scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 2)
+      }
+      const sizing = scroll ? new ResizeObserver(fade) : undefined
+      if (scroll) {
+        sizing?.observe(scroll)
+        scroll.addEventListener("scroll", fade)
+      }
       const unlayer = panel && !modal ? bindLayer(el, {
         contains: target => !!opener?.contains(target) || (isInline(store.get().panel) && !!editor?.view.dom.contains(target)),
         onDismiss: reason => close(reason === "escape-key"),
@@ -790,7 +879,7 @@ const richTextEditor = definePrimitive({
         let done = false
         if (panel === "link") {
           done = editor?.execute({ type: "link", href: get("href"), text: get("text") || undefined, title: get("title") || undefined },
-            { event, focus: true, replaceQuery: proposedQuery ?? undefined }) ?? false
+            { event, focus: true, replaceQuery: proposedQuery ?? undefined, insertBelow, target: linkBookmark }) ?? false
         } else if (panel === "image") {
           const file = form.get("file")
           if (imageEdit && editor) {
@@ -800,10 +889,12 @@ const richTextEditor = definePrimitive({
               decorative: get("decorative") === "on", width,
               align: align === "center" || align === "end" ? align : "start" }, { event, focus: true })
           } else if (file instanceof File && file.size && editor) {
-            done = editor.upload([file], { alt: get("alt"), decorative: get("decorative") === "on", event, replaceQuery: proposedQuery ?? undefined })
+            done = (!insertBelow || editor.read().revision === insertBelow.revision) && editor.upload([file], {
+              alt: get("alt"), decorative: get("decorative") === "on", event, replaceQuery: proposedQuery ?? undefined, position: insertBelow?.head,
+            })
           } else {
             done = editor?.execute({ type: "image", src: get("src"), alt: get("alt"), decorative: get("decorative") === "on" },
-              { event, focus: true, replaceQuery: proposedQuery ?? undefined }) ?? false
+              { event, focus: true, replaceQuery: proposedQuery ?? undefined, insertBelow }) ?? false
           }
         }
         if (done) {
@@ -835,10 +926,10 @@ const richTextEditor = definePrimitive({
         const size = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-table-rows][data-table-cols]") : null
         if (panel === "table-picker" && size && editor?.execute({ type: "table", action: "insert",
           rows: Number(size.dataset.tableRows), columns: Number(size.dataset.tableCols) }, {
-          event, focus: true, replaceQuery: proposedQuery ?? undefined,
+          event, focus: true, replaceQuery: proposedQuery ?? undefined, insertBelow,
         })) close()
         if (action === "unlink" || action === "removeImage") {
-          if (editor?.execute({ type: action }, { event, focus: true })) {
+          if (editor?.execute({ type: action }, { event, focus: true, target: action === "unlink" ? linkBookmark : undefined })) {
             modalReturnsToEditor = action === "removeImage"
             close()
           }
@@ -925,6 +1016,8 @@ const richTextEditor = definePrimitive({
       return () => {
         unlayer?.()
         unplace?.()
+        sizing?.disconnect()
+        scroll?.removeEventListener("scroll", fade)
         el.removeEventListener("change", fileChange)
         el.removeEventListener("input", input)
         el.removeEventListener("pointermove", sizeHover)
@@ -957,7 +1050,7 @@ const richTextEditor = definePrimitive({
       })
       return position
     }
-    const placeContext = (slot: "block-handle" | "code-toolbar" | "image-toolbar" | "cell-tools", target: HTMLElement | null) => {
+    const placeContext = (slot: "block-handle" | "block-insert" | "code-toolbar" | "image-toolbar" | "cell-tools", target: HTMLElement | null) => {
       const element = context.element(slot)
       const root = context.element("root")
       if (!element || !root) return
@@ -965,28 +1058,38 @@ const richTextEditor = definePrimitive({
       if (!target) return
       const rect = target.getBoundingClientRect()
       const rtl = getComputedStyle(root).direction === "rtl"
-      const gutter = slot === "block-handle"
-      const width = element.offsetWidth || 28
+      const gutter = slot === "block-handle" || slot === "block-insert"
+      const width = element.offsetWidth || 24
       const start = rtl ? rect.right : rect.left
       const end = rtl ? rect.left : rect.right
-      const caret = slot === "cell-tools"
-      const gap = 6
-      const desired = gutter
-        ? rtl ? start + gap : start - width - gap
-        : rtl ? end + gap : end - width - gap
       const rootRect = root.getBoundingClientRect()
-      const min = (gutter ? 0 : rootRect.left) + 3
-      const max = (gutter ? root.ownerDocument.documentElement.clientWidth : rootRect.right) - width - 3
-      // Use the page gutter when it is available. On a flush host, avoid covering start-side controls.
-      const left = gutter && (desired < min || desired > max) ? (rtl ? end + gap : end - width - gap) : desired
-      element.style.setProperty("--rich-text-editor-context-x", `${Math.min(max, Math.max(min, left))}px`)
-      element.style.setProperty("--rich-text-editor-context-y", `${rect.top + (caret ? 2 : 1)}px`)
+      const gutterGap = 4
+      const pairWidth = width * 2 + gutterGap
+      const viewportWidth = root.ownerDocument.documentElement.clientWidth
+      const desiredPair = rtl ? start + gutterGap : start - pairWidth - gutterGap
+      const pairFits = desiredPair >= 0 && desiredPair + pairWidth <= viewportWidth
+      const pair = pairFits ? desiredPair : rtl ? end + gutterGap : end - pairWidth - gutterGap
+      const gutterLeft = pair + ((slot === "block-handle") === !rtl ? width + gutterGap : 0)
+      const endInset = slot === "cell-tools" ? 12 : 4
+      const desired = gutter ? gutterLeft : rtl ? end + endInset : end - width - endInset
+      const min = gutter ? 0 : rootRect.left + 3
+      const max = (gutter ? viewportWidth : rootRect.right - 3) - width
+      const firstLine = gutter ? target.querySelector("p, h1, h2, h3, h4, h5, h6, summary, pre") ?? target : target
+      const line = firstLine.getBoundingClientRect()
+      const lineHeight = parseFloat(getComputedStyle(firstLine).lineHeight) || 24
+      const top = gutter ? line.top + (lineHeight - element.offsetHeight) / 2 : rect.top + 3
+      element.style.setProperty("--rich-text-editor-context-x", `${Math.min(max, Math.max(min, desired))}px`)
+      element.style.setProperty("--rich-text-editor-context-y", `${top}px`)
+    }
+    const placeGutter = (block: HTMLElement | null) => {
+      placeContext("block-insert", block)
+      placeContext("block-handle", block)
     }
     const revealSelectionBlock = () => {
       hoveredBlock = topLevelBlock(selectedElement())
       blockPosition = hoveredBlock ? pointOf(hoveredBlock) : undefined
       if (!store.get().blockAvailable) store.set({ blockAvailable: true })
-      placeContext("block-handle", hoveredBlock)
+      placeGutter(hoveredBlock)
     }
     const syncContextual = () => {
       if (!editor) return
@@ -994,25 +1097,33 @@ const richTextEditor = definePrimitive({
       const viewport = context.element("viewport")
       const coarse = viewport?.ownerDocument.defaultView?.matchMedia("(pointer: coarse)").matches
       if (state.readOnly || state.preview || !state.view?.ready) {
-        for (const part of ["block-handle", "code-toolbar", "image-toolbar", "cell-tools"] as const) placeContext(part, null)
+        for (const part of ["block-insert", "block-handle", "code-toolbar", "image-toolbar", "cell-tools"] as const) placeContext(part, null)
         return
       }
       if (state.dragHandle) {
         if (hoveredBlock && !hoveredBlock.isConnected) hoveredBlock = null
-        if (coarse && state.view.focused && state.panel !== "block" && state.panel !== "turn-into") revealSelectionBlock()
-        else placeContext("block-handle", hoveredBlock)
+        if (coarse && state.view.focused && state.panel !== "block" && state.panel !== "turn-into" && !insertBelow) revealSelectionBlock()
+        else placeGutter(hoveredBlock)
       }
       const current = state.view.inTable || state.view.codeLanguage !== undefined ? selectedElement() : null
-      const code = state.view.codeLanguage !== undefined ? current?.closest<HTMLElement>("pre") : null
+      const codeTools = context.element("code-toolbar")
+      const codeFocused = codeTakingFocus || codeTools?.contains(codeTools.ownerDocument.activeElement) ||
+        codeTools?.querySelector("[aria-expanded=true]")
+      const selectedCode = state.view.focused || codeFocused ? current?.closest<HTMLElement>("pre") : null
+      const code = hoveredCode?.isConnected ? hoveredCode
+        : codeFocused && state.contextCode?.isConnected ? state.contextCode : selectedCode
+      if (state.contextCode !== code) store.set({ contextCode: code })
       const selectedImage = state.view.image ? editor.view.nodeDOM(editor.view.state.selection.from) : null
       placeContext("code-toolbar", code ?? null)
       placeContext("image-toolbar", selectedImage instanceof HTMLElement ? selectedImage : null)
       const currentCell = state.view.inTable ? current?.closest<HTMLElement>("td,th") : undefined
-      const cell = hoveredCell?.isConnected ? hoveredCell : currentCell
+      const cellTools = context.element("cell-tools")
+      const cellFocused = state.panel === "table" || cellTools === cellTools?.ownerDocument.activeElement
+      const cell = !state.enableTables ? null : hoveredCell?.isConnected ? hoveredCell : state.view.focused || cellFocused ? currentCell : null
       if (state.tableAvailable !== !!cell) store.set({ tableAvailable: !!cell })
       placeContext("cell-tools", cell ?? null)
     }
-    const bindContext = (element: HTMLElement, kind: "block-handle" | "cell-tools" | "code-toolbar" | "image-toolbar") => {
+    const bindContext = (element: HTMLElement, kind: "block-handle" | "block-insert" | "cell-tools" | "code-toolbar" | "image-toolbar") => {
       queueMicrotask(syncContextual)
       const window = element.ownerDocument.defaultView
       window?.addEventListener("scroll", syncContextual, true)
@@ -1043,10 +1154,21 @@ const richTextEditor = definePrimitive({
       const click = (event: MouseEvent) => {
         const action = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-editor-action]")?.dataset.editorAction : undefined
         if (kind === "code-toolbar" && action === "copy-code") {
-          const code = selectedElement()?.closest("pre")?.textContent
+          const code = (store.get().contextCode ?? selectedElement()?.closest("pre"))?.textContent
           if (code) void window?.navigator.clipboard?.writeText(code).then(() => announce(labelFor("codeCopied", "Code copied"))).catch(() => {})
         }
         if (kind === "image-toolbar" && action === "edit-image") setPanel("image", event)
+      }
+      const keepCodeSelection = (event: MouseEvent) => {
+        if (event.target instanceof Element && event.target.closest('[data-editor-action="copy-code"]')) event.preventDefault()
+      }
+      const codeFocusSettled = () => {
+        codeTakingFocus = false
+        queueMicrotask(syncContextual)
+      }
+      if (kind === "code-toolbar") {
+        element.addEventListener("mousedown", keepCodeSelection)
+        element.addEventListener("focusout", codeFocusSettled)
       }
       if (kind === "block-handle") {
         element.addEventListener("pointerdown", grab)
@@ -1063,6 +1185,8 @@ const richTextEditor = definePrimitive({
         element.removeEventListener("dragstart", startDrag)
         element.removeEventListener("dragend", stopDrag)
         element.removeEventListener("click", click)
+        element.removeEventListener("mousedown", keepCodeSelection)
+        element.removeEventListener("focusout", codeFocusSettled)
         stopDrag()
       }
     }
@@ -1072,21 +1196,23 @@ const richTextEditor = definePrimitive({
       const mouse = (event: PointerEvent) => {
         if (!(event.target instanceof Element) || event.pointerType === "touch" || store.get().readOnly || draggedBlock || grabbedBlock && event.buttons) return
         const state = store.get()
-        if (state.panel === "block" || state.panel === "turn-into" || state.panel === "table") return
+        if (state.panel === "block" || state.panel === "turn-into" || state.panel === "table" || insertBelow) return
         const block = topLevelBlock(event.target)
         const cell = event.target.closest<HTMLElement>("th,td")
+        const code = event.target.closest<HTMLElement>("pre")
         if (block) {
           if (hoveredBlock !== block) {
             hoveredBlock = block
             blockPosition = pointOf(block)
             if (!state.blockAvailable) store.set({ blockAvailable: true })
-            placeContext("block-handle", block)
+            placeGutter(block)
           }
-          if (cell !== hoveredCell) {
+          if (cell !== hoveredCell || code !== hoveredCode) {
             hoveredCell = cell
+            hoveredCode = code
             syncContextual()
           }
-        } else if (!event.target.closest("[data-slot=rich-text-editor-block-handle], [data-slot=rich-text-editor-cell-tools]")) {
+        } else if (!event.target.closest("[data-slot=rich-text-editor-block-handle], [data-slot=rich-text-editor-block-insert], [data-slot=rich-text-editor-cell-tools], [data-slot=rich-text-editor-code-toolbar]")) {
           const blockRect = hoveredBlock?.getBoundingClientRect()
           // Keep the controls reachable across the short gap from their content.
           if (blockRect && event.clientY >= blockRect.top && event.clientY <= blockRect.bottom && element.contains(event.target)) return
@@ -1094,9 +1220,10 @@ const richTextEditor = definePrimitive({
         }
       }
       const leave = () => {
-        if (store.get().panel === "block" || store.get().panel === "turn-into" || store.get().panel === "table") return
+        if (store.get().panel === "block" || store.get().panel === "turn-into" || store.get().panel === "table" || insertBelow) return
         hoveredBlock = null
         hoveredCell = null
+        hoveredCode = null
         if (store.get().blockAvailable) store.set({ blockAvailable: false })
         syncContextual()
       }
@@ -1156,34 +1283,70 @@ const richTextEditor = definePrimitive({
     const observeTools = (element: HTMLElement, bubble = false) => {
       let previousWidth = -1
       let previousItems: Tool[] | undefined
+      let content: HTMLElement | undefined
+      const root = bubble ? element : element.closest<HTMLElement>("[data-slot=rich-text-editor]") ?? element
+      const window = element.ownerDocument.defaultView
+      const sticky = () => {
+        if (bubble || store.get().toolbar !== "sticky") {
+          element.removeAttribute("data-stuck")
+          return
+        }
+        const composer = element.closest("[data-editor-composer-row]")
+        const rail = (composer ?? element).getBoundingClientRect()
+        const bounds = root.getBoundingClientRect()
+        const footer = root.querySelector("[data-editor-footer]")
+        const bottom = footer?.getBoundingClientRect().top ?? bounds.bottom
+        const stuck = composer ? bottom - rail.bottom > 2 : rail.top - bounds.top > 2
+        element.toggleAttribute("data-stuck", stuck)
+      }
       const update = () => {
-        const width = element.clientWidth
+        sticky()
         const state = store.get()
         const tools = bubble ? state.bubbles : state.tools
-        if (!width || width === previousWidth && tools === previousItems) return
+        const target = root.querySelector<HTMLElement>("[data-slot=rich-text-editor-editable]") ?? undefined
+        if (bubble && content !== target) {
+          if (content) resize.unobserve(content)
+          content = target
+          if (content) resize.observe(content)
+        }
+        const style = getComputedStyle(element)
+        const padding = bubble ? 8 : parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+        const width = (bubble ? Math.min(content?.clientWidth ?? 0, element.ownerDocument.documentElement.clientWidth - 16) : element.clientWidth) - padding
+        if (width <= 0 || width === previousWidth && tools === previousItems) return
         previousWidth = width
         previousItems = tools
-        const compact = width <= 448 || element.ownerDocument.defaultView?.matchMedia("(pointer: coarse)").matches
-        const keyWidth = compact ? 44 : 34
-        const allowance = bubble ? Math.min(width, element.ownerDocument.documentElement.clientWidth - 16) - 8 : width - 24
-        const fits = (items: Tool[]) => items.reduce((sum, tool) => sum + (tool.separator ? 9 : keyWidth), 0) <= allowance
+        const keyWidth = bubble ? 28 : parseFloat(style.getPropertyValue("--rte-row")) || 32
+        const sizes: Record<string, number> = bubble
+          ? { heading: root.clientWidth <= 448 ? 80 : 96, insert: 42, align: 44 }
+          : { heading: 106, insert: 42, align: 44 }
+        const fits = (items: Tool[]) => items.reduce((sum, tool) =>
+          sum + (tool.separator ? (bubble ? 5 : 9) : sizes[tool.id] ?? keyWidth), 0) <= width
         let visible = tools
         let overflow: Tool[] = []
         if (!fits(tools)) {
           const more = tools.find(tool => tool.id === "more") ?? toolFor("more")!
-          const items = tools.filter(tool => tool.id !== "more")
+          const compact = !bubble && width < 400 && state.layout === "document" && !Array.isArray(context.options().toolbar)
+          const insert = compact ? tools.find(tool => tool.id === "insert") : undefined
+          const items = tidyTools(tools.filter(tool => tool.id !== "more" &&
+            (!compact || !["undo", "redo", "insert"].includes(tool.id))))
+          const tail = insert && fits([insert, more]) ? [insert, more] : [more]
           let count = 0
-          while (count < items.length && fits([...items.slice(0, count + 1), more])) count++
-          visible = [...tidyTools(items.slice(0, count)), more]
-          overflow = tidyTools(items.slice(count))
+          while (count < items.length && fits([...tidyTools(items.slice(0, count + 1)), ...tail])) count++
+          visible = [...tidyTools(items.slice(0, count)), ...tail]
+          overflow = tidyTools(tools.filter(tool => !visible.includes(tool)))
         }
         store.set(bubble ? { visibleBubbles: visible, bubbleOverflow: overflow } : { visibleTools: visible, overflow })
       }
       const resize = new ResizeObserver(update)
       resize.observe(element)
       const stop = store.subscribe(update)
+      if (!bubble) window?.addEventListener("scroll", sticky, true)
       queueMicrotask(update)
-      return () => { stop(); resize.disconnect() }
+      return () => {
+        stop()
+        resize.disconnect()
+        if (!bubble) window?.removeEventListener("scroll", sticky, true)
+      }
     }
     const updateActiveDescendant = () => {
         const editable = editor?.view.dom
@@ -1234,13 +1397,24 @@ const richTextEditor = definePrimitive({
     context.onDestroy(() => { panelExit?.cancel?.(); floatingExit?.cancel?.() })
     return {
       toolbar, floating, list, bindPanel, choose, runTool, dismissPanel: close, modalFinalFocus, queueActiveDescendant,
-      labelFor, panelLabel, toolFor, bindToolbar: observeTools, bindContext,
+      labelFor, panelLabel, toolFor, railState, bindToolbar: observeTools, bindContext,
       imageEditing() { return imageEdit },
+      isGutterInsert() { return insertBelow !== undefined },
+      showsPlaceholder() { return context.options().features?.placeholder !== false },
       openTable(event?: Event) {
         if (hoveredCell && editor && editor.view.state.selection.empty && hoveredCell !== selectedElement()?.closest("td,th")) {
           editor.editor.commands.setTextSelection(editor.view.posAtDOM(hoveredCell, 0) + 1)
         }
         return setPanel("table", event)
+      },
+      openBlockInsert(event?: Event) {
+        if (!editor || blockPosition === undefined) return false
+        const node = editor.view.state.doc.nodeAt(blockPosition)
+        if (!node || !setPanel("insert", event)) return false
+        const boundary = blockPosition + node.nodeSize
+        insertBelow = { anchor: boundary, head: boundary, revision: editor.read().revision }
+        store.set({ blockAvailable: true })
+        return true
       },
       openBlock(event?: Event) {
         if (hoveredBlock) blockPosition = pointOf(hoveredBlock)
@@ -1248,7 +1422,12 @@ const richTextEditor = definePrimitive({
         return blockPosition !== undefined && setPanel("block", event)
       },
       setCodeLanguage(language: string) {
-        editor?.execute({ type: "setCodeLanguage", language }, { focus: true })
+        const code = store.get().contextCode
+        if (!code || !editor || !code.isConnected) return
+        const position = editor.view.posAtDOM(code.querySelector("code") ?? code, 0)
+        editor.execute({ type: "setCodeLanguage", language }, {
+          focus: true, target: { anchor: position, head: position, revision: editor.read().revision },
+        })
       },
       bindRoot(el: HTMLElement) {
         prepareAnnouncements(el.ownerDocument)
@@ -1382,14 +1561,14 @@ const richTextEditor = definePrimitive({
     }),
     placeholder: slot({
       state: (state) => ({ text: state.placeholder }),
-      attrs: (state) => ({ "aria-hidden": "true", hidden: flag(!(state.view?.empty ?? true) || state.readOnly || state.preview || state.uploads.length > 0) }),
+      attrs: (state, { api }) => ({ "aria-hidden": "true", hidden: flag(!api.showsPlaceholder() || !(state.view?.empty ?? true) || state.readOnly || state.preview || state.uploads.length > 0) }),
     }),
     toolbar: slot({
       role: "toolbar",
       focus: { none: "The toolbar commands own the roving stop." },
       keys: { none: "The toolbar commands route arrow keys through roving focus." },
       present: (state) => !state.readOnly && state.toolbar !== "hidden",
-      state: (state, { api }) => ({ tools: state.visibleTools, labelFor: api.labelFor }),
+      state: (state, { api }) => ({ tools: state.visibleTools, ...api.railState(), labelFor: api.labelFor }),
       attrs: (state) => ({ "aria-label": optionLabel(state.labels, "toolbar", "Formatting") }),
       bind: (el, { api }) => api.bindToolbar(el),
     }),
@@ -1400,7 +1579,8 @@ const richTextEditor = definePrimitive({
       attrs: (state, part) => {
         const tool = part.api.toolFor(part.key, state)
         const command = tool?.command
-        const pressed = command?.type === "mark" ? state.view?.marks[command.mark] ?? false : tool?.custom ? state.activity[part.key]?.active ?? false : undefined
+        const pressed = command?.type === "mark" ? state.view?.marks[command.mark] ?? false
+          : tool?.custom || command?.type === "block" || part.key === "link" ? state.activity[part.key]?.active ?? false : undefined
         return {
           type: "button", "aria-label": tool?.label ?? part.key,
           "aria-pressed": pressed === undefined ? undefined : String(pressed), "data-mixed": flag(pressed === "mixed"),
@@ -1433,12 +1613,15 @@ const richTextEditor = definePrimitive({
       role: "toolbar", focus: { none: "The formatting buttons own the roving stop." },
       keys: { none: "The selection commands route arrow keys through roving focus." },
       present: (state) => state.floatingPresent,
-      state: (state, { api }) => ({ tools: state.visibleBubbles, labelFor: api.labelFor }),
+      state: (state, { api }) => ({ tools: state.visibleBubbles, ...api.railState(), labelFor: api.labelFor }),
       attrs: (state) => ({ "aria-label": optionLabel(state.labels, "bubbleMenu", "Selection formatting"), "data-open": "" }),
       on: {
+        focusin: (_event, { store }) => store.set({ floatingFocused: true }),
         focusout: (event, { el, store }) => {
           const target = (event as FocusEvent).relatedTarget
-          if (!(target instanceof Node) || !el?.contains(target)) store.set({ floatingFocused: false })
+          if (!(target instanceof Node) || !el?.contains(target)) queueMicrotask(() => {
+            if (!el?.contains(el.ownerDocument.activeElement)) store.set({ floatingFocused: false })
+          })
         },
       },
       bind: (el, { api }) => api.bindPanel(el, undefined, true),
@@ -1448,7 +1631,8 @@ const richTextEditor = definePrimitive({
       attrs: (state, part) => {
         const tool = part.api.toolFor(part.key, state)
         const command = tool?.command
-        const pressed = command?.type === "mark" ? state.view?.marks[command.mark] ?? false : tool?.custom ? state.activity[part.key]?.active ?? false : undefined
+        const pressed = command?.type === "mark" ? state.view?.marks[command.mark] ?? false
+          : tool?.custom || command?.type === "block" || part.key === "link" ? state.activity[part.key]?.active ?? false : undefined
         return {
           type: "button", "aria-label": tool?.label,
           "aria-pressed": pressed === undefined ? undefined : String(pressed), "data-mixed": flag(pressed === "mixed"),
@@ -1474,12 +1658,12 @@ const richTextEditor = definePrimitive({
       roles: ["listbox", "menu"],
       focus: "active-descendant",
       keys: { none: "Inline navigation comes from the editor. The mounted explicit menu delegates navigation to the list behavior." },
-      present: (state) => state.panel !== null && ["slash", "emoji", "more", "insert", "color", "highlight", "heading"].includes(state.panel),
+      present: (state) => state.panel !== null && ["slash", "emoji", "more", "insert", "color", "highlight", "heading", "align", "emoji-picker"].includes(state.panel),
       state: (state, { api }) => ({ choices: state.choices, searchStatus: state.searchStatus, panel: state.panel, labelFor: api.labelFor }),
       attrs: (state, part) => ({
         id: `${part.id}-slash`,
         tabindex: isInline(state.panel) ? undefined : "-1", "aria-label": part.api.panelLabel(state.panel ?? "slash"),
-        "aria-activedescendant": isInline(state.panel) ? undefined : part.api.list.activeId(state), "data-open": "",
+        "aria-activedescendant": isInline(state.panel) ? undefined : part.api.list.activeId(state), "data-open": "", "data-editor-panel": state.panel ?? undefined,
       }),
       bind: (el, { api, store }) => api.bindPanel(el, store.get().panel ?? "slash"),
     }),
@@ -1556,6 +1740,18 @@ const richTextEditor = definePrimitive({
       attrs: (_state, { api }) => ({ tabindex: "-1", "aria-label": api.panelLabel("table-picker"), "data-open": "" }),
       bind: (el, { api }) => api.bindPanel(el, "table-picker"),
     }),
+    "block-insert": slot({
+      role: "button", focus: "native",
+      present: state => state.dragHandle && !state.readOnly && !state.preview && !!state.view?.ready,
+      attrs: (state, { api }) => ({
+        type: "button", tabindex: state.blockAvailable ? "0" : "-1",
+        "aria-label": api.labelFor("insertBelow", "Insert block below"), "aria-haspopup": "menu",
+        "aria-expanded": String(state.panel === "insert" && api.isGutterInsert()),
+      }),
+      on: { mousedown: event => event.preventDefault() },
+      press: ({ api }, event) => api.openBlockInsert(event),
+      bind: (el, { api }) => api.bindContext(el, "block-insert"),
+    }),
     "block-handle": slot({
       role: "button", focus: "native",
       present: state => state.dragHandle && !state.readOnly && !state.preview && !!state.view?.ready,
@@ -1591,8 +1787,11 @@ const richTextEditor = definePrimitive({
     }),
     "code-toolbar": slot({
       role: "group",
-      present: state => state.view?.codeLanguage !== undefined && !state.readOnly && !state.preview,
-      state: (state, { api }) => ({ language: state.view?.codeLanguage ?? "plaintext", labelFor: api.labelFor }),
+      present: state => !!state.contextCode && !state.readOnly && !state.preview,
+      state: (state, { api }) => ({
+        language: state.contextCode?.querySelector("code")?.className.match(/(?:^| )language-([\w+-]+)/)?.[1] ?? "plaintext",
+        labelFor: api.labelFor,
+      }),
       attrs: (_state, { api }) => ({ "aria-label": api.labelFor("codeTools", "Code block tools") }),
       bind: (el, { api }) => api.bindContext(el, "code-toolbar"),
     }),
@@ -1635,7 +1834,7 @@ const richTextEditor = definePrimitive({
       },
     }),
     status: slot({
-      state: (state, { api }) => ({ text: api.labelFor(`save-${state.saveState}`, statusLabels[state.saveState]), ...api.summary() }),
+      state: (state, { api }) => ({ text: api.labelFor(`save-${state.saveState}`, statusLabels[state.saveState]), saveState: state.saveState, ...api.summary() }),
       attrs: (state) => ({ "data-save-state": state.saveState }),
     }),
     count: slot({

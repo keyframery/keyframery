@@ -661,7 +661,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     doc.descendants((node, pos) => {
       if (node.type.name !== "codeBlock") return
       const language = highlightLanguage(node.attrs.language)
-      if (!language || !node.textContent || node.content.size > 40_000) return false
+      if (!language || !node.textContent) return false
       const highlight = highlighters.get(language)
       if (highlight === undefined) {
         highlighters.set(language, null)

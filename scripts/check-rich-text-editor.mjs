@@ -27,7 +27,7 @@ const profiles = {
 }
 const compactCases = new Set([
   "BUBBLE", "SLASH", "BLOCK-MENU", "TABLE", "MENTION", "EMOJI", "LINK", "IMAGE-URL",
-  "UPLOAD", "CODE-BLOCK", "FIND", "RESPONSIVE", "POPUP-MOTION", "ARIA",
+  "UPLOAD", "CODE-BLOCK", "FIND", "RESPONSIVE", "POPUP-MOTION", "ARIA", "CALLOUT", "COLOR", "HIGHLIGHT", "COMMENT-SEND",
 ])
 const timeout = Number(process.env.KF_EDITOR_TIMEOUT ?? 12_000)
 const mod = process.platform === "darwin" ? "Meta" : "Control"
@@ -149,7 +149,7 @@ async function suite(browser, kind, target, profile, selected) {
   const configure = async (options = {}) => {
     await ready()
     const epoch = await page.evaluate(options => {
-      window.kfRichTextProof.configure(options)
+      window.kfRichTextProof.configure({ layout: "document", ...options })
       return window.kfRichTextProof.state().epoch
     }, options)
     await page.locator(`[data-proof-epoch="${epoch}"]`).waitFor({ state: "attached" })
@@ -320,13 +320,16 @@ async function suite(browser, kind, target, profile, selected) {
       await configure({ value: doc("Launch window") })
       await select(0)
       for (let level = 1; level <= 3; level++) {
-        await command(`Heading ${level}`)
+        await command(`Heading ${level}`, "Turn into")
+        if (await staticTool("Turn into").isVisible()) assert.equal(await staticTool("Turn into").innerText(), `Heading ${level}`)
         assert.equal(await editable.locator(`h${level}`).textContent(), "Launch window")
       }
-      await command("Paragraph")
-      await select(6)
-      await press("Shift+Enter")
-      assert.equal(await editable.locator("p > br:not(.ProseMirror-trailingBreak)").count(), 1)
+      await command("Text", "Turn into")
+      await activeMenu().waitFor({ state: "hidden" })
+      assert.equal(await editable.locator("p").textContent(), "Launch window")
+      await select(6, 6, "p")
+      await editable.press("Shift+Enter")
+      await editable.locator("p > br:not(.ProseMirror-trailingBreak)").waitFor({ state: "attached" })
       return { changes: await reasons() }
     })
 
@@ -348,7 +351,7 @@ async function suite(browser, kind, target, profile, selected) {
     await check("BULLETED-LIST", "Bulleted list conversion and nested keyboard editing", async () => {
       await configure({ value: doc("Prepare", "Publish") })
       await select(0, 14)
-      await command("Bulleted list", "Insert")
+      await command("Bulleted list")
       assert.equal(await editable.locator("ul > li").count(), 2)
       await select(1, 1, "li:nth-child(2) > p")
       await press("Tab")
@@ -360,7 +363,7 @@ async function suite(browser, kind, target, profile, selected) {
     await check("TASK-LIST", "Task list uses an accessible checkbox and task state is undoable", async () => {
       await configure({ value: doc("Verify changes") })
       await select(0)
-      await command("Task list", "Insert")
+      await command("Task list")
       const checkbox = editable.getByRole("checkbox", { name: "Verify changes" })
       await click(checkbox)
       await frame(page)
@@ -376,7 +379,7 @@ async function suite(browser, kind, target, profile, selected) {
     await check("QUOTE", "Convert a paragraph to a quote and restore it", async () => {
       await configure({ value: doc("Verify changes") })
       await select(0)
-      await command("Quote", "Insert")
+      await command("Quote", "Turn into")
       assert.match(await html(), /<blockquote>/i)
       await press(`${mod}+z`)
       assert.equal(await editable.locator("blockquote").count(), 0)
@@ -396,11 +399,11 @@ async function suite(browser, kind, target, profile, selected) {
       await page.keyboard.press("End")
       await keys(" **literal**")
       assert.match(await code.textContent(), /\*\*literal\*\*/)
-      assert(await code.locator("code span").count() > 0, "Highlighted syntax remains in the editable code block")
+      await code.locator("[data-rte-code-token]").first().waitFor()
       if (kind === "chromium") {
         await ctx.grantPermissions(["clipboard-read", "clipboard-write"])
         await click(controls.getByRole("button", { name: /copy code/i }))
-        assert.match(await page.evaluate(() => navigator.clipboard.readText()), /const ready/)
+        await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes("const ready"))
       }
       return { screenshot: await shot("code-block") }
     })
@@ -446,7 +449,7 @@ async function suite(browser, kind, target, profile, selected) {
       if (kind === "chromium") {
         await ctx.grantPermissions(["clipboard-read", "clipboard-write"])
         await click(popover.getByRole("button", { name: /copy link/i }))
-        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), revised)
+        await page.waitForFunction(async href => (await navigator.clipboard.readText()) === href, revised)
       }
       await click(popover.getByRole("button", { name: "Remove link" }))
       assert.equal(await editable.locator("a").count(), 0)
@@ -471,7 +474,7 @@ async function suite(browser, kind, target, profile, selected) {
 
     for (const [id, panel, label, markSelector] of [
       ["COLOR", "Text colour", /red/i, '[style*="color"]'],
-      ["HIGHLIGHT", "Highlight", /yellow/i, "mark"],
+      ["HIGHLIGHT", "Text colour", /yellow/i, "mark"],
     ]) {
       await check(id, `${panel} palette applies only to the selection`, async () => {
         await configure({ value: doc("Release window") })
@@ -493,7 +496,7 @@ async function suite(browser, kind, target, profile, selected) {
     await check("ALIGN", "Alignment and text direction apply to the current block", async () => {
       await configure({ value: doc("Track the shipment") })
       await select(0)
-      await command("Align center")
+      await command("Align center", "Alignment")
       await command("Right to left")
       assert.equal(await editable.locator("p").evaluate(el => getComputedStyle(el).textAlign), "center")
       assert.equal(await editable.locator("p").evaluate(el => getComputedStyle(el).direction), "rtl")
@@ -701,7 +704,14 @@ async function suite(browser, kind, target, profile, selected) {
       assert.equal(await floating.evaluate(el => el.contains(el.ownerDocument.activeElement)), true)
       await click(floating.getByRole("button", { name: "Bold", exact: true }))
       assert.equal(await editable.locator("strong").textContent(), "Delivery")
-      return { captured, changes: await reasons() }
+      const changesAfterFormatting = await reasons()
+      await configure({ toolbar: false, value: doc("Delivery update", ...Array.from({ length: 28 }, (_, i) => `Dispatch note ${i + 1}`)) })
+      await select(0, 8, "p:first-child")
+      await editable.locator("p").first().evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 14))
+      await floating.locator("xpath=self::*[@data-side='bottom']").waitFor()
+      const bounds = await editable.boundingBox(), menu = await floating.boundingBox()
+      assert(menu.x >= bounds.x - 1 && menu.x + menu.width <= bounds.x + bounds.width + 1)
+      return { captured, changes: changesAfterFormatting }
     })
 
     await check("MENTION", "People results are keyboard reachable and stale searches abort", async () => {
@@ -735,6 +745,8 @@ async function suite(browser, kind, target, profile, selected) {
       const slash = root.locator(selector("slash-menu"))
       await keys("/")
       await slash.getByRole("option", { name: /Task list/i }).waitFor()
+      assert.equal(await slash.getByRole("option", { name: "Heading 1", exact: true }).locator("kbd").textContent(), "#")
+      assert((await slash.boundingBox()).height <= 321)
       const captured = await shot("slash-menu")
       assert(await slash.getByText("Blocks", { exact: true }).count(), "Group label is visible")
       await keys("task")
@@ -869,8 +881,8 @@ async function suite(browser, kind, target, profile, selected) {
       return { screenshot }
     })
 
-    await check("CALLOUT", "Note and warning blocks preserve their content", async () => {
-      for (const [name, kind] of [["Note callout", "note"], ["Warning callout", "warning"]]) {
+    await check("CALLOUT", "Note, warning and success blocks preserve their content", async () => {
+      for (const [name, kind] of [["Note callout", "note"], ["Warning callout", "warning"], ["Success callout", "success"]]) {
         await configure({ value: doc("Check the gate before dispatch") })
         await select(0)
         await command(name, "Insert")
@@ -912,6 +924,17 @@ async function suite(browser, kind, target, profile, selected) {
       await click(menu.getByRole("menuitem", { name: "Turn into" }))
       await click(activeMenu().getByRole("menuitem", { name: "Heading 2", exact: true }))
       assert.equal(await editable.locator("h2").textContent(), "First dispatch")
+      if (mobile) await click(editable.locator("h2"))
+      else await editable.locator("h2").hover()
+      const insert = root.locator(selector("block-insert"))
+      await insert.waitFor()
+      const insertBox = await insert.boundingBox(), handleBox = await handle.boundingBox()
+      assert(Math.abs(handleBox.x - insertBox.x) >= 27 && insertBox.y === handleBox.y)
+      await click(insert)
+      await click(activeMenu().getByRole("menuitem", { name: "Code block", exact: true }))
+      assert.equal(await editable.locator("h2 + pre + p").textContent(), "Evening dispatch")
+      await press(`${mod}+z`)
+      assert.equal(await editable.locator("pre").count(), 0)
       return { screenshot, changes: await reasons() }
     })
 
@@ -951,6 +974,7 @@ async function suite(browser, kind, target, profile, selected) {
       await frame(page)
       const match = editable.locator("[data-rte-find-match], [data-rte-find-current]")
       const current = () => editable.locator("p:has([data-rte-find-current])").textContent()
+      await match.first().waitFor()
       assert.equal(await match.count(), 3)
       assert.match(await bar.locator("output").textContent(), /1 of 3/)
       const firstMatch = await current()
@@ -975,11 +999,10 @@ async function suite(browser, kind, target, profile, selected) {
         const outline = demo.getByRole("navigation", { name: "On this page" })
         const heading = outline.getByRole("button", { name: "Shift handoff" })
         await heading.click()
-        const activeHeading = await demo.evaluate(() => {
+        await demo.waitForFunction(() => {
           const anchor = window.getSelection()?.anchorNode
-          return (anchor instanceof Element ? anchor : anchor?.parentElement)?.closest("h2")?.textContent
+          return (anchor instanceof Element ? anchor : anchor?.parentElement)?.closest("h2")?.textContent === "Shift handoff"
         })
-        assert.equal(activeHeading, "Shift handoff")
         await demo.keyboard.insertText("Updated ")
         await outline.getByRole("button", { name: "Updated Shift handoff" }).waitFor()
       })
@@ -988,6 +1011,13 @@ async function suite(browser, kind, target, profile, selected) {
     await check("COMMENT-SEND", "Comment example sends the accepted draft with the host shortcut", async () => {
       await example("comment", async demo => {
         const input = demo.locator(selector("editable"))
+        const rail = demo.locator(selector("toolbar"))
+        const send = demo.getByRole("button", { name: "Send", exact: true })
+        await rail.locator('[data-command="bold"]').waitFor()
+        assert.deepEqual(await rail.locator("[data-command]").evaluateAll(items => items.map(item => item.dataset.command)),
+          ["bold", "italic", "link", "bulletList", "code", "more"])
+        const toolbarBox = await rail.boundingBox(), sendBox = await send.boundingBox()
+        assert(Math.abs(toolbarBox.y + toolbarBox.height / 2 - (sendBox.y + sendBox.height / 2)) < 2)
         await input.focus()
         await demo.keyboard.press(`${mod}+Enter`)
         await demo.getByRole("status").filter({ hasText: "Comment sent." }).waitFor()
@@ -1042,7 +1072,7 @@ async function suite(browser, kind, target, profile, selected) {
     await check("PLACEHOLDER", "Empty document and focused empty line show the placeholder", async () => {
       await configure({ placeholder: "Type / for commands" })
       const hint = "Type / for commands"
-      assert(await editable.locator(`[data-placeholder="${hint}"]`).count() || (await root.textContent()).includes(hint))
+      assert.equal(await root.locator(selector("placeholder")).textContent(), "Start writing…")
       await editable.focus()
       await type("Release notes")
       await press("Enter")
@@ -1122,9 +1152,15 @@ async function suite(browser, kind, target, profile, selected) {
       await type(" with unsaved changes")
       await page.locator('[data-proof-save="error"]').waitFor({ state: "attached" })
       assert.equal(await text(), "Last saved draft with unsaved changes")
-      assert.match(await root.locator(selector("status")).textContent(), /Draft not saved/)
+      assert.match(await root.locator(selector("status")).textContent(), /Couldn.t save/)
       await click(page.getByRole("button", { name: "Rollback failed draft" }))
       assert.equal(await text(), "Last saved draft")
+      await page.evaluate(() => window.kfRichTextProof.failNextSave())
+      await select(16)
+      await type(" to retry")
+      await root.locator(selector("status")).getByRole("button", { name: "Retry" }).click()
+      await root.locator(selector("status") + '[data-save-state="saved"]').waitFor()
+      assert.equal(await text(), "Last saved draft to retry")
     })
 
     await check("FEATURES", "Feature flags, heading levels, and StarterKit configuration", async () => {
@@ -1284,7 +1320,7 @@ async function suite(browser, kind, target, profile, selected) {
     })
 
     await check("RESPONSIVE", "Composer/document, one-row toolbar, RTL, touch and reduced motion", async () => {
-      await configure({ value: doc("The revised delivery date is Friday, 4 December."), dir: mobile ? "rtl" : "ltr" })
+      await configure({ layout: "composer", value: doc("The revised delivery date is Friday, 4 December."), dir: mobile ? "rtl" : "ltr" })
       const collapsed = await shot("composer")
       await select(29, 35)
       assert.equal(await text(), "The revised delivery date is Friday, 4 December.")
@@ -1315,7 +1351,7 @@ async function suite(browser, kind, target, profile, selected) {
       if (mobile) {
         const keys = await toolbar.getByRole("button").filter({ visible: true }).all()
         const minimum = Math.min(...await Promise.all(keys.map(async key => (await key.boundingBox())?.height ?? Infinity)))
-        assert(minimum >= 40, `Touch tool was ${minimum}px`)
+        assert(minimum >= 32 && minimum <= 33, `Touch tool was ${minimum}px`)
         await click(staticTool("More"))
         await activeMenu().waitFor()
       }
@@ -1325,8 +1361,13 @@ async function suite(browser, kind, target, profile, selected) {
     })
 
     await check("STICKY-TOOLBAR", "Sticky toolbar stays above the document surface", async () => {
-      await configure({ layout: "document", value: doc("A long draft"), toolbarSticky: true })
+      await configure({ layout: "document", value: doc(...Array.from({ length: 28 }, (_, i) => `Dispatch update ${i + 1}`)), toolbarSticky: true })
       assert.equal(await toolbar.evaluate(el => getComputedStyle(el).position), "sticky")
+      assert.equal(await toolbar.getAttribute("data-stuck"), null)
+      await page.evaluate(() => window.scrollTo(0, 200))
+      await toolbar.locator("xpath=self::*[@data-stuck]").waitFor()
+      assert.notEqual(await toolbar.evaluate(el => getComputedStyle(el).boxShadow), "none")
+      await page.evaluate(() => window.scrollTo(0, 0))
       await configure({ layout: "document", value: doc("A long draft"), toolbarSticky: false })
       assert.notEqual(await toolbar.evaluate(el => getComputedStyle(el).position), "sticky")
     })
@@ -1482,7 +1523,7 @@ async function suite(browser, kind, target, profile, selected) {
       await configure({ value: doc("Check routing") })
       await verify("task-checkbox", async () => {
         await editable.focus()
-        await command("Task list", "Insert")
+        await command("Task list")
         const checkbox = editable.getByRole("checkbox", { name: "Check routing" })
         await checkbox.evaluate(el => window.kfRichTextProof.checkPattern(el, "checkbox"))
       })

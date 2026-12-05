@@ -22,7 +22,7 @@ const {
   TableMenu: RichTextEditorTableMenu, Status: RichTextEditorStatus,
   Preview: RichTextEditorPreview, PreviewTrigger: RichTextEditorPreviewTrigger,
   ExpandTrigger: RichTextEditorExpandTrigger, Count: RichTextEditorCount, ClearDialog: RichTextEditorClearDialog,
-  BlockHandle: RichTextEditorBlockHandle, BlockMenu: RichTextEditorBlockMenu,
+  BlockHandle: RichTextEditorBlockHandle, BlockInsert: RichTextEditorBlockInsert, BlockMenu: RichTextEditorBlockMenu,
   TablePicker: RichTextEditorTablePicker, CellTools: RichTextEditorCellTools,
   FindBar: RichTextEditorFindBar, CodeToolbar: RichTextEditorCodeToolbar, ImageToolbar: RichTextEditorImageToolbar,
 } = createParts(richTextEditor, {
@@ -32,7 +32,7 @@ const {
   "mention-list": "div", "image-dialog": "div",
   "upload-status": "div", "table-menu": "div", status: "div", preview: "div", "preview-trigger": "button",
   "expand-trigger": "button", count: "output", "clear-dialog": "div",
-  "block-handle": "button", "block-menu": "div", "table-picker": "div", "cell-tools": "button",
+  "block-handle": "button", "block-insert": "button", "block-menu": "div", "table-picker": "div", "cell-tools": "button",
   "find-bar": "div", "code-toolbar": "div", "image-toolbar": "div",
 })
 const { Root: RichTextEditorSummary } = createParts(richTextEditorSummary, { root: "div" })
@@ -70,6 +70,6 @@ export {
   RichTextEditorMentionOption, RichTextEditorImageDialog, RichTextEditorUploadStatus, RichTextEditorTableMenu,
   RichTextEditorStatus, RichTextEditorPreview, RichTextEditorPreviewTrigger, RichTextEditorExpandTrigger,
   RichTextEditorCount, RichTextEditorClearDialog, RichTextEditorSummary, commandMotion, panelMotion,
-  RichTextEditorBlockHandle, RichTextEditorBlockMenu, RichTextEditorTablePicker, RichTextEditorCellTools,
+  RichTextEditorBlockHandle, RichTextEditorBlockInsert, RichTextEditorBlockMenu, RichTextEditorTablePicker, RichTextEditorCellTools,
   RichTextEditorFindBar, RichTextEditorCodeToolbar, RichTextEditorImageToolbar,
 }
