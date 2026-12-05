@@ -1499,6 +1499,24 @@
         "Remove",
         "A deleted event collapses where it stood and its neighbours glide into the room. Undo plays it in reverse. Reduced motion removes it at once."
       ]
+    ],
+    "kanban": [
+      [
+        "Glide",
+        "Nearby cards make room, and the lifted card follows the slot as it opens at the destination."
+      ],
+      [
+        "Roll",
+        "The source and destination counts update as the drop target changes."
+      ],
+      [
+        "Height",
+        "A capacity reason opens under the destination header when it matters."
+      ],
+      [
+        "Direction",
+        "A folded column becomes a narrow rail and still accepts cards."
+      ]
     ]
   }
 }

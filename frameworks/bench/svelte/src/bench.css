@@ -6,6 +6,7 @@
 @source "../../../svelte";
 @source "../../examples/svelte";
 @source "./";
+@source "../../../test/svelte/src/kanban";
 
 @theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;

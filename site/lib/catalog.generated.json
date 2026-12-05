@@ -1091,6 +1091,32 @@
       ]
     },
     {
+      "slug": "kanban",
+      "name": "Kanban",
+      "group": "Workspace",
+      "description": "A quiet board for release work, fulfilment and team queues. Drag cards, move a selection, or use the keyboard and Move menu. See projected counts and capacity as you aim a drop. Keep card details and persistence under your app’s control.",
+      "sdk": null,
+      "core": true,
+      "moves": [
+        [
+          "Glide",
+          "Nearby cards make room, and the lifted card follows the slot as it opens at the destination."
+        ],
+        [
+          "Roll",
+          "The source and destination counts update as the drop target changes."
+        ],
+        [
+          "Height",
+          "A capacity reason opens under the destination header when it matters."
+        ],
+        [
+          "Direction",
+          "A folded column becomes a narrow rail and still accepts cards."
+        ]
+      ]
+    },
+    {
       "slug": "kbd",
       "name": "Kbd",
       "group": "Display",

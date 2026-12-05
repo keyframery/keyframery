@@ -2,5 +2,6 @@
 @import "../../../../src/index.css";
 @source "../../../../src/components";
 @source "../../../../src/examples";
+@source "../../../../src/demos/kanban.tsx";
 @source "../../examples/react";
 @source "./";
