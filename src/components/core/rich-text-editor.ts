@@ -1077,7 +1077,10 @@ const richTextEditor = definePrimitive({
       const firstLine = gutter ? target.querySelector("p, h1, h2, h3, h4, h5, h6, summary, pre") ?? target : target
       const line = firstLine.getBoundingClientRect()
       const lineHeight = parseFloat(getComputedStyle(firstLine).lineHeight) || 24
-      const top = gutter ? line.top + (lineHeight - element.offsetHeight) / 2 : rect.top + 3
+      const codeAbove = slot === "code-toolbar" && root.clientWidth <= 448 && rect.top > element.offsetHeight + 8
+      const top = gutter ? line.top + (lineHeight - element.offsetHeight) / 2
+        : codeAbove ? rect.top - element.offsetHeight - 4 : rect.top + 3
+      element.toggleAttribute("data-code-above", codeAbove)
       element.style.setProperty("--rich-text-editor-context-x", `${Math.min(max, Math.max(min, desired))}px`)
       element.style.setProperty("--rich-text-editor-context-y", `${top}px`)
     }
@@ -1216,6 +1219,13 @@ const richTextEditor = definePrimitive({
           const blockRect = hoveredBlock?.getBoundingClientRect()
           // Keep the controls reachable across the short gap from their content.
           if (blockRect && event.clientY >= blockRect.top && event.clientY <= blockRect.bottom && element.contains(event.target)) return
+          const codeTools = context.element("code-toolbar")
+          if (hoveredCode && codeTools?.hasAttribute("data-code-above")) {
+            const controls = codeTools.getBoundingClientRect()
+            const code = hoveredCode.getBoundingClientRect()
+            if (event.clientX >= controls.left && event.clientX <= controls.right &&
+              event.clientY >= controls.top && event.clientY <= code.top) return
+          }
           leave()
         }
       }

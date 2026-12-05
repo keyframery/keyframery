@@ -1176,6 +1176,7 @@ export const editorCSS = `
   min-block-size: var(--rich-text-editor-gutter-size, 24px);
 }
 .kf-editor-code-context { border-radius: var(--rte-key-radius); background: var(--muted); }
+.kf-editor-code-context[data-code-above] { background: var(--rte-paper); box-shadow: 0 0 0 1px var(--border); }
 :is(.kf-editor-block-insert, .kf-editor-block-handle, .kf-editor-cell-tools, .kf-editor-context) {
   position: fixed;
   z-index: 12;

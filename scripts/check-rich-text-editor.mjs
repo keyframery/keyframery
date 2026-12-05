@@ -392,6 +392,11 @@ async function suite(browser, kind, target, profile, selected) {
       const code = editable.locator("pre")
       if (!mobile) await code.hover()
       const controls = root.locator(selector("code-toolbar"))
+      if (mobile) {
+        await controls.waitFor()
+        const block = await code.boundingBox(), tools = await controls.boundingBox()
+        assert(tools.y + tools.height <= block.y + 1, "Code keys clear the first line")
+      }
       await click(controls.getByRole("combobox", { name: "Code language" }).or(controls.getByRole("button", { name: "Code language" })))
       await click(page.getByRole("option", { name: "JavaScript", exact: true }))
       assert.match(await html(), /language-javascript|data-rte-language="javascript"/)
