@@ -613,3 +613,14 @@ test("Event Calendar advertises only safe navigation state and public actions", 
   assert.equal(definition.agent.closed, false)
   assert.equal(definition.agent.reveals, false)
 })
+
+test("Kanban advertises model-wide commands and only a request for removal", () => {
+  const { kanban } = loadLocal(path.join(coreDirectory, "kanban.ts"))
+  const definition = definitions.get(kanban)
+  assert.deepEqual(definition.controlled, ["value", "selected", "collapsed", "saveState"])
+  assert.deepEqual(definition.agent.actions, [
+    "moveCard", "moveCards", "moveColumn", "addCard", "renameCard", "addColumn",
+    "renameColumn", "setCollapsed", "requestRemoveCard", "requestRemoveColumn",
+  ])
+  assert.equal(definition.agent.reveals, false)
+})

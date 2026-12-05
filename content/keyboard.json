@@ -1343,6 +1343,7 @@
       "Activates Approve, Deny, or Take over."
     ]
   ],
+<<<<<<< HEAD
   "event-calendar": [
     [
       "Tab",
@@ -1379,6 +1380,36 @@
     [
       "Move or Resize",
       "Choose an event action, adjust it with the arrows and press Enter to apply."
+=======
+  "kanban": [
+    [
+      "Tab · Shift+Tab",
+      "Visit the board controls and the active card in each column."
+    ],
+    [
+      "Arrow keys",
+      "Browse cards from a grip. While picked up, choose a position or adjacent column."
+    ],
+    [
+      "Home · End",
+      "Go to the start or end of the column."
+    ],
+    [
+      "Space · Enter",
+      "Pick up or drop a card or column on its grip."
+    ],
+    [
+      "Shift+ArrowUp · Shift+ArrowDown",
+      "Extend the selection from the current card within its column."
+    ],
+    [
+      "F2",
+      "Edit the focused card's title."
+    ],
+    [
+      "Escape",
+      "Cancel a move or edit. At rest, clear the selection."
+>>>>>>> feat/kanban
     ]
   ]
 }

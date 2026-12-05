@@ -1,0 +1,15 @@
+### Move a card without dragging
+
+Open the card’s actions and choose **Move card**. Choose a column and a position. A folded column also accepts a drop at the end of its list. In a filtered board, a Move action appends the card to the full destination list. On a narrow board, hold a dragged card at either inline edge for about half a second to switch columns. Move the card away from the edge before repeating the gesture. The column picker also lets you browse without dragging.
+
+### Save an optimistic move
+
+Use a controlled value and check local rules in `canApply` or cancel the proposal with `details.cancel()`. When you accept a proposal, retain the last confirmed value and revision, echo the new value immediately, and send the command with its `operationId` as an idempotency key. Pass the matching saving state to the board. When the server refuses the operation, restore the retained value if the operation and revision are still current. Otherwise apply the newer authoritative value. Pass a rejected save state to explain the failure, and revalidate the command before an explicit Retry.
+
+### Show a large board
+
+Enable `windowing` on columns with long lists, with a card height estimate and a small overscan. Render only the current window inside each list. Keep the full board value available for indices, capacity and agent discovery. Keep card metadata in app state keyed by card ID.
+
+### Operate the board through an agent
+
+The agent can discover card and column IDs independently of what is visible. To remove a card, call `requestRemoveCard` to open the confirmation. Compose that confirmation with a UI SDK button labelled for the exact card and set `data-agent-confirm` on the final destructive button. An agent needs approval to press that button. Keep private metadata outside the board value and give the agent an authorized board value.
