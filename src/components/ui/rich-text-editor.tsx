@@ -856,6 +856,7 @@ export const editorCSS = `
   max-inline-size: calc(var(--rich-text-editor-measure, 68ch) + var(--rte-padding) * 2);
   margin-inline: auto;
 }
+[data-layout="document"]:has(> .kf-editor-footer) .kf-editor-text { padding-block-end: .5rem; }
 [data-layout="composer"] .kf-editor-text { min-block-size: 0; padding: 1rem 1.125rem .5rem; }
 [data-slot="rich-text-editor-editable"] {
   min-block-size: max(1lh, calc(var(--rich-text-editor-min-height, 0px) - 2 * var(--rte-padding)));
