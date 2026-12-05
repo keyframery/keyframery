@@ -1056,6 +1056,13 @@ async function main() {
     styleFor: (data, texts) => vueStyleFor(data, texts, blocksCache ??= styleBlocks(datas)),
     write,
   })
+  if (!args.length || args.includes("rich-text-editor")) {
+    const css = sourceStyles().get("kf-rich-text-editor")
+    if (typeof css !== "string") throw new Error("Could not read the React Rich Text Editor styles")
+    for (const framework of ["vue", "svelte"]) {
+      write(path.join(fw, framework, "rich-text-editor", "rich-text-editor.css"), css)
+    }
+  }
   if (args.length) {
     console.log(`vue: ${vueReport.generated.length} generated (${vueReport.hand.length} hand-template parts), ${vueReport.overridden.length} copied from overrides${vueReport.overridden.length ? ": " + vueReport.overridden.join(" ") : ""}`)
     return

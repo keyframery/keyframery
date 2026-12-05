@@ -238,7 +238,10 @@ export function generateSvelte(args, datas, api) {
   const targets = args.length ? svelteSlugs.filter((slug) => args.includes(slug)) : svelteSlugs
   const output = path.join(fw, "svelte")
   let count = 0
+  const copiedCores = new Set()
   const copyCore = (slug) => {
+    if (copiedCores.has(slug)) return
+    copiedCores.add(slug)
     const destination = path.join(output, "core", `${slug}-core.ts`)
     const source = fs.readFileSync(path.join(root, "src/components/core", `${slug}.ts`), "utf8")
     const dependencies = new Set()

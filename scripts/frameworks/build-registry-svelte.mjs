@@ -8,7 +8,7 @@ import { svelteSlugs } from "./svelte-slugs.mjs"
 const root = path.resolve(import.meta.dirname, "../..")
 const sourceDir = path.join(root, "frameworks/svelte")
 const schema = "https://shadcn-svelte.com/schema/registry-item.json"
-const base = "https://keyframery.com/r/svelte"
+const base = (process.env.KF_SVELTE_BASE ?? "https://keyframery.com/r/svelte").replace(/\/$/, "")
 const itemsUrl = (slug) => `${base}/${slug}.json`
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8")
 const load = (file) => JSON.parse(read(file))
@@ -30,6 +30,12 @@ function packageName(specifier) {
 
 export function buildSvelteItems() {
   const { dependencies: sdk } = load("frameworks/test/svelte/package.json")
+  const { dependencies: sharedDeps } = load("package.json")
+  const pin = (name) => {
+    if (name.startsWith("@ui-sdk/")) return `${name}@${sdk[name]}`
+    if (name.startsWith("@tiptap/") || name === "shiki") return `${name}@${sharedDeps[name]}`
+    return name
+  }
   const descriptions = load("content/components.json")
   const files = new Map()
   const folders = new Map()
@@ -112,7 +118,7 @@ export function buildSvelteItems() {
       }
     }
 
-    const dependencies = [...packages].sort().map((name) => name.startsWith("@ui-sdk/") ? `${name}@${sdk[name]}` : name)
+    const dependencies = [...packages].sort().map(pin)
     return { keys, dependencies, registryDependencies: [...registryDependencies] }
   }
 
