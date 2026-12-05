@@ -1428,7 +1428,12 @@ export const kanban = definePrimitive({
         else clearPress()
         if (!started) return
         const returning = canceled || (hold && !moved)
-        if (!returning) { x = up.clientX; y = up.clientY; resolve() }
+        // A stationary release uses the slot already shown to the user.
+        if (!returning && (up.clientX !== x || up.clientY !== y)) {
+          x = up.clientX
+          y = up.clientY
+          resolve()
+        }
         const target = store.get().drag?.target
         let destination: string | undefined
         if (returning) {

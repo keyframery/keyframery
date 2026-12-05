@@ -433,6 +433,8 @@ const styles = `
 }
 @keyframes kf-kanban-bulk { from { opacity: 0; translate: 0 8px; } }
 [data-kanban-mobile-aim] { display: none; }
+[data-slot=kanban-column-count][data-kanban-picker-count] { font-size: inherit; line-height: inherit; }
+[data-slot=kanban-column-count][data-kanban-picker-count]:not([data-wip=over]) { color: inherit; }
 
 [data-slot=kanban][data-density=compact] [data-slot=kanban-column] {
   background: transparent;

@@ -191,17 +191,20 @@ function CardMeta({ id, detail }: { id: string; detail?: Detail }) {
   )
 }
 
-function Choice({ name, value, items, onChange, disabled }: {
+function Choice({ name, value, items, onChange, disabled, valueLabel }: {
   name: string
   value: string
   items: { id: string; title: string; disabled?: boolean; label?: string }[]
   onChange: (value: string) => void
   disabled?: boolean
+  valueLabel?: React.ReactNode
 }) {
   return (
     <Select disabled={disabled} value={value} items={items.map(({ id, title, disabled }) => ({ value: id, label: title, disabled }))}
       onValueChange={(next) => next !== null && onChange(next)}>
-      <SelectTrigger aria-label={name} className="w-full min-w-0"><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={name} className="w-full min-w-0">
+        <SelectValue render={valueLabel === undefined ? undefined : (props) => <span {...props}>{valueLabel}</span>} />
+      </SelectTrigger>
       <SelectContent>
         {items.map(({ id, title, disabled, label }) => (
           <SelectItem key={id} value={id} disabled={disabled}>
@@ -610,10 +613,11 @@ function ColumnPicker({ counts }: { counts: boolean }) {
   const aim = drag?.kind === "card" && !drag.pointer ? drag.target : null
   const target = aim?.columnId !== order[index] ? aim : null
   if (!order.length) return null
+  const active = value.columns[order[index]]
   return (
     <>
       <KanbanColumnPicker aria-label="Board columns">
-        <Choice name="Column" value={order[index]} items={order.map((id) => {
+        <Choice name="Column" value={active.id} valueLabel={counts ? <>{active.title} · <KanbanColumnCount data-kanban-picker-count value={active.id} /></> : undefined} items={order.map((id) => {
           const column = value.columns[id]
           const { projected, limit } = kanbanProjection({ value, drag, wipMode }, id)
           return { id, title: counts ? `${column.title} · ${projected}${limit === undefined ? "" : ` / ${limit}`}` : column.title }
