@@ -3632,5 +3632,47 @@
       "Hour row height",
       "60px or 48px"
     ]
+  ],
+  "rich-text-editor": [
+    [
+      "--rich-text-editor-surface",
+      "Paper and composer surface",
+      "--background"
+    ],
+    [
+      "--rich-text-editor-ink",
+      "Document text",
+      "--foreground"
+    ],
+    [
+      "--rich-text-editor-muted-ink",
+      "Placeholder, status and count",
+      "--muted-foreground"
+    ],
+    [
+      "--rich-text-editor-toolbar",
+      "Formatting rail",
+      "--muted"
+    ],
+    [
+      "--rich-text-editor-selection",
+      "Selected text",
+      "--accent"
+    ],
+    [
+      "--rich-text-editor-radius",
+      "Editor corners",
+      "12px"
+    ],
+    [
+      "--rich-text-editor-measure",
+      "Document reading measure",
+      "64ch"
+    ],
+    [
+      "--rich-text-editor-min-height",
+      "Minimum writing height",
+      "12rem"
+    ]
   ]
 }

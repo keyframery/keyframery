@@ -12,6 +12,7 @@
   import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "$lib/components/keyframery/slider"
   import { Badge } from "$lib/components/keyframery/badge"
   import { Stepper, StepperList } from "$lib/components/keyframery/stepper"
+  import RichTextEditorProof from "./RichTextEditorProof.svelte"
 
   import EventCalendarDemo from "./EventCalendarDemo.svelte"
 
@@ -188,5 +189,9 @@
     <section data-demo="event-calendar" class="w-full max-w-[1180px]">
       <EventCalendarDemo example={slug.split("/")[1] || "01-week"} />
     </section>
+  {/if}
+
+  {#if slug === "rich-text-editor-proof"}
+    <RichTextEditorProof />
   {/if}
 </main>

@@ -1667,6 +1667,32 @@
       ]
     },
     {
+      "slug": "rich-text-editor",
+      "name": "Rich Text Editor",
+      "group": "Workspace",
+      "description": "Write richly formatted replies, product descriptions and release notes in an editor for React, Vue and Svelte. Keep the selection while formatting, insert tables or images, and choose JSON, HTML or Markdown for the draft.",
+      "sdk": null,
+      "core": true,
+      "moves": [
+        [
+          "Press",
+          "Formatting keys settle into their pressed state, and mixed selections retain a distinct underline."
+        ],
+        [
+          "Rise",
+          "Selection tools and insertion choices open from the active text or command."
+        ],
+        [
+          "Draw",
+          "Task boxes mark completion without moving the caret."
+        ],
+        [
+          "Glide",
+          "The selected suggestion follows the keyboard or pointer through the result list."
+        ]
+      ]
+    },
+    {
       "slug": "scroll-area",
       "name": "Scroll Area",
       "group": "Layout",

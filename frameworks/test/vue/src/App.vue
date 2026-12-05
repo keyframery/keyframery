@@ -5,6 +5,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watchEffect, type Component } from "vue"
 
 const modules = import.meta.glob<{ default: Component }>("./examples/*/*.vue")
+modules["./examples/rich-text-editor-proof/usage.vue"] = () => import("./RichTextEditorProof.vue")
 const index: Record<string, string[]> = {}
 for (const k of Object.keys(modules)) {
   const m = k.match(/examples\/([^/]+)\/([^/]+)\.vue$/)
