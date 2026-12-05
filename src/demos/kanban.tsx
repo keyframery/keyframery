@@ -819,11 +819,13 @@ function ControlledBoard({ fixture, initialValue, density, controlsStyle, progre
     const pending = { id: details.operationId, revision }
     op.current = pending
     setSaveState({ status: "saving", operationId: pending.id })
+    // Let the optimistic move settle before demonstrating a server conflict.
+    const rejectMove = pending.revision === 0 && command.type === "move-cards"
     settle.current = setTimeout(() => {
       if (op.current !== pending) return
       op.current = undefined
       setRevision((old) => old + 1)
-      if (pending.revision === 0 && command.type === "move-cards") {
+      if (rejectMove) {
         retry.current = command
         setData(value)
         setSaveState({ status: "rejected", operationId: pending.id, message: "Couldn’t save the move. Another teammate changed the board. The cards are back in their previous column." })
@@ -831,7 +833,7 @@ function ControlledBoard({ fixture, initialValue, density, controlsStyle, progre
         retry.current = undefined
         setSaveState({ status: "saved", operationId: pending.id })
       }
-    }, 420)
+    }, rejectMove ? 1100 : 420)
   }
   return (
     <div ref={frame} className="relative w-full min-w-0 max-w-[var(--kanban-demo-width,76.25rem)]">

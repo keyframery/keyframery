@@ -505,11 +505,35 @@ export const kanban = definePrimitive({
       if (activeColumn(store.get()) !== id) store.set({ activeColumn: id })
       return true
     }
-    const focusHeader = (id: string) => {
-      showColumn(id)
-      keepFocus(() => context.element("column-header", id) ?? context.element("add-trigger", ""))
+    const focusPart = (
+      find: () => HTMLElement | undefined,
+      direct: boolean,
+      fallback: () => HTMLElement | undefined,
+    ) => {
+      if (!direct) {
+        keepFocus(() => find() ?? fallback())
+        return
+      }
+      const focusVisible = () => {
+        const target = find()
+        if (!target?.getClientRects().length) return false
+        target.focus()
+        return true
+      }
+      if (focusVisible()) return
+      const doc = context.element("root")?.ownerDocument
+      const origin = doc?.activeElement
+      // A keyboard jump can reveal a folded or virtual destination on the next paint.
+      doc?.defaultView?.requestAnimationFrame(() => {
+        if (doc.activeElement !== origin && doc.activeElement !== doc.body) return
+        if (!focusVisible()) fallback()?.focus()
+      })
     }
-    const focusCard = (id: string | undefined) => {
+    const focusHeader = (id: string, direct = false) => {
+      showColumn(id)
+      focusPart(() => context.element("column-header", id), direct, () => context.element("add-trigger", ""))
+    }
+    const focusCard = (id: string | undefined, direct = false) => {
       if (!id) return false
       const state = store.get()
       const location = positions(state.value).get(id)
@@ -519,13 +543,13 @@ export const kanban = definePrimitive({
       const visible = visibleKanbanCards(state, columnId)
       const index = visible.indexOf(id)
       if (index < 0 || state.collapsed.includes(columnId)) {
-        focusHeader(columnId)
+        focusHeader(columnId, direct)
         return true
       }
       store.set({ focus: { ...store.get().focus, [columnId]: id } })
       scrollers.get(columnId)?.virtualizer?.scrollToIndex(index)
       flushWindows()
-      keepFocus(() => cardControl(id) ?? context.element("column-header", columnId))
+      focusPart(() => cardControl(id), direct, () => context.element("column-header", columnId))
       return true
     }
     const tellMove = (move: Move, state: KanbanState) => {
@@ -1103,8 +1127,8 @@ export const kanban = definePrimitive({
           rangeColumn = column
           selection.extend(next, { reason: "range", from: id, event })
         } else selection.setAnchor(null)
-        focusCard(next)
-      } else focusHeader(column)
+        focusCard(next, true)
+      } else focusHeader(column, true)
     }
     const keyColumn = (event: KeyboardEvent, id: string) => {
       const state = store.get()
@@ -1480,7 +1504,8 @@ export const kanban = definePrimitive({
         }
         return true
       },
-      edit, closeEditor, closeRemoval, showColumn, focusCard, clearSelection, selectCard,
+      edit, closeEditor, closeRemoval, showColumn, clearSelection, selectCard,
+      focusCard: (id: string | undefined) => focusCard(id, true),
       focusHandle, keyCard, keyColumn, pointerDown, bindBoardMotion, bindColumnBody, bindCard,
       bindColumn: (el: HTMLElement, key: string, props: PickedPart) => reorder.bind(el, { key, props }),
       rootKey: (event: KeyboardEvent) => {
@@ -1704,7 +1729,6 @@ export const kanban = definePrimitive({
     "card-title": slot<PickedPart, { text: string }>({
       props: partValue,
       state: (state, { key }) => ({ text: cardName(state, key) }),
-      attrs: (state, { key }) => ({ title: cardName(state, key) }),
     }),
     "card-cover": slot<{ value?: string }>({ props: partValue }),
     "card-meta": slot<{ value?: string }>({ props: partValue }),
