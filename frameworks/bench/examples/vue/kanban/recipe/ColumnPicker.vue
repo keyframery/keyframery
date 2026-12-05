@@ -29,13 +29,13 @@ const items = computed(() => order.value.map(id => {
 <template>
   <KanbanColumnPicker v-if="active" aria-label="Board columns">
     <Choice name="Column" virtual-focus :value="active.id" :items="items" @change="api.showColumn">
-      <template v-if="counts" #value>{{ active.title }} · <KanbanColumnCount data-kanban-picker-count :value="active.id" /></template>
+      <template v-if="counts" #value>{{ active.title }} · <KanbanColumnCount data-kanban-picker-count="true" :value="active.id" /></template>
     </Choice>
     <span dir="ltr" class="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{{ index + 1 }} / {{ order.length }}</span>
     <Button variant="ghost" :class="smallKey" aria-label="Previous column" :disabled="index === 0" @click="api.showColumn(order[index - 1])"><span class="rtl:rotate-180"><Icon :glyph="ArrowLeft" /></span></Button>
     <Button variant="ghost" :class="smallKey" aria-label="Next column" :disabled="index === order.length - 1" @click="api.showColumn(order[index + 1])"><span class="rtl:rotate-180"><Icon :glyph="ArrowRight" /></span></Button>
   </KanbanColumnPicker>
-  <div v-if="target" data-kanban-mobile-aim aria-hidden="true" class="text-xs text-muted-foreground">
+  <div v-if="target" data-kanban-mobile-aim="true" aria-hidden="true" class="text-xs text-muted-foreground">
     <span class="font-medium">{{ state.value.columns[target.columnId].title }}</span>
     <KanbanColumnCount :value="target.columnId" />
     <KanbanColumnReason :value="target.columnId" />

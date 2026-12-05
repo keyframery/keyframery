@@ -34,7 +34,7 @@ function update(next: KanbanValue, details: KanbanChangeDetails) {
           <KanbanList :value="column">
             <KanbanCard v-for="id in value.cardOrder[column]" :key="id" :value="id">
               <span class="text-xs tabular-nums text-muted-foreground">{{ id }}</span>
-              <KanbanCardHandle :value="id" data-kanban-chrome class="absolute end-2 top-2">
+              <KanbanCardHandle :value="id" data-kanban-chrome="true" class="absolute end-2 top-2">
                 <GripVertical aria-hidden="true" :size="16" :stroke-width="1.5" />
               </KanbanCardHandle>
               <KanbanCardTitle :value="id" />

@@ -22,7 +22,7 @@
 </script>
 
 {#if active}
-  {#snippet valueLabel()}{active?.title} · <KanbanColumnCount value={active?.id ?? ""} data-kanban-picker-count="" />{/snippet}
+  {#snippet valueLabel()}{active?.title} · <KanbanColumnCount value={active?.id ?? ""} data-kanban-picker-count="true" />{/snippet}
   <KanbanColumnPicker aria-label="Board columns">
     <Choice name="Column" value={active?.id ?? ""} {items} valueLabel={counts ? valueLabel : undefined} onChange={(id) => board.showColumn(id)} virtualFocus />
     <span dir="ltr" class="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{index + 1} / {order.length}</span>
@@ -30,7 +30,7 @@
     <Button variant="ghost" class={smallKey} aria-label="Next column" disabled={index === order.length - 1} onclick={() => board.showColumn(order[index + 1])}><span class="rtl:rotate-180"><Icon name="ArrowRight" /></span></Button>
   </KanbanColumnPicker>
   {#if target}
-    <div data-kanban-mobile-aim="" aria-hidden="true" class="text-xs text-muted-foreground">
+    <div data-kanban-mobile-aim="true" aria-hidden="true" class="text-xs text-muted-foreground">
       <span class="font-medium">{value.columns[target]?.title}</span>
       <KanbanColumnCount value={target} />
       <KanbanColumnReason value={target} />

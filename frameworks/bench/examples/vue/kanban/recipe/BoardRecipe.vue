@@ -197,13 +197,13 @@ function saveDetails(detail: Detail) {
 </script>
 
 <template>
-  <header data-kanban-board-header class="flex flex-wrap items-end justify-between gap-3 pb-1 @max-[420px]:pe-10">
+  <header data-kanban-board-header="true" class="flex flex-wrap items-end justify-between gap-3 pb-1 @max-[420px]:pe-10">
     <div class="min-w-0">
-      <p data-kanban-eyebrow>{{ fixture === "large" ? "Fulfilment queue" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12" }}</p>
+      <p data-kanban-eyebrow="true">{{ fixture === "large" ? "Fulfilment queue" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12" }}</p>
       <h2 class="font-semibold tracking-tight">{{ label }}</h2>
     </div>
     <div :class="row">
-      <Button v-if="story" data-kanban-replay size="icon-sm" variant="ghost" :class="headerGhost" aria-label="Replay" @click="replay"><Icon :glyph="Play" /></Button>
+      <Button v-if="story" data-kanban-replay="true" size="icon-sm" variant="ghost" :class="headerGhost" aria-label="Replay" @click="replay"><Icon :glyph="Play" /></Button>
       <Menu v-if="fixture !== 'large' && fixture !== 'fulfilment'" presentation="popover">
         <MenuTrigger :aria-label="filter ? `Filter, ${filter} active` : 'Filter'">
           <template #render="{ props: trigger }">
@@ -240,9 +240,9 @@ function saveDetails(detail: Detail) {
         @details="detailId = $event" @move="move = $event" @limit="limitId = $event" />
     </template>
     <KanbanEmpty v-if="!order.length">No columns yet</KanbanEmpty>
-    <div v-if="state.editing" data-kanban-add-column :data-editing="addingColumn ? '' : undefined">
+    <div v-if="state.editing" data-kanban-add-column="true" :data-editing="addingColumn ? '' : undefined">
       <InlineEditor v-if="addingColumn" />
-      <KanbanAddTrigger v-else kind="column"><Icon :glyph="Plus" /><span data-kanban-new-column-label aria-hidden="true">Add column</span></KanbanAddTrigger>
+      <KanbanAddTrigger v-else kind="column"><Icon :glyph="Plus" /><span data-kanban-new-column-label="true" aria-hidden="true">Add column</span></KanbanAddTrigger>
     </div>
   </KanbanViewport>
   <KanbanBulkActions v-if="state.selected.length">
@@ -263,7 +263,7 @@ function saveDetails(detail: Detail) {
       <ToolbarButton class="rounded-full" aria-label="Clear selection" @click="api.clearSelection($event)"><Icon :glyph="X" /></ToolbarButton>
     </Toolbar>
   </KanbanBulkActions>
-  <KanbanStatus v-if="state.saveState.status !== 'idle'" data-kanban-save>
+  <KanbanStatus v-if="state.saveState.status !== 'idle'" data-kanban-save="true">
     {{ state.saveState.status === "rejected" ? state.saveState.message : state.saveState.status === "saving" ? "Saving…" : "Saved" }}
     <Button v-if="state.saveState.status === 'rejected'" size="sm" variant="ghost" @click="retryMove">Retry</Button>
   </KanbanStatus>

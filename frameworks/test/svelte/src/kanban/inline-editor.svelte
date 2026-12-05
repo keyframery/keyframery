@@ -71,7 +71,7 @@
     </Field>
     {#if quick}
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span data-kanban-key-hint="" class="flex flex-wrap items-center gap-1 text-[length:var(--kanban-id-size,.71875rem)] text-muted-foreground"><Kbd>Enter</Kbd> add <Kbd>Esc</Kbd> cancel</span>
+        <span data-kanban-key-hint="true" class="flex flex-wrap items-center gap-1 text-[length:var(--kanban-id-size,.71875rem)] text-muted-foreground"><Kbd>Enter</Kbd> add <Kbd>Esc</Kbd> cancel</span>
         <div class="ms-auto flex items-center gap-1">
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Cancel" onclick={() => board.closeEditor()}><Icon name="X" /></Button>
           <Button variant="primary" type="submit" size="sm">Add</Button>

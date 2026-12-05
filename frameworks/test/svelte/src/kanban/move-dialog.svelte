@@ -24,7 +24,7 @@
 </script>
 
 <Dialog open onOpenChange={(open) => { if (!open) close() }}>
-  <DialogContent finalFocus="none" data-kanban-move-dialog="">
+  <DialogContent finalFocus="none" data-kanban-move-dialog="true">
     <DialogTitle>{ids.length === 1 ? `Move ${ids[0]}` : `Move ${ids.length} cards`}</DialogTitle>
     <DialogDescription>Choose where the work goes next.</DialogDescription>
     <div class="grid gap-4">
@@ -40,7 +40,7 @@
         <Choice name="After card" value={targetCard} items={targetIds.map((id) => ({ id, title: `${id} · ${value.cards[id].title}` }))} onChange={(id) => { anchor = id }} />
       {/if}
       {#if current}
-        <p data-kanban-move-projection="" data-over={current.limit !== undefined && current.projected > current.limit ? "" : undefined} class="text-xs text-muted-foreground">
+        <p data-kanban-move-projection="true" data-over={current.limit !== undefined && current.projected > current.limit ? "" : undefined} class="text-xs text-muted-foreground">
           {current.disabled ? "Destination is full." : `${current.projected}${current.limit === undefined ? "" : ` / ${current.limit}`} cards after move`}
         </p>
       {/if}

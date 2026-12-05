@@ -50,7 +50,7 @@ function save(event: MouseEvent) {
 
 <template>
   <Dialog open @open-change="open => { if (!open) emit('close') }">
-    <DialogContent data-kanban-details class="@container max-h-[min(700px,90dvh)] overflow-y-auto">
+    <DialogContent data-kanban-details="true" class="@container max-h-[min(700px,90dvh)] overflow-y-auto">
       <DialogTitle>{{ value.cards[id]?.title }}</DialogTitle>
       <DialogDescription>{{ id }}{{ source ? ` · ${owners[source.owner]}` : "" }}</DialogDescription>
       <div class="grid gap-5 text-sm @min-[540px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -101,7 +101,7 @@ function save(event: MouseEvent) {
         </section>
       </div>
       <DialogFooter>
-        <DialogClose data-kanban-play-close>{{ state.locked ? "Close" : "Cancel" }}</DialogClose>
+        <DialogClose data-kanban-play-close="true">{{ state.locked ? "Close" : "Cancel" }}</DialogClose>
         <Button v-if="!state.locked" variant="primary" @click="save">Save details</Button>
       </DialogFooter>
     </DialogContent>

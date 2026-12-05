@@ -40,7 +40,7 @@ const topComposer = computed(() => addingCard.value && state.value.editor?.place
 <template>
   <KanbanColumn v-if="state.column && state.ids" :value="id">
     <KanbanColumnHeader :value="id">
-      <span data-kanban-status-icon :data-shipped="id === 'shipped' ? '' : undefined" data-kanban-header-extra>
+      <span data-kanban-status-icon="true" :data-shipped="id === 'shipped' ? '' : undefined" data-kanban-header-extra="true">
         <Icon v-if="id === 'shipped' || !['progress', 'review'].includes(id)" :glyph="id === 'shipped' ? CircleCheck : Circle" />
         <svg v-else aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -49,12 +49,12 @@ const topComposer = computed(() => addingCard.value && state.value.editor?.place
       </span>
       <KanbanColumnTitle :value="id">{{ state.column.title }}</KanbanColumnTitle>
       <KanbanColumnCount v-if="counts" :value="id" />
-      <KanbanActions data-kanban-header-actions class="ms-auto flex shrink-0 items-center">
+      <KanbanActions data-kanban-header-actions="true" class="ms-auto flex shrink-0 items-center">
         <KanbanCollapseTrigger v-if="state.folded" :value="id"><Icon :glyph="PanelRightOpen" /></KanbanCollapseTrigger>
         <template v-else-if="!state.disabled">
-          <KanbanColumnHandle v-if="state.editable && state.canDrag" data-kanban-intent :value="id"><Icon :glyph="GripVertical" /></KanbanColumnHandle>
-          <KanbanAddTrigger v-if="state.editable" data-kanban-intent placement="top" kind="card" :value="id"><Icon :glyph="Plus" /></KanbanAddTrigger>
-          <span data-kanban-intent>
+          <KanbanColumnHandle v-if="state.editable && state.canDrag" data-kanban-intent="true" :value="id"><Icon :glyph="GripVertical" /></KanbanColumnHandle>
+          <KanbanAddTrigger v-if="state.editable" data-kanban-intent="true" placement="top" kind="card" :value="id"><Icon :glyph="Plus" /></KanbanAddTrigger>
+          <span data-kanban-intent="true">
             <Menu presentation="popover">
               <MenuTrigger :aria-label="`Actions for ${state.column.title}`">
                 <template #render="{ props: trigger }">
@@ -89,7 +89,7 @@ const topComposer = computed(() => addingCard.value && state.value.editor?.place
         </KanbanList>
         <KanbanEmpty v-if="!visible.length && !addingCard">{{ state.filter ? "No matching cards" : id === "shipped" ? "Nothing shipped yet" : "No cards yet" }}</KanbanEmpty>
         <InlineEditor v-if="addingCard && !topComposer" :repeat="state.keepComposer" />
-        <KanbanAddTrigger v-if="!addingCard && state.editable" data-kanban-foot-add kind="card" :value="id"><Icon :glyph="Plus" />Add card</KanbanAddTrigger>
+        <KanbanAddTrigger v-if="!addingCard && state.editable" data-kanban-foot-add="true" kind="card" :value="id"><Icon :glyph="Plus" />Add card</KanbanAddTrigger>
       </template>
     </KanbanColumnBody>
     <KanbanDropIndicator :value="id" />

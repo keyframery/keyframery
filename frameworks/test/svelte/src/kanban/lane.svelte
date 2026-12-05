@@ -41,18 +41,18 @@
 {#if column && visible}
   <KanbanColumn value={id}>
     <KanbanColumnHeader value={id}>
-      <span data-kanban-status-icon="" data-shipped={id === "shipped" ? "" : undefined} data-kanban-header-extra="">
+      <span data-kanban-status-icon="true" data-shipped={id === "shipped" ? "" : undefined} data-kanban-header-extra="true">
         <ColumnIcon {id} />
       </span>
       <KanbanColumnTitle value={id}>{column.title}</KanbanColumnTitle>
       {#if counts}<KanbanColumnCount value={id} />{/if}
-      <KanbanActions data-kanban-header-actions="" class="ms-auto flex shrink-0 items-center">
+      <KanbanActions data-kanban-header-actions="true" class="ms-auto flex shrink-0 items-center">
         {#if folded}
           <KanbanCollapseTrigger value={id}><Icon name="PanelRightOpen" /></KanbanCollapseTrigger>
         {:else if !disabled}
-          {#if editable && canDrag}<KanbanColumnHandle data-kanban-intent="" value={id}><Icon name="GripVertical" /></KanbanColumnHandle>{/if}
-          {#if editable}<KanbanAddTrigger data-kanban-intent="" placement="top" kind="card" value={id}><Icon name="Plus" /></KanbanAddTrigger>{/if}
-          <span data-kanban-intent="">
+          {#if editable && canDrag}<KanbanColumnHandle data-kanban-intent="true" value={id}><Icon name="GripVertical" /></KanbanColumnHandle>{/if}
+          {#if editable}<KanbanAddTrigger data-kanban-intent="true" placement="top" kind="card" value={id}><Icon name="Plus" /></KanbanAddTrigger>{/if}
+          <span data-kanban-intent="true">
             <Menu presentation="popover">
               <MenuTrigger aria-label={`Actions for ${column.title}`}>
                 {#snippet render({ props, state, children })}<Button {...props} variant="ghost" size="icon-sm" class={cn(typeof props.class === "string" && props.class, ghost)}>{@render children?.(state)}</Button>{/snippet}
@@ -89,7 +89,7 @@
           <KanbanEmpty>{visibleCardIds ? "No matching cards" : id === "shipped" ? "Nothing shipped yet" : "No cards yet"}</KanbanEmpty>
         {/if}
         {#if addingCard && !topComposer}<InlineEditor repeat={keepComposer} />{/if}
-        {#if !addingCard && editable}<KanbanAddTrigger data-kanban-foot-add="" kind="card" value={id}><Icon name="Plus" />Add card</KanbanAddTrigger>{/if}
+        {#if !addingCard && editable}<KanbanAddTrigger data-kanban-foot-add="true" kind="card" value={id}><Icon name="Plus" />Add card</KanbanAddTrigger>{/if}
       {/if}
     </KanbanColumnBody>
     <KanbanDropIndicator value={id} />

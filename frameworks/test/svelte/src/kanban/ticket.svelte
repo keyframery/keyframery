@@ -35,15 +35,15 @@
 </script>
 
 {#if title !== undefined}
-  <KanbanCard value={id} data-kanban-ticket="" onclick={(event) => {
+  <KanbanCard value={id} data-kanban-ticket="true" onclick={(event) => {
     const target = event.target
     if (!disabled && !editing && target instanceof Element && !target.closest("button,a,input,textarea,[role=menuitem],[data-kanban-no-drag]")) openDetails(id)
   }}>
     {#if selectable && !disabled}
-      <KanbanCardSelect value={id} data-kanban-chrome=""><Icon name={selected ? "SquareCheck" : "Square"} /></KanbanCardSelect>
+      <KanbanCardSelect value={id} data-kanban-chrome="true"><Icon name={selected ? "SquareCheck" : "Square"} /></KanbanCardSelect>
     {/if}
-    <span data-kanban-id="">{id}</span>
-    <KanbanActions data-kanban-chrome="" data-kanban-card-actions="" class="flex items-center">
+    <span data-kanban-id="true">{id}</span>
+    <KanbanActions data-kanban-chrome="true" data-kanban-card-actions="true" class="flex items-center">
       {#if canDrag && !disabled}<KanbanCardHandle value={id}><Icon name="GripVertical" /></KanbanCardHandle>{/if}
       <Menu>
         <MenuTrigger aria-label={`Actions for ${id}`} {disabled}>
@@ -72,13 +72,13 @@
     {#if metadata && (label || due || meta)}
       <KanbanCardMeta value={id} class="flex min-w-0 items-center gap-2">
         {#if label}
-          <span data-kanban-card-label="" class="flex min-w-0 items-center gap-1.5" aria-label={label}><span data-kanban-label-dot={label.toLowerCase()} aria-hidden="true"></span><span class="truncate">{label}</span></span>
+          <span data-kanban-card-label="true" class="flex min-w-0 items-center gap-1.5" aria-label={label}><span data-kanban-label-dot={label.toLowerCase()} aria-hidden="true"></span><span class="truncate">{label}</span></span>
         {/if}
         {#if due}
-          <span data-kanban-due="" data-overdue={due < checkoutToday ? "" : undefined} class="flex items-center gap-1 whitespace-nowrap"><Icon name="CalendarDays" />{shortDate.format(new Date(due))}</span>
+          <span data-kanban-due="true" data-overdue={due < checkoutToday ? "" : undefined} class="flex items-center gap-1 whitespace-nowrap"><Icon name="CalendarDays" />{shortDate.format(new Date(due))}</span>
         {/if}
         {#if owner}
-          <Avatar data-kanban-assignee="" size="sm" role="img" aria-label={owner} style={`--kanban-avatar-hue:${assigneeHue(owner)}`}><AvatarFallback>{meta.owner}</AvatarFallback></Avatar>
+          <Avatar data-kanban-assignee="true" size="sm" role="img" aria-label={owner} style={`--kanban-avatar-hue:${assigneeHue(owner)}`}><AvatarFallback>{meta.owner}</AvatarFallback></Avatar>
         {/if}
       </KanbanCardMeta>
     {/if}

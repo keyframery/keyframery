@@ -73,13 +73,13 @@
   }
 </script>
 
-<header data-kanban-board-header="" class="flex flex-wrap items-end justify-between gap-3 pb-1 @max-[420px]:pe-10">
+<header data-kanban-board-header="true" class="flex flex-wrap items-end justify-between gap-3 pb-1 @max-[420px]:pe-10">
   <div class="min-w-0">
-    <p data-kanban-eyebrow="">{fixture === "large" ? "Fulfilment queue" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
+    <p data-kanban-eyebrow="true">{fixture === "large" ? "Fulfilment queue" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
     <h2 class="font-semibold tracking-tight">{label}</h2>
   </div>
   <div class={row}>
-    {#if replay}<Button data-kanban-replay="" size="icon-sm" variant="ghost" class={headerGhost} aria-label="Replay" onclick={replay}><Icon name="Play" /></Button>{/if}
+    {#if replay}<Button data-kanban-replay="true" size="icon-sm" variant="ghost" class={headerGhost} aria-label="Replay" onclick={replay}><Icon name="Play" /></Button>{/if}
     {#if fixture !== "large" && fixture !== "fulfilment"}
       <Menu presentation="popover">
         <MenuTrigger aria-label={filter ? `Filter, ${filter} active` : "Filter"}>
@@ -128,9 +128,9 @@
   {#if !value.columnOrder.length}<KanbanEmpty>No columns yet</KanbanEmpty>{/if}
   {#if editable}
     {@const addingColumn = editor?.kind === "column" && !editor.columnId}
-    <div data-kanban-add-column="" data-editing={addingColumn ? "" : undefined}>
+    <div data-kanban-add-column="true" data-editing={addingColumn ? "" : undefined}>
       {#if addingColumn}<InlineEditor />
-      {:else}<KanbanAddTrigger kind="column"><Icon name="Plus" /><span data-kanban-new-column-label="" aria-hidden="true">Add column</span></KanbanAddTrigger>{/if}
+      {:else}<KanbanAddTrigger kind="column"><Icon name="Plus" /><span data-kanban-new-column-label="true" aria-hidden="true">Add column</span></KanbanAddTrigger>{/if}
     </div>
   {/if}
 </KanbanViewport>
@@ -155,7 +155,7 @@
   </KanbanBulkActions>
 {/if}
 {#if saveState.status !== "idle"}
-  <KanbanStatus data-kanban-save="">
+  <KanbanStatus data-kanban-save="true">
     {saveState.status === "rejected" ? saveState.message : saveState.status === "saving" ? "Saving…" : "Saved"}
     {#if saveState.status === "rejected"}<Button size="sm" variant="ghost" onclick={(event) => onRetry(board, event)}>Retry</Button>{/if}
   </KanbanStatus>

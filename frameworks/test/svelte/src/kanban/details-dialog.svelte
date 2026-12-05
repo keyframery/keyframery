@@ -47,7 +47,7 @@
 </script>
 
 <Dialog open onOpenChange={(open) => { if (!open) close() }}>
-  <DialogContent data-kanban-details="" class="@container max-h-[min(700px,90dvh)] overflow-y-auto">
+  <DialogContent data-kanban-details="true" class="@container max-h-[min(700px,90dvh)] overflow-y-auto">
     <DialogTitle>{value.cards[id]?.title}</DialogTitle>
     <DialogDescription>{id}{source ? ` · ${owners[source.owner]}` : ""}</DialogDescription>
     <div class="grid gap-5 text-sm @min-[540px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -99,7 +99,7 @@
       </section>
     </div>
     <DialogFooter>
-      <DialogClose data-kanban-play-close="">{locked ? "Close" : "Cancel"}</DialogClose>
+      <DialogClose data-kanban-play-close="true">{locked ? "Close" : "Cancel"}</DialogClose>
       {#if !locked}<Button variant="primary" onclick={save}>Save details</Button>{/if}
     </DialogFooter>
   </DialogContent>

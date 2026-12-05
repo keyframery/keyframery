@@ -35,12 +35,12 @@ function open(event: MouseEvent) {
 </script>
 
 <template>
-  <KanbanCard v-if="state.title !== undefined" :value="id" data-kanban-ticket @click="open">
-    <KanbanCardSelect v-if="state.selectable && !state.disabled" data-kanban-chrome :value="id">
+  <KanbanCard v-if="state.title !== undefined" :value="id" data-kanban-ticket="true" @click="open">
+    <KanbanCardSelect v-if="state.selectable && !state.disabled" data-kanban-chrome="true" :value="id">
       <Icon :glyph="state.selected ? SquareCheck : Square" />
     </KanbanCardSelect>
-    <span data-kanban-id>{{ id }}</span>
-    <KanbanActions data-kanban-chrome data-kanban-card-actions class="flex items-center">
+    <span data-kanban-id="true">{{ id }}</span>
+    <KanbanActions data-kanban-chrome="true" data-kanban-card-actions="true" class="flex items-center">
       <KanbanCardHandle v-if="state.canDrag && !state.disabled" :value="id"><Icon :glyph="GripVertical" /></KanbanCardHandle>
       <Menu>
         <MenuTrigger :aria-label="`Actions for ${id}`" :disabled="state.disabled">
@@ -65,13 +65,13 @@ function open(event: MouseEvent) {
       <button type="button" :data-kanban-detail="id" :disabled="state.disabled" @click="emit('details', id)">{{ state.title }}</button>
     </KanbanCardTitle>
     <KanbanCardMeta v-if="metadata && (label || due || meta)" :value="id" class="flex min-w-0 items-center gap-2">
-      <span v-if="label" data-kanban-card-label class="flex min-w-0 items-center gap-1.5" :aria-label="label">
+      <span v-if="label" data-kanban-card-label="true" class="flex min-w-0 items-center gap-1.5" :aria-label="label">
         <span :data-kanban-label-dot="label.toLowerCase()" aria-hidden="true" /><span class="truncate">{{ label }}</span>
       </span>
-      <span v-if="due" data-kanban-due :data-overdue="due < checkoutToday ? '' : undefined" class="flex items-center gap-1 whitespace-nowrap">
+      <span v-if="due" data-kanban-due="true" :data-overdue="due < checkoutToday ? '' : undefined" class="flex items-center gap-1 whitespace-nowrap">
         <Icon :glyph="CalendarDays" />{{ shortDate.format(new Date(due)) }}
       </span>
-      <Avatar v-if="owner" data-kanban-assignee size="sm" role="img" :aria-label="owner" :style="{ '--kanban-avatar-hue': assigneeHue(owner) }">
+      <Avatar v-if="owner" data-kanban-assignee="true" size="sm" role="img" :aria-label="owner" :style="{ '--kanban-avatar-hue': assigneeHue(owner) }">
         <AvatarFallback>{{ meta?.owner }}</AvatarFallback>
       </Avatar>
     </KanbanCardMeta>

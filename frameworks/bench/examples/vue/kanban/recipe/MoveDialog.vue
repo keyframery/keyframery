@@ -31,7 +31,7 @@ function move(event: MouseEvent) {
 
 <template>
   <Dialog open @open-change="open => { if (!open) emit('close') }">
-    <DialogContent final-focus="none" data-kanban-move-dialog>
+    <DialogContent final-focus="none" data-kanban-move-dialog="true">
       <DialogTitle>{{ ids.length === 1 ? `Move ${ids[0]}` : `Move ${ids.length} cards` }}</DialogTitle>
       <DialogDescription>Choose where the work goes next.</DialogDescription>
       <div :class="panel">
@@ -43,7 +43,7 @@ function move(event: MouseEvent) {
         </SegmentedControl>
         <Choice v-if="!state.filter && position === 'after' && target" name="After card" :value="target"
           :items="targetIds.map(id => ({ id, title: `${id} · ${value.cards[id].title}` }))" @change="anchor = $event" />
-        <p v-if="current" data-kanban-move-projection :data-over="current.limit !== undefined && current.projected > current.limit ? '' : undefined" class="text-xs text-muted-foreground">
+        <p v-if="current" data-kanban-move-projection="true" :data-over="current.limit !== undefined && current.projected > current.limit ? '' : undefined" class="text-xs text-muted-foreground">
           {{ current.disabled ? "Destination is full." : `${current.projected}${current.limit === undefined ? "" : ` / ${current.limit}`} cards after move` }}
         </p>
         <p v-if="denied" role="alert" class="text-xs text-destructive">{{ state.message }}</p>
