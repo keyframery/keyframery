@@ -65,7 +65,44 @@ function walkMdx(dir, prefix = []) {
   return out
 }
 
-const docs = walkMdx(path.join(root, "content/docs")).map((page) =>
+/* Sidebar order, read from the meta.json files the same way Fumadocs builds the page tree: "---x---" is a
+   separator, "...folder" inlines a folder's pages, "..." is every page not listed yet (A-Z), a folder name puts the
+   folder's index page first and then its own pages. Pages no meta.json reaches go last, as the old route did. */
+function sidebarOrder(dir, prefix = []) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true })
+  const names = entries
+    .map((e) => (e.isDirectory() ? e.name : e.name.replace(/\.mdx?$/, "")))
+    .filter((n, i) => entries[i].isDirectory() || /\.mdx?$/.test(entries[i].name))
+    .sort((a, b) => a.localeCompare(b))
+  const isDir = (n) => entries.some((e) => e.isDirectory() && e.name === n)
+  const metaPath = path.join(dir, "meta.json")
+  const listed = fs.existsSync(metaPath) ? (JSON.parse(fs.readFileSync(metaPath, "utf8")).pages ?? ["..."]) : ["index", "..."]
+  const out = []
+  const seen = new Set()
+  const add = (name) => {
+    if (seen.has(name) || !names.includes(name)) return
+    seen.add(name)
+    if (!isDir(name)) out.push(name === "index" ? prefix : [...prefix, name])
+    else out.push(...sidebarOrder(path.join(dir, name), [...prefix, name]))
+  }
+  if (!listed.includes("index")) add("index")
+  for (const item of listed) {
+    if (/^---.*---$/.test(item)) continue
+    if (item === "...") names.forEach(add)
+    else if (item.startsWith("...")) {
+      const name = item.slice(3)
+      if (seen.has(name) || !isDir(name)) continue
+      seen.add(name)
+      out.push(...sidebarOrder(path.join(dir, name), [...prefix, name]))
+    } else add(item)
+  }
+  return out
+}
+
+const rank = new Map(sidebarOrder(path.join(root, "content/docs")).map((slugs, i) => [slugs.join("/"), i]))
+const byRank = (a, b) => (rank.get(a.slugs.join("/")) ?? Infinity) - (rank.get(b.slugs.join("/")) ?? Infinity)
+
+const docs = walkMdx(path.join(root, "content/docs")).sort(byRank).map((page) =>
   renderDocMarkdown({
     title: page.data.heading || page.data.title || page.slugs.at(-1) || "Docs",
     url: page.url,

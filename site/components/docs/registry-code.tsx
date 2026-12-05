@@ -12,7 +12,7 @@ const registryCache = new Map<string, Promise<RegistryPayload>>()
 function loadRegistry(name: string): Promise<RegistryPayload> {
   const existing = registryCache.get(name)
   if (existing) return existing
-  const pending = fetch(`/r/${name}.json`).then((res) => {
+  const pending = fetch(`/r/${name}.json?docs`).then((res) => {
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return res.json() as Promise<RegistryPayload>
   })

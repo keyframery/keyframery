@@ -16,6 +16,7 @@ shots
 /registry.json
 /public/r
 /public/llms-full.txt
+/public/search-index.json
 /site/lib/demo-loaders.ts
 /site/lib/example-loaders.ts
 /content/docs/components/*.mdx

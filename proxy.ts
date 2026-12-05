@@ -14,7 +14,8 @@ const { rewrite: rewriteMdx } = rewritePath(`${docsRoute}{/*path}.mdx`, `${docsC
 const { rewrite: rewriteBlogMd } = rewritePath("/blog/:slug.md", "/llms.mdx/blog/:slug")
 const { rewrite: rewriteBlog } = rewritePath("/blog/:slug", "/llms.mdx/blog/:slug")
 
-const onNetlify = process.env.NETLIFY === "true" || Boolean(process.env.CONTEXT)
+/* proxy.ts runs in Netlify's edge functions there, which see no process.env (only the global Netlify object). */
+const onNetlify = typeof (globalThis as { Netlify?: unknown }).Netlify !== "undefined"
 
 /** The response for a request, and whether it is Markdown chosen by the `Accept` header (not by the URL). */
 function route(request: NextRequest): { response: NextResponse; negotiated: boolean } {
@@ -41,7 +42,12 @@ function route(request: NextRequest): { response: NextResponse; negotiated: bool
 
 export default async function proxy(request: NextRequest, event: NextFetchEvent) {
   const { response, negotiated } = route(request)
-  const hit = classifyRequest(request.method, request.nextUrl.pathname, negotiated)
+  /* Registry downloads and agent reads load no analytics script, so they are counted here (site/lib/usage.ts).
+     The docs' Manual-install code (RegistryCode) reads the same /r files with ?docs, which is not an install.
+     Netlify stops the function once it has answered, so there the writes finish first (about 0.1 s);
+     Vercel keeps them running after the response with waitUntil. recordHit never throws. */
+  const fromDocs = request.nextUrl.searchParams.has("docs")
+  const hit = fromDocs ? null : classifyRequest(request.method, request.nextUrl.pathname, negotiated)
   if (hit) {
     const facts = requestFacts(request.headers)
     const work = recordHit({ ...hit, client: facts.client }, { kind: hit.kind === "install" ? "install" : "agent", item: hit.item }, facts)
