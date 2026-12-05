@@ -13,5 +13,5 @@ const note: DocumentV1 = {
 }
 
 export default function MinimalEditor() {
-  return <RichTextEditor label="Field notes" toolbar={false} counts="none" defaultValue={note} />
+  return <RichTextEditor label="Field notes" toolbar={false} counts="none" defaultValue={note} className="self-start" />
 }

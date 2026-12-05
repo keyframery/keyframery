@@ -15,5 +15,5 @@ const note: DocumentV1 = {
 </script>
 
 <template>
-  <RichTextEditor label="Field notes" :toolbar="false" counts="none" :default-value="note" />
+  <RichTextEditor label="Field notes" :toolbar="false" counts="none" :default-value="note" class="self-start" />
 </template>

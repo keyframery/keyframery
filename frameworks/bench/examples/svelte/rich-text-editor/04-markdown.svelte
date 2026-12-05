@@ -9,7 +9,7 @@ const outputLabel = $props.id()
 </script>
 
 <div class="@container w-full max-w-5xl">
-  <div class="grid gap-3 @2xl:grid-cols-2">
+  <div class="grid items-start gap-3 @2xl:grid-cols-2">
     <RichTextEditor label="Route notes" format="markdown" {value} counts="none"
       onValueChange={next => { if (typeof next === "string") value = next }} />
     <div class="min-w-0 rounded-xl bg-muted px-4 py-3">

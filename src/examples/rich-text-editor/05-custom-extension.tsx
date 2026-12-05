@@ -24,6 +24,6 @@ const stamp: RichTextEditorItem = {
 }
 export default function CustomExtension() {
   return <RichTextEditor label="Review notes" format="html" counts="none" extensions={[ReviewStamp]}
-    defaultValue="<p>The north route is ready for a second look.</p>" className="max-w-2xl"
+    defaultValue="<p>The north route is ready for a second look.</p>" className="max-w-2xl self-start"
     toolbar={["bold", "italic", "|", stamp]} bubbleMenu={["bold", stamp]} slashCommands={[stamp]} />
 }

@@ -9,5 +9,5 @@ const draft: DocumentV1 = {
 </script>
 
 <template>
-  <RichTextEditor label="Release notes" :default-value="draft" />
+  <RichTextEditor label="Release notes" :default-value="draft" class="self-start" />
 </template>

@@ -24,5 +24,5 @@ const stamp: RichTextEditorItem = {
 </script>
 
 <RichTextEditor label="Review notes" format="html" counts="none" extensions={[ReviewStamp]}
-  defaultValue="<p>The north route is ready for a second look.</p>" class="max-w-2xl"
+  defaultValue="<p>The north route is ready for a second look.</p>" class="max-w-2xl self-start"
   toolbar={["bold", "italic", "|", stamp]} bubbleMenu={["bold", stamp]} slashCommands={[stamp]} />

@@ -12,7 +12,7 @@ export default function MarkdownExample() {
   const outputLabel = useId()
   return (
     <div className="@container w-full max-w-5xl">
-      <div className="grid gap-3 @2xl:grid-cols-2">
+      <div className="grid items-start gap-3 @2xl:grid-cols-2">
         <RichTextEditor label="Route notes" format="markdown" value={value} counts="none"
           onValueChange={next => { if (typeof next === "string") setValue(next) }} />
         <div className="min-w-0 rounded-xl bg-muted px-4 py-3">

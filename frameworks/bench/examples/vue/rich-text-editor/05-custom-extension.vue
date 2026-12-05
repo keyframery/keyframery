@@ -25,6 +25,6 @@ const stamp: RichTextEditorItem = {
 
 <template>
   <RichTextEditor label="Review notes" format="html" counts="none" :extensions="[ReviewStamp]"
-    default-value="<p>The north route is ready for a second look.</p>" class="max-w-2xl"
+    default-value="<p>The north route is ready for a second look.</p>" class="max-w-2xl self-start"
     :toolbar="['bold', 'italic', '|', stamp]" :bubble-menu="['bold', stamp]" :slash-commands="[stamp]" />
 </template>

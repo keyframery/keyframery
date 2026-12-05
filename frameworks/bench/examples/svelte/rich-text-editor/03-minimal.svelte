@@ -14,4 +14,4 @@ const note: DocumentV1 = {
 }
 </script>
 
-<RichTextEditor label="Field notes" toolbar={false} counts="none" defaultValue={note} />
+<RichTextEditor label="Field notes" toolbar={false} counts="none" defaultValue={note} class="self-start" />
