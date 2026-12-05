@@ -769,7 +769,7 @@
   "Kanban.collapsed": "Stable column IDs. Use defaultCollapsed to seed disclosure and onCollapsedChange to observe it.",
   "Kanban.readOnly": "Allows browsing and disclosure while preventing board mutations.",
   "Kanban.disabled": "Disables board controls.",
-  "Kanban.allowCardDrag": "Enables mouse and pen dragging from the card, plus touch and keyboard dragging from its grip.",
+  "Kanban.allowCardDrag": "Enables mouse and pen dragging from the card, a 400 ms hold for touch, and keyboard pickup from the grip.",
   "Kanban.allowColumnDrag": "Enables column grips for pointer and keyboard movement.",
   "Kanban.selectable": "Enables selection and range extension.",
   "Kanban.wipMode": "Hard limits block additions above capacity. Warn lets the move through and shows the projected overflow.",

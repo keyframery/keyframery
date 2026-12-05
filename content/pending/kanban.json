@@ -3,7 +3,7 @@
   "moves": [
     [
       "Glide",
-      "A lifted card follows the pointer. Nearby cards make room, and the copy settles into the destination after a drop."
+      "Nearby cards make room, and the lifted card follows the slot as it opens at the destination."
     ],
     [
       "Roll",
@@ -57,7 +57,7 @@
     "Kanban.collapsed": "Stable column IDs. Use defaultCollapsed to seed disclosure and onCollapsedChange to observe it.",
     "Kanban.readOnly": "Allows browsing and disclosure while preventing board mutations.",
     "Kanban.disabled": "Disables board controls.",
-    "Kanban.allowCardDrag": "Enables mouse and pen dragging from the card, plus touch and keyboard dragging from its grip.",
+    "Kanban.allowCardDrag": "Enables mouse and pen dragging from the card, a 400 ms hold for touch, and keyboard pickup from the grip.",
     "Kanban.allowColumnDrag": "Enables column grips for pointer and keyboard movement.",
     "Kanban.selectable": "Enables selection and range extension.",
     "Kanban.wipMode": "Hard limits block additions above capacity. Warn lets the move through and shows the projected overflow.",
@@ -110,7 +110,17 @@
     [
       "--kanban-placeholder",
       "Drop placeholder fill",
-      "6% of --kanban-drop-accent"
+      "4% of --kanban-drop-accent"
+    ],
+    [
+      "--kanban-source-face",
+      "Source footprint ink",
+      "One darker step from the well"
+    ],
+    [
+      "--kanban-reason-size",
+      "Capacity and empty-state text size",
+      "0.78125rem"
     ],
     [
       "--kanban-success",
@@ -125,27 +135,27 @@
     [
       "--kanban-payments-ink",
       "Payments label dot",
-      "--chart-1"
+      "--chart-1 hue"
     ],
     [
       "--kanban-delivery-ink",
       "Delivery label dot",
-      "--chart-2"
+      "--chart-2 hue"
     ],
     [
       "--kanban-receipts-ink",
       "Receipts label dot",
-      "--chart-3"
+      "--chart-3 hue shifted by 55°"
     ],
     [
       "--kanban-taxes-ink",
       "Taxes label dot",
-      "--chart-4"
+      "--chart-4 hue"
     ],
     [
       "--kanban-cart-ink",
       "Cart label dot",
-      "--chart-5"
+      "--chart-5 hue shifted by -90°"
     ],
     [
       "--kanban-column-width",
@@ -209,8 +219,8 @@
     ],
     [
       "--kanban-anatomy-gap",
-      "Gap between card text levels",
-      "0.375rem"
+      "Gap between card or row contents",
+      "0.375rem cards / 0.3125rem rows"
     ],
     [
       "--kanban-action-size",
@@ -240,7 +250,22 @@
     [
       "--kanban-avatar-type",
       "Avatar initial size",
-      "0.625rem"
+      "0.59375rem"
+    ],
+    [
+      "--kanban-avatar-hue",
+      "Assignee hue",
+      "Stable from the assignee name"
+    ],
+    [
+      "--kanban-avatar-face",
+      "Assignee background",
+      "Soft assignee hue tint"
+    ],
+    [
+      "--kanban-avatar-ink",
+      "Assignee initial ink",
+      "Contrast-adjusted assignee hue"
     ],
     [
       "--kanban-label-size",
@@ -253,6 +278,16 @@
       "--muted-foreground"
     ],
     [
+      "--kanban-label-lightness",
+      "Label palette lightness",
+      "0.61 in light, 0.73 in dark"
+    ],
+    [
+      "--kanban-label-chroma",
+      "Label palette chroma",
+      "0.13 in light, 0.11 in dark"
+    ],
+    [
       "--kanban-row-height",
       "Compact row height",
       "2.125rem"
@@ -260,7 +295,7 @@
     [
       "--kanban-row-padding",
       "Compact row inset",
-      "0.5rem"
+      "--kanban-column-padding"
     ],
     [
       "--kanban-row-title",
@@ -270,7 +305,7 @@
     [
       "--kanban-row-avatar",
       "Compact avatar size",
-      "1.125rem"
+      "--kanban-avatar-size"
     ],
     [
       "--kanban-heading-size",

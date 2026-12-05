@@ -1503,7 +1503,7 @@
     "kanban": [
       [
         "Glide",
-        "A lifted card follows the pointer. Nearby cards make room, and the copy settles into the destination after a drop."
+        "Nearby cards make room, and the lifted card follows the slot as it opens at the destination."
       ],
       [
         "Roll",
