@@ -19,7 +19,7 @@ Set a feature to `false` to turn it off. `tables`, `images`, `link`, `placeholde
 
 ### Arrange the commands
 
-Pass `toolbar={true}` for the default toolbar or `toolbar={false}` to leave the selection toolbar, slash menu and block handle. A list can combine built-in IDs, `"|"` separators and custom items. The same item can appear in `bubbleMenu` and `slashCommands`.
+Pass `toolbar={true}` for the default toolbar or `toolbar={false}` to leave the selection toolbar, slash menu and block handle. A list can combine built-in IDs, `"|"` separators and custom items. The same item can appear in `bubbleMenu` and `slashCommands`. The document toolbar includes the current block type, marks, colour, lists, alignment and insertion. Its More menu keeps overflow commands available. Text colour and highlight share one palette.
 
 `isActive` controls the pressed state and `isDisabled` checks whether the command can run in the current selection. Set `shortcut` on a toolbar or selection toolbar item to run its command from the editor. `Mod` resolves to Command on Apple platforms and Control elsewhere.
 
@@ -80,7 +80,7 @@ Set `locale` for word and character segmentation, `dir` for reading direction, a
 ```tsx
 <RichTextEditor label="Notes de livraison" locale="fr"
   placeholder="Tapez / pour les commandes"
-  labels={{ bold: "Gras", italic: "Italique", link: "Lien", find: "Rechercher", cancel: "Annuler" }} />
+  labels={{ emptyDocument: "Commencez à écrire…", bold: "Gras", italic: "Italique", link: "Lien", find: "Rechercher", cancel: "Annuler" }} />
 ```
 
 ## Choose a draft format
@@ -91,7 +91,7 @@ Versioned JSON retains the supported structure, IDs, marks and directions. HTML 
 
 ## Save and upload
 
-The host owns persistence, conflict handling and send. Pass the current `saveState` and keep the last acknowledged revision so the host can retry a failed save or restore that version. `uploadImage` receives the file, a stable ID, an abort signal and a progress callback. Uploads stay local until the editor has an allowed URL and alternative text. An explicitly decorative image uses empty alt text.
+The host owns persistence, conflict handling and send. Pass the current `saveState` and supply `onRetrySave` to show the Retry action. Keep the last acknowledged revision so the host can restore it when needed. The comment composer places a host-supplied `footerAction` next to the formatting tools. `uploadImage` receives the file, a stable ID, an abort signal and a progress callback. Uploads stay local until the editor has an allowed URL and alternative text. An explicitly decorative image uses empty alt text.
 
 ## Agents
 
