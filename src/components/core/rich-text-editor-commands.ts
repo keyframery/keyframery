@@ -107,15 +107,16 @@ function editLink(command: Extract<EditorCommand, { type: "link" }> | { type: "u
 }
 
 function markCommand(mark: Mark["type"], value: string | undefined, { state, tr, commands }: CommandProps) {
-  if (state.selection.$from.parent.type.spec.code || mark === "link" || mark === "extension") return false
+  const { empty, $from } = tr.selection
+  if (mark === "link" || mark === "extension" || (empty && (!$from.parent.inlineContent || $from.parent.type.spec.code))) return false
   const styles = ["color", "highlight", "font", "size"] as const
   const style = styles.find(type => type === mark)
   if (style) {
     const token = preset(style, value)
     if (!token) return false
     if (state.schema.marks.code) tr.removeMark(tr.selection.from, tr.selection.to, state.schema.marks.code).removeStoredMark(state.schema.marks.code)
-    const current = state.tr
-    if (!current.selection.$from.parent.inlineContent) return false
+    // Refresh Tiptap's chainable state after removing the conflicting mark.
+    void state.tr
     switch (style) {
       case "color": return commands.setColor(token)
       case "highlight": return commands.toggleHighlight({ color: token })
@@ -126,11 +127,10 @@ function markCommand(mark: Mark["type"], value: string | undefined, { state, tr,
   if (!state.schema.marks[mark]) return false
   if (mark !== "code" && state.schema.marks.code) {
     tr.removeMark(tr.selection.from, tr.selection.to, state.schema.marks.code).removeStoredMark(state.schema.marks.code)
+    void state.tr
   }
-  const current = state.tr
   // Tiptap's toggle treats a partially marked range as active. The toolbar
   // uses a tri-state range, so finish applying a mixed mark on the first press.
-  if (!current.selection.$from.parent.inlineContent) return false
   return selectionMarks(state)[mark] === true ? commands.unsetMark(mark) : commands.setMark(mark)
 }
 

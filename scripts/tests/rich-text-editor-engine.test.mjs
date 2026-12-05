@@ -72,6 +72,16 @@ test("M01 inline code excludes incompatible marks and an explicit mark overrides
   assert.deepEqual(selectionMarks(italic.state), { italic: true })
 })
 
+test("M01 selecting the entire document formats text across blocks", () => {
+  const editor = setup([p(t("Release")), p(t("Ready"))])
+  assert.ok(editor.commands.selectAll())
+  command(editor, { type: "mark", mark: "bold" })
+  command(editor, { type: "mark", mark: "color", value: "blue" })
+  assert.deepEqual(selectionMarks(editor.state), { bold: true, color: true })
+  command(editor, { type: "mark", mark: "bold" })
+  assert.deepEqual(selectionMarks(editor.state), { color: true })
+})
+
 test("M03 toggling formatting, link editing and clear format retain the document text", () => {
   const state = setup([p(t("Order history"))], 1, 14)
   const formatted = command(state, { type: "mark", mark: "color", value: "blue" })
