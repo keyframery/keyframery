@@ -479,6 +479,10 @@ const styles = `
 @media (prefers-reduced-motion: reduce) {
   [data-drag-preview][data-kanban-preview] { animation: none; rotate: none; scale: none; }
   [data-slot=kanban-card][data-dragging=keyboard] { scale: none; }
+  [data-slot=kanban-card][data-drop-before]::before,
+  [data-slot=kanban-list][data-drop-end]::after,
+  [data-slot=kanban-bulk-actions] > [data-slot=toolbar] { animation: none; }
+  [data-slot=kanban] :is([data-kanban-intent],[data-kanban-chrome]) { transition: none; }
 }
 
 @container kf-kanban (width <= 580px) {

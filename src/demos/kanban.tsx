@@ -680,7 +680,7 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
         </div>
         <div className={row}>
           {story && <Button data-kanban-replay size="icon-sm" variant="ghost" className={ghost} aria-label="Replay" onClick={replay}><Icon icon={Play} /></Button>}
-          {fixture !== "large" && fixture !== "fulfilment" && <Menu>
+          {fixture !== "large" && fixture !== "fulfilment" && <Menu presentation="popover">
             <MenuTrigger aria-label={filter ? `Filter, ${filter} active` : "Filter"} render={<Button variant="ghost" size="sm" className={ghost} />}>
               <Icon icon={ListFilter} /><span className="hidden @min-[400px]:inline">Filter</span>
               {filter && <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">1</span>}
