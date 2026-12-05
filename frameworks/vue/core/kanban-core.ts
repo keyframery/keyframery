@@ -28,9 +28,10 @@ export type BoardCommand =
   | { type: "remove-card"; cardId: string; columnId: string }
   | { type: "add-column" | "rename-column"; columnId: string; title: string }
   | { type: "remove-column"; columnId: string }
+  | { type: "set-column-limit"; columnId: string; limit?: number }
 export type ValueReason =
   | "drag" | "move-key" | "move-menu" | "imperative"
-  | "add-card" | "rename-card" | "remove-card" | "add-column" | "rename-column" | "remove-column"
+  | "add-card" | "rename-card" | "remove-card" | "add-column" | "rename-column" | "remove-column" | "set-column-limit"
 export type KanbanChangeDetails = ChangeDetails<ValueReason> & {
   operationId: string
   command: BoardCommand
@@ -169,6 +170,11 @@ export function applyBoardCommand(value: KanbanValue, command: BoardCommand): Ka
       const column = value.columns[command.columnId]
       return !column || column.title === command.title ? value : { ...value, columns: { ...value.columns, [command.columnId]: { ...column, title: command.title } } }
     }
+    case "set-column-limit": {
+      const column = value.columns[command.columnId]
+      if (!column || column.wipLimit === command.limit) return value
+      return { ...value, columns: { ...value.columns, [column.id]: { ...column, wipLimit: command.limit } } }
+    }
     case "remove-column": {
       const { [command.columnId]: _column, ...columns } = value.columns
       const { [command.columnId]: _order, ...cardOrder } = value.cardOrder
@@ -200,10 +206,10 @@ export function insertionAt(offset: number, ends: readonly number[]) {
   return low
 }
 
-type Editor = { kind: "card" | "column"; columnId?: string; cardId?: string; error?: string }
+type Editor = { kind: "card" | "column"; columnId?: string; cardId?: string; placement?: "top" | "bottom"; error?: string }
 type Removal = { kind: "card" | "column"; id: string }
-type Target = { columnId: string; index: number; blocked?: string }
-type Drag = { kind: "card" | "column"; id: string; ids: string[]; pointer: boolean; target: Target | null }
+type Target = { columnId: string; index: number; blocked?: string; atCapacity?: true }
+type Drag = { kind: "card" | "column"; id: string; ids: string[]; pointer: boolean; target: Target | null; size?: number; previewSize?: number }
 type Window = { items: VirtualItem[]; size: number }
 type ColumnScroller = {
   el: HTMLElement
@@ -241,6 +247,7 @@ export type KanbanState = ReturnType<typeof settings> & {
   columnOrder: string[]
   editor: Editor | null
   removal: Removal | null
+  rollbackColumn?: string
   windows: Record<string, Window>
 }
 
@@ -305,6 +312,46 @@ const wip = (state: KanbanState, id: string) => {
   const count = fullCount(state, id)
   return count > limit ? "over" : count === limit ? "full" : undefined
 }
+/** The count a column will have if the card drag in progress drops where it is aimed now. */
+export function kanbanProjection(state: Pick<KanbanState, "value" | "drag" | "wipMode">, columnId: string) {
+  const count = state.value.cardOrder[columnId]?.length ?? 0
+  const limit = state.value.columns[columnId]?.wipLimit
+  const drag = state.drag
+  let projected = count
+  if (drag?.kind === "card" && drag.target) {
+    const locations = positions(state.value)
+    const leaving = drag.ids.filter(id => locations.get(id)?.columnId === columnId).length
+    projected = drag.target.columnId === columnId ? count - leaving + drag.ids.length : count - leaving
+  }
+  const target = drag?.kind === "card" && drag.target?.columnId === columnId ? drag.target : undefined
+  const over = limit !== undefined && projected > limit
+  return {
+    count, projected, limit, delta: projected - count, over,
+    full: limit !== undefined && projected === limit,
+    target: !!target, blocked: target?.blocked,
+  }
+}
+/** The aimed slot in a column, when it differs from where the dragged card already is. */
+const openSlot = (state: KanbanState, columnId: string) => {
+  const drag = state.drag
+  const target = drag?.kind === "card" ? drag.target : undefined
+  if (!target || target.columnId !== columnId || target.blocked || state.collapsed.includes(columnId)) return undefined
+  const location = positions(state.value).get(drag!.id)
+  if (drag!.ids.length === 1 && location?.columnId === columnId && location.index === target.index) return undefined
+  return target
+}
+const internalShift = (state: KanbanState, columnId: string) => {
+  const drag = state.drag
+  if (drag?.kind !== "card" || drag.ids.length !== 1 || drag.target?.columnId !== columnId) return
+  const source = positions(state.value).get(drag.id)
+  return source?.columnId === columnId ? source : undefined
+}
+const projectionText = (state: KanbanState, columnId: string) => {
+  if (!state.drag && state.saveState.status === "rejected" && state.rollbackColumn === columnId) return "Move reverted"
+  const { limit, over, blocked, target } = kanbanProjection(state, columnId)
+  if (blocked && !(target && state.drag?.target?.atCapacity)) return blocked
+  return over ? `Over limit · allows ${limit}` : ""
+}
 const cardName = (state: KanbanState, id: string) => state.value.cards[id]?.title ?? id
 const columnName = (state: KanbanState, id: string) => state.value.columns[id]?.title ?? id
 
@@ -323,6 +370,13 @@ export function kanbanItems(value: KanbanValue) {
   }
   return items
 }
+
+/** Controls inside a card that keep their own press: the grip starts its own drag. */
+const noCardDrag = [
+  "input", "textarea", "select", "a[href]", "button:not([data-kanban-detail])", "[role=button]:not([data-kanban-detail])", "[contenteditable=true]", "[role=menu]", "[role=menuitem]",
+  "[data-slot=kanban-card-handle]", "[data-slot=kanban-card-select]", "[data-slot=kanban-actions]",
+  "[data-slot=kanban-editor]", "[data-kanban-no-drag]",
+].join(",")
 
 export const kanban = definePrimitive({
   name: "kanban",
@@ -401,8 +455,8 @@ export const kanban = definePrimitive({
       cancelWindowFrame = () => win.cancelAnimationFrame(frame)
     }
 
-    const say = (message: string) => {
-      store.set({ message })
+    const say = (message: string, patch?: Pick<KanbanState, "drag">) => {
+      store.set({ ...patch, message })
       const doc = context.element("root")?.ownerDocument
       if (doc) announce(message, { doc })
     }
@@ -447,11 +501,35 @@ export const kanban = definePrimitive({
       if (activeColumn(store.get()) !== id) store.set({ activeColumn: id })
       return true
     }
-    const focusHeader = (id: string) => {
-      showColumn(id)
-      keepFocus(() => context.element("column-header", id) ?? context.element("add-trigger", ""))
+    const focusPart = (
+      find: () => HTMLElement | undefined,
+      direct: boolean,
+      fallback: () => HTMLElement | undefined,
+    ) => {
+      if (!direct) {
+        keepFocus(() => find() ?? fallback())
+        return
+      }
+      const focusVisible = () => {
+        const target = find()
+        if (!target?.getClientRects().length) return false
+        target.focus()
+        return true
+      }
+      if (focusVisible()) return
+      const doc = context.element("root")?.ownerDocument
+      const origin = doc?.activeElement
+      // A keyboard jump can reveal a folded or virtual destination on the next paint.
+      doc?.defaultView?.requestAnimationFrame(() => {
+        if (doc.activeElement !== origin && doc.activeElement !== doc.body) return
+        if (!focusVisible()) fallback()?.focus()
+      })
     }
-    const focusCard = (id: string | undefined) => {
+    const focusHeader = (id: string, direct = false) => {
+      showColumn(id)
+      focusPart(() => context.element("column-header", id), direct, () => context.element("add-trigger", ""))
+    }
+    const focusCard = (id: string | undefined, direct = false) => {
       if (!id) return false
       const state = store.get()
       const location = positions(state.value).get(id)
@@ -461,24 +539,28 @@ export const kanban = definePrimitive({
       const visible = visibleKanbanCards(state, columnId)
       const index = visible.indexOf(id)
       if (index < 0 || state.collapsed.includes(columnId)) {
-        focusHeader(columnId)
+        focusHeader(columnId, direct)
         return true
       }
       store.set({ focus: { ...store.get().focus, [columnId]: id } })
       scrollers.get(columnId)?.virtualizer?.scrollToIndex(index)
       flushWindows()
-      keepFocus(() => cardControl(id) ?? context.element("column-header", columnId))
+      focusPart(() => cardControl(id), direct, () => context.element("column-header", columnId))
       return true
     }
     const tellMove = (move: Move, state: KanbanState) => {
       const where = columnName(state, move.to.columnId)
       const position = move.to.index + 1
-      return move.cardIds.length > 1
+      const limit = state.value.columns[move.to.columnId]?.wipLimit
+      const arriving = move.from.filter(item => item.columnId !== move.to.columnId).length
+      const total = fullCount(state, move.to.columnId) + arriving
+      const tally = limit === undefined ? "" : ` ${where} has ${total} of ${limit}.`
+      return (move.cardIds.length > 1
         ? `Moved ${move.cardIds.length} cards to ${where}, positions ${position}–${position + move.cardIds.length - 1}.`
-        : `Moved ${cardName(state, move.cardIds[0] ?? "")} to ${where}, position ${position}.`
+        : `Moved ${cardName(state, move.cardIds[0] ?? "")} to ${where}, position ${position}.`) + tally
     }
 
-    const commit = (command: BoardCommand, reason: ValueReason, event?: Event, source?: ChangeSource) => {
+    const commit = (command: BoardCommand, reason: ValueReason, event?: Event, source?: ChangeSource, holdEditor = false) => {
       const state = store.get()
       const denied = policy(command, state)
       if (denied) return blocked(denied, command)
@@ -501,7 +583,7 @@ export const kanban = definePrimitive({
           }
           return
         }
-        if (!event || !mayRestore(origin)) return
+        if (!event || holdEditor || !mayRestore(origin)) return
         switch (command.type) {
           case "move-cards": focusCard(command.move.cardIds[0]); break
           case "move-column":
@@ -536,7 +618,7 @@ export const kanban = definePrimitive({
       return commit({ type: "move-column", columnId, from, to }, reason, event, source)
     }
     const allocate = (kind: "card" | "column") => context.options().getId?.(kind) ?? `${kind}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++sequence}`}`
-    const write = (editor: Editor, title: unknown, event?: Event) => {
+    const write = (editor: Editor, title: unknown, event?: Event, holdEditor = false) => {
       const name = cleanTitle(title)
       if (!name) return blocked("Enter a title.")
       const { kind, cardId, columnId } = editor
@@ -551,7 +633,7 @@ export const kanban = definePrimitive({
         if (!validId(id) || (!cardId && (has(value.cards, id) || has(value.columns, id)))) return blocked("The new card needs a unique ID.")
         const type = cardId ? "rename-card" : "add-card"
         if (cardId && value.cards[cardId]?.title === name) return true
-        return commit({ type, cardId: id, columnId: column, title: name }, type, event)
+        return commit({ type, cardId: id, columnId: column, title: name }, type, event, undefined, holdEditor)
       }
       if (columnId !== undefined && !has(value.columns, columnId)) return blocked("This column no longer exists.")
       const id = columnId ?? allocate("column")
@@ -566,7 +648,10 @@ export const kanban = definePrimitive({
       if (state.disabled || !has(state.value.columns, id) || typeof collapsed !== "boolean") return blocked("Choose an available column and a collapse state.")
       if (state.collapsed.includes(id) === collapsed) return true
       const next = collapsed ? [...state.collapsed, id] : state.collapsed.filter(key => key !== id)
-      const focus = collapsed && context.element("column-body", id)?.contains(currentFocus() ?? null)
+      const origin = currentFocus()
+      const focus = collapsed
+        ? context.element("column-body", id)?.contains(origin ?? null)
+        : origin === context.element("collapse-trigger", id)
       const accepted = change("collapsed", next, { reason: event ? "disclosure" : "imperative", event })
       if (accepted && focus) keepFocus(() => context.element("collapse-trigger", id) ?? context.element("column-header", id))
       return accepted || blocked("The application canceled this change.")
@@ -590,10 +675,10 @@ export const kanban = definePrimitive({
         ? commit({ type: "remove-card", cardId: id, columnId }, "remove-card", event)
         : commit({ type: "remove-column", columnId }, "remove-column", event)
     }
-    const edit = (kind: Editor["kind"], columnId?: string, cardId?: string) => {
+    const edit = (kind: Editor["kind"], columnId?: string, cardId?: string, placement?: Editor["placement"]) => {
       if (!canEdit(store.get())) return
       editorTrigger = currentFocus() as HTMLElement | undefined
-      store.set({ editor: { kind, columnId, cardId } })
+      store.set({ editor: { kind, columnId, cardId, placement } })
     }
     const closeEditor = () => {
       store.set({ editor: null })
@@ -656,6 +741,147 @@ export const kanban = definePrimitive({
       layouts.set(id, result)
       return result
     }
+    // Keep committed motion in the DOM binding so every adapter can use the same geometry.
+    const bindBoardMotion = (el: HTMLElement) => {
+      const win = el.ownerDocument.defaultView
+      if (!win) return
+      const reduce = win.matchMedia("(prefers-reduced-motion: reduce)")
+      const cards = () => [...el.querySelectorAll<HTMLElement>("[data-slot=kanban-card][data-card-id]")]
+        .filter(card => card.closest("[data-slot=kanban]") === el)
+      let frame = 0
+      let pending: { boxes: Map<string, DOMRect>; value: KanbanValue; pointerId?: string } | undefined
+      let waitFrames = 0
+      const exits = new Set<() => void>()
+      let previous = store.get()
+      let pointerId: string | undefined
+      const clear = (card: HTMLElement) => {
+        card.removeAttribute("data-kanban-flip")
+        card.style.removeProperty("--kanban-flip-x")
+        card.style.removeProperty("--kanban-flip-y")
+      }
+      const play = () => {
+        if (!pending) return
+        const next = store.get().value
+        const items = cards()
+        const expected = positions(next)
+        const lastIndex = new Map<string, number>()
+        const ready = items.every((card) => {
+          const where = expected.get(card.dataset.cardId!)
+          if (!where || where.columnId !== card.dataset.columnId) return false
+          const last = lastIndex.get(where.columnId) ?? -1
+          lastIndex.set(where.columnId, where.index)
+          return last < where.index
+        })
+        if (!ready) return
+        const { boxes, value, pointerId } = pending
+        pending = undefined
+        win.cancelAnimationFrame(frame)
+        frame = 0
+        if (reduce.matches) return
+        // Cancel an interrupted transition before measuring the new layout. The first
+        // measurement already recorded its current on-screen position.
+        for (const card of items) clear(card)
+        const moving: { card: HTMLElement; x: number; y: number }[] = []
+        const arriving: HTMLElement[] = []
+        for (const card of items) {
+          const id = card.dataset.cardId!
+          if (id === pointerId || !next.cards[id] || !card.getClientRects().length) continue
+          const old = boxes.get(id)
+          if (!old) {
+            if (!has(value.cards, id)) arriving.push(card)
+            continue
+          }
+          const rect = card.getBoundingClientRect()
+          const x = old.left - rect.left
+          const y = old.top - rect.top
+          if (Math.abs(x) >= 1 || Math.abs(y) >= 1) moving.push({ card, x, y })
+        }
+        for (const { card, x, y } of moving) {
+          card.style.setProperty("--kanban-flip-x", `${x}px`)
+          card.style.setProperty("--kanban-flip-y", `${y}px`)
+          card.dataset.kanbanFlip = "from"
+        }
+        if (moving.length) {
+          // Flush the inverse positions once, then let CSS own the transition.
+          void el.offsetWidth
+          for (const { card } of moving) card.dataset.kanbanFlip = "to"
+        }
+        for (const card of arriving) {
+          const id = card.dataset.cardId!
+          const where = expected.get(id)
+          const appended = where && !store.get().windowing &&
+            where.index >= (value.cardOrder[where.columnId]?.length ?? 0)
+          card.dataset.kanbanFlip = appended ? "grow" : "enter"
+        }
+      }
+      const atPaint = () => {
+        frame = 0
+        play()
+        if (!pending) return
+        if (++waitFrames < 3) frame = win.requestAnimationFrame(atPaint)
+        else pending = undefined
+      }
+      const exit = (card: HTMLElement) => {
+        const rect = card.getBoundingClientRect()
+        if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= win.innerWidth || rect.top >= win.innerHeight) return
+        const layer = bindDragPreview(card, { x: rect.left, y: rect.top })
+        const styles = win.getComputedStyle(el)
+        const speed = Number.parseFloat(styles.getPropertyValue("--kf-speed")) || 1
+        layer.el.style.setProperty("--kf-speed", String(speed))
+        layer.el.removeAttribute("data-card-id")
+        layer.el.dataset.kanbanExit = ""
+        const done = () => {
+          win.clearTimeout(timer)
+          layer.remove()
+          exits.delete(done)
+        }
+        const timer = win.setTimeout(done, 180 * speed + 30)
+        exits.add(done)
+      }
+      const observer = new MutationObserver(play)
+      observer.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-column-id", "data-card-id"] })
+      const unsubscribe = store.subscribe(() => {
+        const state = store.get()
+        const before = previous
+        previous = state
+        if (state.drag?.pointer) pointerId = state.drag.id
+        // The pointer copy is still alive after the controlled value arrives.
+        const settling = before.drag?.pointer || state.drag?.pointer || cleanupPreview
+        if (state.value.cardOrder === before.value.cardOrder && state.value.columnOrder === before.value.columnOrder) return
+        if (reduce.matches) return
+        if (!pending) {
+          const boxes = new Map<string, DOMRect>()
+          for (const card of cards()) {
+            if (!card.getClientRects().length) continue
+            const id = card.dataset.cardId!
+            boxes.set(id, card.getBoundingClientRect())
+            if (has(before.value.cards, id) && !has(state.value.cards, id)) exit(card)
+          }
+          pending = { boxes, value: before.value, pointerId: settling ? pointerId : undefined }
+          waitFrames = 0
+        }
+        if (!frame) frame = win.requestAnimationFrame(atPaint)
+      })
+      const ended = (event: Event) => {
+        const card = event.target as HTMLElement
+        if ((event.type === "transitionend" && card.dataset?.kanbanFlip === "to" &&
+          (event as TransitionEvent).propertyName === "translate") ||
+          (event.type === "animationend" && (card.dataset?.kanbanFlip === "enter" || card.dataset?.kanbanFlip === "grow") &&
+          ["kf-kanban-enter", "kf-kanban-grow"].includes((event as AnimationEvent).animationName))) clear(card)
+      }
+      el.addEventListener("transitionend", ended)
+      el.addEventListener("animationend", ended)
+      return () => {
+        unsubscribe()
+        observer.disconnect()
+        win.cancelAnimationFrame(frame)
+        el.removeEventListener("transitionend", ended)
+        el.removeEventListener("animationend", ended)
+        for (const card of cards()) clear(card)
+        for (const done of exits) done()
+      }
+    }
+
     const bindColumnBody = (el: HTMLElement, id: string) => {
       const entry: ColumnScroller = { el }
       scrollers.set(id, entry)
@@ -783,8 +1009,26 @@ export const kanban = definePrimitive({
       if (!drag || (drag.target?.columnId === columnId && drag.target.index === index)) return
       const move = drag.kind === "card" ? proposeCardMove(state.value, drag.ids, columnId, index, positions(state.value)) : undefined
       const denied = typeof move === "string" ? move : move ? policy({ type: "move-cards", move }) : undefined
-      store.set({ drag: { ...drag, target: { columnId, index, blocked: denied } } })
-      if (drag.target?.blocked !== denied || !drag.pointer) say(denied ?? `${columnName(state, columnId)}, position ${index + 1}.`)
+      const atCapacity = denied && move && typeof move !== "string" && capacityReason(state.value, columnId,
+        move.from.filter(item => item.columnId !== columnId).length, state.wipMode) === denied
+      const draft = { ...drag, target: { columnId, index, blocked: denied, ...(atCapacity ? { atCapacity: true as const } : {}) } }
+      const moved = drag.target?.columnId !== columnId || drag.target?.blocked !== denied
+      if (moved || !drag.pointer) say(aimMessage({ ...state, drag: draft }, columnId, index), { drag: draft })
+      else store.set({ drag: draft })
+    }
+    const aimMessage = (state: KanbanState, columnId: string, index: number) => {
+      const name = columnName(state, columnId)
+      if (state.drag?.kind !== "card") return `${name}, position ${index + 1}.`
+      const { projected, count, limit, over, blocked } = kanbanProjection(state, columnId)
+      if (blocked) {
+        if (state.drag.target?.atCapacity && limit !== undefined) return `${name} is full, ${count} of ${limit}. Drop blocked.`
+        return blocked
+      }
+      const where = `${name}, position ${index + 1} of ${projected}.`
+      if (limit === undefined) return where
+      return over
+        ? `${where} ${name} will be over its limit, ${projected} of ${limit}.`
+        : `${where} ${name} will have ${projected} of ${limit}.`
     }
     const grabCard = (id: string, pointer: boolean) => {
       const state = store.get()
@@ -795,9 +1039,18 @@ export const kanban = definePrimitive({
         : [id]
       const index = Math.min(location.index, dropLimit(state, location.columnId, ids))
       const target = { columnId: location.columnId, index }
-      store.set({ drag: { kind: "card", id, ids, pointer, target } })
+      let size = 0
+      let previewSize = 0
+      for (const card of ids) {
+        const el = context.element("card", card)
+        if (!el) continue
+        const height = el.getBoundingClientRect().height / (el.currentCSSZoom || 1)
+        size += height
+        if (card === id) previewSize = height
+      }
       const name = ids.length > 1 ? `${ids.length} cards` : cardName(state, id)
-      say(`Picked up ${name}, ${columnName(state, location.columnId)}, ${location.index + 1} of ${fullCount(state, location.columnId)}.`)
+      say(`Picked up ${name}, ${columnName(state, location.columnId)}, ${location.index + 1} of ${fullCount(state, location.columnId)}.`,
+        { drag: { kind: "card", id, ids, pointer, target, size, previewSize } })
       return true
     }
     const cancelCard = (restore: boolean) => {
@@ -819,11 +1072,12 @@ export const kanban = definePrimitive({
           store.set({ drag: null })
           focusCard(drag.id)
         } else cancelCard(true)
-        return
+        return false
       }
       const accepted = moveCards(drag.ids, drag.target.columnId, drag.target.index, event, drag.pointer ? "drag" : "move-key", source)
       store.set({ drag: null })
       if (!accepted) focusCard(drag.id)
+      return accepted
     }
     const focusHandle = (id: string) => {
       const state = store.get()
@@ -880,8 +1134,8 @@ export const kanban = definePrimitive({
           rangeColumn = column
           selection.extend(next, { reason: "range", from: id, event })
         } else selection.setAnchor(null)
-        focusCard(next)
-      } else focusHeader(column)
+        focusCard(next, true)
+      } else focusHeader(column, true)
     }
     const keyColumn = (event: KeyboardEvent, id: string) => {
       const state = store.get()
@@ -899,22 +1153,28 @@ export const kanban = definePrimitive({
       cleanupPointer?.()
       cleanupPreview?.()
       const input: ChangeSource = event.pointerType === "touch" ? "touch" : event.pointerType === "pen" ? "pen" : "mouse"
+      const hold = input === "touch" && kind === "card" && !(event.target as Element | null)?.closest("[data-slot=kanban-card-handle]")
       const doc = viewport.ownerDocument
       const win = doc.defaultView!
       const rtl = isRTL(viewport) ? -1 : 1
+      const root = context.element("root") ?? viewport
       let x = event.clientX
       let y = event.clientY
       let preview: ReturnType<typeof bindDragPreview> | undefined
+      let origin: DOMRect | undefined
       let frame = 0
       let started = false
+      let moved = false
       let edge = 0
       let since = 0
       let edgeLatched = false
       let refreshTarget = false
       let lastColumn: string | undefined
+      let slotObserver: MutationObserver | undefined
       const stop = () => {
         win.cancelAnimationFrame(frame)
         frame = 0
+        slotObserver?.disconnect()
       }
       const resolve = () => {
         const hit = doc.elementFromPoint(x, y)?.closest<HTMLElement>("[data-slot=kanban-column]")
@@ -946,7 +1206,7 @@ export const kanban = definePrimitive({
         let boundary = 0
         if (next.windowing) {
           const list = context.element("list", columnId)
-          const offset = y - (list?.getBoundingClientRect().top ?? rect.top)
+          const offset = (y - (list?.getBoundingClientRect().top ?? rect.top)) / (body.currentCSSZoom || 1)
           const row = next.windows[columnId]?.items.find(item => offset >= item.start && offset < item.start + item.size)
           boundary = row
             ? row.index + (offset >= row.start + row.size / 2 ? 1 : 0)
@@ -955,7 +1215,9 @@ export const kanban = definePrimitive({
           const cards = body.querySelectorAll<HTMLElement>("[data-slot=kanban-card]")
           for (const card of cards) {
             const box = card.getBoundingClientRect()
-            if (y < (box.top + box.bottom) / 2) break
+            const transform = win.getComputedStyle(card).transform
+            const shift = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42 * (card.currentCSSZoom || 1)
+            if (y < (box.top + box.bottom) / 2 - shift) break
             boundary++
           }
         }
@@ -965,16 +1227,51 @@ export const kanban = definePrimitive({
         }).length
         candidate(columnId, Math.max(0, Math.min(limit, boundary - excluded)))
       }
+      const placePreview = () => {
+        if (!preview || !origin) return
+        const state = store.get()
+        const column = state.drag?.target?.columnId
+        const list = kind === "card" && column && openSlot(state, column) ? context.element("list", column) : undefined
+        const reason = kind === "card" && column ? context.element("column-reason", column) : undefined
+        const end = list?.hasAttribute("data-drop-end")
+        const anchor = end ? list : list?.querySelector<HTMLElement>(":scope > [data-drop-before]")
+        // Read the painted slot while its surrounding cards make room, including in a scrolled list.
+        const slot = anchor && win.getComputedStyle(anchor, end ? "::after" : "::before")
+        const zoom = anchor?.currentCSSZoom || 1
+        const height = slot ? Number.parseFloat(slot.height) * zoom : 0
+        const inset = slot ? Number.parseFloat(slot.bottom) * zoom : 0
+        const rect = height > 0 && Number.isFinite(inset) ? anchor?.getBoundingClientRect() : undefined
+        preview.el.toggleAttribute("data-kanban-snapped", Boolean(rect))
+        if (rect && anchor && slot) {
+          const style = win.getComputedStyle(anchor)
+          const top = rect.bottom - (Number.parseFloat(style.borderBottomWidth) * zoom) - inset - height
+          const left = rect.left + Number.parseFloat(style.borderLeftWidth) * zoom
+          preview.el.style.inlineSize = `${Number.parseFloat(slot.width) * zoom}px`
+          preview.el.style.blockSize = `${height}px`
+          preview.move(event.clientX + left - origin.left, event.clientY + top - origin.top)
+        } else {
+          preview.el.style.inlineSize = `${origin.width}px`
+          preview.el.style.blockSize = `${origin.height}px`
+          const notice = reason?.hasAttribute("data-open") ? reason.getBoundingClientRect() : undefined
+          const left = origin.left + x - event.clientX
+          const top = origin.top + y - event.clientY
+          const coversNotice = notice && left < notice.right && left + origin.width > notice.left &&
+            top < notice.bottom && top + origin.height > notice.top
+          preview.move(x, coversNotice ? y + notice.bottom - top + 4 : y)
+        }
+        return [anchor, list, reason].some(el => el?.getAnimations().some(animation => animation.playState === "running"))
+      }
       const scroll = (now: number) => {
+        frame = 0
         const bounds = viewport.getBoundingClientRect()
         const refresh = refreshTarget
         refreshTarget = false
         const outside = x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom
         const step = (at: number, min: number, max: number) =>
           at < min + 40 ? -Math.ceil((min + 40 - at) / 4) : at > max - 40 ? Math.ceil((at - max + 40) / 4) : 0
+        let scrolled = false
         if (!outside) {
           const dx = step(x, bounds.left, bounds.right)
-          let scrolled = false
           const body = lastColumn && scrollers.get(lastColumn)?.el
           if (body && kind === "card") {
             const rect = body.getBoundingClientRect()
@@ -1006,99 +1303,203 @@ export const kanban = definePrimitive({
           }
           if (scrolled || refresh) resolve()
         }
-        frame = win.requestAnimationFrame(scroll)
+        const slotMoving = placePreview()
+        if (scrolled || slotMoving || (!outside && (refreshTarget || (edge && !edgeLatched)))) follow()
       }
-      const endPreview = (target: () => HTMLElement | undefined) => {
+      const follow = () => { if (!frame) frame = win.requestAnimationFrame(scroll) }
+      const endPreview = (target: () => HTMLElement | undefined, expectedColumn?: string) => {
         if (!preview) return
         const layer = preview
         preview = undefined
-        const from = layer.el.getBoundingClientRect()
         if (win.matchMedia("(prefers-reduced-motion: reduce)").matches) { layer.remove(); return }
         let timer: number | undefined
+        let landing: HTMLElement | undefined
         const clear = () => {
           win.clearTimeout(timer)
           layer.remove()
+          landing?.removeAttribute("data-kanban-landing")
           if (cleanupPreview === clear) cleanupPreview = undefined
         }
         cleanupPreview = clear
-        win.requestAnimationFrame(() => {
+        let tries = 0
+        const settle = () => {
           if (cleanupPreview !== clear) return
-          const to = target()?.getBoundingClientRect()
+          const el = target()
+          if (expectedColumn && el?.dataset.columnId !== expectedColumn && ++tries < 3) {
+            win.requestAnimationFrame(settle)
+            return
+          }
+          const to = el?.getBoundingClientRect()
           const near = to && to.width && to.height && to.right > 0 && to.left < win.innerWidth && to.bottom > 0 && to.top < win.innerHeight
-          layer.el.style.setProperty("--kanban-settle-x", near ? `${to.left - from.left}px` : "0px")
-          layer.el.style.setProperty("--kanban-settle-y", near ? `${to.top - from.top}px` : "0px")
+          // Fly the copy from where it was let go into the card's new place. The card waits
+          // under it, unseen, so the board never shows the card twice.
+          if (near) {
+            const style = win.getComputedStyle(layer.el)
+            const left = Number.parseFloat(style.left)
+            const top = Number.parseFloat(style.top)
+            const rect = layer.el.getBoundingClientRect()
+            const transform = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform)
+            const current = style.translate.split(/\s+/).map(Number.parseFloat)
+            const baseX = Number.isFinite(left) ? left + transform.m41 : rect.left - (current[0] || 0)
+            const baseY = Number.isFinite(top) ? top + transform.m42 : rect.top - (current[1] || 0)
+            layer.el.style.translate = `${to.left - baseX}px ${to.top - baseY}px`
+            landing = el
+            landing?.setAttribute("data-kanban-landing", "")
+          }
           const styles = win.getComputedStyle(viewport)
           const flourished = Number(styles.getPropertyValue("--kf-flourish")) > 0
           layer.el.style.setProperty("--kanban-settle-ease", styles.getPropertyValue(flourished ? "--ease-spring" : "--ease-house"))
           layer.el.dataset.kanbanSettling = near ? "move" : "fade"
-          layer.el.addEventListener("transitionend", clear, { once: true })
+          layer.el.addEventListener("transitionend", (event) => {
+            if (event.target === layer.el && (event.propertyName === "translate" || event.propertyName === "opacity")) clear()
+          })
           const speed = Number.parseFloat(styles.getPropertyValue("--kf-speed")) || 1
           timer = win.setTimeout(clear, 350 * speed + 30)
-        })
+        }
+        win.requestAnimationFrame(settle)
       }
       const settleTarget = () => context.element(kind === "card" ? "card" : "column-header", id)
+      const start = () => {
+        origin = source.getBoundingClientRect()
+        preview = bindDragPreview(source, { x: event.clientX, y: event.clientY })
+        if (kind === "card") {
+          if (!grabCard(id, true)) { preview.remove(); return false }
+        } else {
+          movingColumn = id
+          if (!reorder.grab(id)) { preview.remove(); return false }
+          store.set({ drag: { kind, id, ids: [id], pointer: true, target: null } })
+        }
+        started = true
+        const label = kind === "card" ? cardName(store.get(), id) : columnName(store.get(), id)
+        const copy = preview.el
+        const count = store.get().drag?.ids.length ?? 1
+        if (kind === "column") {
+          const text = doc.createElement("span")
+          text.textContent = label
+          copy.replaceChildren(text)
+        } else {
+          // The card keeps its own face in the hand; more cards show as a count.
+          copy.removeAttribute("data-dragging")
+          copy.removeAttribute("data-selected")
+          copy.removeAttribute("data-drop-before")
+          copy.removeAttribute("data-drop-after")
+          copy.removeAttribute("data-drop-shift")
+          copy.style.removeProperty("--kanban-card-offset")
+          if (count > 1) {
+            const badge = doc.createElement("span")
+            badge.setAttribute("data-kanban-preview-count", "")
+            badge.textContent = String(count)
+            copy.append(badge)
+          }
+        }
+        copy.inert = true
+        copy.setAttribute("aria-hidden", "true")
+        copy.setAttribute("data-kanban-preview", kind)
+        copy.dataset.kanbanDensity = store.get().density
+        if (count > 1) copy.setAttribute("data-kanban-preview-stack", "")
+        const styles = win.getComputedStyle(root)
+        for (const variable of [
+          "--kanban-card-face", "--kanban-card-ink", "--kanban-radius", "--kanban-card-radius", "--kanban-card-padding",
+          "--kanban-drop-accent", "--kf-speed", "--kf-flourish", "--ease-house", "--ease-spring",
+        ]) {
+          const value = styles.getPropertyValue(variable)
+          if (value) copy.style.setProperty(variable, value)
+        }
+        if (kind === "card") {
+          // React can paint the next slot after the pointer's frame, especially when the list is windowed.
+          slotObserver = new win.MutationObserver(follow)
+          slotObserver.observe(viewport, {
+            subtree: true, childList: Boolean(store.get().windowing), attributes: true,
+            attributeFilter: ["data-drop-before", "data-drop-end", "data-open"],
+          })
+        }
+        follow()
+        return true
+      }
+      const press = hold ? new AbortController() : undefined
+      let holdTimer: number | undefined
+      const clearPress = () => {
+        win.clearTimeout(holdTimer)
+        press?.abort()
+      }
+      const finish = (up: PointerEvent, canceled: boolean) => {
+        cleanupPointer = undefined
+        stop()
+        win.clearTimeout(holdTimer)
+        // Keep the touchend guard through this pointerup so a held card doesn't also open.
+        if (hold && started) win.setTimeout(clearPress, 0)
+        else clearPress()
+        if (!started) return
+        const returning = canceled || (hold && !moved)
+        // A stationary release uses the slot already shown to the user.
+        if (!returning && (up.clientX !== x || up.clientY !== y)) {
+          x = up.clientX
+          y = up.clientY
+          resolve()
+        }
+        const target = store.get().drag?.target
+        let destination: string | undefined
+        if (returning) {
+          if (kind === "column") reorder.cancel()
+          cancelCard(!hold || moved)
+        } else if (kind === "card") {
+          if (dropCard(up, input)) destination = target?.columnId
+        } else {
+          if (target) {
+            reorder.moveTo(target.index)
+            columnSource = input
+            reorder.drop(up)
+            columnSource = undefined
+            store.set({ drag: null })
+          } else {
+            reorder.cancel()
+            cancelCard(true)
+          }
+        }
+        endPreview(settleTarget, destination)
+      }
       const release = bindDrag(viewport, event, {
         threshold: 4,
         cancelOnEscape: true,
         onStart: () => {
-          if (kind === "card") {
-            if (!grabCard(id, true)) return false
-          } else {
-            movingColumn = id
-            if (!reorder.grab(id)) return false
-            store.set({ drag: { kind, id, ids: [id], pointer: true, target: null } })
-          }
-          started = true
-          const label = kind === "card" ? cardName(store.get(), id) : columnName(store.get(), id)
-          preview = bindDragPreview(source, { x, y })
-          const copy = preview.el
-          const text = doc.createElement("span")
-          const count = store.get().drag?.ids.length ?? 1
-          text.textContent = count > 1 ? `${label} + ${count - 1}` : label
-          copy.replaceChildren(text)
-          copy.inert = true
-          copy.setAttribute("aria-hidden", "true")
-          copy.setAttribute("data-kanban-preview", kind)
-          const styles = win.getComputedStyle(context.element("root") ?? viewport)
-          for (const variable of ["--kanban-card-face", "--kanban-card-ink", "--kanban-radius", "--kf-speed", "--kf-flourish", "--ease-house"]) {
-            const value = styles.getPropertyValue(variable)
-            if (value) copy.style.setProperty(variable, value)
-          }
-          frame = win.requestAnimationFrame(scroll)
-          return true
+          if (!hold) return start()
+          if (started) return true
+          clearPress()
+          cleanupPointer = undefined
+          return false
         },
         onMove: (sample) => {
+          moved = true
           x = sample.x
           y = sample.y
-          preview?.move(x, y)
           resolve()
+          placePreview()
+          follow()
         },
-        onEnd: (up, canceled) => {
-          cleanupPointer = undefined
-          stop()
-          if (!started) return
-          if (!canceled) { x = up.clientX; y = up.clientY; resolve() }
-          const target = store.get().drag?.target
-          if (canceled) {
-            if (kind === "column") reorder.cancel()
-            cancelCard(true)
-          } else if (kind === "card") dropCard(up, input)
-          else {
-            if (target) {
-              reorder.moveTo(target.index)
-              columnSource = input
-              reorder.drop(up)
-              columnSource = undefined
-              store.set({ drag: null })
-            } else {
-              reorder.cancel()
-              cancelCard(true)
-            }
-          }
-          endPreview(settleTarget)
-        },
+        onEnd: finish,
       })
+      if (press) {
+        // The hold is an input threshold. A swipe remains native until the pickup.
+        holdTimer = win.setTimeout(() => { if (!start()) cleanupPointer?.() }, 400)
+        const preventTouch = (touch: TouchEvent) => {
+          if (started && touch.cancelable && source.contains(touch.target as Node)) touch.preventDefault()
+        }
+        const listener = { capture: true, signal: press.signal }
+        doc.addEventListener("touchmove", preventTouch, { ...listener, passive: false })
+        doc.addEventListener("touchend", preventTouch, { ...listener, passive: false })
+        doc.addEventListener("contextmenu", (menu) => {
+          if (source.contains(menu.target as Node)) menu.preventDefault()
+        }, listener)
+        doc.addEventListener("keydown", (key) => {
+          if (key.key !== "Escape" || !started) return
+          key.preventDefault()
+          key.stopImmediatePropagation()
+          release()
+          finish(event, true)
+        }, listener)
+      }
       cleanupPointer = () => {
+        clearPress()
         release()
         stop()
         preview?.remove()
@@ -1130,10 +1531,13 @@ export const kanban = definePrimitive({
       }
       if (keys.includes("saveState") && state.saveState !== before.saveState) {
         const save = state.saveState
+        if (save.status !== "rejected" && before.rollbackColumn) store.set({ rollbackColumn: undefined })
         if (save.status === "saving") say("Saving changes.")
         if (save.status === "saved") say("Changes saved.")
         if (save.status === "rejected") {
           say(save.message)
+          store.set({ rollbackColumn: pendingMove?.operationId === save.operationId
+            ? positions(state.value).get(pendingMove.id)?.columnId : undefined })
           if (pendingMove?.operationId === save.operationId) {
             const focused = currentFocus()
             const inMovedCard = focused?.closest("[data-card-id]")?.getAttribute("data-card-id") === pendingMove.id
@@ -1178,6 +1582,10 @@ export const kanban = definePrimitive({
         store.set({ removal: null })
         return true
       },
+      setColumnLimit: (id: string, limit?: number, event?: Event) => requireAgentResult(
+        has(store.get().value.columns, id) && (limit === undefined || Number.isSafeInteger(limit) && limit >= 0)
+          ? commit({ type: "set-column-limit", columnId: id, limit }, "set-column-limit", event)
+          : blocked("Enter a non-negative whole number for an existing column."), event),
       editorTitle: () => {
         const state = store.get()
         const { editor } = state
@@ -1186,21 +1594,23 @@ export const kanban = definePrimitive({
         if (editor.kind === "column" && editor.columnId) return columnName(state, editor.columnId)
         return ""
       },
-      submitEditor: (title: string, event?: Event) => {
+      submitEditor: (title: string, event?: Event, repeat = false) => {
         const editor = store.get().editor
         if (!editor) return false
-        if (!write(editor, title, event)) {
+        const holdEditor = repeat && editor.kind === "card" && !editor.cardId
+        if (!write(editor, title, event, holdEditor)) {
           store.set({ editor: { ...editor, error: store.get().message } })
           return false
         }
-        store.set({ editor: null })
+        store.set({ editor: holdEditor ? { ...editor, error: undefined } : null })
         if (editorTrigger?.isConnected && (editor.kind === "card" ? editor.cardId : editor.columnId)) {
           keepFocus(() => editorTrigger?.isConnected ? editorTrigger : undefined)
         }
         return true
       },
-      edit, closeEditor, closeRemoval, showColumn, focusCard, clearSelection, selectCard,
-      focusHandle, keyCard, keyColumn, pointerDown, bindColumnBody, bindCard,
+      edit, closeEditor, closeRemoval, showColumn, clearSelection, selectCard,
+      focusCard: (id: string | undefined) => focusCard(id, true),
+      focusHandle, keyCard, keyColumn, pointerDown, bindBoardMotion, bindColumnBody, bindCard,
       bindColumn: (el: HTMLElement, key: string, props: PickedPart) => reorder.bind(el, { key, props }),
       rootKey: (event: KeyboardEvent) => {
         if (event.key !== "Escape" || event.defaultPrevented) return
@@ -1221,9 +1631,16 @@ export const kanban = definePrimitive({
       state: (state) => state,
       attrs: (state, { id }) => ({
         id, "aria-label": state.label, "aria-disabled": state.disabled ? "true" : undefined,
-        "data-density": state.density, "data-wip-mode": state.wipMode, "data-dragging": state.drag || state.columnDraft ? "" : undefined,
+        "data-density": state.density, "data-wip-mode": state.wipMode,
+        "data-windowed": state.windowing ? "" : undefined, "data-dragging": state.drag || state.columnDraft ? "" : undefined,
+        "data-selecting": state.selected.length ? "" : undefined,
         "data-readonly": state.readOnly ? "" : undefined, "data-filtered": state.visibleCardIds ? "" : undefined,
+        "data-card-drag": state.drag?.kind === "card" ? state.drag.pointer ? "pointer" : "keyboard" : undefined,
+        style: state.drag?.kind === "card" && state.drag.size
+          ? css({ "--kanban-drop-size": `${state.drag.size}px`, "--kanban-preview-size": `${state.drag.previewSize || state.drag.size}px`, "--kanban-drop-count": String(state.drag.ids.length) })
+          : undefined,
       }),
+      bind: (el, { api }) => api.bindBoardMotion(el),
       on: { keydown: (event, { api }) => api.rootKey(event) },
     }),
     viewport: slot({}),
@@ -1243,6 +1660,7 @@ export const kanban = definePrimitive({
         "data-wip": wip(state, key),
         "data-dragging": state.drag?.kind === "column" && state.drag.id === key ? "" : undefined,
         "data-drop-state": state.drag?.target?.columnId === key ? state.drag.target.blocked ? "blocked" : "valid" : undefined,
+        "data-drop-over": state.drag?.kind === "card" && state.drag.target?.columnId === key && kanbanProjection(state, key).over ? "" : undefined,
         style: state.columnDraft && !state.drag?.pointer
           ? css({ "--kanban-column-order": state.columnDraft.order.indexOf(key) }) : undefined,
       }),
@@ -1257,18 +1675,32 @@ export const kanban = definePrimitive({
       state: (state, { key }) => ({ text: columnName(state, key) }),
       attrs: (_state, { id, key }) => ({ id: `${id}-title-${idPart(key)}` }),
     }),
-    "column-count": slot<PickedPart, { text: string }>({
+    "column-count": slot<PickedPart, { text: string; count: number; projected: number; limit?: number; over: boolean }>({
       props: partValue,
       state: (state, { key }) => {
-        const count = fullCount(state, key)
-        const limit = state.value.columns[key]?.wipLimit
+        const { count, projected, limit, over } = kanbanProjection(state, key)
         const visible = visibleKanbanCards(state, key).length
-        const text = limit === undefined ? String(count) : `${count} / ${limit}`
-        return { text: visible === count ? text : `${visible} of ${text}` }
+        const text = limit === undefined ? String(projected) : `${projected} / ${limit}`
+        return { text: visible === count || projected !== count ? text : `${visible} of ${text}`, count, projected, limit, over }
       },
       attrs: (state, { key }) => {
-        const limit = state.value.columns[key]?.wipLimit
-        return { dir: "ltr", "data-wip": wip(state, key), "aria-label": `${countLabel(fullCount(state, key))}${limit === undefined ? "" : `, limit ${limit}`}` }
+        const { count, projected, limit, over, full } = kanbanProjection(state, key)
+        return {
+          dir: "ltr",
+          "data-wip": over ? "over" : full ? "full" : undefined,
+          "data-projected": projected > count ? "up" : projected < count ? "down" : undefined,
+          "aria-label": `${countLabel(count)}${limit === undefined ? "" : `, limit ${limit}`}`,
+        }
+      },
+    }),
+    "column-reason": slot<PickedPart, { text: string }>({
+      props: partValue,
+      state: (state, { key }) => ({ text: projectionText(state, key) }),
+      attrs: (state, { key }) => {
+        const text = projectionText(state, key)
+        const { blocked, over } = kanbanProjection(state, key)
+        const tone = blocked ? "blocked" : over ? "over" : "notice"
+        return { "aria-hidden": "true", "data-open": text ? "" : undefined, "data-tone": text ? tone : undefined }
       },
     }),
     "column-handle": slot<PickedPart>({
@@ -1320,6 +1752,14 @@ export const kanban = definePrimitive({
       attrs: (state, { key }) => ({
         "aria-label": `${columnName(state, key)} cards`,
         "data-windowed": state.windowing && state.windows[key] ? "" : undefined,
+        "data-drop-open": openSlot(state, key) ? "" : undefined,
+        "data-drop-within": openSlot(state, key) && internalShift(state, key) ? "" : undefined,
+        "data-drop-end": (() => {
+          const target = openSlot(state, key)
+          if (!target) return undefined
+          const count = fullCount(state, key) - state.drag!.ids.filter(id => positions(state.value).get(id)?.columnId === key).length
+          return target.index >= count ? "" : undefined
+        })(),
         style: state.windowing && state.windows[key] ? css({ "--kanban-list-size": `${state.windows[key].size}px` }) : undefined,
       }),
     }),
@@ -1341,15 +1781,33 @@ export const kanban = definePrimitive({
               return from?.columnId === columnId && from.index < index
             }).length
           : 0
+        const drag = state.drag
+        const open = !moving && openSlot(state, columnId)
+        const source = open && internalShift(state, columnId)
+        let shift: "forward" | "back" | undefined
+        if (open && source) {
+          if (index > source.index && index <= open.index) shift = "back"
+          if (index >= open.index && index < source.index) shift = "forward"
+        } else if (open && index - skipped >= open.index) shift = "forward"
         return {
           "data-card-id": key, "data-column-id": columnId, "data-selected": state.selected.includes(key) ? "" : undefined,
-          "data-dragging": moving ? "" : undefined,
-          "data-drop-before": target?.columnId === columnId && !target.blocked && !moving && index - skipped === target.index ? "" : undefined,
+          "data-dragging": moving ? drag!.pointer ? "pointer" : "keyboard" : undefined,
+          "data-drop-before": open && index - skipped === open.index ? "" : undefined,
+          "data-drop-after": shift === "forward" ? "" : undefined,
+          "data-drop-shift": shift,
           "aria-posinset": state.windowing ? String(index + 1) : undefined, "aria-setsize": state.windowing ? String(visible.length) : undefined,
           style: row ? css({ "--kanban-card-offset": `${row.start}px` }) : undefined,
         }
       },
       bind: (el, { key, api }) => api.bindCard(el, key),
+      on: {
+        // A short press still opens the card, and a swipe before the touch hold can scroll.
+        pointerdown: (event, { api, key }) => {
+          const target = event.target as Element | null
+          if (!target?.closest || target.closest(noCardDrag)) return
+          api.pointerDown(event, key, "card")
+        },
+      },
     }),
     "card-handle": slot<PickedPart>({
       props: partValue,
@@ -1373,7 +1831,6 @@ export const kanban = definePrimitive({
     "card-title": slot<PickedPart, { text: string }>({
       props: partValue,
       state: (state, { key }) => ({ text: cardName(state, key) }),
-      attrs: (state, { key }) => ({ title: cardName(state, key) }),
     }),
     "card-cover": slot<{ value?: string }>({ props: partValue }),
     "card-meta": slot<{ value?: string }>({ props: partValue }),
@@ -1394,14 +1851,14 @@ export const kanban = definePrimitive({
     }),
     actions: slot<{ value?: string }>({ props: partValue }),
     empty: slot({}),
-    "add-trigger": slot<{ kind: "column" | "card"; value?: string }>({
-      props: { kind: "string", value: "string" },
+    "add-trigger": slot<{ kind: "column" | "card"; value?: string; placement?: Editor["placement"] }>({
+      props: { kind: "string", value: "string", placement: "value" },
       role: "button",
       keys: clickKeys,
       focus: "tab-stop",
       attrs: (state, { props }) => ({ type: "button", disabled: !canEdit(state) ? "" : undefined, "aria-label": props.kind === "column" ? "Add column" : `Add card to ${columnName(state, props.value ?? "")}` }),
-      press: ({ api, props }) => api.edit(props.kind, props.value),
-      on: { keydown: (event, { api, props }) => onButtonKey(event, () => api.edit(props.kind, props.value)) },
+      press: ({ api, props }) => api.edit(props.kind, props.value, undefined, props.placement),
+      on: { keydown: (event, { api, props }) => onButtonKey(event, () => api.edit(props.kind, props.value, undefined, props.placement)) },
     }),
     editor: slot({
       on: {

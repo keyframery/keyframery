@@ -7,6 +7,7 @@ export type KanbanColumnCountProps = PartProps<typeof parts.ColumnCount>
 
 <script setup lang="ts">
 import { useAttrs } from "vue"
+import { Roll } from "@/components/keyframery/badge"
 import { classes, partAttrs } from "./parts"
 
 defineOptions({ inheritAttrs: false })
@@ -19,7 +20,7 @@ const Part = parts.ColumnCount
 <template>
   <Part :value="props.value" v-bind="partAttrs(classes.ColumnCount, attrs)">
     <template #default="{ state }">
-      <slot :state="state">{{ state.text }}</slot>
+      <slot :state="state"><span class="sr-only">{{ state.text }}</span><Roll :text="state.text" class="[mask-image:none]" /></slot>
     </template>
     <template v-if="$slots.render" #render="scope">
       <slot name="render" v-bind="scope" />

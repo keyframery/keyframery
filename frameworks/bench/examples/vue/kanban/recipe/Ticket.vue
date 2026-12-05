@@ -3,56 +3,77 @@ import { computed } from "vue"
 import { CalendarDays, Ellipsis, GripVertical, Square, SquareCheck } from "@lucide/vue"
 
 import { Avatar, AvatarFallback } from "@/components/keyframery/avatar"
-import { Badge } from "@/components/keyframery/badge"
+import { Button } from "@/components/keyframery/button"
 import { KanbanActions, KanbanCard, KanbanCardCover, KanbanCardHandle, KanbanCardMeta, KanbanCardSelect, KanbanCardTitle, useKanban, useKanbanState } from "@/components/keyframery/kanban"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/keyframery/menu"
-import { type Detail, metadata, owners, row, smallKey } from "./fixtures"
+import { assigneeHue, checkoutToday, ghost, metadata as metadataById, owners, sameFields, shortDate, writable, type Detail } from "./fixtures"
 import Icon from "./Icon.vue"
 import InlineEditor from "./InlineEditor.vue"
 import ReleaseCover from "./ReleaseCover.vue"
 
-const props = defineProps<{ id: string; column: string; covers: boolean; detail?: Detail }>()
+const props = defineProps<{ id: string; column: string; metadata: boolean; covers: boolean; detail?: Detail }>()
 const emit = defineEmits<{ details: [cardId: string]; move: [cardIds: string[]] }>()
 const api = useKanban()
-const state = useKanbanState()
-const title = computed(() => state.value.value.cards[props.id]?.title)
-const selected = computed(() => state.value.selected.includes(props.id))
-const editing = computed(() => state.value.editor?.cardId === props.id)
-const writable = computed(() => !state.value.readOnly && !state.value.disabled && state.value.saveState.status !== "saving")
-const meta = computed(() => metadata[props.id])
+const state = useKanbanState(s => ({
+  title: s.value.cards[props.id]?.title,
+  selected: s.selected.includes(props.id),
+  editing: s.editor?.cardId === props.id,
+  editable: writable(s),
+  selectable: s.selectable,
+  canDrag: s.allowCardDrag,
+  disabled: s.disabled,
+}), sameFields)
+const meta = computed(() => metadataById[props.id])
+const label = computed(() => props.detail?.label ?? meta.value?.label)
+const due = computed(() => props.detail?.due ?? meta.value?.date)
+const owner = computed(() => meta.value && owners[meta.value.owner])
+
+function open(event: MouseEvent) {
+  if (!state.value.disabled && !state.value.editing &&
+    !(event.target as Element).closest("button,a,input,textarea,[role=menuitem],[data-kanban-no-drag]")) emit("details", props.id)
+}
 </script>
 
 <template>
-  <KanbanCard :value="id">
-    <div :class="row">
-      <KanbanCardSelect v-if="state.selectable && !state.disabled" :value="id"><Icon :glyph="selected ? SquareCheck : Square" /></KanbanCardSelect>
-      <span class="text-[11px] font-medium tabular-nums text-muted-foreground">{{ id }}</span>
-      <KanbanActions class="ms-auto flex items-center">
-        <KanbanCardHandle v-if="state.allowCardDrag && !state.disabled" :value="id"><Icon :glyph="GripVertical" /></KanbanCardHandle>
-        <Menu>
-          <MenuTrigger :aria-label="`Actions for ${id}`" :disabled="state.disabled" :class="smallKey"><Icon :glyph="Ellipsis" /></MenuTrigger>
-          <MenuContent class="min-w-36" align="end">
-            <MenuItem value="details" @select="emit('details', id)">Open details</MenuItem>
-            <template v-if="writable">
-              <MenuItem value="move" @select="emit('move', [id])">Move card</MenuItem>
-              <MenuItem value="edit" @select="api.edit('card', column, id)">Edit title</MenuItem>
-              <MenuItem value="remove" destructive @select="api.requestRemoveCard(id)">Remove card</MenuItem>
-            </template>
-          </MenuContent>
-        </Menu>
-      </KanbanActions>
-    </div>
+  <KanbanCard v-if="state.title !== undefined" :value="id" data-kanban-ticket @click="open">
+    <KanbanCardSelect v-if="state.selectable && !state.disabled" data-kanban-chrome :value="id">
+      <Icon :glyph="state.selected ? SquareCheck : Square" />
+    </KanbanCardSelect>
+    <span data-kanban-id>{{ id }}</span>
+    <KanbanActions data-kanban-chrome data-kanban-card-actions class="flex items-center">
+      <KanbanCardHandle v-if="state.canDrag && !state.disabled" :value="id"><Icon :glyph="GripVertical" /></KanbanCardHandle>
+      <Menu>
+        <MenuTrigger :aria-label="`Actions for ${id}`" :disabled="state.disabled">
+          <template #render="{ props: trigger }">
+            <Button v-bind="trigger" variant="ghost" size="icon-sm" :class="ghost"><Icon :glyph="Ellipsis" /></Button>
+          </template>
+        </MenuTrigger>
+        <MenuContent class="min-w-36" align="end">
+          <MenuItem value="details" @select="emit('details', id)">Open details</MenuItem>
+          <MenuItem v-if="state.selectable" value="select" @select="(event: Event) => api.selectCard(id, event)">{{ state.selected ? "Deselect" : "Select" }}</MenuItem>
+          <template v-if="state.editable">
+            <MenuItem value="move" @select="emit('move', [id])">Move to…</MenuItem>
+            <MenuItem value="edit" @select="api.edit('card', column, id)">Edit title</MenuItem>
+            <MenuItem value="remove" destructive @select="api.requestRemoveCard(id)">Remove card</MenuItem>
+          </template>
+        </MenuContent>
+      </Menu>
+    </KanbanActions>
     <KanbanCardCover v-if="covers && id === 'CHK-171'" :value="id"><ReleaseCover /></KanbanCardCover>
-    <InlineEditor v-if="editing" />
+    <InlineEditor v-if="state.editing" />
     <KanbanCardTitle v-else :value="id">
-      <button type="button" :title="title" :data-kanban-detail="id" class="block w-full rounded-sm text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" :disabled="state.disabled" @click="emit('details', id)">{{ title }}</button>
+      <button type="button" :data-kanban-detail="id" :disabled="state.disabled" @click="emit('details', id)">{{ state.title }}</button>
     </KanbanCardTitle>
-    <KanbanCardMeta v-if="meta" :value="id" class="flex min-w-0 items-center justify-between gap-2">
-      <Badge variant="secondary">{{ detail?.label || meta.label }}</Badge>
-      <span class="ms-auto flex items-center gap-2">
-        <span v-if="meta.date" class="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted-foreground"><Icon :glyph="CalendarDays" />{{ detail?.due || meta.date }}</span>
-        <Avatar size="sm" role="img" :aria-label="owners[meta.owner]"><AvatarFallback>{{ meta.owner }}</AvatarFallback></Avatar>
+    <KanbanCardMeta v-if="metadata && (label || due || meta)" :value="id" class="flex min-w-0 items-center gap-2">
+      <span v-if="label" data-kanban-card-label class="flex min-w-0 items-center gap-1.5" :aria-label="label">
+        <span :data-kanban-label-dot="label.toLowerCase()" aria-hidden="true" /><span class="truncate">{{ label }}</span>
       </span>
+      <span v-if="due" data-kanban-due :data-overdue="due < checkoutToday ? '' : undefined" class="flex items-center gap-1 whitespace-nowrap">
+        <Icon :glyph="CalendarDays" />{{ shortDate.format(new Date(due)) }}
+      </span>
+      <Avatar v-if="owner" data-kanban-assignee size="sm" role="img" :aria-label="owner" :style="{ '--kanban-avatar-hue': assigneeHue(owner) }">
+        <AvatarFallback>{{ meta?.owner }}</AvatarFallback>
+      </Avatar>
     </KanbanCardMeta>
   </KanbanCard>
 </template>
