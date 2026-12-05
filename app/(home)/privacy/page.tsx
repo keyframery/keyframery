@@ -51,6 +51,13 @@ export default function Page() {
             protect the service. Component downloads from <code>keyframery.com/r</code> are ordinary requests and appear in those logs too.
           </li>
           <li>
+            <b>Ask, in the Backroom demo.</b> When you open Ask, Cloudflare Turnstile checks that you are a person, usually without
+            showing anything. Our server then sets one cookie, <code>kf_ask</code>, that only <code>/api/ask</code> reads: it keeps the check
+            valid for 30 minutes and counts your tasks against the daily limit, and it expires after 24 hours. It is needed for Ask to work
+            and is not used to track you. What you type is sent to an AI model (Claude, through Neon&apos;s AI gateway) to carry out the task;
+            we keep only daily counts of tasks and cost, never the text.
+          </li>
+          <li>
             <b>Your motion style.</b> If you pick a motion style, your browser remembers it in local storage. It never leaves your device.
           </li>
         </ul>
