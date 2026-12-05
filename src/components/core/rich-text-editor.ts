@@ -1591,6 +1591,7 @@ const richTextEditor = definePrimitive({
         const command = tool?.command
         const pressed = command?.type === "mark" ? state.view?.marks[command.mark] ?? false
           : tool?.custom || command?.type === "block" || part.key === "link" ? state.activity[part.key]?.active ?? false : undefined
+        const disabled = state.disabled || state.activity[part.key]?.disabled
         return {
           type: "button", "aria-label": tool?.label ?? part.key,
           "aria-pressed": pressed === undefined ? undefined : String(pressed), "data-mixed": flag(pressed === "mixed"),
@@ -1598,7 +1599,7 @@ const richTextEditor = definePrimitive({
           "aria-expanded": tool?.panel ? String(state.panel === tool.panel) : undefined,
           "data-open": flag(!!tool?.panel && state.panel === tool.panel), "data-command": part.key,
           tabindex: part.api.toolbar.tabIndex(state, part),
-          disabled: flag(state.disabled || state.activity[part.key]?.disabled),
+          "aria-disabled": disabled ? "true" : undefined, "data-disabled": flag(disabled),
         }
       },
       press: ({ api, key }, event) => api.runTool(key, event),
@@ -1643,13 +1644,14 @@ const richTextEditor = definePrimitive({
         const command = tool?.command
         const pressed = command?.type === "mark" ? state.view?.marks[command.mark] ?? false
           : tool?.custom || command?.type === "block" || part.key === "link" ? state.activity[part.key]?.active ?? false : undefined
+        const disabled = state.disabled || state.activity[part.key]?.disabled
         return {
           type: "button", "aria-label": tool?.label,
           "aria-pressed": pressed === undefined ? undefined : String(pressed), "data-mixed": flag(pressed === "mixed"),
           "data-command": part.key,
           "aria-haspopup": tool?.panel ? (["link", "image", "clear", "find", "table-picker"].includes(tool.panel) ? "dialog" : "menu") : undefined,
           "aria-expanded": tool?.panel ? String(state.panel === tool.panel) : undefined,
-          disabled: flag(state.disabled || state.activity[part.key]?.disabled),
+          "aria-disabled": disabled ? "true" : undefined, "data-disabled": flag(disabled),
           tabindex: part.api.floating.tabIndex(state, part),
         }
       },
