@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
+import { GripVertical } from "lucide-react"
 
 import {
-  Kanban, KanbanViewport, KanbanColumn, KanbanColumnHeader, KanbanColumnTitle, KanbanColumnCount,
+  Kanban, KanbanViewport, KanbanColumn, KanbanColumnHeader, KanbanColumnTitle, KanbanColumnCount, KanbanColumnReason,
   KanbanColumnBody, KanbanList, KanbanCard, KanbanCardHandle, KanbanCardTitle, KanbanCardMeta, KanbanEmpty,
   type KanbanValue,
 } from "@/components/ui/kanban"
@@ -33,11 +34,15 @@ export default function Example() {
               <KanbanColumnTitle value={column} />
               <KanbanColumnCount value={column} />
             </KanbanColumnHeader>
+            <KanbanColumnReason value={column} />
             <KanbanColumnBody value={column}>
               <KanbanList value={column}>
                 {value.cardOrder[column].map((id) => (
                   <KanbanCard key={id} value={id}>
-                    <KanbanCardHandle value={id}>⠿</KanbanCardHandle>
+                    <span className="text-xs tabular-nums text-muted-foreground">{id}</span>
+                    <KanbanCardHandle value={id} data-kanban-chrome className="absolute end-2 top-2">
+                      <GripVertical aria-hidden size={16} strokeWidth={1.5} />
+                    </KanbanCardHandle>
                     <KanbanCardTitle value={id} />
                     <KanbanCardMeta value={id}>Warehouse A</KanbanCardMeta>
                   </KanbanCard>

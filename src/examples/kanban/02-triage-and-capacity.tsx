@@ -1,5 +1,5 @@
 // Triage and capacity
-// Two cards are selected. Move them together, filter the queue, or expand the Shipped column.
+// Compact rows keep titles in view. Use the selection toolbar to move cards and see which columns are full.
 import KanbanDemo from "@/demos/kanban"
 
 export default function TriageAndCapacity() {

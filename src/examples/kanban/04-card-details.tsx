@@ -1,5 +1,5 @@
 // Card details
-// Open a card to edit its label, due date, attachment reference, checklist and comments.
+// Open a card to edit status, label, due date, attachment, checklist and comments.
 import KanbanDemo from "@/demos/kanban"
 
 export default function CardDetails() {

@@ -1,5 +1,5 @@
 // Controlled save
-// The first move encounters a simulated revision conflict. The board rolls back and lets you retry the move.
+// The first move rolls back to its original slot. Retry sends it again against the current board.
 import KanbanDemo from "@/demos/kanban"
 
 export default function ControlledSave() {

@@ -1,25 +1,32 @@
 "use client"
 
 import * as React from "react"
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Circle, CircleCheck, CircleDot, Ellipsis, GripVertical, ListFilter, PanelRightClose, PanelRightOpen, Play, Plus, Square, SquareCheck, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Circle, CircleCheck, CircleDot, Ellipsis, GripVertical, ListFilter, PanelRightOpen, Play, Plus, Square, SquareCheck, X } from "lucide-react"
 import { createAgent } from "@ui-sdk/react/agent"
 
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious, DatePicker,
+  DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger,
+} from "@/components/ui/date-picker"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Kbd } from "@/components/ui/kbd"
 import {
   Kanban, KanbanActions, KanbanAddTrigger, KanbanBulkActions, KanbanCard, KanbanCardCover, KanbanCardHandle,
   KanbanCardMeta, KanbanCardSelect, KanbanCardTitle, KanbanCollapseTrigger, KanbanColumn, KanbanColumnBody,
-  KanbanColumnCount, KanbanColumnHandle, KanbanColumnHeader, KanbanColumnPicker, KanbanColumnTitle, KanbanDropIndicator,
-  KanbanEditor, KanbanEmpty, KanbanList, KanbanStatus, KanbanViewport, useKanban, useKanbanState,
-  type KanbanChangeDetails, type KanbanOptions, type KanbanValue, type SaveState,
+  KanbanColumnCount, KanbanColumnHandle, KanbanColumnHeader, KanbanColumnPicker, KanbanColumnReason, KanbanColumnTitle, KanbanDropIndicator,
+  KanbanEditor, KanbanEmpty, KanbanList, KanbanStatus, KanbanViewport, capacityReason, useKanban, useKanbanState,
+  type KanbanChangeDetails, type KanbanOptions, type KanbanState, type KanbanValue, type SaveState,
 } from "@/components/ui/kanban"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { Select, SelectContent, SelectItem, SelectItemText, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
+import { Textarea } from "@/components/ui/textarea"
 import { Toolbar, ToolbarButton } from "@/components/ui/toolbar"
 
 /* The lab and docs bundlers replace this development check. */
@@ -35,11 +42,13 @@ export const play = [
 export const controls = {
   density: { type: "select", label: "Density", options: ["comfortable", "compact"], default: "comfortable", group: "Layout" },
   columnWidth: { type: "slider", label: "Column width", min: 224, max: 400, step: 8, default: 288, unit: "px", group: "Layout" },
-  columnGap: { type: "slider", label: "Column gap", min: 0, max: 28, step: 1, default: 14, unit: "px", group: "Layout" },
-  radius: { type: "slider", label: "Corners", min: 0, max: 24, step: 1, default: 12, unit: "px", group: "Layout" },
+  columnGap: { type: "slider", label: "Column gap", min: 0, max: 28, step: 1, default: 12, unit: "px", group: "Layout" },
+  radius: { type: "slider", label: "Corners", min: 0, max: 24, step: 1, default: 14, unit: "px", group: "Layout" },
   counts: { type: "switch", label: "Counts", default: true, group: "Layout" },
   metadata: { type: "switch", label: "Card metadata", default: true, group: "Layout" },
   covers: { type: "switch", label: "Covers", default: false, group: "Layout" },
+  cardChrome: { type: "select", label: "Card controls", options: ["on intent", "always"], default: "on intent", group: "Layout" },
+  placeholder: { type: "color", label: "Drop placeholder", default: "", group: "Colours" },
   columnFace: { type: "color", label: "Column surface", default: "", group: "Colours" },
   cardFace: { type: "color", label: "Card surface", default: "", group: "Colours" },
   cardInk: { type: "color", label: "Card text", default: "", group: "Colours" },
@@ -60,18 +69,18 @@ type Glyph = typeof Circle
 
 const checkout = [
   ["ready", "Ready", [
-    ["CHK-188", "Show delivery estimate before payment", "Delivery", "AG", "Dec 8"],
-    ["CHK-192", "Add company name to receipts", "Receipts", "JL", "Dec 9"],
+    ["CHK-188", "Show delivery estimate before payment", "Delivery", "AG", "2026-12-08"],
+    ["CHK-192", "Add company name to receipts", "Receipts", "JL", "2026-12-09"],
     ["CHK-196", "Clarify which items ship separately", "Delivery", "MR"],
     ["CHK-201", "Restore a saved cart on sign-in", "Cart", "SN"],
   ]],
   ["progress", "In progress", [
-    ["CHK-171", "Keep shipping details after a payment retry", "Payments", "MR", "Dec 4"],
-    ["CHK-176", "Add VAT details to business receipts", "Receipts", "JL", "Dec 5"],
-    ["CHK-183", "Update address validation for apartments", "Delivery", "AG", "Dec 5"],
+    ["CHK-171", "Keep shipping details after a payment retry", "Payments", "MR", "2026-12-04"],
+    ["CHK-176", "Add VAT details to business receipts", "Receipts", "JL", "2026-12-05"],
+    ["CHK-183", "Update address validation for apartments", "Delivery", "AG", "2026-12-05"],
   ]],
   ["review", "Review", [
-    ["CHK-163", "Confirm regional tax totals", "Taxes", "SN", "Dec 4"],
+    ["CHK-163", "Confirm regional tax totals", "Taxes", "SN", "2026-12-04"],
     ["CHK-167", "Check refunds on split payments", "Payments", "MR"],
   ]],
   ["shipped", "Shipped", []],
@@ -128,7 +137,8 @@ function Icon({ icon: Glyph }: { icon: Glyph }) {
   return <Glyph aria-hidden="true" width={16} height={16} strokeWidth={1.5} />
 }
 
-const smallKey = "h-7 w-7 shrink-0 px-0 text-muted-foreground"
+const ghost = "bg-none! shadow-none! hover:bg-accent data-open:bg-accent"
+const smallKey = `h-7 w-7 shrink-0 px-0 text-muted-foreground ${ghost}`
 const panel = "grid gap-4"
 const row = "flex min-w-0 items-center gap-2"
 
@@ -141,87 +151,129 @@ function ReleaseCover() {
   )
 }
 
-function CardMeta({ id, tag, due }: { id: string; tag?: string; due?: string }) {
+const sameFields = (a: readonly unknown[], b: readonly unknown[]) => a.every((field, i) => Object.is(field, b[i]))
+const writable = (state: KanbanState) => !state.readOnly && !state.disabled && state.saveState.status !== "saving"
+
+function LabelDot({ label }: { label: string }) {
+  return <span data-kanban-label-dot={label.toLowerCase()} aria-hidden="true" />
+}
+
+function CardMeta({ id, detail }: { id: string; detail?: Detail }) {
   const metadata = metadataById[id]
-  if (!metadata) return null
+  const label = detail?.label ?? metadata?.label
+  const due = detail?.due ?? metadata?.date
+  if (!label && !due && !metadata) return null
   return (
-    <KanbanCardMeta value={id} className="flex min-w-0 items-center justify-between gap-2">
-      <Badge variant="secondary">{tag || metadata.label}</Badge>
-      <span className="ms-auto flex items-center gap-2">
-        {metadata.date && <span className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted-foreground"><Icon icon={CalendarDays} />{due || metadata.date}</span>}
-        <Avatar size="sm" role="img" aria-label={owners[metadata.owner]}><AvatarFallback>{metadata.owner}</AvatarFallback></Avatar>
-      </span>
+    <KanbanCardMeta value={id} className="flex min-w-0 items-center gap-2">
+      {label && <span data-kanban-card-label className="flex min-w-0 items-center gap-1.5" aria-label={label}><LabelDot label={label} /><span className="truncate">{label}</span></span>}
+      {due && <span data-kanban-due data-overdue={due < checkoutToday ? "" : undefined} className="flex items-center gap-1 whitespace-nowrap"><Icon icon={CalendarDays} />{shortDate.format(new Date(due))}</span>}
+      {metadata && <Avatar data-kanban-assignee size="sm" role="img" aria-label={owners[metadata.owner]}><AvatarFallback>{metadata.owner}</AvatarFallback></Avatar>}
     </KanbanCardMeta>
   )
 }
 
-function Choice({ name, value, items, onChange }: {
+function Choice({ name, value, items, onChange, disabled }: {
   name: string
   value: string
-  items: { id: string; title: string }[]
+  items: { id: string; title: string; disabled?: boolean; label?: string }[]
   onChange: (value: string) => void
+  disabled?: boolean
 }) {
   return (
-    <Select value={value} items={items.map(({ id, title }) => ({ value: id, label: title }))} onValueChange={(next) => next !== null && onChange(next)}>
-      <SelectTrigger aria-label={name} className="min-w-0"><SelectValue /></SelectTrigger>
+    <Select disabled={disabled} value={value} items={items.map(({ id, title, disabled }) => ({ value: id, label: title, disabled }))}
+      onValueChange={(next) => next !== null && onChange(next)}>
+      <SelectTrigger aria-label={name} className="w-full min-w-0"><SelectValue /></SelectTrigger>
       <SelectContent>
-        {items.map(({ id, title }) => <SelectItem key={id} value={id}><SelectItemText>{title}</SelectItemText></SelectItem>)}
+        {items.map(({ id, title, disabled, label }) => (
+          <SelectItem key={id} value={id} disabled={disabled}>
+            {label && <LabelDot label={label} />}
+            <SelectItemText>{title}</SelectItemText>
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   )
 }
 
-function InlineEditor() {
+function InlineEditor({ repeat = false }: { repeat?: boolean }) {
   const board = useKanban()
-  const { value, editor } = useKanbanState()
+  const [editor, title] = useKanbanState((s) => [s.editor, s.editor?.cardId
+    ? s.value.cards[s.editor.cardId]?.title
+    : s.editor?.columnId && s.editor.kind === "column" ? s.value.columns[s.editor.columnId]?.title : ""] as const, sameFields)
+  const field = React.useRef<HTMLInputElement | HTMLTextAreaElement>(null)
   const composing = React.useRef(false)
-  const field = React.useRef<HTMLInputElement>(null)
   React.useEffect(() => {
     field.current?.focus()
     field.current?.select()
+    field.current?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }, [])
   if (!editor) return null
-  const title = (editor.cardId && value.cards[editor.cardId]?.title) ||
-    (editor.kind === "column" && editor.columnId ? value.columns[editor.columnId]?.title : "") || ""
+  const label = editor.kind === "card" ? "Card title" : "Column title"
+  const quick = editor.kind === "card" && !editor.cardId
+  const setField = (node: HTMLInputElement | HTMLTextAreaElement | null) => { field.current = node }
   return (
-    <KanbanEditor
-      className="grid gap-2 py-2"
+    <KanbanEditor data-kanban-composer={quick ? "" : undefined}
       onSubmit={(event) => {
         event.preventDefault()
-        if (!composing.current && field.current) board.submitEditor(field.current.value, event.nativeEvent)
+        const input = field.current
+        if (!input || composing.current) return
+        if (board.submitEditor(input.value, event.nativeEvent, quick && repeat) && quick && repeat) {
+          input.value = ""
+          input.focus()
+        }
       }}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+        if (event.nativeEvent.isComposing || composing.current) {
+          if (event.key === "Enter") event.preventDefault()
+          return
+        }
+        if (event.key === "Escape") {
+          event.preventDefault()
           event.stopPropagation()
           board.closeEditor()
         }
-        if (event.key === "Enter" && (event.nativeEvent.isComposing || composing.current)) event.preventDefault()
+        if (quick && event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault()
+          event.currentTarget.requestSubmit()
+        }
       }}
     >
       <Field invalid={Boolean(editor.error)}>
-        <FieldLabel className="sr-only">{editor.kind === "card" ? "Card title" : "Column title"}</FieldLabel>
-        <FieldControl render={<Input ref={field} />} defaultValue={title} placeholder={editor.kind === "card" ? "Card title" : "Column title"} onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }} />
+        <FieldLabel className="sr-only">{label}</FieldLabel>
+        <FieldControl
+          render={quick ? <Textarea ref={setField} rows={1} className="min-h-0 max-h-[3lh] resize-none border-0 bg-transparent p-0 shadow-none! outline-none! [field-sizing:content]" /> : <Input ref={setField} />}
+          defaultValue={title ?? ""} placeholder={quick ? "What needs doing?" : label}
+          onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
+        />
         {editor.error && <FieldError match>{editor.error}</FieldError>}
       </Field>
-      <span className={row}>
+      {quick ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span data-kanban-key-hint className="flex flex-wrap items-center gap-1 text-[length:var(--kanban-id-size,.71875rem)] text-muted-foreground"><Kbd>Enter</Kbd> add <Kbd>Esc</Kbd> cancel</span>
+          <div className="ms-auto flex items-center gap-1">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Cancel" onClick={() => board.closeEditor()}><Icon icon={X} /></Button>
+            <Button variant="primary" type="submit" size="sm">Add</Button>
+          </div>
+        </div>
+      ) : <div className={row}>
         <Button variant="primary" type="submit" size="sm">Save</Button>
         <Button variant="ghost" type="button" size="sm" onClick={() => board.closeEditor()}>Cancel</Button>
-      </span>
+      </div>}
     </KanbanEditor>
   )
 }
 
 function RemoveDialog() {
   const board = useKanban()
-  const { value, removal } = useKanbanState()
+  const [removal, title] = useKanbanState((s) => [s.removal, s.removal && (s.removal.kind === "card"
+    ? s.value.cards[s.removal.id]?.title : s.value.columns[s.removal.id]?.title)] as const, sameFields)
   const kind = removal?.kind ?? "card"
   const id = removal?.id ?? ""
-  const title = (kind === "card" ? value.cards[id]?.title : value.columns[id]?.title) ?? id
   return (
     <AlertDialog open={Boolean(removal)} onOpenChange={(open) => { if (!open) board.closeRemoval() }}>
       <AlertDialogContent>
-        <AlertDialogTitle>Remove {kind === "card" ? id : title}?</AlertDialogTitle>
-        <AlertDialogDescription>{title} will be removed from this board.</AlertDialogDescription>
+        <AlertDialogTitle>Remove {kind === "card" ? id : title ?? id}?</AlertDialogTitle>
+        <AlertDialogDescription>{title ?? id} will be removed from this board.</AlertDialogDescription>
         <AlertDialogFooter>
           <AlertDialogClose>Cancel</AlertDialogClose>
           <Button variant="destructive" aria-label={`Confirm remove ${id}`} data-agent-confirm={`Removes ${id} from the board`} onClick={(event) => board.confirmRemoval(event.nativeEvent)}>Remove {kind}</Button>
@@ -231,36 +283,61 @@ function RemoveDialog() {
   )
 }
 
+type MovePosition = "top" | "bottom" | "after"
+
+function destinationOptions(value: KanbanValue, ids: string[], mode: WipMode, omit?: string) {
+  return value.columnOrder.filter((id) => id !== omit).map((id) => {
+    const column = value.columns[id]
+    const order = value.cardOrder[id]
+    const count = order.length
+    const limit = column.wipLimit
+    const arriving = ids.filter(card => !order.includes(card)).length
+    const projected = count + arriving
+    const disabled = Boolean(capacityReason(value, id, arriving, mode))
+    const tally = limit === undefined ? count : `${count} / ${limit}`
+    return { id, title: `${column.title} · ${tally}${disabled ? " · Full" : ""}`, disabled, projected, limit }
+  })
+}
+
 function MoveDialog({ ids, close }: { ids: string[]; close: () => void }) {
   const board = useKanban()
-  const { value, visibleCardIds } = useKanbanState()
+  const [value, visibleCardIds, wipMode, message] = useKanbanState(
+    (s) => [s.value, s.visibleCardIds, s.wipMode, s.message] as const, sameFields)
   const origin = value.columnOrder.find((id) => value.cardOrder[id].includes(ids[0]))
-  const [column, setColumn] = React.useState(visibleCardIds ? value.columnOrder.find((id) => id !== origin) ?? "" : origin ?? "")
-  const [position, setPosition] = React.useState("bottom")
+  const options = destinationOptions(value, ids, wipMode, visibleCardIds ? origin : undefined)
+  const [column, setColumn] = React.useState(() => options.find((option) => option.id === origin && !option.disabled)?.id ??
+    options.find((option) => !option.disabled)?.id ?? "")
+  const [position, setPosition] = React.useState<MovePosition>("bottom")
   const [anchor, setAnchor] = React.useState("")
-  const positions = [
-    { id: "top", title: "Top" }, { id: "bottom", title: "Bottom" },
-    { id: "before", title: "Before card" }, { id: "after", title: "After card" },
-  ]
+  const [denied, setDenied] = React.useState(false)
   const targetIds = (value.cardOrder[column] ?? []).filter((id) => !ids.includes(id))
-  const anchorNeeded = position === "before" || position === "after"
   const targetCard = targetIds.includes(anchor) ? anchor : targetIds[0]
-  const index = position === "top" ? 0 : position === "bottom" || !targetCard ? undefined : targetIds.indexOf(targetCard) + (position === "after" ? 1 : 0)
+  const index = position === "top" ? 0 : position === "after" && targetCard ? targetIds.indexOf(targetCard) + 1 : undefined
+  const current = options.find((option) => option.id === column)
   return (
     <Dialog open onOpenChange={(open) => { if (!open) close() }}>
-      <DialogContent finalFocus="none">
+      <DialogContent finalFocus="none" data-kanban-move-dialog>
         <DialogTitle>{ids.length === 1 ? `Move ${ids[0]}` : `Move ${ids.length} cards`}</DialogTitle>
-        <DialogDescription>Choose the column and position.</DialogDescription>
+        <DialogDescription>Choose where the work goes next.</DialogDescription>
         <div className={panel}>
-          <Choice name="Destination" value={column} items={value.columnOrder.filter((id) => !visibleCardIds || id !== origin).map((id) => value.columns[id])} onChange={setColumn} />
-          {!visibleCardIds && <Choice name="Position" value={position} items={targetIds.length ? positions : positions.slice(0, 2)} onChange={setPosition} />}
-          {!visibleCardIds && anchorNeeded && targetCard && <Choice name="At card" value={targetCard} items={targetIds.map((id) => ({ id, title: `${id} · ${value.cards[id].title}` }))} onChange={setAnchor} />}
+          <Choice name="Destination" value={column} items={options} onChange={(id) => { setDenied(false); setColumn(id) }} />
+          {!visibleCardIds && <SegmentedControl aria-label="Position" value={position} onValueChange={(next) => { if (next) setPosition(next as MovePosition) }}>
+            <SegmentedControlItem value="top">Top</SegmentedControlItem>
+            <SegmentedControlItem value="bottom">Bottom</SegmentedControlItem>
+            <SegmentedControlItem value="after" disabled={!targetIds.length}>After card</SegmentedControlItem>
+          </SegmentedControl>}
+          {!visibleCardIds && position === "after" && targetCard && <Choice name="After card" value={targetCard}
+            items={targetIds.map((id) => ({ id, title: `${id} · ${value.cards[id].title}` }))} onChange={setAnchor} />}
+          {current && <p data-kanban-move-projection data-over={current.limit !== undefined && current.projected > current.limit ? "" : undefined} className="text-xs text-muted-foreground">
+            {current.disabled ? "Destination is full." : `${current.projected}${current.limit === undefined ? "" : ` / ${current.limit}`} cards after move`}
+          </p>}
+          {denied && <p role="alert" className="text-xs text-destructive">{message}</p>}
         </div>
         <DialogFooter>
           <DialogClose>Cancel</DialogClose>
-          <Button variant="primary" disabled={!column} onClick={(event) => {
-            try { board.moveCards(ids, column, visibleCardIds ? undefined : index, event.nativeEvent) }
-            finally { close() }
+          <Button variant="primary" disabled={!current || current.disabled} onClick={(event) => {
+            if (board.moveCards(ids, column, visibleCardIds ? undefined : index, event.nativeEvent)) close()
+            else setDenied(true)
           }}>Move</Button>
         </DialogFooter>
       </DialogContent>
@@ -270,73 +347,142 @@ function MoveDialog({ ids, close }: { ids: string[]; close: () => void }) {
 
 type MoveRequest = string[]
 type Detail = { label: string; due: string; attachment: string; checked: boolean; comments: string[] }
-const emptyDetail: Detail = { label: "", due: "", attachment: "", checked: false, comments: [] }
+const labelNames = ["Cart", "Delivery", "Payments", "Receipts", "Taxes"]
+const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" })
+const checkoutToday = "2026-12-05"
+const detailFor = (id: string): Detail => ({
+  label: metadataById[id]?.label ?? "", due: metadataById[id]?.date ?? "", attachment: "", checked: false, comments: [],
+})
 
 function DetailsDialog({ id, detail, onChange, close }: { id: string; detail: Detail; onChange: (detail: Detail) => void; close: () => void }) {
-  const { value, readOnly } = useKanbanState()
+  const board = useKanban()
+  const [value, locked, wipMode, visible, message] = useKanbanState(
+    (s) => [s.value, !writable(s), s.wipMode, s.visibleCardIds, s.message] as const, sameFields)
+  const origin = value.columnOrder.find((key) => value.cardOrder[key].includes(id)) ?? ""
+  const [status, setStatus] = React.useState(origin)
   const [comment, setComment] = React.useState("")
   const [draft, setDraft] = React.useState(detail)
+  const [denied, setDenied] = React.useState(false)
   const source = metadataById[id]
+  const destinations = destinationOptions(value, [id], wipMode)
   return (
     <Dialog open onOpenChange={(open) => { if (!open) close() }}>
-      <DialogContent data-kanban-details className="max-h-[min(680px,90dvh)] overflow-y-auto">
+      <DialogContent data-kanban-details className="@container max-h-[min(700px,90dvh)] overflow-y-auto">
         <DialogTitle>{value.cards[id]?.title}</DialogTitle>
         <DialogDescription>{id}{source ? ` · ${owners[source.owner]}` : ""}</DialogDescription>
-        <div className="grid gap-4 text-sm">
-          {id === "CHK-171" && <><ReleaseCover /><p>Retain the shipping fields when a buyer retries a declined payment. Clear the fields after checkout succeeds.</p></>}
-          <div className="grid grid-cols-2 gap-3">
-            <Field><FieldLabel>Label</FieldLabel><FieldControl render={<Input />} disabled={readOnly} value={draft.label || source?.label || ""} onChange={(event) => setDraft({ ...draft, label: event.currentTarget.value })} /></Field>
-            <Field><FieldLabel>Due date</FieldLabel><FieldControl render={<Input />} disabled={readOnly} value={draft.due || source?.date || ""} onChange={(event) => setDraft({ ...draft, due: event.currentTarget.value })} /></Field>
-          </div>
-          <Field><FieldLabel>Attachment reference</FieldLabel><FieldControl render={<Input />} disabled={readOnly} value={draft.attachment} placeholder="QA recording URL or file name" onChange={(event) => setDraft({ ...draft, attachment: event.currentTarget.value })} /></Field>
-          <label className={row}><input type="checkbox" disabled={readOnly} checked={draft.checked} onChange={(event) => setDraft({ ...draft, checked: event.currentTarget.checked })} /> QA payment retry verified</label>
-          <section aria-label="Activity" className="grid gap-2">
+        <div className="grid gap-5 text-sm @min-[540px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <section aria-label="Card activity" className="grid content-start gap-3">
+            {id === "CHK-171" && <><ReleaseCover /><p className="text-muted-foreground">Retain the shipping fields when a buyer retries a declined payment. Clear the fields after checkout succeeds.</p></>}
             <h3 className="font-medium">Activity</h3>
             <p className="text-muted-foreground">Added to the checkout board.</p>
             {draft.comments.map((text, index) => <p className="rounded-md bg-muted px-3 py-2" key={index}>{text}</p>)}
-            {!readOnly && <form className={row} onSubmit={(event) => {
+            {!locked && <form className="grid gap-2" onSubmit={(event) => {
               event.preventDefault()
               const text = comment.trim()
               if (!text) return
               setDraft({ ...draft, comments: [...draft.comments, text] })
               setComment("")
             }}>
-              <Input aria-label="Comment" value={comment} onChange={(event) => setComment(event.currentTarget.value)} />
-              <Button type="submit" size="sm" disabled={!comment.trim()}>Comment</Button>
+              <Textarea aria-label="Comment" placeholder="Write a comment…" rows={2} value={comment} onChange={(event) => setComment(event.currentTarget.value)} />
+              <Button className="justify-self-end" type="submit" size="sm" disabled={!comment.trim()}>Comment</Button>
             </form>}
+          </section>
+          <section aria-label="Card properties" className="grid min-w-0 content-start gap-3 @min-[540px]:border-s @min-[540px]:border-border @min-[540px]:ps-5">
+            <div className="grid gap-1.5"><span className="text-xs text-muted-foreground">Status</span>
+              <Choice name="Status" value={status} disabled={locked} items={destinations.map((option) => ({
+                ...option, title: option.disabled ? `${value.columns[option.id].title} · Full` : value.columns[option.id].title,
+              }))} onChange={(next) => { setStatus(next); setDenied(false) }} />
+            </div>
+            <div className="grid gap-1.5"><span className="text-xs text-muted-foreground">Label</span>
+              <Choice name="Label" value={draft.label || "none"} disabled={locked}
+                items={[{ id: "none", title: "No label" }, ...labelNames.map((label) => ({ id: label, title: label, label }))]}
+                onChange={(label) => setDraft({ ...draft, label: label === "none" ? "" : label })} />
+            </div>
+            <div className="grid gap-1.5"><span className="text-xs text-muted-foreground">Due date</span>
+              <DatePicker disabled={locked} value={draft.due || null} today={checkoutToday}
+                onValueChange={(next) => setDraft({ ...draft, due: typeof next === "string" ? next : "" })}>
+                <DatePickerField className="w-full"><DatePickerInput aria-label="Due date" /><DatePickerTrigger /></DatePickerField>
+                <DatePickerContent>
+                  <CalendarHeader><CalendarPrevious /><CalendarHeading /><CalendarNext /></CalendarHeader>
+                  <CalendarGrid />
+                </DatePickerContent>
+              </DatePicker>
+            </div>
+            <Field><FieldLabel>Attachment reference</FieldLabel><FieldControl render={<Input />} disabled={locked} value={draft.attachment} placeholder="URL or file name" onChange={(event) => setDraft({ ...draft, attachment: event.currentTarget.value })} /></Field>
+            {id === "CHK-171" && <label className={row}><Checkbox aria-label="QA payment retry verified" disabled={locked} checked={draft.checked} onCheckedChange={(checked) => setDraft({ ...draft, checked: checked === true })} /> QA payment retry verified</label>}
+            {denied && <p role="alert" className="text-xs text-destructive">{message}</p>}
           </section>
         </div>
         <DialogFooter>
-          <DialogClose data-kanban-play-close>{readOnly ? "Close" : "Cancel"}</DialogClose>
-          {!readOnly && <Button variant="primary" onClick={() => { onChange(draft); close() }}>Save details</Button>}
+          <DialogClose data-kanban-play-close>{locked ? "Close" : "Cancel"}</DialogClose>
+          {!locked && <Button variant="primary" onClick={(event) => {
+            if (status !== origin && !board.moveCards([id], status, undefined, event.nativeEvent)) {
+              setDenied(true)
+              return
+            }
+            if (status !== origin && visible) board.showColumn(status)
+            onChange(draft)
+            close()
+          }}>Save details</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
 
-function ColumnActions({ id, order }: { id: string; order: string[] }) {
+function LimitDialog({ id, close }: { id: string; close: () => void }) {
   const board = useKanban()
-  const { value, collapsed } = useKanbanState()
+  const [column, message] = useKanbanState((s) => [s.value.columns[id], s.message] as const, sameFields)
+  const [input, setInput] = React.useState(column?.wipLimit?.toString() ?? "")
+  const [denied, setDenied] = React.useState(false)
+  const valid = !input.trim() || /^\d+$/.test(input.trim()) && Number.isSafeInteger(Number(input))
+  if (!column) return null
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) close() }}>
+      <DialogContent>
+        <DialogTitle>Limit for {column.title}</DialogTitle>
+        <DialogDescription>Leave the limit blank to allow any number of cards.</DialogDescription>
+        <form className="grid gap-3" onSubmit={(event) => {
+          event.preventDefault()
+          if (!valid) return
+          if (board.setColumnLimit(id, input.trim() ? Number(input) : undefined, event.nativeEvent)) close()
+          else setDenied(true)
+        }}>
+          <Input inputMode="numeric" aria-label="Card limit" value={input} onChange={(event) => { setInput(event.currentTarget.value); setDenied(false) }} />
+          {!valid && <p className="text-xs text-destructive">Enter zero or a positive whole number.</p>}
+          {denied && <p role="alert" className="text-xs text-destructive">{message}</p>}
+          <DialogFooter><DialogClose>Cancel</DialogClose><Button type="submit" variant="primary" disabled={!valid}>Save limit</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ColumnActions({ id, order, setLimit }: { id: string; order: string[]; setLimit: (id: string) => void }) {
+  const board = useKanban()
+  const [column, collapsed, empty, editable] = useKanbanState(
+    (s) => [s.value.columns[id], s.collapsed.includes(id), s.value.cardOrder[id]?.length === 0, writable(s)] as const, sameFields)
   const index = order.indexOf(id)
-  const title = value.columns[id].title
   return (
     <Menu>
-      <MenuTrigger aria-label={`Actions for ${title}`} className={smallKey}><Icon icon={Ellipsis} /></MenuTrigger>
-      <MenuContent className="min-w-36" align="end">
-        <MenuItem value="rename" onSelect={() => board.edit("column", id)}>Rename column</MenuItem>
-        <MenuItem value="collapse" onSelect={(event) => { board.setCollapsed(id, !collapsed.includes(id), event) }}>{collapsed.includes(id) ? "Expand column" : "Collapse column"}</MenuItem>
-        <MenuItem value="earlier" disabled={index === 0} onSelect={(event) => { board.moveColumn(id, index - 1, event) }}>Move earlier</MenuItem>
-        <MenuItem value="later" disabled={index === order.length - 1} onSelect={(event) => { board.moveColumn(id, index + 1, event) }}>Move later</MenuItem>
-        <MenuItem value="first" disabled={index === 0} onSelect={(event) => { board.moveColumn(id, 0, event) }}>Move first</MenuItem>
-        <MenuItem value="last" disabled={index === order.length - 1} onSelect={(event) => { board.moveColumn(id, order.length - 1, event) }}>Move last</MenuItem>
-        <MenuItem value="remove" destructive disabled={value.cardOrder[id].length !== 0} onSelect={() => { board.requestRemoveColumn(id) }}>Remove column</MenuItem>
+      <MenuTrigger aria-label={`Actions for ${column.title}`} render={<Button variant="ghost" size="icon-sm" className={ghost} />}><Icon icon={Ellipsis} /></MenuTrigger>
+      <MenuContent className="min-w-40" align="end">
+        {editable && <MenuItem value="rename" onSelect={() => board.edit("column", id)}>Rename column</MenuItem>}
+        <MenuItem value="collapse" onSelect={(event) => { board.setCollapsed(id, !collapsed, event) }}>{collapsed ? "Expand column" : "Collapse column"}</MenuItem>
+        {editable && <>
+          <MenuItem value="earlier" disabled={index === 0} onSelect={(event) => { board.moveColumn(id, index - 1, event) }}>Move earlier</MenuItem>
+          <MenuItem value="later" disabled={index === order.length - 1} onSelect={(event) => { board.moveColumn(id, index + 1, event) }}>Move later</MenuItem>
+          <MenuItem value="first" disabled={index === 0} onSelect={(event) => { board.moveColumn(id, 0, event) }}>Move first</MenuItem>
+          <MenuItem value="last" disabled={index === order.length - 1} onSelect={(event) => { board.moveColumn(id, order.length - 1, event) }}>Move last</MenuItem>
+          <MenuItem value="limit" onSelect={() => setLimit(id)}>Set limit</MenuItem>
+          <MenuItem value="remove" destructive disabled={!empty} onSelect={() => { board.requestRemoveColumn(id) }}>Remove column</MenuItem>
+        </>}
       </MenuContent>
     </Menu>
   )
 }
 
-function Ticket({ id, column, metadata, covers, detail, openDetails, openMove }: {
+const Ticket = React.memo(function Ticket({ id, column, metadata, covers, detail, openDetails, openMove }: {
   id: string
   column: string
   metadata: boolean
@@ -344,52 +490,45 @@ function Ticket({ id, column, metadata, covers, detail, openDetails, openMove }:
   detail?: Detail
   openDetails: (id: string) => void
   openMove: (ids: MoveRequest) => void
-  }) {
+}) {
   const board = useKanban()
-  const state = useKanbanState()
-  const title = state.value.cards[id].title
-  const selected = state.selected.includes(id)
-  const editing = state.editor?.cardId === id
-  const writable = !state.readOnly && !state.disabled && state.saveState.status !== "saving"
+  const [title, selected, editing, editable, selectable, canDrag, disabled] = useKanbanState(
+    (s) => [s.value.cards[id]?.title, s.selected.includes(id), s.editor?.cardId === id, writable(s), s.selectable,
+      s.allowCardDrag, s.disabled] as const, sameFields)
+  if (title === undefined) return null
   return (
-    <KanbanCard value={id}>
-      <div className={row}>
-        {state.selectable && !state.disabled && <KanbanCardSelect value={id}><Icon icon={selected ? SquareCheck : Square} /></KanbanCardSelect>}
-        <span className="text-[11px] font-medium tabular-nums text-muted-foreground">{id}</span>
-        <KanbanActions className="ms-auto flex items-center">
-          {state.allowCardDrag && !state.disabled && <KanbanCardHandle value={id}><Icon icon={GripVertical} /></KanbanCardHandle>}
-          <Menu>
-            <MenuTrigger aria-label={`Actions for ${id}`} disabled={state.disabled} className={smallKey}><Icon icon={Ellipsis} /></MenuTrigger>
-            <MenuContent className="min-w-36" align="end">
-              <MenuItem value="details" onSelect={() => openDetails(id)}>Open details</MenuItem>
-              {writable && <>
-                <MenuItem value="move" onSelect={() => openMove([id])}>Move card</MenuItem>
-                <MenuItem value="edit" onSelect={() => board.edit("card", column, id)}>Edit title</MenuItem>
-                <MenuItem value="remove" destructive onSelect={() => { board.requestRemoveCard(id) }}>Remove card</MenuItem>
-              </>}
-            </MenuContent>
-          </Menu>
-        </KanbanActions>
-      </div>
+    <KanbanCard value={id} data-kanban-ticket onClick={(event) => {
+      const target = event.target as Element
+      if (!disabled && !editing && !target.closest("button,a,input,textarea,[role=menuitem],[data-kanban-no-drag]")) openDetails(id)
+    }}>
+      {selectable && !disabled && <KanbanCardSelect data-kanban-chrome value={id}><Icon icon={selected ? SquareCheck : Square} /></KanbanCardSelect>}
+      <span data-kanban-id>{id}</span>
+      <KanbanActions data-kanban-chrome data-kanban-card-actions className="flex items-center">
+        {canDrag && !disabled && <KanbanCardHandle value={id}><Icon icon={GripVertical} /></KanbanCardHandle>}
+        <Menu>
+          <MenuTrigger aria-label={`Actions for ${id}`} disabled={disabled} render={<Button variant="ghost" size="icon-sm" className={ghost} />}><Icon icon={Ellipsis} /></MenuTrigger>
+          <MenuContent className="min-w-36" align="end">
+            <MenuItem value="details" onSelect={() => openDetails(id)}>Open details</MenuItem>
+            {editable && <>
+              <MenuItem value="move" onSelect={() => openMove([id])}>Move card</MenuItem>
+              <MenuItem value="edit" onSelect={() => board.edit("card", column, id)}>Edit title</MenuItem>
+              <MenuItem value="remove" destructive onSelect={() => { board.requestRemoveCard(id) }}>Remove card</MenuItem>
+            </>}
+          </MenuContent>
+        </Menu>
+      </KanbanActions>
       {covers && id === "CHK-171" && <KanbanCardCover value={id}><ReleaseCover /></KanbanCardCover>}
       {editing ? <InlineEditor /> : (
         <KanbanCardTitle value={id}>
-          <button
-            type="button"
-            title={title}
-            data-kanban-detail={id}
-            className="block w-full rounded-sm text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            onClick={() => openDetails(id)}
-            disabled={state.disabled}
-          >{title}</button>
+          <button type="button" data-kanban-detail={id} disabled={disabled} onClick={() => openDetails(id)}>{title}</button>
         </KanbanCardTitle>
       )}
-      {metadata && <CardMeta id={id} tag={detail?.label} due={detail?.due} />}
+      {metadata && <CardMeta id={id} detail={detail} />}
     </KanbanCard>
   )
-}
+})
 
-function Column({ id, counts, metadata, covers, details, openDetails, openMove }: {
+const Column = React.memo(function Column({ id, counts, metadata, covers, details, openDetails, openMove, setLimit }: {
   id: string
   counts: boolean
   metadata: boolean
@@ -397,59 +536,103 @@ function Column({ id, counts, metadata, covers, details, openDetails, openMove }
   details: Record<string, Detail>
   openDetails: (id: string) => void
   openMove: (ids: MoveRequest) => void
+  setLimit: (id: string) => void
 }) {
-  const state = useKanbanState()
-  const { value, visibleCardIds, windows, editor, collapsed } = state
-  const column = value.columns[id]
-  const ids = value.cardOrder[id]
+  const [column, order, ids, visibleCardIds, windowed, editor, folded, editable, canDrag, disabled, large, keepComposer] = useKanbanState(
+    (s) => [s.value.columns[id], s.value.columnOrder, s.value.cardOrder[id], s.visibleCardIds,
+      s.windowing ? s.windows[id] : undefined, s.editor?.columnId === id ? s.editor : null, s.collapsed.includes(id),
+      writable(s), s.allowColumnDrag, s.disabled, Boolean(s.windowing), s.revision === undefined] as const, sameFields)
+  if (!column || !ids) return null
   const visible = visibleCardIds ? ids.filter((cardId) => visibleCardIds.includes(cardId)) : ids
-  const windowed = windows[id]
-  const folded = collapsed.includes(id)
-  const writable = !state.readOnly && !state.disabled && state.saveState.status !== "saving"
-  const editingTitle = editor?.kind === "column" && editor.columnId === id
-  const addingCard = editor?.kind === "card" && !editor.cardId && editor.columnId === id
+  const addingCard = editor?.kind === "card" && !editor.cardId
+  const topComposer = addingCard && editor.placement === "top"
   return (
     <KanbanColumn value={id}>
       <KanbanColumnHeader value={id}>
-        {writable && state.allowColumnDrag && !folded && <KanbanColumnHandle value={id}><Icon icon={GripVertical} /></KanbanColumnHandle>}
-        {!folded && <Icon icon={statusIcon[id] ?? Circle} />}
+        <span data-kanban-status-icon data-shipped={id === "shipped" ? "" : undefined} data-kanban-header-extra>
+          <Icon icon={statusIcon[id] ?? Circle} />
+        </span>
         <KanbanColumnTitle value={id}>{column.title}</KanbanColumnTitle>
         {counts && <KanbanColumnCount value={id} />}
-        <KanbanActions className="ms-auto flex shrink-0 items-center">
-          <KanbanCollapseTrigger value={id}><Icon icon={folded ? PanelRightOpen : PanelRightClose} /></KanbanCollapseTrigger>
-          {writable && !folded && <ColumnActions id={id} order={value.columnOrder} />}
+        <KanbanActions data-kanban-header-actions className="ms-auto flex shrink-0 items-center">
+          {folded ? <KanbanCollapseTrigger value={id}><Icon icon={PanelRightOpen} /></KanbanCollapseTrigger> : !disabled && <>
+            {editable && canDrag && <KanbanColumnHandle data-kanban-intent value={id}><Icon icon={GripVertical} /></KanbanColumnHandle>}
+            {editable && <KanbanAddTrigger data-kanban-intent placement="top" kind="card" value={id}><Icon icon={Plus} /></KanbanAddTrigger>}
+            <span data-kanban-intent><ColumnActions id={id} order={order} setLimit={setLimit} /></span>
+          </>}
         </KanbanActions>
       </KanbanColumnHeader>
-      {editingTitle && <InlineEditor />}
-      <KanbanColumnBody value={id} className={!state.windowing ? "max-h-[29rem]" : undefined}>
+      <KanbanColumnReason value={id} />
+      {editor?.kind === "column" && <InlineEditor />}
+      <KanbanColumnBody value={id} className={!large ? "max-h-[var(--kanban-demo-list-height,33rem)]" : undefined}>
         {!folded && <>
+          {topComposer && <InlineEditor repeat={keepComposer} />}
           <KanbanList value={id}>
-            {(state.windowing && windowed ? windowed.items.map((item) => item.key) : visible).map((cardId) => value.cards[cardId] && (
+            {(windowed ? windowed.items.map((item) => item.key) : visible).map((cardId) => (
               <Ticket key={cardId} id={cardId} column={id} metadata={metadata} covers={covers} detail={details[cardId]} openDetails={openDetails} openMove={openMove} />
             ))}
           </KanbanList>
-          {!visible.length && <KanbanEmpty><Icon icon={statusIcon[id] ?? Circle} />{visibleCardIds ? "No matching cards" : id === "shipped" ? "No cards shipped yet" : "No cards yet"}</KanbanEmpty>}
-          {addingCard ? <InlineEditor /> : writable && <KanbanAddTrigger kind="card" value={id}><Icon icon={Plus} />Add card</KanbanAddTrigger>}
+          {!visible.length && !addingCard && <KanbanEmpty>{visibleCardIds ? "No matching cards" : id === "shipped" ? "Nothing shipped yet" : "No cards yet"}</KanbanEmpty>}
+          {addingCard && !topComposer && <InlineEditor repeat={keepComposer} />}
+          {!addingCard && editable && <KanbanAddTrigger data-kanban-foot-add kind="card" value={id}><Icon icon={Plus} />Add card</KanbanAddTrigger>}
         </>}
       </KanbanColumnBody>
       <KanbanDropIndicator value={id} />
     </KanbanColumn>
   )
-}
+})
 
 function ColumnPicker() {
   const board = useKanban()
-  const { value, activeColumn } = useKanbanState()
+  const [value, activeColumn, aim] = useKanbanState((s) => [s.value, s.activeColumn,
+    s.drag?.kind === "card" && !s.drag.pointer ? s.drag.target : null] as const, sameFields)
   const order = value.columnOrder
   const index = Math.max(0, order.indexOf(activeColumn))
+  const target = aim?.columnId !== order[index] ? aim : null
   if (!order.length) return null
   return (
-    <KanbanColumnPicker aria-label="Board columns">
-      <Choice name="Column" value={order[index]} items={order.map((id) => value.columns[id])} onChange={(id) => board.showColumn(id)} />
-      <span dir="ltr" className="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{index + 1} / {order.length}</span>
-      <Button variant="ghost" className={smallKey} aria-label="Previous column" disabled={index === 0} onClick={() => board.showColumn(order[index - 1])}><span className="rtl:rotate-180"><Icon icon={ArrowLeft} /></span></Button>
-      <Button variant="ghost" className={smallKey} aria-label="Next column" disabled={index === order.length - 1} onClick={() => board.showColumn(order[index + 1])}><span className="rtl:rotate-180"><Icon icon={ArrowRight} /></span></Button>
-    </KanbanColumnPicker>
+    <>
+      <KanbanColumnPicker aria-label="Board columns">
+        <Choice name="Column" value={order[index]} items={order.map((id) => {
+          const column = value.columns[id]
+          const count = value.cardOrder[id].length
+          return { id, title: `${column.title} · ${count}${column.wipLimit === undefined ? "" : ` / ${column.wipLimit}`}` }
+        })} onChange={(id) => board.showColumn(id)} />
+        <span dir="ltr" className="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{index + 1} / {order.length}</span>
+        <Button variant="ghost" className={smallKey} aria-label="Previous column" disabled={index === 0} onClick={() => board.showColumn(order[index - 1])}><span className="rtl:rotate-180"><Icon icon={ArrowLeft} /></span></Button>
+        <Button variant="ghost" className={smallKey} aria-label="Next column" disabled={index === order.length - 1} onClick={() => board.showColumn(order[index + 1])}><span className="rtl:rotate-180"><Icon icon={ArrowRight} /></span></Button>
+      </KanbanColumnPicker>
+      {target && <div data-kanban-mobile-aim aria-hidden="true" className="text-xs text-muted-foreground">
+        <span className="font-medium">{value.columns[target.columnId].title}</span>
+        <KanbanColumnCount value={target.columnId} />
+        <KanbanColumnReason value={target.columnId} />
+      </div>}
+    </>
+  )
+}
+
+function BulkActions({ selected, value, mode, editable, filtered }: {
+  selected: string[]; value: KanbanValue; mode: WipMode; editable: boolean; filtered: boolean
+}) {
+  const board = useKanban()
+  return (
+    <KanbanBulkActions>
+      <Toolbar className="pointer-events-auto min-h-9 rounded-full px-1" aria-label="Selection actions">
+        <span className="px-2 text-xs font-medium whitespace-nowrap">{selected.length} selected</span>
+        <Menu>
+          <MenuTrigger disabled={!editable} render={<ToolbarButton className="rounded-full" />}>Move to <Icon icon={ChevronDown} /></MenuTrigger>
+          <MenuContent align="center" side="top" className="min-w-44">
+            {destinationOptions(value, selected, mode).map((option) => (
+              <MenuItem key={option.id} value={option.id} disabled={option.disabled || filtered && selected.some(id => value.cardOrder[option.id].includes(id))}
+                onSelect={(event) => { board.moveCards(selected, option.id, undefined, event) }}>
+                {option.title}
+              </MenuItem>
+            ))}
+          </MenuContent>
+        </Menu>
+        <ToolbarButton className="rounded-full" aria-label="Clear selection" onClick={(event) => board.clearSelection(event.nativeEvent)}><Icon icon={X} /></ToolbarButton>
+      </Toolbar>
+    </KanbanBulkActions>
   )
 }
 
@@ -467,14 +650,15 @@ type RecipeProps = {
 }
 
 function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilter, onRetry, replay, story }: RecipeProps) {
-  const state = useKanbanState()
   const board = useKanban()
-  const { value, selected, visibleCardIds, activeColumn, editor, saveState } = state
+  const [value, selected, visibleCardIds, activeColumn, editor, saveState, editing, columnOrder, wipMode, collapsed] = useKanbanState(
+    (s) => [s.value, s.selected, s.visibleCardIds, s.activeColumn, s.editor, s.saveState,
+      writable(s), s.columnOrder, s.wipMode, s.collapsed] as const, sameFields)
   const [move, setMove] = React.useState<MoveRequest | null>(null)
+  const [limitId, setLimitId] = React.useState<string | null>(null)
   const [detailId, setDetailId] = React.useState<string | null>(null)
   const [details, setDetails] = React.useState<Record<string, Detail>>({})
   const expandedColumn = value.columnOrder.includes(activeColumn) ? activeColumn : value.columnOrder[0]
-  const writable = !state.readOnly && !state.disabled && saveState.status !== "saving"
   const count = Object.keys(value.cards).length
   const test = process.env.NODE_ENV === "development"
   React.useEffect(() => {
@@ -489,20 +673,27 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
   }, [test])
   return (
     <>
-      <header className={`flex flex-wrap items-center justify-between gap-3 pb-2${story ? " @max-[400px]:pe-9" : ""}`}>
+      <header data-kanban-board-header className="flex flex-wrap items-end justify-between gap-3 pb-1 @max-[420px]:pe-10">
         <div className="min-w-0">
-          <h2 className="text-xl font-semibold tracking-tight @min-[620px]:text-2xl">{label}</h2>
-          <p className="text-xs text-muted-foreground">{fixture === "large" ? "5,000 shipment checks" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
+          <p data-kanban-eyebrow>{fixture === "large" ? "Fulfilment queue" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
+          <h2 className="font-semibold tracking-tight">{label}</h2>
         </div>
         <div className={row}>
-          {story && <Button data-kanban-replay size="icon-sm" variant="ghost" aria-label="Replay" onClick={replay}><Icon icon={Play} /></Button>}
+          {story && <Button data-kanban-replay size="icon-sm" variant="ghost" className={ghost} aria-label="Replay" onClick={replay}><Icon icon={Play} /></Button>}
           {fixture !== "large" && fixture !== "fulfilment" && <Menu>
-            <MenuTrigger aria-label="Filter"><Icon icon={ListFilter} /><span className="hidden @min-[400px]:inline">{filter || "Filter"}</span></MenuTrigger>
+            <MenuTrigger aria-label={filter ? `Filter, ${filter} active` : "Filter"} render={<Button variant="ghost" size="sm" className={ghost} />}>
+              <Icon icon={ListFilter} /><span className="hidden @min-[400px]:inline">Filter</span>
+              {filter && <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">1</span>}
+            </MenuTrigger>
             <MenuContent align="end">
               {["", "Payments", "Delivery", "Receipts"].map((value) => <MenuItem key={value} value={value || "all"} onSelect={() => setFilter(value)}>{value || "All cards"}</MenuItem>)}
             </MenuContent>
           </Menu>}
-          {writable && expandedColumn && <Button variant="primary" size="sm" onClick={() => board.edit("card", expandedColumn)}><Icon icon={Plus} />New card</Button>}
+          {editing && <Button variant="primary" size="sm" onClick={(event) => {
+            if (!expandedColumn) { board.edit("column"); return }
+            if (collapsed.includes(expandedColumn)) board.setCollapsed(expandedColumn, false, event.nativeEvent)
+            board.edit("card", expandedColumn, undefined, "top")
+          }}><Icon icon={Plus} />{expandedColumn ? "New card" : "New column"}</Button>}
         </div>
       </header>
       {visibleCardIds && <div className="flex items-center gap-2 text-xs text-muted-foreground">{visibleCardIds.length} of {count} cards<Button variant="ghost" size="sm" onClick={() => setFilter("")}>Clear filters to reorder</Button></div>}
@@ -516,30 +707,28 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
       </form>}
       {fixture === "fulfilment" && <FulfilmentCommands />}
       <ColumnPicker />
-      {selected.some((id) => value.cards[id]) && <KanbanBulkActions>
-        <Toolbar className="w-full shadow-none" aria-label="Selection actions">
-          <span className="me-auto px-2 text-sm font-medium">{selected.length} selected</span>
-          <ToolbarButton disabled={!writable} onClick={() => setMove(selected)}>Move to</ToolbarButton>
-          <ToolbarButton aria-label="Clear selection" onClick={(event) => board.clearSelection(event.nativeEvent)}><Icon icon={X} /></ToolbarButton>
-        </Toolbar>
-      </KanbanBulkActions>}
       <KanbanViewport>
-        {(state.columnOrder.length ? state.columnOrder : value.columnOrder).map((id) => value.columns[id] && (
-          <Column key={id} id={id} counts={counts} metadata={metadata} covers={covers} details={details} openDetails={setDetailId} openMove={setMove} />
+        {(columnOrder.length ? columnOrder : value.columnOrder).map((id) => value.columns[id] && (
+          <Column key={id} id={id} counts={counts} metadata={metadata} covers={covers} details={details} openDetails={setDetailId} openMove={setMove} setLimit={setLimitId} />
         ))}
         {!value.columnOrder.length && <KanbanEmpty>No columns yet</KanbanEmpty>}
+        {editing && <div data-kanban-add-column data-editing={editor?.kind === "column" && !editor.columnId ? "" : undefined}>
+          {editor?.kind === "column" && !editor.columnId
+            ? <InlineEditor />
+            : <KanbanAddTrigger kind="column"><Icon icon={Plus} /><span data-kanban-new-column-label>Add column</span></KanbanAddTrigger>}
+        </div>}
       </KanbanViewport>
-      <footer className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
-        <span>{count} {count === 1 ? "card" : "cards"} across {value.columnOrder.length} {value.columnOrder.length === 1 ? "column" : "columns"}</span>
-        {writable && <KanbanAddTrigger kind="column"><Icon icon={Plus} />Add column</KanbanAddTrigger>}
+      {selected.length > 0 && <BulkActions selected={selected} value={value} mode={wipMode} editable={editing} filtered={Boolean(visibleCardIds)} />}
+      <footer data-kanban-footer className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
+        <span>{count} {count === 1 ? "card" : "cards"} · {value.columnOrder.length} {value.columnOrder.length === 1 ? "column" : "columns"}</span>
       </footer>
-      {editor?.kind === "column" && !editor.columnId && <InlineEditor />}
-      <KanbanStatus>
-        {saveState.status === "saving" ? "Saving…" : saveState.status === "saved" ? "Saved" : saveState.status === "rejected" ? saveState.message : state.message}
+      {saveState.status !== "idle" && <KanbanStatus data-kanban-save>
+        {saveState.status === "rejected" ? saveState.message : saveState.status === "saving" ? "Saving…" : "Saved"}
         {saveState.status === "rejected" && <Button size="sm" variant="ghost" onClick={(event) => onRetry(event.nativeEvent)}>Retry</Button>}
-      </KanbanStatus>
+      </KanbanStatus>}
+      {limitId && <LimitDialog key={limitId} id={limitId} close={() => setLimitId(null)} />}
       {move && <MoveDialog ids={move} close={() => setMove(null)} />}
-      {detailId && value.cards[detailId] && <DetailsDialog key={detailId} id={detailId} detail={details[detailId] ?? emptyDetail} onChange={(detail) => setDetails((old) => ({ ...old, [detailId]: detail }))} close={() => setDetailId(null)} />}
+      {detailId && value.cards[detailId] && <DetailsDialog key={detailId} id={detailId} detail={details[detailId] ?? detailFor(detailId)} onChange={(detail) => setDetails((old) => ({ ...old, [detailId]: detail }))} close={() => setDetailId(null)} />}
       <RemoveDialog />
     </>
   )
@@ -572,14 +761,14 @@ const initialSelection: string[] = ["CHK-171", "CHK-176"]
 const initialCollapse: string[] = ["shipped"]
 const largeWindow = { estimatedCardHeight: 86, overscan: 4 }
 const idleSave: SaveState = { status: "idle" }
-const triageLayout = "[&_[data-slot=kanban-column]:not([data-collapsed])]:rounded-none [&_[data-slot=kanban-column]:not([data-collapsed])]:border-s [&_[data-slot=kanban-column]:not([data-collapsed])]:border-border [&_[data-slot=kanban-column]:not([data-collapsed])]:shadow-none! [&_[data-slot=kanban-card]]:rounded-none [&_[data-slot=kanban-card]]:border-b [&_[data-slot=kanban-card]]:border-border [&_[data-slot=kanban-card]]:shadow-none! [&_[data-slot=kanban-list]]:gap-0!"
-const triageWidth = "max(15rem, calc((100cqi - 4rem - 3 * var(--kanban-gap, .875rem) - 2px) / 3))"
+const releaseWidth = "clamp(13rem, calc((100cqi - var(--kanban-rail-width,2.75rem) - 4 * var(--kanban-gap,.75rem) - 2px) / 4), 18rem)"
+const triageWidth = "max(14rem, calc((100cqi - 2 * var(--kanban-rail-width,2.75rem) - 4 * var(--kanban-gap,.75rem) - 2px) / 3))"
 
 function DemoBoard({ fixture: initialFixture, density, controlsStyle, progressLimit, allowCardDrag, allowColumnDrag, selectable, readOnly, wipMode, counts, metadata, covers, autoplay }: {
   fixture?: Fixture
   density?: Density
   controlsStyle?: React.CSSProperties
-  progressLimit: number
+  progressLimit?: number
   allowCardDrag: boolean
   allowColumnDrag: boolean
   selectable: boolean
@@ -616,7 +805,7 @@ function ControlledBoard({ fixture, initialValue, density, controlsStyle, progre
   const retry = React.useRef<KanbanChangeDetails["command"] | undefined>(undefined)
   const board = React.useRef<ReturnType<typeof useKanban> | undefined>(undefined)
   React.useEffect(() => () => clearTimeout(settle.current), [])
-  const value = React.useMemo(() => data.columns.progress && data.columns.progress.wipLimit !== progressLimit
+  const value = React.useMemo(() => data.columns.progress && progressLimit !== undefined && data.columns.progress.wipLimit !== progressLimit
     ? { ...data, columns: { ...data.columns, progress: { ...data.columns.progress, wipLimit: progressLimit } } }
     : data, [data, progressLimit])
   const visible = React.useMemo(() => filter ? Object.keys(value.cards).filter((id) => metadataById[id]?.label === filter) : undefined, [value, filter])
@@ -645,7 +834,7 @@ function ControlledBoard({ fixture, initialValue, density, controlsStyle, progre
     }, 420)
   }
   return (
-    <div ref={frame} className="relative w-full min-w-0 max-w-[1220px]">
+    <div ref={frame} className="relative w-full min-w-0 max-w-[var(--kanban-demo-width,76.25rem)]">
       <Kanban
         label={label}
         value={value}
@@ -662,15 +851,17 @@ function ControlledBoard({ fixture, initialValue, density, controlsStyle, progre
         wipMode={wipMode}
         revision={fixture === "save" ? revision : undefined}
         saveState={saveState}
-        className={fixture === "triage" ? triageLayout : undefined}
-        style={fixture === "triage" ? { "--kanban-column-width": triageWidth, ...controlsStyle } as React.CSSProperties : controlsStyle}
+        style={{
+          ...(fixture === "triage" ? { "--kanban-column-width": triageWidth } : fixture !== "large" && fixture !== "fulfilment" ? { "--kanban-column-width": releaseWidth } : {}),
+          ...controlsStyle,
+        } as React.CSSProperties}
       >
         <BoardMount board={board} label={label} fixture={fixture} counts={counts} metadata={metadata} covers={covers} filter={filter} setFilter={setFilter} story={autoplay} replay={() => setReplay((old) => old + 1)} onRetry={(event) => {
           const command = retry.current
           if (command?.type === "move-cards") board.current?.moveCards(command.move.cardIds, command.move.to.columnId, command.move.to.index, event)
         }} />
       </Kanban>
-      <Story frame={frame} board={board} enabled={autoplay && allowCardDrag && !readOnly && !filter && progressLimit >= 3} replay={replay} />
+      <Story frame={frame} board={board} enabled={autoplay && allowCardDrag && !readOnly && !filter && (value.columns.progress?.wipLimit ?? 3) >= 3} replay={replay} />
       {test && fixture !== "large" && <div hidden data-kanban-change={JSON.stringify(log.map(({ reason, source, operationId, command }) => ({ reason, source, operationId, command })))} data-kanban-value={JSON.stringify(value)} />}
     </div>
   )
@@ -810,11 +1001,13 @@ export default function KanbanDemo({
   fixture,
   density = "comfortable",
   columnWidth = 288,
-  columnGap = 14,
-  radius = 12,
+  columnGap = 12,
+  radius = 14,
   counts = true,
   metadata = true,
   covers = false,
+  cardChrome = "on intent",
+  placeholder = "",
   columnFace = "",
   cardFace = "",
   cardInk = "",
@@ -836,6 +1029,8 @@ export default function KanbanDemo({
   counts?: boolean
   metadata?: boolean
   covers?: boolean
+  cardChrome?: (typeof controls.cardChrome.options)[number]
+  placeholder?: string
   columnFace?: string
   cardFace?: string
   cardInk?: string
@@ -851,13 +1046,15 @@ export default function KanbanDemo({
 }) {
   const style = {
     ...(columnWidth !== 288 ? { "--kanban-column-width": `${columnWidth}px` } : null),
-    ...(columnGap !== 14 ? { "--kanban-gap": `${columnGap}px` } : null),
-    ...(radius !== 12 ? { "--kanban-radius": `${radius}px` } : null),
+    ...(columnGap !== 12 ? { "--kanban-gap": `${columnGap}px` } : null),
+    ...(radius !== 14 ? { "--kanban-radius": `${radius}px` } : null),
+    ...(cardChrome === "always" ? { "--kanban-chrome-rest": 1 } : null),
+    ...(placeholder ? { "--kanban-placeholder": placeholder } : null),
     ...(columnFace ? { "--kanban-column-face": columnFace } : null),
     ...(cardFace ? { "--kanban-card-face": cardFace } : null),
     ...(cardInk ? { "--kanban-card-ink": cardInk } : null),
     ...(dropAccent ? { "--kanban-drop-accent": dropAccent } : null),
     ...(limitInk ? { "--kanban-limit-ink": limitInk } : null),
   } as React.CSSProperties
-  return <DemoBoard fixture={fixture} density={density} controlsStyle={style} progressLimit={progressLimit} allowCardDrag={allowCardDrag} allowColumnDrag={allowColumnDrag} selectable={selectable} readOnly={readOnly} wipMode={wipMode} counts={counts} metadata={metadata} covers={covers} autoplay={autoplay} />
+  return <DemoBoard fixture={fixture} density={density} controlsStyle={style} progressLimit={progressLimit === 3 ? undefined : progressLimit} allowCardDrag={allowCardDrag} allowColumnDrag={allowColumnDrag} selectable={selectable} readOnly={readOnly} wipMode={wipMode} counts={counts} metadata={metadata} covers={covers} autoplay={autoplay} />
 }

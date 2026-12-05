@@ -4,12 +4,12 @@ import type { PropsOf, SlotName, StateOf } from "@ui-sdk/core"
 import { type PartProps, type PrimitiveHandle, usePart, usePrimitive } from "@ui-sdk/react/primitive"
 import * as React from "react"
 
-import { kanban, type KanbanOptions } from "@/components/core/kanban"
+import { kanban, type KanbanOptions, type KanbanState } from "@/components/core/kanban"
 import { Roll } from "@/components/primitives/badge"
 import { cn } from "@/lib/utils"
 
 export type * from "@/components/core/kanban"
-export { kanbanProjection, visibleKanbanCards } from "@/components/core/kanban"
+export { capacityReason, kanbanProjection, visibleKanbanCards } from "@/components/core/kanban"
 
 const KanbanContext = React.createContext<PrimitiveHandle<typeof kanban> | null>(null)
 
@@ -23,9 +23,33 @@ export function useKanban() {
   return useKanbanHandle().api
 }
 
-export function useKanbanState() {
+const wholeState = (state: KanbanState) => state
+
+export function useKanbanState(): KanbanState
+export function useKanbanState<T>(select: (state: KanbanState) => T, equal?: (a: T, b: T) => boolean): T
+export function useKanbanState<T>(
+  select: (state: KanbanState) => T | KanbanState = wholeState,
+  equal: (a: T, b: T) => boolean = Object.is,
+) {
   const { instance } = useKanbanHandle()
-  return React.useSyncExternalStore(instance.subscribe, instance.get, instance.get)
+  const committed = React.useRef<{ value: T } | null>(null)
+  const snapshot = React.useMemo(() => {
+    let state: KanbanState | undefined
+    let selection: T
+    return () => {
+      const next = instance.get()
+      if (state === next) return selection
+      const value = select(next) as T
+      const previous = state ? { value: selection } : committed.current
+      if (!previous || !equal(previous.value, value)) selection = value
+      else selection = previous.value
+      state = next
+      return selection
+    }
+  }, [instance, select, equal])
+  const value = React.useSyncExternalStore(instance.subscribe, snapshot, snapshot)
+  React.useEffect(() => { committed.current = { value } }, [value])
+  return value
 }
 
 export type KanbanRootProps = KanbanOptions & Omit<PartProps<"section", StateOf<typeof kanban, "root">>, keyof KanbanOptions>
@@ -69,10 +93,26 @@ const motion = `
   translate: 0 0;
   transition: translate calc(240ms * var(--kf-speed,1)) var(--ease-house) !important;
 }
-[data-slot=kanban-card][data-kanban-flip=enter] {
+[data-slot=kanban-card]:is([data-kanban-flip=enter],[data-kanban-flip=grow]) {
   animation: kf-kanban-enter calc(320ms * var(--kf-speed,1)) var(--ease-house) both;
 }
 @keyframes kf-kanban-enter { from { opacity: 0; translate: 0 6px; } }
+@supports (interpolate-size: allow-keywords) {
+  [data-slot=kanban][data-density=comfortable] [data-slot=kanban-card][data-kanban-flip=grow] {
+    interpolate-size: allow-keywords;
+    block-size: auto;
+    min-block-size: 0;
+    overflow: clip;
+    animation-name: kf-kanban-grow;
+  }
+}
+@keyframes kf-kanban-grow {
+  from { block-size: 0; padding-block: 0; opacity: 0; translate: 0 6px; }
+}
+[data-drag-preview][data-kanban-exit] {
+  animation: kf-kanban-exit calc(180ms * var(--kf-speed,1)) var(--ease-house) both;
+}
+@keyframes kf-kanban-exit { to { opacity: 0; scale: .98; } }
 @media (prefers-reduced-motion: reduce) {
   [data-slot^=kanban], [data-drag-preview][data-kanban-preview] {
     transition: none !important;
@@ -134,7 +174,9 @@ export const KanbanColumn = styledKanbanPart("column", "section")
 export const KanbanColumnHeader = styledKanbanPart("column-header", "header")
 export const KanbanColumnTitle = styledKanbanPart("column-title", "h3", undefined, state => state.text)
 /* The count rolls to each projected number as a drag aims at the column. */
-export const kanbanCountText = (state: StateOf<typeof kanban, "column-count">) => <Roll text={state.text} />
+export const kanbanCountText = (state: StateOf<typeof kanban, "column-count">) => (
+  <><span className="sr-only">{state.text}</span><Roll text={state.text} className="[mask-image:none]" /></>
+)
 /* The reason keeps its last words while it closes, so the chip shrinks with text in it. */
 function HeldReason({ text }: { text: string }) {
   const last = React.useRef(text)

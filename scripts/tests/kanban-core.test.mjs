@@ -243,3 +243,59 @@ test("P04 the whole card is a pointer drag source, but not its controls or touch
   pointerdown({ pointerType: "mouse", target: target("input") }, { api, key: "a" })
   assert.deepEqual(calls.map(call => [call[1], call[2]]), [["a", "card"], ["a", "card"]])
 })
+
+test("P05 host vetoes keep their own reason even when the destination is over its advisory limit", () => {
+  const app = kanban({
+    defaultValue: board(), wipMode: "warn",
+    canApply: (command) => command.type === "move-cards" ? "Review is closed for the day." : true,
+  })
+  app.api.keyCard(key(" "), "a")
+  app.api.keyCard(key("ArrowRight"), "a")
+  assert.equal(look(app, "column-count", "review").state.text, "3 / 2")
+  assert.equal(look(app, "column-reason", "review").state.text, "Review is closed for the day.")
+  assert.equal(app.get().message, "Review is closed for the day.")
+})
+
+test("P06 column limits validate, use the value callback and leave existing cards in place", () => {
+  const changes = []
+  const app = kanban({ defaultValue: board(), onValueChange: (_, details) => changes.push(details) })
+  assert.throws(() => app.api.setColumnLimit("review", -1), /non-negative/)
+  assert.throws(() => app.api.setColumnLimit("review", 1.5), /whole number/)
+  assert.equal(app.api.setColumnLimit("review", 1), true)
+  assert.equal(app.get().value.columns.review.wipLimit, 1)
+  assert.deepEqual(app.get().value.cardOrder.review, ["c", "d"])
+  assert.equal(changes[0].reason, "set-column-limit")
+  assert.throws(() => app.api.moveCard("a", "review"), /capacity/)
+  assert.equal(app.api.setColumnLimit("review", undefined), true)
+  assert.equal(app.api.moveCard("a", "review"), true)
+})
+
+test("P07 repeated quick-add keeps its placement and clears validation after success", () => {
+  let next = 0
+  const app = kanban({ defaultValue: board(), getId: () => `new-${++next}` })
+  app.api.edit("card", "ready", undefined, "top")
+  assert.equal(app.api.submitEditor("", undefined, true), false)
+  assert.equal(app.get().editor.error, "Enter a title.")
+  assert.equal(app.api.submitEditor("New status check", undefined, true), true)
+  assert.equal(app.get().editor.placement, "top")
+  assert.equal(app.get().editor.error, undefined)
+  assert.equal(app.api.submitEditor("Verify the receipt", undefined, true), true)
+  assert.deepEqual(app.get().value.cardOrder.ready, ["a", "b", "new-1", "new-2"])
+  app.api.closeEditor()
+  assert.equal(app.get().editor, null)
+})
+
+test("P08 a same-column move shifts only the cards it passes", () => {
+  const value = board()
+  value.cardOrder.ready = ["a", "b", "c"]
+  value.cardOrder.review = ["d"]
+  const app = kanban({ defaultValue: value })
+  app.api.keyCard(key(" "), "a")
+  app.api.keyCard(key("ArrowDown"), "a")
+  assert.equal(look(app, "list", "ready").attrs["data-drop-within"], "")
+  assert.equal(look(app, "card", "b").attrs["data-drop-shift"], "back")
+  assert.equal(look(app, "card", "c").attrs["data-drop-before"], "")
+  assert.equal(look(app, "card", "c").attrs["data-drop-shift"], undefined)
+  app.api.keyCard(key(" "), "a")
+  assert.deepEqual(app.get().value.cardOrder.ready, ["b", "a", "c"])
+})
