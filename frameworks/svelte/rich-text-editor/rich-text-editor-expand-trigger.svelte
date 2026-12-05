@@ -6,10 +6,9 @@
 </script>
 
 <script lang="ts">
-  import { parts, commandMotion } from "./parts"
-  import { cn } from "$lib/utils"
+  import { parts } from "./parts"
 
-  let { class: className, ...props }: RichTextEditorExpandTriggerProps = $props()
+  let { ...props }: RichTextEditorExpandTriggerProps = $props()
 </script>
 
-<parts.ExpandTrigger {...props} class={cn("kf-editor-key", commandMotion, className)} />
+<parts.ExpandTrigger {...props} />

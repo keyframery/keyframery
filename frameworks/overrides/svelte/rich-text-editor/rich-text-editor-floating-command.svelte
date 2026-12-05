@@ -3,7 +3,10 @@
   import type { PartProps as SdkPartProps } from "@ui-sdk/svelte/primitive"
   import type { PartProps } from "$lib/keyframery"
 
-  export type RichTextEditorFloatingCommandProps = PartProps<SdkPartProps<"button", StateOf<typeof richTextEditor, "floating-command">>> & { value: string }
+  export type RichTextEditorFloatingCommandProps = PartProps<SdkPartProps<"button", StateOf<typeof richTextEditor, "floating-command">>> & {
+    value: string
+    "aria-description"?: string
+  }
 </script>
 
 <script lang="ts">

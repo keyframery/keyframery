@@ -1,11 +1,9 @@
 <script lang="ts">
-  import { RichTextEditor, type DocumentV1 } from "$lib/components/keyframery/rich-text-editor"
-
-  const draft: DocumentV1 = {
-    version: 1,
-    type: "doc",
-    blocks: [{ type: "paragraph", content: [{ type: "text", text: "The replacement ships on Friday." }] }],
-  }
+import { RichTextEditor } from "$lib/components/keyframery/rich-text-editor"
 </script>
 
-<RichTextEditor label="Delivery reply" defaultValue={draft} />
+<RichTextEditor label="Release notes" defaultValue={{
+  version: 1,
+  type: "doc",
+  blocks: [{ type: "paragraph", content: [{ type: "text", text: "The new route opens on Monday." }] }],
+}} />

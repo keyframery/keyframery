@@ -25,7 +25,16 @@ export { default as RichTextEditorExpandTrigger, type RichTextEditorExpandTrigge
 export { default as RichTextEditorCount, type RichTextEditorCountProps } from "./rich-text-editor-count.svelte"
 export { default as RichTextEditorClearDialog, type RichTextEditorClearDialogProps } from "./rich-text-editor-clear-dialog.svelte"
 export { default as RichTextEditorSummary, type RichTextEditorSummaryProps } from "./rich-text-editor-summary.svelte"
+export { default as RichTextEditorBlockHandle, type RichTextEditorBlockHandleProps } from "./rich-text-editor-block-handle.svelte"
+export { default as RichTextEditorBlockInsert, type RichTextEditorBlockInsertProps } from "./rich-text-editor-block-insert.svelte"
+export { default as RichTextEditorBlockMenu, type RichTextEditorBlockMenuProps } from "./rich-text-editor-block-menu.svelte"
+export { default as RichTextEditorTablePicker, type RichTextEditorTablePickerProps } from "./rich-text-editor-table-picker.svelte"
+export { default as RichTextEditorCellTools, type RichTextEditorCellToolsProps } from "./rich-text-editor-cell-tools.svelte"
+export { default as RichTextEditorFindBar, type RichTextEditorFindBarProps } from "./rich-text-editor-find-bar.svelte"
+export { default as RichTextEditorCodeToolbar, type RichTextEditorCodeToolbarProps } from "./rich-text-editor-code-toolbar.svelte"
+export { default as RichTextEditorImageToolbar, type RichTextEditorImageToolbarProps } from "./rich-text-editor-image-toolbar.svelte"
 export type {
   RichTextEditorOptions, DocumentV1, RichTextValue, EditorCommand, ChangeReason, EditorBookmark,
-  MentionItem, SlashItem, SearchContext,
+  MentionItem, SlashItem, SearchContext, RichTextEditorItem, RichTextEditorLabels,
 } from "$lib/components/keyframery/core/rich-text-editor-core"
+export { commandMotion, panelMotion } from "./parts"

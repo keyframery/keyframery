@@ -1,28 +1,33 @@
+import { Editor, Extension, type Extensions } from "@tiptap/core"
+import type { StarterKitOptions } from "@tiptap/starter-kit"
 import { isComposing } from "@ui-sdk/core"
-import { tokenize } from "$lib/components/keyframery/core/code-block-core"
-import { baseKeymap, chainCommands, createParagraphNear, liftEmptyBlock, newlineInCode, selectAll, splitBlock } from "prosemirror-commands"
-import { closeHistory, history, redoDepth, undoDepth } from "prosemirror-history"
-import { inputRules, undoInputRule } from "prosemirror-inputrules"
-import { keydownHandler } from "prosemirror-keymap"
-import type { Node as PMNode } from "prosemirror-model"
-import { splitListItem } from "prosemirror-schema-list"
-import { EditorState, Plugin, Selection, TextSelection, type Transaction, type Command } from "prosemirror-state"
-import { goToNextCell, isInTable, tableEditing } from "prosemirror-tables"
-import { Decoration, DecorationSet, EditorView, type NodeViewConstructor } from "prosemirror-view"
+import { closeHistory, redoDepth, undoDepth } from "@tiptap/pm/history"
+import { Slice, type Node as PMNode } from "@tiptap/pm/model"
+import { EditorState, Plugin, Selection, TextSelection, type Transaction } from "@tiptap/pm/state"
+import { Decoration, DecorationSet, type DirectEditorProps, type EditorView } from "@tiptap/pm/view"
 import {
-  editorInputRules, emptyDocument, ensureStructuralIds, indentList, outdentList,
-  resolveCommand, selectionImage, selectionLink, selectionMarks, type EditorCommand, type MarkState,
+  assignStructuralIds, emptyDocument, moveBlock, runEditorCommand, selectionImage, selectionLink, selectionMarks,
+  type EditorCommand, type MarkState,
 } from "$lib/components/keyframery/core/rich-text-editor-commands-core"
+import { editorExtensions, type EditorFeatures } from "$lib/components/keyframery/core/rich-text-editor-extensions-core"
 import {
-  cleanHTML, documentCounts, documentExcerpt, editorSchema, highlightLanguage, readHTML, readJSON, writeHTML, writeJSON,
-  maxDocumentLength,
-  type Direction, type DocumentV1, type EditorPolicies, type Mark, type RichTextValue,
+  cleanHTML, documentCounts, documentExcerpt, highlightLanguage, readHTML, readJSON, writeHTML, writeJSON,
+  maxDocumentLength, safeLink, safeImage, validDimensions, styleToken,
+  type Direction, type DocumentV1, type EditorPolicies, type HeadingLevel, type Mark, type RichTextValue,
 } from "$lib/components/keyframery/core/rich-text-editor-model-core"
 import {
   createUploads, type ImageUploadState, type UploadImage, type UploadOptions as ImageUploadOptions,
 } from "$lib/components/keyframery/core/rich-text-editor-uploads-core"
 
-export type { EditorCommand, MarkState, ImageUploadState, UploadImage }
+export type { EditorCommand, EditorFeatures, MarkState, ImageUploadState, UploadImage }
+
+function isInTable(state: EditorState) {
+  const { $head } = state.selection
+  for (let depth = $head.depth; depth > 0; depth--) {
+    if ($head.node(depth).type.spec.tableRole === "row") return true
+  }
+  return false
+}
 
 export type ChangeReason =
   | "input" | "composition-commit" | "format" | "input-rule" | "paste" | "drop"
@@ -32,7 +37,7 @@ export type ChangeReason =
 export type EditorValue = DocumentV1 | string
 export type EditorBookmark = { anchor: number; head: number; revision: number }
 export type EditorTarget = "start" | "end" | EditorBookmark
-export type EditorQuery = { kind: "mention" | "slash"; query: string; from: number; to: number; revision: number }
+export type EditorQuery = { kind: "mention" | "slash" | "emoji"; query: string; from: number; to: number; revision: number }
 export type UploadOptions = ImageUploadOptions & { replaceQuery?: EditorQuery }
 export type ImportWarning = { format: RichTextValue["format"]; loss: string }
 export type ExecutionOptions = {
@@ -43,6 +48,7 @@ export type ExecutionOptions = {
   source?: "agent"
   confirmed?: boolean
   replaceQuery?: EditorQuery
+  insertBelow?: EditorBookmark
 }
 export type EditorViewState = {
   ready: boolean
@@ -59,7 +65,9 @@ export type EditorViewState = {
   query: EditorQuery | null
   inTable: boolean
   link: { href: string; title?: string } | null
-  image: { src: string; alt: string; title?: string } | null
+  image: ReturnType<typeof selectionImage>
+  codeLanguage?: string
+  find: { query: string; index: number; total: number }
   canUndo: boolean
   canRedo: boolean
 }
@@ -85,6 +93,13 @@ export type EditorOptions = EditorPolicies & {
   enableMentions?: boolean
   enableSlashMenu?: boolean
   agentExcerpt?: boolean
+  extensions?: Extensions
+  starterKit?: Partial<StarterKitOptions> | false
+  features?: EditorFeatures
+  headingLevels?: readonly HeadingLevel[]
+  labels?: Readonly<Record<string, string>>
+  maxLength?: number
+  onReady?(editor: Editor): void
   uploadImage?: UploadImage
   maxImageBytes?: number
   onChange(value: EditorValue, reason: ChangeReason, event?: Event, source?: "agent"): boolean
@@ -97,7 +112,14 @@ export type EditorOptions = EditorPolicies & {
 }
 
 export type EditorController = {
+  editor: Editor
   view: EditorView
+  run(run: (editor: Editor) => unknown, options?: ExecutionOptions): boolean
+  find(query?: string): void
+  findNext(direction?: 1 | -1): void
+  prepareTable(): Promise<void>
+  replaceMatch(value: string, all?: boolean): boolean
+  block(action: "duplicate" | "copy" | "delete" | "up" | "down" | "move", position?: number, target?: number): boolean
   execute(command: EditorCommand, options?: ExecutionOptions): boolean
   setValue(value: RichTextValue, options?: ExecutionOptions & { requestApproval?: () => boolean }): Promise<boolean>
   update(options: EditorOptions): void
@@ -113,18 +135,18 @@ export type EditorController = {
 
 type Change = Pick<ExecutionOptions, "event" | "source"> & { reason: ChangeReason }
 const changeMeta = "rich-text-editor-change"
-const empty = () => editorSchema.topNodeType.createAndFill()!
+
 
 export function editorQuery(state: EditorState, revision: number): EditorQuery | null {
   const { empty, $head } = state.selection
   if (!empty || !$head.parent.isTextblock || $head.parent.type.spec.code) return null
-  if (editorSchema.marks.link.isInSet($head.marks()) || editorSchema.marks.code.isInSet($head.marks())) return null
+  if ($head.marks().some(mark => ["link", "code"].includes(mark.type.name))) return null
   const before = $head.parent.textBetween(Math.max(0, $head.parentOffset - 82), $head.parentOffset, "", "\ufffc")
-  const match = /(?:^|\s)([@/])([^\s@/\ufffc]{0,80})$/u.exec(before)
+  const match = /(?:^|\s)([@/:])([^\s@/:\ufffc]{0,80})$/u.exec(before)
   if (!match || ($head.parentOffset > 82 && match.index === 0 && before[0] === match[1])) return null
   const query = match[2] ?? ""
   return {
-    kind: match[1] === "@" ? "mention" : "slash",
+    kind: match[1] === "@" ? "mention" : match[1] === ":" ? "emoji" : "slash",
     query, from: $head.pos - query.length - 1, to: $head.pos, revision,
   }
 }
@@ -146,7 +168,7 @@ function selectionFor(state: EditorState, target: EditorTarget, revision: number
 function commandReason(command: EditorCommand): ChangeReason {
   switch (command.type) {
     case "link": case "unlink": return "insert-link"
-    case "image": case "removeImage": return "insert-image"
+    case "image": case "imageSettings": case "removeImage": return "insert-image"
     case "mention": return "insert-mention"
     case "table": return "table-command"
     case "clear": case "undo": case "redo": return command.type
@@ -185,6 +207,7 @@ function editorAttributes(options: EditorOptions, ready: boolean): Record<string
 
 export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorController {
   const owner = host.ownerDocument
+  const { defaultView: browser } = owner
   let options = initial
   const format = initial.format
   const isMarkdown = format === "markdown"
@@ -200,6 +223,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
   let compositionTimer: ReturnType<typeof setTimeout> | undefined
   let compositionEvent: Event | undefined
   let nativeEvent: Event | undefined
+  let plainPaste = false
   let accepted: EditorValue | undefined
   let external = initial.value
   let deferredExternal = false
@@ -210,6 +234,18 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
   let cachedCounts: { node: PMNode; locale?: string; value: ReturnType<typeof documentCounts> } | undefined
   const canRun = () => ready && !destroyed && !options.readOnly && !options.disabled
   let view: EditorView
+  let editor: Editor
+  let capture: Transaction | undefined
+  let inputRuleTransactions: Transaction[] | undefined
+  let pendingFind = ""
+  let finder: ReturnType<typeof import("$lib/components/keyframery/core/rich-text-editor-find-core").createFind> | undefined
+  let loadingFind = false
+  let featureDoc: PMNode | undefined
+  let tableLoad: Promise<void> | undefined
+  let imageLoad: Promise<void> | undefined
+  const empty = () => editor.schema.topNodeType.createAndFill()!
+  const createState = (doc: PMNode) => EditorState.create({ doc, schema: editor.schema, plugins: view.state.plugins })
+  const enabled = (feature: keyof EditorFeatures) => options.features?.[feature] !== false
 
   const warning = (format: RichTextValue["format"], loss: string) => options.onImportWarning?.({ format, loss })
   function encode(doc: PMNode): EditorValue {
@@ -221,9 +257,9 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
   }
   function decode(format: RichTextValue["format"], value: unknown): PMNode {
     if (value === undefined) return empty()
-    if (format === "json") return readJSON(value, options)
+    if (format === "json") return readJSON(value, options, editor.schema)
     if (typeof value !== "string") throw new Error("Invalid rich-text value")
-    return format === "html" ? readHTML(value, owner, options) : markdown!.readMarkdown(value, options)
+    return format === "html" ? readHTML(value, owner, options, editor.schema) : markdown!.readMarkdown(value, options, editor.schema)
   }
   function decodeInitial(value: EditorValue | undefined) {
     try {
@@ -259,8 +295,10 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     }
     const marks = selectionMarks(state)
     let query = ready && focused && canRun() && !composing && !view.composing ? editorQuery(state, revision) : null
-    if (query?.kind === "mention" && (options.enableMentions === false || isMarkdown)) query = null
+    if (query?.kind === "mention" && (options.enableMentions === false || !enabled("mentions") || isMarkdown)) query = null
+    if (query?.kind === "emoji" && !enabled("emoji")) query = null
     if (query?.kind === "slash" && options.enableSlashMenu === false) query = null
+    const $from = state.selection.$from
     return {
       ready, empty: emptyDocument(state.doc), composing: composing || view.composing, focused, revision, bookmark,
       marks, activeMarks: (Object.keys(marks) as Mark["type"][]).filter((mark) => marks[mark] === true),
@@ -268,10 +306,13 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       excerpt: options.agentExcerpt ? documentExcerpt(state.doc, options.locale) : undefined,
       query, inTable: isInTable(state), link: selectionLink(state), image: selectionImage(state),
       canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0,
+      codeLanguage: $from.parent.type.name === "codeBlock" ? $from.parent.attrs.language ?? "plaintext" : undefined,
+      find: finder?.read(state.doc) ?? { query: pendingFind, total: 0, index: 0 },
     }
   }
   function publish() {
     if (destroyed) return
+    loadDocumentFeatures()
     const state = read()
     if (!previousBookmark || state.bookmark.anchor !== previousBookmark.anchor || state.bookmark.head !== previousBookmark.head || state.bookmark.revision !== previousBookmark.revision) {
       previousBookmark = state.bookmark
@@ -281,6 +322,32 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       last = state
       options.onState(state)
     }
+  }
+
+  function loadDocumentFeatures() {
+    const { doc } = view.state
+    if (featureDoc === doc || tableLoad && imageLoad) return
+    featureDoc = doc
+    doc.descendants(node => {
+      if (node.type.name === "table" && !tableLoad) {
+        void prepareTable()
+      }
+      if (node.type.name === "image" && !imageLoad) {
+        const extension = editor.extensionManager.extensions.find(item => item.name === "image")
+        if (!extension?.options.resize?.enabled) return false
+        imageLoad = import("$lib/components/keyframery/core/rich-text-editor-image-core").then(({ activateImageResize }) => {
+          if (!destroyed) activateImageResize(editor, extension.options)
+        }).catch(() => { imageLoad = undefined })
+      }
+      return !(tableLoad && imageLoad)
+    })
+  }
+
+  function prepareTable() {
+    const tableOptions = editor.extensionManager.extensions.find(item => item.name === "table")?.options
+    return tableLoad ??= import("$lib/components/keyframery/core/rich-text-editor-table-core").then(({ activateTables }) => {
+      if (!destroyed) activateTables(editor, tableOptions ?? {})
+    }).catch(() => { tableLoad = undefined })
   }
   function reconcileExternal() {
     if (accepting || composing || view.composing || !ready || destroyed) {
@@ -309,7 +376,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
   function accept(state: EditorState, next: EditorState, steps: readonly Transaction[], change: Change) {
     const changed = !state.doc.eq(next.doc)
     if (changed) {
-      if (next.doc.content.size > maxDocumentLength || !canRun()) {
+      if (next.doc.content.size > maxDocumentLength || !canRun() || !validDocument(next.doc) || exceedsLimit(state.doc, next.doc)) {
         view.updateState(state)
         return false
       }
@@ -339,28 +406,98 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     return true
   }
 
+  function exceedsLimit(previous: PMNode, next: PMNode) {
+    const limit = options.maxLength
+    if (limit === undefined || !Number.isFinite(limit) || limit < 0) return false
+    const length = documentCounts(next, options.locale).characterCount
+    return length > limit && length > documentCounts(previous, options.locale).characterCount
+  }
+  function validDocument(doc: PMNode) {
+    let valid = true
+    doc.descendants(node => {
+      if (!valid) return false
+      if (node.type.name === "image") {
+        const { src, alt, title, width, height, align } = node.attrs
+        valid = !!safeImage(src, options.imagePolicy) && validDimensions(width == null ? undefined : Number(width)) &&
+          validDimensions(height == null ? undefined : Number(height)) &&
+          (alt == null || typeof alt === "string" && alt.length <= 2048) &&
+          (title == null || typeof title === "string" && title.length <= 1024) &&
+          (align == null || ["start", "center", "end"].includes(align))
+      }
+      if (node.isText) {
+        const link = node.marks.find(mark => mark.type.name === "link")
+        if (link && !safeLink(link.attrs.href, options.linkPolicy)) valid = false
+        const highlight = node.marks.find(mark => mark.type.name === "highlight")
+        if (highlight && highlight.attrs.color != null && !styleToken("highlight", highlight.attrs.color)) valid = false
+        const style = node.marks.find(mark => mark.type.name === "textStyle")
+        if (style) {
+          const { color, fontFamily, fontSize } = style.attrs
+          if ((color != null && !styleToken("color", color)) || (fontFamily != null && !styleToken("font", fontFamily))
+            || (fontSize != null && !styleToken("size", fontSize))) valid = false
+        }
+      }
+      return valid
+    })
+    return valid
+  }
   let lastDispatch = false
-  function deliver(tr: Transaction) {
-    const current = view.state
-    // Appending ID fixes as another document change would clear the input-rule undo record.
-    if (tr.docChanged && tr.getMeta(typingRules)) ensureStructuralIds(tr)
-    let result = current.applyTransaction(tr)
-    if (tr.docChanged && (tr.getMeta(changeMeta)?.reason === "paste" || tr.getMeta("uiEvent") === "paste" || tr.getMeta("uiEvent") === "drop")) {
-      const close = closeHistory(result.state.tr)
-      result = { state: result.state.apply(close), transactions: [...result.transactions, close] }
+  function notifyTransaction(before: EditorState, current: EditorState, transaction: Transaction, appendedTransactions: Transaction[], deferred = false) {
+    editor.emit("transaction", { editor, transaction, appendedTransactions })
+    if (!before.selection.eq(current.selection)) editor.emit("selectionUpdate", { editor, transaction })
+    if (!deferred && !transaction.getMeta("preventUpdate") && !before.doc.eq(current.doc)) {
+      editor.emit("update", { editor, transaction, appendedTransactions })
     }
-    const next = result.state
-    const explicit = tr.getMeta(changeMeta) as Change | undefined
-    if (composing || view.composing) {
-      compositionBase ??= current
-      compositionSteps.push(...result.transactions)
+    if (transaction.getMeta("focus")) editor.emit("focus", { editor, event: transaction.getMeta("focus").event, transaction })
+    if (transaction.getMeta("blur")) editor.emit("blur", { editor, event: transaction.getMeta("blur").event, transaction })
+  }
+  function deliver(tr: Transaction) {
+    if (destroyed) return
+    const current = view.state
+    if (capture) {
+      if (!tr.before.eq(current.doc)) return
+      for (const step of tr.steps) capture.step(step)
+      capture.setSelection(Selection.fromJSON(capture.doc, tr.selection.toJSON()))
+      if (tr.storedMarksSet) capture.setStoredMarks(tr.storedMarks)
+      view.updateState(current.apply(tr))
+      lastDispatch = true
+      return
+    }
+    if (tr.docChanged) assignStructuralIds(tr)
+    const result = current.applyTransaction(tr)
+    if (!result.transactions.includes(tr)) {
+      lastDispatch = false
+      view.updateState(current)
+      return
+    }
+    let next = result.state
+    const transactions = [...result.transactions]
+    const explicit = (tr.getMeta(changeMeta) ?? (tr.getMeta("keyframeryTaskToggle") && {
+      reason: "format", event: tr.getMeta("keyframeryTaskToggle"),
+    })) as Change | undefined
+    const inputReason = tr.getMeta("inputRule") ? "input-rule" : tr.getMeta("uiEvent") as string | undefined
+    const reason = explicit?.reason ?? (inputReason === "paste" || inputReason === "drop" || inputReason === "input-rule" ? inputReason : "input")
+    if (tr.docChanged && ["paste", "drop"].includes(reason)) {
+      const close = closeHistory(next.tr)
+      next = next.apply(close)
+      transactions.push(close)
+    }
+    if (inputRuleTransactions) {
+      inputRuleTransactions.push(...transactions)
       view.updateState(next)
       lastDispatch = true
       return
     }
-    const inputReason = tr.getMeta(typingRules) ? "input-rule" : tr.getMeta("uiEvent") as string | undefined
-    const reason = inputReason === "paste" || inputReason === "drop" || inputReason === "input-rule" ? inputReason : "input"
-    lastDispatch = accept(current, next, result.transactions, explicit ?? { reason, event: nativeEvent })
+    editor.emit("beforeTransaction", { editor, transaction: tr, nextState: next })
+    if (composing || view.composing) {
+      compositionBase ??= current
+      compositionSteps.push(...transactions)
+      view.updateState(next)
+      lastDispatch = true
+      notifyTransaction(current, next, tr, transactions.slice(1), true)
+      return
+    }
+    lastDispatch = accept(current, next, transactions, explicit ?? { reason, event: nativeEvent })
+    if (lastDispatch) notifyTransaction(current, next, tr, transactions.slice(1))
   }
 
   function finishComposition() {
@@ -374,244 +511,214 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     compositionBase = undefined
     const steps = compositionSteps
     compositionSteps = []
-    if (base) accept(base, view.state, steps, { reason: "composition-commit", event: compositionEvent })
+    if (base) {
+      const accepted = accept(base, view.state, steps, { reason: "composition-commit", event: compositionEvent })
+      if (accepted && steps[0] && !base.doc.eq(view.state.doc)) editor.emit("update", { editor, transaction: steps[0], appendedTransactions: steps.slice(1) })
+    }
     else publish()
     compositionEvent = undefined
     if (deferredExternal) reconcileExternal()
   }
 
-  function applyCommand(command: Command, execution: ExecutionOptions, reason: ChangeReason) {
-    if (!canRun() || composing || view.composing) return false
+  function prepareExecution(tr: Transaction, execution: ExecutionOptions, reason: ChangeReason) {
     const current = view.state
-    const change: Change = { reason, event: execution.event, source: execution.source }
-    let selection: Selection | null = null
     if (execution.replaceQuery) {
       const requested = execution.replaceQuery
       if (!sameQuery(editorQuery(current, revision), requested)) return false
-      selection = TextSelection.create(current.doc, requested.from, requested.to)
+      tr.delete(requested.from, requested.to)
+    } else if (execution.insertBelow) {
+      const { anchor, head, revision: base } = execution.insertBelow
+      if (base !== revision || !Number.isInteger(anchor) || anchor !== head ||
+        anchor <= 0 || anchor > current.doc.content.size || current.doc.resolve(anchor).depth !== 0) return false
+      tr.insert(anchor, current.schema.nodes.paragraph.create())
+      tr.setSelection(TextSelection.create(tr.doc, anchor + 1))
     } else if (execution.target) {
-      selection = selectionFor(current, execution.target, revision)
+      const selection = selectionFor(current, execution.target, revision)
       if (!selection) return false
-    }
-    let target = selection && !current.selection.eq(selection) ? current.tr.setSelection(selection) : null
-    if (execution.source && (execution.target === "start" || execution.target === "end") && selection && !(selection instanceof TextSelection)
-      && (reason === "input" || reason === "insert-link")) {
-      const position = execution.target === "start" ? 0 : current.doc.content.size
-      target = current.tr.insert(position, editorSchema.nodes.paragraph.create())
-      target.setSelection(TextSelection.create(target.doc, position + 1))
-    }
-    const staged = target ? current.apply(target) : current
-    lastDispatch = false
-    const supported = command(staged, (next) => {
-      if (target) {
-        for (const step of next.steps) target.step(step)
-        target.setSelection(execution.source && target.docChanged
-          ? current.selection.map(target.doc, target.mapping)
-          : Selection.fromJSON(target.doc, next.selection.toJSON()))
-        if (next.storedMarksSet) target.setStoredMarks(next.storedMarks)
+      tr.setSelection(selection)
+      if (execution.source && typeof execution.target === "string" && !(selection instanceof TextSelection) &&
+        (reason === "input" || reason === "insert-link")) {
+        const position = execution.target === "start" ? 0 : current.doc.content.size
+        tr.insert(position, editor.schema.nodes.paragraph.create())
+        tr.setSelection(TextSelection.create(tr.doc, position + 1))
       }
-      const tr = target ?? next
-      // Keep the native selection in place for app or agent commands.
-      if (execution.focus || (!execution.source && next.scrolledIntoView)) tr.scrollIntoView()
-      tr.setMeta(changeMeta, change)
-      if (tr.docChanged && reason !== "undo" && reason !== "redo" && reason !== "input-rule") closeHistory(tr)
-      view.dispatch(tr)
-    }, view)
-    if (!supported || !lastDispatch) return false
-    if (execution.focus && !execution.source) view.focus()
+    }
     return true
+  }
+
+  function dispatchCommand(tr: Transaction, execution: ExecutionOptions, reason: ChangeReason) {
+    tr.setMeta(changeMeta, { reason, event: execution.event, source: execution.source } satisfies Change)
+    if (execution.focus && !execution.source) tr.scrollIntoView()
+    if (tr.docChanged && reason !== "undo" && reason !== "redo" && reason !== "input-rule") closeHistory(tr)
+    lastDispatch = false
+    view.dispatch(tr)
+    if (lastDispatch && execution.focus && !execution.source) view.focus()
+    return lastDispatch
   }
 
   function execute(command: EditorCommand, execution: ExecutionOptions = {}) {
     if (!command || typeof command !== "object" || !canRun() || composing || view.composing) return false
-    if (command.type === "table" && options.enableTables === false) return false
-    if (command.type === "mention" && options.enableMentions === false) return false
+    if (command.type === "table" && (options.enableTables === false || !enabled("tables"))) return false
+    if ((command.type === "image" || command.type === "imageSettings" || command.type === "removeImage") && !enabled("images")) return false
+    if ((command.type === "link" || command.type === "unlink") && (!enabled("link") || options.starterKit === false || options.starterKit?.link === false)) return false
+    if (command.type === "mention" && (options.enableMentions === false || !enabled("mentions"))) return false
+    if (command.type === "align" && !enabled("textAlign")) return false
+    if (command.type === "mark" && ((command.mark === "color" && !enabled("color")) || (command.mark === "highlight" && !enabled("highlight")))) return false
+    if (command.type === "block") {
+      if (command.block === "details" && !enabled("details")) return false
+      if ((command.block === "callout" || command.block === "warning" || command.block === "success") && !enabled("callouts")) return false
+      if (command.block === "taskList" && !enabled("tasks")) return false
+      if (command.block === "codeBlock" && (!enabled("codeBlock") || options.starterKit === false || options.starterKit?.codeBlock === false)) return false
+      if (command.block === "quote" && (options.starterKit === false || options.starterKit?.blockquote === false)) return false
+      if (command.block === "heading" && (options.starterKit === false || options.starterKit?.heading === false ||
+        !(options.headingLevels ?? options.starterKit?.heading?.levels ?? [1, 2, 3]).includes((command.level ?? 1) as HeadingLevel))) return false
+    }
     if (isMarkdown && (command.type === "align" || command.type === "direction" || command.type === "mention"
       || (command.type === "mark" && !["bold", "italic", "strike", "code"].includes(command.mark)))) {
       warning("markdown", "unsupported-command")
       return false
     }
+    const starterFeature = command.type === "mark" ? command.mark
+      : command.type === "block" ? command.block
+      : command.type === "rule" ? "horizontalRule"
+      : command.type === "hardBreak" ? "hardBreak"
+      : command.type === "undo" || command.type === "redo" ? "undoRedo" : undefined
+    if (starterFeature && options.starterKit !== false && options.starterKit?.[starterFeature as keyof StarterKitOptions] === false) return false
+    if (options.starterKit === false && starterFeature && ["bold", "italic", "strike", "underline", "code",
+      "hardBreak", "horizontalRule", "bulletList", "orderedList", "undoRedo"].includes(starterFeature)) return false
     if (command.type === "undo" && uploads.cancelLast(undoDepth(view.state))) return true
-    if (command.type === "undo" && undoInputRule(view.state, (tr) => {
-      tr.setMeta(changeMeta, { reason: "undo", event: execution.event } satisfies Change)
-      view.dispatch(tr)
-    }, view)) return lastDispatch
-    const action = resolveCommand(command, options, execution.source === "agent")
     const target = execution.target ?? (execution.source === "agent"
       && (command.type === "insertText" || command.type === "link" && command.text !== undefined) ? "end" : undefined)
-    if (execution.source && target && typeof target === "object"
-        && target.anchor !== target.head && (command.type === "insertText" || command.type === "link" && command.text !== undefined)) return false
-    return action ? applyCommand(action, { ...execution, target }, execution.reason ?? commandReason(command)) : false
+    if (execution.source && target && typeof target === "object" && target.anchor !== target.head
+      && (command.type === "insertText" || command.type === "link" && command.text !== undefined)) return false
+    const reason = execution.reason ?? commandReason(command)
+    const current = view.state
+    let transaction: Transaction | undefined
+    const supported = editor.chain().command(props => {
+      const { tr } = props
+      const prepared = prepareExecution(tr, { ...execution, target }, reason)
+      if (!prepared || !runEditorCommand(command, props, options, !!execution.source)) {
+        tr.setMeta("preventDispatch", true)
+        return false
+      }
+      if (execution.source && target && tr.docChanged) tr.setSelection(current.selection.map(tr.doc, tr.mapping))
+      tr.setMeta("preventDispatch", true)
+      transaction = tr
+      return true
+    }).run()
+    return supported && !!transaction && dispatchCommand(transaction, execution, reason)
+  }
+
+  function run(callback: (editor: Editor) => unknown, execution: ExecutionOptions = {}) {
+    if (!canRun() || composing || view.composing || capture) return false
+    const current = view.state
+    const tr = current.tr
+    const reason = execution.reason ?? "format"
+    if (!prepareExecution(tr, execution, reason)) return false
+    const staged = tr.docChanged || tr.selectionSet
+    if (staged) view.updateState(current.apply(tr))
+    capture = tr
+    try {
+      if (callback(editor) === false) return false
+    } finally {
+      capture = undefined
+      view.updateState(current)
+    }
+    if (!tr.docChanged && !tr.selectionSet && !tr.storedMarksSet && !staged) return true
+    return dispatchCommand(tr, execution, reason)
   }
 
   const uploads = createUploads(host, {
     options: () => options,
-    enabled: canRun,
-    insert: (job, result) => applyCommand((state, dispatch) => {
-      const node = editorSchema.nodes.image.create({ id: job.id, src: result.src, alt: job.alt, title: result.title?.slice(0, 500) ?? null })
+    enabled: () => canRun() && enabled("images"),
+    insert: (job, result) => {
+      const state = view.state
+      const node = editor.schema.nodes.image.create({ id: job.id, src: result.src, alt: job.alt, title: result.title?.slice(0, 500) ?? null })
       const tr = state.tr
       if (job.replacement) {
         const { from, to, text } = job.replacement
         if (from >= to || state.doc.textBetween(from, to) !== text) return false
         tr.replaceRangeWith(from, to, node)
       } else tr.insert(job.position, node)
-      if (!tr.docChanged) return false
-      dispatch?.(tr)
-      return true
-    }, { event: job.event }, "upload-complete"),
-    show: (states) => {
-      if (!destroyed) {
-        view?.setProps({})
-        options.onUploadStateChange?.(states)
-      }
+      return tr.docChanged && dispatchCommand(tr, { event: job.event }, "upload-complete")
+    },
+    show: states => {
+      if (destroyed) return
+      view?.setProps({})
+      options.onUploadStateChange?.(states)
     },
   })
 
-  const typingRules = inputRules({ rules: editorInputRules })
-  const nativeTextInput = typingRules.props.handleTextInput
-  typingRules.props.handleTextInput = (...args) => {
-    const { state, composing: nativeComposing } = args[0]
-    if (!canRun() || options.markdownShortcuts === false || composing || nativeComposing
-      || editorSchema.marks.code.isInSet(state.storedMarks ?? state.selection.$from.marks())) return false
-    return nativeTextInput?.call(typingRules, ...args)
-  }
-  // ProseMirror's default input rule plugin retries after compositionend. Suspend rules for the entire IME edit.
-  typingRules.props.handleDOMEvents = {}
-
-  const schemaIds = new Plugin({
-    appendTransaction: (changes, _old, next) => {
-      if (!changes.some((tr) => tr.docChanged)) return null
-      const tr = ensureStructuralIds(next.tr)
-      return tr.docChanged ? tr : null
-    },
-  })
-  const fenceOnEnter: Command = (state, dispatch) => {
-    const { empty, $head } = state.selection
-    if (options.markdownShortcuts === false || !empty || $head.parent.type !== editorSchema.nodes.paragraph
-      || $head.parentOffset !== $head.parent.content.size) return false
-    const match = /^```([A-Za-z0-9_+-]{1,30})?$/.exec($head.parent.textContent)
-    if (!match) return false
-    const tr = closeHistory(state.tr.delete($head.start(), $head.pos).setBlockType($head.start(), $head.start(),
-      editorSchema.nodes.code_block, { language: match[1] ?? null }))
-    tr.setMeta(typingRules, { transform: tr, from: $head.pos, to: $head.pos, text: "" })
-    dispatch?.(tr)
-    return true
-  }
-  const basicKeys = keydownHandler({
-    ...baseKeymap,
-    "Enter": chainCommands(fenceOnEnter, newlineInCode, splitListItem(editorSchema.nodes.list_item, { id: null, checked: null }),
-      createParagraphNear, liftEmptyBlock, splitBlock),
-    "Mod-a": selectAll,
-  })
-  function shortcut(command: EditorCommand) {
-    return () => {
-      execute(command, { event: nativeEvent })
-      return true
-    }
-  }
-  const formatKeys = keydownHandler({
-    "Mod-b": shortcut({ type: "mark", mark: "bold" }),
-    "Mod-i": shortcut({ type: "mark", mark: "italic" }),
-    "Mod-u": shortcut({ type: "mark", mark: "underline" }),
-    "Mod-Shift-x": shortcut({ type: "mark", mark: "strike" }),
-    "Mod-e": shortcut({ type: "mark", mark: "code" }),
-    "Mod-z": shortcut({ type: "undo" }),
-    "Mod-Shift-z": shortcut({ type: "redo" }),
-    "Ctrl-y": shortcut({ type: "redo" }),
-    "Shift-Enter": shortcut({ type: "hardBreak" }),
-    "Backspace": () => undoInputRule(view.state, (tr) => {
-      tr.setMeta(changeMeta, { reason: "undo", event: nativeEvent } satisfies Change)
-      view.dispatch(tr)
-    }, view),
-  })
-
-  const taskItem: NodeViewConstructor = (node, _view, getPos) => {
-    const dom = owner.createElement("li")
-    dom.dataset.rteId = node.attrs.id ?? ""
-    if (node.attrs.checked == null) return {
-      dom, contentDOM: dom,
-      update(next) {
-        if (next.type !== node.type || next.attrs.checked != null) return false
-        dom.dataset.rteId = next.attrs.id ?? ""
-        return true
-      },
-    }
-    const contentDOM = owner.createElement("div")
-    const checkbox = owner.createElement("input")
-    checkbox.type = "checkbox"
-    checkbox.contentEditable = "false"
-    checkbox.dataset.taskControl = ""
-    function paint(state: PMNode) {
-      dom.dataset.rteId = state.attrs.id ?? ""
-      dom.dataset.rteChecked = String(state.attrs.checked)
-      checkbox.checked = state.attrs.checked
-      checkbox.disabled = !canRun()
-      checkbox.setAttribute("aria-label", state.firstChild?.textContent.trim() || "Task")
-    }
-    dom.dataset.slot = "rich-text-editor-task-item"
-    paint(node)
-    function toggle(event: Event) {
-      const pos = getPos()
-      if (pos === undefined) return
-      const previous = view.state.doc.nodeAt(pos)
-      if (!previous || !canRun() || composing || view.composing) {
-        if (previous) paint(previous)
-        return
-      }
-      const tr = closeHistory(view.state.tr.setNodeMarkup(pos, null, { ...previous.attrs, checked: checkbox.checked }))
-      tr.setMeta(changeMeta, { reason: "format", event } satisfies Change)
-      view.dispatch(tr)
-      if (!lastDispatch) paint(previous)
-    }
-    checkbox.addEventListener("change", toggle)
-    dom.append(checkbox, contentDOM)
-    return {
-      dom, contentDOM,
-      stopEvent: (event) => event.target === checkbox && !(event instanceof KeyboardEvent && event.type === "keydown" &&
-        (event.metaKey || event.ctrlKey) && /^[zy]$/i.test(event.key)),
-      ignoreMutation: (mutation) => mutation.type !== "selection" && !contentDOM.contains(mutation.target),
-      update(next) {
-        if (next.type !== node.type || next.attrs.checked == null) return false
-        paint(next)
-        return true
-      },
-      destroy: () => checkbox.removeEventListener("change", toggle),
-    }
-  }
-
-  const highlightCache = new WeakMap<PMNode, ReturnType<typeof tokenize>>()
-  function highlights(state: EditorState) {
-    const decorations: Decoration[] = []
-    state.doc.descendants((node, pos) => {
-      if (node.type !== editorSchema.nodes.code_block) return
+  type Highlight = Awaited<ReturnType<typeof import("$lib/components/keyframery/core/rich-text-editor-highlight-core").loadCodeLanguage>>
+  const highlightCache = new WeakMap<PMNode, ReturnType<Highlight>>()
+  const highlighters = new Map<NonNullable<ReturnType<typeof highlightLanguage>>, Highlight | null>()
+  let highlightDoc: PMNode | undefined
+  let codeDecorations: Decoration[] = []
+  function highlightedBlocks(doc: PMNode) {
+    if (highlightDoc === doc) return codeDecorations
+    highlightDoc = doc
+    codeDecorations = []
+    doc.descendants((node, pos) => {
+      if (node.type.name !== "codeBlock") return
       const language = highlightLanguage(node.attrs.language)
-      if (!language) return
-      const lines = highlightCache.get(node) ?? tokenize(node.textContent, language)
-      highlightCache.set(node, lines)
-      let from = pos + 1
-      for (const line of lines) {
-        for (const { text, kind } of line) {
-          const to = from + text.length
-          if (kind && to > from) decorations.push(Decoration.inline(from, to, { "data-code-token": kind }))
-          from = to
+      if (!language || !node.textContent) return false
+      const highlight = highlighters.get(language)
+      if (highlight === undefined) {
+        highlighters.set(language, null)
+        void import("$lib/components/keyframery/core/rich-text-editor-highlight-core")
+          .then(({ loadCodeLanguage }) => loadCodeLanguage(language))
+          .then(render => {
+            if (destroyed) return
+            highlighters.set(language, render)
+            highlightDoc = undefined
+            view.setProps({})
+          }).catch(() => { /* Keep the code readable if an optional grammar fails to load. */ })
+      }
+      if (highlight) {
+        const tokens = highlightCache.get(node) ?? highlight(node.textContent)
+        highlightCache.set(node, tokens)
+        for (const { from, to, style } of tokens) {
+          if (to > from) codeDecorations.push(Decoration.inline(pos + 1 + from, pos + 1 + to, { "data-rte-code-token": "", style }))
         }
-        from++
       }
       return false
     })
-    return decorations
+    return codeDecorations
+  }
+  const behavior = Extension.create({
+    name: "keyframeryEditing",
+    priority: 1000,
+    addProseMirrorPlugins() {
+      return [new Plugin({
+        props: {
+          decorations(state) {
+            const decorations = finder?.decorations(state.doc) ?? []
+            decorations.push(...highlightedBlocks(state.doc))
+            return DecorationSet.create(state.doc, decorations).add(state.doc, uploads.decorations(state).find())
+          },
+        },
+      })]
+    },
+  })
+  const shortcut = (event: KeyboardEvent): EditorCommand | undefined => {
+    if (!event.metaKey && !event.ctrlKey) return event.key === "Enter" && event.shiftKey ? { type: "hardBreak" } : undefined
+    const key = event.key.toLowerCase()
+    if (key === "z" || key === "y") return { type: key === "y" || event.shiftKey ? "redo" : "undo" }
+    const marks = { b: "bold", i: "italic", u: "underline", x: "strike", e: "code" } as const
+    if (Object.hasOwn(marks, key) && (key === "x" ? event.shiftKey : !event.shiftKey)) return { type: "mark", mark: marks[key as keyof typeof marks] }
   }
 
-  const plugins = [typingRules, history({ depth: 100, newGroupDelay: 500 }), tableEditing(), schemaIds]
-  const createState = (doc: PMNode) => EditorState.create({ doc, schema: editorSchema, plugins })
-  view = new EditorView(host, {
-    state: createState(ready ? decodeInitial(initial.value) : empty()),
+  const editorProps: Omit<DirectEditorProps, "state"> = {
     attributes: () => editorAttributes(options, ready),
     editable: canRun,
-    nodeViews: { list_item: taskItem },
-    decorations: (state) => DecorationSet.create(state.doc, highlights(state)).add(state.doc, uploads.decorations(state).find()),
     dispatchTransaction: deliver,
     handleDOMEvents: {
+      keydown: (_view, event) => {
+        if (event.key !== "Tab" || !bypassTab || isComposing(event) || view.composing) return false
+        bypassTab = false
+        // Let the browser move focus without running extension keymaps for this Tab.
+        return true
+      },
       compositionstart: (_view, event) => {
         clearTimeout(compositionTimer)
         if (!composing) {
@@ -653,20 +760,53 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       paste: (_view, event) => rememberEvent(event),
       drop: (_view, event) => rememberEvent(event),
     },
-    handleKeyDown: (editor, event) => {
-      if (isComposing(event) || composing || editor.composing || !canRun()) return false
+    handleTextInput: (_view, from, to, text, defaultInsert) => {
+      if (inputRuleTransactions || !canRun() || composing || view.composing) return false
+      const base = view.state
+      const transactions: Transaction[] = []
+      inputRuleTransactions = transactions
+      let handled: boolean
+      try {
+        handled = Boolean(view.someProp("handleTextInput", handler => handler(view, from, to, text, defaultInsert)))
+      } finally {
+        inputRuleTransactions = undefined
+      }
+      if (!handled || !transactions.length) return handled
+      const next = view.state
+      const primary = transactions[0]
+      const reason = transactions.some(transaction => transaction.getMeta("inputRule")) ? "input-rule" : "input"
+      editor.emit("beforeTransaction", { editor, transaction: primary, nextState: next })
+      if (accept(base, next, transactions, { reason, event: nativeEvent })) {
+        notifyTransaction(base, next, primary, transactions.slice(1))
+      }
+      return true
+    },
+    handleKeyDown: (_view, event) => {
+      if (isComposing(event) || composing || view.composing || !canRun()) return false
       rememberEvent(event)
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "v") {
+        plainPaste = true
+        setTimeout(() => { plainPaste = false }, 500)
+      }
       if (options.onKeyDown?.(event)) return true
       if (event.key === "Escape") bypassTab = true
       else if (event.key === "Tab") {
-        if (bypassTab) {
-          bypassTab = false
-          return false
+        if (isInTable(view.state) && enabled("tables")) {
+          return run(instance => event.shiftKey ? instance.commands.goToPreviousCell() : instance.commands.goToNextCell(), { event, reason: "table-command" })
         }
-        if (isInTable(editor.state)) return applyCommand(goToNextCell(event.shiftKey ? -1 : 1), { event }, "table-command")
-        return applyCommand(event.shiftKey ? outdentList : indentList, { event }, "format")
+        return execute({ type: event.shiftKey ? "outdent" : "indent" }, { event })
       } else bypassTab = false
-      return formatKeys(editor, event) || basicKeys(editor, event)
+      const command = shortcut(event)
+      if (!command) return false
+      execute(command, { event })
+      return true
+    },
+    handleClick: (_view, pos, event) => {
+      if (!canRun() || !(event.target instanceof Element) || !event.target.closest("a[href]")) return false
+      const node = view.state.doc.resolve(pos)
+      if (node.parent.inlineContent && !view.state.selection.empty) return false
+      view.dispatch(view.state.tr.setSelection(TextSelection.near(node)))
+      return true
     },
     transformPastedHTML: (html) => {
       try {
@@ -681,20 +821,47 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       warning("html", "invalid-paste")
       return ""
     },
-    handlePaste: (editor, event, slice) => {
+    handlePaste: (_view, event, slice) => {
       if (!canRun()) return true
-      const files = Array.from(event.clipboardData?.files ?? [])
-      const { $from, empty } = editor.state.selection
+      const data = event.clipboardData
+      const files = Array.from(data?.files ?? [])
+      const plain = data?.getData("text/plain") ?? ""
+      const html = data?.getData("text/html")
+      const state = view.state
+      const startRevision = revision
+      const selected = state.selection
+      const pastePlain = plainPaste || state.selection.$from.parent.type.spec.code
+      plainPaste = false
+      const link = !pastePlain && !selected.empty && !files.length ? safeLink(plain.trim(), options.linkPolicy) : null
+      if (link && enabled("link")) return execute({ type: "link", href: link }, { event, reason: "paste" })
+      if (!pastePlain && enabled("markdownPaste") && !html && !files.length && plain.length <= maxDocumentLength &&
+        /(?:^|\n)(?:#{1,6} |[-*+] |\d{1,9}\. |> |```|~~~|\|.+\|)|\*\*\S[^\n]*?\*\*|~~\S[^\n]*?~~|\[[^\]\n]+\]\([^)\n]+\)|`[^`\n]+`/.test(plain)) {
+        void loadMarkdown().then(codec => {
+          if (!canRun() || revision !== startRevision || !view.state.selection.eq(selected)) return
+          try {
+            const doc = codec.readMarkdown(plain, options, editor.schema)
+            const tr = view.state.tr
+            if (selected.empty && selected.$from.parent.type.name === "paragraph" && !selected.$from.parent.content.size) {
+              tr.replaceWith(selected.$from.before(), selected.$from.after(), doc.content)
+            } else tr.replaceSelection(new Slice(doc.content, 0, 0))
+            dispatchCommand(tr, { event }, "paste")
+          } catch {
+            dispatchCommand(view.state.tr.replaceSelection(slice), { event }, "paste")
+          }
+        }, () => {
+          if (canRun() && revision === startRevision && view.state.selection.eq(selected)) dispatchCommand(view.state.tr.replaceSelection(slice), { event }, "paste")
+        })
+        return true
+      }
+      const { $from, empty } = selected
       const from = $from.parent
       const pastedDir = slice.content.firstChild?.attrs.dir
-      const useDirection = empty && from.type === editorSchema.nodes.paragraph && !from.content.size && pastedDir
+      const useDirection = empty && from.type.name === "paragraph" && !from.content.size && pastedDir
       if ((!files.length || !options.uploadImage) && !useDirection) return false
       if (slice.size) {
-        const tr = editor.state.tr
-        if (useDirection) tr.setNodeMarkup($from.before(), null, { ...from.attrs, dir: pastedDir })
-        tr.replaceSelection(slice).setMeta(changeMeta, { reason: "paste", event } satisfies Change)
-        editor.dispatch(closeHistory(tr).scrollIntoView())
-        if (!lastDispatch) return true
+        const tr = state.tr
+        if (useDirection) tr.setNodeAttribute($from.before(), "dir", pastedDir)
+        if (!dispatchCommand(tr.replaceSelection(slice), { event }, "paste")) return true
       }
       if (files.length) upload(files, { event, reason: "paste" })
       return true
@@ -707,10 +874,29 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       if (at) upload(files, { position: at.pos, event, reason: "drop" })
       return true
     },
+  }
+  // The renderer owns the server projection beside Tiptap's editable element.
+  editor = new Editor({
+    element: null,
+    content: { type: "doc", content: [{ type: "paragraph" }] },
+    extensions: [...editorExtensions({
+      ...initial,
+      extensions: undefined,
+      readOptions: () => options,
+      canUseInputRule: name => canRun() && !composing && !view?.composing && (name === "typography" || options.markdownShortcuts !== false),
+    }), behavior, ...(initial.extensions ?? [])],
+    editable: canRun(),
+    injectCSS: false,
+    enableInputRules: true,
+    enablePasteRules: false,
+    editorProps,
   })
+  editor.mount(host)
+  view = editor.view
+  if (ready) view.updateState(createState(decodeInitial(initial.value)))
 
   function upload(files: readonly File[], input: UploadOptions = {}) {
-    if (!canRun() || composing || view.composing) return false
+    if (!canRun() || composing || view.composing || !enabled("images")) return false
     const query = input.replaceQuery
     if (query && !sameQuery(editorQuery(view.state, revision), query)) return false
     const position = input.position ?? query?.to ?? view.state.selection.to
@@ -727,12 +913,14 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     const old = options
     options = { ...next, format }
     const attrs = JSON.stringify(editorAttributes(options, ready))
-    if (attrs !== attributesSignature) {
+    if (attrs !== attributesSignature || old.features?.placeholder !== options.features?.placeholder) {
       attributesSignature = attrs
       view.setProps({})
-      for (const checkbox of view.dom.querySelectorAll<HTMLInputElement>("input[data-task-control]")) checkbox.disabled = !canRun()
+      editor.setEditable(canRun(), false)
+      for (const checkbox of view.dom.querySelectorAll<HTMLButtonElement>("button[data-task-control]")) checkbox.disabled = !canRun()
     }
-    if ((options.readOnly || options.disabled || !options.uploadImage) && (old.readOnly !== options.readOnly || old.disabled !== options.disabled || old.uploadImage !== options.uploadImage)) uploads.clear()
+    if (options.features?.images === false || ((options.readOnly || options.disabled || !options.uploadImage) &&
+      (old.readOnly !== options.readOnly || old.disabled !== options.disabled || old.uploadImage !== options.uploadImage))) uploads.clear()
     if (external !== options.value || old.linkPolicy !== options.linkPolicy || old.imagePolicy !== options.imagePolicy) {
       external = options.value
       reconcileExternal()
@@ -747,17 +935,73 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       ready = true
       deferredExternal = false
       view.updateState(createState(decodeInitial(external)))
+      accepted = external
+      editor.setEditable(canRun(), false)
       view.setProps({})
       publish()
+      void (tableLoad ?? Promise.resolve()).then(() => { if (!destroyed) options.onReady?.(editor) })
     }, () => {
       if (!destroyed) warning("markdown", "codec-load-failed")
     })
   } else accepted = external
-  queueMicrotask(publish)
+  queueMicrotask(() => {
+    if (destroyed) return
+    publish()
+    if (!isMarkdown) {
+      if (tableLoad) void tableLoad.then(() => { if (!destroyed) options.onReady?.(editor) })
+      else options.onReady?.(editor)
+    }
+  })
 
   return {
+    editor,
     view,
     execute,
+    run,
+    prepareTable,
+    find(query = "") {
+      if (!enabled("find")) return
+      pendingFind = query.slice(0, 250)
+      if (finder) {
+        finder.query(pendingFind)
+        view.setProps({})
+        publish()
+      } else if (pendingFind && !loadingFind) {
+        loadingFind = true
+        void import("$lib/components/keyframery/core/rich-text-editor-find-core").then(({ createFind }) => {
+          if (destroyed) return
+          finder = createFind()
+          finder.query(pendingFind)
+          view.setProps({})
+          publish()
+        }).catch(() => { loadingFind = false })
+      }
+    },
+    findNext(direction = 1) {
+      if (!enabled("find") || !finder) return
+      finder.next(view, direction)
+      publish()
+    },
+    replaceMatch(value, all = false) {
+      if (!canRun() || !enabled("find") || composing || view.composing || typeof value !== "string") return false
+      const tr = finder?.replace(view, value, all)
+      return !!tr && dispatchCommand(tr, {}, "format")
+    },
+    block(action, position, target) {
+      if (!canRun() || !enabled("dragHandle") || composing || view.composing) return false
+      const state = view.state
+      const { $from } = state.selection
+      const start = position ?? ($from.depth === 0 ? $from.pos : $from.before(1))
+      if (!Number.isInteger(start) || start < 0 || start >= state.doc.content.size) return false
+      if (action === "copy") {
+        const node = state.doc.nodeAt(start)
+        if (!node || !browser?.navigator.clipboard) return false
+        void browser.navigator.clipboard.writeText(node.textContent).catch(() => undefined)
+        return true
+      }
+      const tr = state.tr
+      return moveBlock(tr, action, start, target) && dispatchCommand(tr, { focus: true }, action === "move" ? "drop" : "format")
+    },
     async setValue(value, execution = {}) {
       if (!canRun() || composing || view.composing || !value || typeof value !== "object") return false
       const before = revision
@@ -773,12 +1017,9 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       }
       if (view.state.doc.eq(doc)) return true
       if (execution.source && !execution.confirmed && !emptyDocument(view.state.doc)) return execution.requestApproval?.() ?? false
-      const result = applyCommand((state, dispatch) => {
-        const tr = state.tr.replaceWith(0, state.doc.content.size, doc.content)
-        tr.setSelection(Selection.atStart(tr.doc))
-        dispatch?.(tr)
-        return true
-      }, execution, execution.reason ?? "set-content")
+      const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, doc.content)
+      tr.setSelection(Selection.atStart(tr.doc))
+      const result = dispatchCommand(tr, execution, execution.reason ?? "set-content")
       if (result) uploads.clear()
       return result
     },
@@ -790,7 +1031,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       destroyed = true
       clearTimeout(compositionTimer)
       uploads.clear()
-      view.destroy()
+      editor.destroy()
     },
     upload,
     completeUpload: uploads.complete,

@@ -1,0 +1,20 @@
+<!-- Markdown
+Edit the controlled draft and see the saved Markdown update alongside it. -->
+<script lang="ts">
+import { RichTextEditor } from "$lib/components/keyframery/rich-text-editor"
+
+const initial = "# Route notes\n\nThe **last collection** leaves through the north gate.\n\n- Pack the manifest\n- Check the keys"
+let value = $state(initial)
+const outputLabel = $props.id()
+</script>
+
+<div class="@container w-full max-w-5xl">
+  <div class="grid gap-3 @2xl:grid-cols-2">
+    <RichTextEditor label="Route notes" format="markdown" {value} counts="none"
+      onValueChange={next => { if (typeof next === "string") value = next }} />
+    <div class="min-w-0 rounded-xl bg-muted px-4 py-3">
+      <p id={outputLabel} class="mb-2 text-xs font-medium text-muted-foreground">Markdown</p>
+      <pre aria-labelledby={outputLabel} class="whitespace-pre-wrap break-words text-xs leading-relaxed">{value}</pre>
+    </div>
+  </div>
+</div>

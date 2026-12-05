@@ -1,8 +1,6 @@
-import { tokenize } from "$lib/components/keyframery/core/code-block-core"
-import { DOMParser as PMDOMParser, Fragment, Mark as PMMark, Schema, type DOMOutputSpec, type MarkSpec, type Node as PMNode, type NodeSpec } from "prosemirror-model"
-import { schema as basicSchema } from "prosemirror-schema-basic"
-import { addListNodes } from "prosemirror-schema-list"
-import { tableNodes } from "prosemirror-tables"
+import { defaultEditorSchema } from "$lib/components/keyframery/core/rich-text-editor-extensions-core"
+import type { JSONContent } from "@tiptap/core"
+import { DOMParser as PMDOMParser, Fragment, Mark as PMMark, type DOMOutputSpec, type Node as PMNode, type Schema } from "@tiptap/pm/model"
 
 export type Alignment = "start" | "center" | "end" | "justify"
 export type Direction = "ltr" | "rtl" | "auto"
@@ -13,9 +11,11 @@ export type Mark =
   | { type: PlainMark }
   | { type: "link"; href: string; title?: string }
   | { type: StyledMark; value: string }
+  | { type: "extension"; name: string; attrs?: Record<string, unknown> }
 export type Inline = { type: "text"; text: string; marks?: Mark[] }
   | { type: "hardBreak" }
   | { type: "mention"; id: string; label: string }
+  | { type: "extension"; content: JSONContent }
 type BlockStyle = { align?: Alignment; dir?: Direction }
 export type Block =
   | ({ type: "paragraph"; content: Inline[] } & BlockStyle)
@@ -24,8 +24,11 @@ export type Block =
   | { type: "quote"; blocks: Block[] }
   | { type: "codeBlock"; language?: string; text: string }
   | { type: "rule" }
-  | { type: "image"; id: string; src: string; alt: string; title?: string }
-  | { type: "table"; id: string; rows: { id: string; cells: { id: string; header: boolean; blocks: Block[] }[] }[] }
+  | { type: "image"; id: string; src: string; alt: string; title?: string; width?: number; height?: number; align?: "start" | "center" | "end" }
+  | { type: "table"; id: string; rows: { id: string; cells: { id: string; header: boolean; blocks: Block[]; colspan?: number; rowspan?: number; colwidth?: number[] }[] }[] }
+  | { type: "details"; open?: boolean; summary: Inline[]; blocks: Block[] }
+  | { type: "callout"; kind: "note" | "warning" | "success"; blocks: Block[] }
+  | { type: "extension"; content: JSONContent }
 export type DocumentV1 = { version: 1; type: "doc"; blocks: Block[] }
 export type RichTextValue =
   | { format: "json"; content: DocumentV1 }
@@ -82,151 +85,13 @@ export function safeImage(input: unknown, policy?: UrlPolicy): string | null {
 function isChoice<T extends string>(value: unknown, choices: readonly T[]): value is T {
   return typeof value === "string" && choices.includes(value as T)
 }
-function preset(type: StyledMark, value: unknown): string | null {
+export function preset(type: StyledMark, value: unknown): string | null {
   if (typeof value !== "string" || !Object.hasOwn(stylePresets[type], value)) return null
   return (stylePresets[type] as Record<string, string>)[value] ?? null
 }
 function validId(value: unknown): value is string {
   return typeof value === "string" && idPattern.test(value)
 }
-function structuralAttrs(node: HTMLElement) {
-  const id = node.getAttribute("data-rte-id")
-  return { id: validId(id) ? id : null }
-}
-function textBlockAttrs(node: HTMLElement): BlockStyle {
-  const align = node.getAttribute("data-rte-align")
-  const dir = node.getAttribute("dir")
-  return { ...(isChoice(align, alignments) && { align }), ...(isChoice(dir, directions) && { dir }) }
-}
-function formatTextBlock(node: PMNode, tag: string): DOMOutputSpec {
-  const { align, dir } = node.attrs
-  return [tag, { "data-rte-whitespace": "", "data-rte-align": align, dir, style: align ? `text-align:${align}` : null }, 0]
-}
-const idAttr = { id: { default: null, validate: "string|null" } }
-const stylingAttrs = { align: { default: null, validate: "string|null" }, dir: { default: null, validate: "string|null" } }
-const tableSpecs = tableNodes({ tableGroup: "block", cellContent: "block+", cellAttributes: {} })
-const customTableSpecs = {
-  table: {
-    ...tableSpecs.table, attrs: idAttr,
-    parseDOM: [{ tag: "table", getAttrs: structuralAttrs }],
-    toDOM: (node: PMNode) => ["div", { "data-slot": "rich-text-editor-table-scroll", role: "region", "aria-label": "Table", tabindex: 0 }, ["table", { "data-slot": "rich-text-editor-table", "data-rte-id": node.attrs.id }, ["tbody", 0]]],
-  },
-  table_row: {
-    ...tableSpecs.table_row, attrs: idAttr,
-    parseDOM: [{ tag: "tr", getAttrs: structuralAttrs }],
-    toDOM: (node: PMNode) => ["tr", { "data-rte-id": node.attrs.id }, 0],
-  },
-  table_cell: {
-    ...tableSpecs.table_cell, attrs: { ...tableSpecs.table_cell.attrs, ...idAttr },
-    parseDOM: [{ tag: "td", getAttrs: structuralAttrs }],
-    toDOM: (node: PMNode) => ["td", { "data-rte-id": node.attrs.id }, 0],
-  },
-  table_header: {
-    ...tableSpecs.table_header, attrs: { ...tableSpecs.table_header.attrs, ...idAttr },
-    parseDOM: [{ tag: "th", getAttrs: structuralAttrs }],
-    toDOM: (node: PMNode) => ["th", { "data-rte-id": node.attrs.id, scope: "col" }, 0],
-  },
-} satisfies Record<string, NodeSpec>
-const nodeSpecs = addListNodes(basicSchema.spec.nodes, "paragraph block*", "block")
-  .append(customTableSpecs)
-  .update("paragraph", {
-    ...basicSchema.spec.nodes.get("paragraph"), attrs: stylingAttrs,
-    parseDOM: [
-      { tag: "p[data-rte-whitespace]", preserveWhitespace: "full", getAttrs: textBlockAttrs },
-      { tag: "p", getAttrs: textBlockAttrs },
-    ],
-    toDOM: (node) => formatTextBlock(node, "p"),
-  })
-  .update("heading", {
-    ...basicSchema.spec.nodes.get("heading"), attrs: { ...stylingAttrs, level: { default: 1, validate: "number" } },
-    parseDOM: Array.from({ length: 6 }, (_, i) => {
-      const tag = `h${i + 1}`
-      const getAttrs = (node: HTMLElement) => ({ ...textBlockAttrs(node), level: i + 1 })
-      return [
-        { tag: `${tag}[data-rte-whitespace]`, preserveWhitespace: "full" as const, getAttrs },
-        { tag, getAttrs },
-      ]
-    }).flat(),
-    toDOM: (node) => formatTextBlock(node, `h${node.attrs.level}`),
-  })
-  .update("code_block", {
-    ...basicSchema.spec.nodes.get("code_block"),
-    attrs: { language: { default: null, validate: "string|null" } },
-    parseDOM: [{ tag: "pre", preserveWhitespace: "full", getAttrs: (node) => ({ language: node.getAttribute("data-rte-language") }) }],
-    toDOM: ({ attrs }) => ["pre", { "data-rte-language": attrs.language }, ["code", 0]],
-  })
-  .update("image", {
-    group: "block", atom: true, draggable: true,
-    attrs: { ...idAttr, src: { validate: "string" }, alt: { default: "", validate: "string" }, title: { default: null, validate: "string|null" } },
-    parseDOM: [{
-      tag: "img[src]",
-      getAttrs: (node) => {
-        const src = safeImage(node.getAttribute("src"))
-        return src ? { ...structuralAttrs(node), src, alt: node.getAttribute("alt") ?? "", title: node.getAttribute("title") } : false
-      },
-    }],
-    toDOM: ({ attrs }) => ["figure", { "data-slot": "rich-text-editor-image" }, ["img", { src: attrs.src, alt: attrs.alt, title: attrs.title, "data-rte-id": attrs.id }]],
-  })
-  .update("list_item", {
-    content: "paragraph block*", defining: true,
-    attrs: { ...idAttr, checked: { default: null, validate: "boolean|null" } },
-    parseDOM: [{ tag: "li", getAttrs: (node) => ({ ...structuralAttrs(node), checked: node.hasAttribute("data-rte-checked") ? node.getAttribute("data-rte-checked") === "true" : null }) }],
-    toDOM: ({ attrs }) => ["li", { "data-rte-id": attrs.id, "data-rte-checked": attrs.checked, "data-slot": attrs.checked == null ? null : "rich-text-editor-task-item" }, 0],
-  })
-  .addToEnd("task_list", {
-    group: "block", content: "list_item+",
-    parseDOM: [{ tag: "ul[data-rte-task-list]", priority: 75 }],
-    toDOM: () => ["ul", { "data-rte-task-list": "" }, 0],
-  })
-  .addToEnd("mention", {
-    inline: true, group: "inline", atom: true, selectable: false, marks: "",
-    attrs: { id: { validate: "string" }, label: { validate: "string" } },
-    parseDOM: [{ tag: "span[data-rte-mention]", getAttrs: (node) => ({ id: node.getAttribute("data-rte-mention"), label: (node.textContent ?? "").replace(/^@/, "") }) }],
-    toDOM: ({ attrs }) => ["span", { "data-slot": "rich-text-editor-mention", "data-rte-mention": attrs.id }, `@${attrs.label}`],
-    leafText: ({ attrs }) => `@${attrs.label}`,
-  })
-  .addToEnd("upload", {
-    group: "block", atom: true, attrs: { id: { validate: "string" } },
-    toDOM: () => ["div", { "data-slot": "rich-text-editor-upload-status" }],
-  })
-
-function simpleMark(tag: string, aliases: string[] = [], excludes?: string): MarkSpec {
-  return { excludes, parseDOM: [tag, ...aliases].map((tag) => ({ tag })), toDOM: () => [tag, 0] }
-}
-const markSpecs: Record<PlainMark | "link" | StyledMark, MarkSpec> = {
-  bold: simpleMark("strong", ["b"]),
-  italic: simpleMark("em", ["i"]),
-  underline: simpleMark("u"),
-  strike: simpleMark("s", ["strike", "del"]),
-  subscript: simpleMark("sub", [], "subscript superscript"),
-  superscript: simpleMark("sup", [], "subscript superscript"),
-  link: {
-    attrs: { href: { validate: "string" }, title: { default: null, validate: "string|null" } },
-    inclusive: false,
-    parseDOM: [{ tag: "a[href]", getAttrs: (node) => {
-      const href = safeLink(node.getAttribute("href"))
-      return href ? { href, title: node.getAttribute("title") } : false
-    } }],
-    toDOM: ({ attrs }) => ["a", { ...attrs, rel: "noreferrer noopener" }, 0],
-  },
-  color: styledMark("color"), highlight: styledMark("highlight"), font: styledMark("font"), size: styledMark("size"),
-  code: { ...simpleMark("code", [], "_"), code: true },
-}
-function styledMark(type: StyledMark): MarkSpec {
-  const attr = `data-rte-${type}`
-  return {
-    attrs: { value: { validate: "string" } },
-    parseDOM: [{ tag: `span[${attr}]`, getAttrs: (node) => {
-      const value = node.getAttribute(attr)
-      return preset(type, value) ? { value } : false
-    } }],
-    toDOM: ({ attrs }) => ["span", { [attr]: attrs.value, style: `${styleProperties[type]}:${preset(type, attrs.value)}` }, 0],
-  }
-}
-type EditorNodeType = "doc" | "paragraph" | "heading" | "text" | "blockquote" | "hard_break" | "horizontal_rule" |
-  "code_block" | "image" | "bullet_list" | "ordered_list" | "task_list" | "list_item" | "mention" | "upload" |
-  "table" | "table_row" | "table_header" | "table_cell"
-export const editorSchema = new Schema<EditorNodeType, Mark["type"]>({ nodes: nodeSpecs, marks: markSpecs })
 export const emptyDocument: DocumentV1 = { version: 1, type: "doc", blocks: [{ type: "paragraph", content: [] }] }
 
 function badDocument(): never {
@@ -256,11 +121,21 @@ function validLevel(value: unknown): value is HeadingLevel {
 function validOrder(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 999_999_999
 }
-function validLanguage(value: unknown) {
+function validSpan(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100
+}
+export function validDimensions(value: unknown): value is number | undefined {
+  return value === undefined || (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10_000)
+}
+export function validLanguage(value: unknown) {
   return typeof value === "string" && languagePattern.test(value) ? value : null
 }
 
-export function readJSON(input: unknown, policy?: EditorPolicies): PMNode {
+const plainMarks = ["bold", "italic", "underline", "strike", "code", "subscript", "superscript", "link"] as const
+const markOrder = ["bold", "italic", "underline", "strike", "subscript", "superscript", "link", ...styleMarks, "code", "extension"]
+const styleAttributes = { color: "color", highlight: "color", font: "fontFamily", size: "fontSize" } as const
+
+export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema = defaultEditorSchema()): PMNode {
   const source = record(input)
   if (source.version !== 1 || source.type !== "doc") badDocument()
   let items = 0
@@ -274,31 +149,80 @@ export function readJSON(input: unknown, policy?: EditorPolicies): PMNode {
     if (typeof value !== "string" || (chars += value.length) > maxDocumentLength) badDocument()
     return value
   }
+  function extensionNode(value: unknown, depth: number, inline: boolean) {
+    const node = schema.nodeFromJSON(extensionData(value, depth))
+    if (node.isInline !== inline || node.isText || node.type === schema.topNodeType || defaultEditorSchema().nodes[node.type.name]) badDocument()
+    node.check()
+    return node
+  }
+  function extensionData(value: unknown, depth: number): JSONContent {
+    visit(depth)
+    const node = record(value)
+    const type = plain(node.type)
+    if (!schema.nodes[type]) badDocument()
+    const attrs = node.attrs === undefined ? undefined : record(node.attrs)
+    if (type === "image" && !safeImage(attrs?.src, policy?.imagePolicy)) badDocument()
+    const checkedMarks = node.marks === undefined ? undefined : array(node.marks).map(mark => {
+      visit(depth + 1)
+      const input = record(mark)
+      const type = plain(input.type)
+      if (!schema.marks[type]) badDocument()
+      const attrs = input.attrs === undefined ? undefined : record(input.attrs)
+      if (type === "link" && !safeLink(attrs?.href, policy?.linkPolicy)) badDocument()
+      return { type, attrs }
+    })
+    if (attrs) plain(JSON.stringify(attrs))
+    return {
+      type, attrs, marks: checkedMarks,
+      ...(node.content !== undefined && { content: array(node.content).map(child => extensionData(child, depth + 1)) }),
+      ...(node.text !== undefined && { text: plain(node.text) }),
+    }
+  }
   function marks(input: unknown): readonly PMMark[] {
     const source = array(input)
-    if (source.length > Object.keys(markSpecs).length) badDocument()
+    if (source.length > 64) badDocument()
     let decoded = PMMark.none
     const seen = new Set<string>()
+    const styles: Record<string, string> = {}
+    let expected = 0
     for (const run of source) {
       visit(0)
       const mark = record(run)
-      if (typeof mark.type !== "string" || !Object.hasOwn(markSpecs, mark.type) || seen.has(mark.type)) badDocument()
-      seen.add(mark.type)
-      const markType = editorSchema.marks[mark.type as Mark["type"]]
-      if (mark.type === "link") {
+      const type = mark.type === "extension" ? plain(mark.name) : plain(mark.type)
+      if (seen.has(type)) badDocument()
+      seen.add(type)
+      if (type === "link") {
         const href = safeLink(plain(mark.href), policy?.linkPolicy)
         if (!href) badDocument()
         const title = optionalString(mark.title, 1024)
         if (title !== undefined) plain(title)
-        decoded = markType.create({ href, title }).addToSet(decoded)
-      } else if (isChoice(mark.type, styleMarks)) {
-        if (!preset(mark.type, plain(mark.value))) badDocument()
-        decoded = markType.create({ value: mark.value }).addToSet(decoded)
-      } else {
-        decoded = markType.create().addToSet(decoded)
-      }
+        if (schema.marks.link) {
+          decoded = schema.marks.link.create({ href, title }).addToSet(decoded)
+          expected++
+        }
+      } else if (isChoice(type, styleMarks)) {
+        const value = preset(type, plain(mark.value))
+        if (!value) badDocument()
+        if (type === "highlight") {
+          decoded = schema.marks.highlight.create({ color: value }).addToSet(decoded)
+          expected++
+        } else styles[styleAttributes[type]] = value
+      } else if (isChoice(type, plainMarks)) {
+        if (!schema.marks[type]) continue
+        decoded = schema.marks[type].create().addToSet(decoded)
+        expected++
+      } else if (mark.type === "extension" && schema.marks[type] && !defaultEditorSchema().marks[type]) {
+        const attrs = mark.attrs === undefined ? undefined : record(mark.attrs)
+        if (attrs) plain(JSON.stringify(attrs))
+        decoded = schema.marks[type].create(attrs).addToSet(decoded)
+        expected++
+      } else badDocument()
     }
-    if (decoded.length !== source.length) badDocument()
+    if (Object.keys(styles).length) {
+      decoded = schema.marks.textStyle.create(styles).addToSet(decoded)
+      expected++
+    }
+    if (decoded.length !== expected) badDocument()
     return decoded
   }
   function inline(value: unknown, depth: number): PMNode[] {
@@ -309,14 +233,15 @@ export function readJSON(input: unknown, policy?: EditorPolicies): PMNode {
         case "text": {
           const text = plain(node.text)
           if (!text) badDocument()
-          return editorSchema.text(text, node.marks === undefined ? undefined : marks(node.marks))
+          return schema.text(text, node.marks === undefined ? undefined : marks(node.marks))
         }
-        case "hardBreak": return editorSchema.nodes.hard_break.create()
+        case "hardBreak": return schema.nodes.hardBreak.create()
+        case "extension": return extensionNode(node.content, depth + 1, true)
         case "mention": {
           const id = validateId(plain(node.id))
           const label = plain(node.label)
           if (!label || label.length > 200) badDocument()
-          return editorSchema.nodes.mention.create({ id, label })
+          return schema.nodes.mention.create({ id, label })
         }
         default: return badDocument()
       }
@@ -324,7 +249,7 @@ export function readJSON(input: unknown, policy?: EditorPolicies): PMNode {
   }
   function blocks(value: unknown, depth: number, fill = true): PMNode[] {
     const children = array(value).map((input) => block(input, depth))
-    return children.length || !fill ? children : [editorSchema.nodes.paragraph.create()]
+    return children.length || !fill ? children : [schema.nodes.paragraph.create()]
   }
   function block(input: unknown, depth: number): PMNode {
     visit(depth)
@@ -336,15 +261,15 @@ export function readJSON(input: unknown, policy?: EditorPolicies): PMNode {
         if (align !== undefined && !isChoice(align, alignments)) badDocument()
         if (dir !== undefined && !isChoice(dir, directions)) badDocument()
         if (node.type === "heading" && !validLevel(level)) badDocument()
-        return editorSchema.nodes[node.type].createChecked({ align, dir, level }, inline(node.content, depth + 1))
+        return schema.nodes[node.type].createChecked({ textAlign: align, dir, level }, inline(node.content, depth + 1))
       }
-      case "quote": return editorSchema.nodes.blockquote.createChecked(null, blocks(node.blocks, depth + 1))
-      case "rule": return editorSchema.nodes.horizontal_rule.create()
+      case "quote": return schema.nodes.blockquote.createChecked(null, blocks(node.blocks, depth + 1))
+      case "rule": return schema.nodes.horizontalRule.create()
       case "codeBlock": {
         const language = optionalString(node.language, 32)
         if (language !== undefined && !validLanguage(language)) badDocument()
         const text = plain(node.text)
-        return editorSchema.nodes.code_block.createChecked({ language }, text ? editorSchema.text(text) : undefined)
+        return schema.nodes.codeBlock.createChecked({ language }, text ? schema.text(text) : undefined)
       }
       case "image": {
         const id = validateId(plain(node.id), ids)
@@ -354,7 +279,10 @@ export function readJSON(input: unknown, policy?: EditorPolicies): PMNode {
         const title = optionalString(node.title, 1024)
         if (title !== undefined) plain(title)
         if (alt.length > 2048) badDocument()
-        return editorSchema.nodes.image.create({ id, src, alt, title })
+        const { width, height, align } = node
+        if (!validDimensions(width) || !validDimensions(height) ||
+          (align !== undefined && !isChoice(align, ["start", "center", "end"] as const))) badDocument()
+        return schema.nodes.image.create({ id, src, alt, title, width, height, align })
       }
       case "list": {
         if (!isChoice(node.kind, ["bullet", "ordered", "task"] as const)) badDocument()
@@ -366,39 +294,55 @@ export function readJSON(input: unknown, policy?: EditorPolicies): PMNode {
           const id = validateId(plain(item.id), ids)
           if (item.checked !== undefined && (kind !== "task" || typeof item.checked !== "boolean")) badDocument()
           const content = blocks(item.blocks, depth + 2)
-          if (content[0]?.type !== editorSchema.nodes.paragraph) content.unshift(editorSchema.nodes.paragraph.create())
-          return editorSchema.nodes.list_item.createChecked({ id, checked: kind === "task" ? item.checked ?? false : null }, content)
+          if (content[0]?.type !== schema.nodes.paragraph) content.unshift(schema.nodes.paragraph.create())
+          return schema.nodes[kind === "task" ? "taskItem" : "listItem"].createChecked(
+            { id, checked: kind === "task" ? item.checked ?? false : null }, content,
+          )
         })
         if (!children.length) badDocument()
-        return editorSchema.nodes[`${kind}_list`].createChecked({ order: node.start }, children)
+        return schema.nodes[`${kind}List`].createChecked({ start: node.start }, children)
       }
       case "table": {
         const id = validateId(plain(node.id), ids)
-        let width: number | undefined
         const rows = array(node.rows).map((input) => {
           visit(depth + 1)
           const row = record(input)
           const rowId = validateId(plain(row.id), ids)
-          const cells = array(row.cells)
-          width ??= cells.length
-          if (!width || width !== cells.length) badDocument()
-          return editorSchema.nodes.table_row.createChecked({ id: rowId }, cells.map((input) => {
+          return schema.nodes.tableRow.createChecked({ id: rowId }, array(row.cells).map((input) => {
             visit(depth + 2)
             const cell = record(input)
             const cellId = validateId(plain(cell.id), ids)
             if (typeof cell.header !== "boolean") badDocument()
-            const type = cell.header ? editorSchema.nodes.table_header : editorSchema.nodes.table_cell
-            return type.createChecked({ id: cellId }, blocks(cell.blocks, depth + 3))
+            const type = cell.header ? schema.nodes.tableHeader : schema.nodes.tableCell
+            const colspan = cell.colspan ?? 1
+            const rowspan = cell.rowspan ?? 1
+            if (!validSpan(colspan) || !validSpan(rowspan)) badDocument()
+            const colwidth = cell.colwidth === undefined ? null : array(cell.colwidth)
+            if (colwidth && (colwidth.length !== colspan || colwidth.some(value => !validDimensions(value)))) badDocument()
+            return type.createChecked({ id: cellId, colspan, rowspan, colwidth }, blocks(cell.blocks, depth + 3))
           }))
         })
-        if (!rows.length) badDocument()
-        return editorSchema.nodes.table.createChecked({ id }, rows)
+        if (!rows.length || rows.some(row => row.childCount > 1000) || rows.length > 1000) badDocument()
+        const table = schema.nodes.table.createChecked({ id }, rows)
+        checkTableGeometry(table)
+        return table
       }
+      case "details": {
+        if (node.open !== undefined && typeof node.open !== "boolean") badDocument()
+        return schema.nodes.details.createChecked({ open: node.open ?? false }, [
+          schema.nodes.detailsSummary.createChecked(null, inline(node.summary, depth + 1)),
+          schema.nodes.detailsContent.createChecked(null, blocks(node.blocks, depth + 1)),
+        ])
+      }
+      case "callout":
+        if (!isChoice(node.kind, ["note", "warning", "success"] as const)) badDocument()
+        return schema.nodes.callout.createChecked({ kind: node.kind }, blocks(node.blocks, depth + 1))
+      case "extension": return extensionNode(node.content, depth + 1, false)
       default: return badDocument()
     }
   }
 
-  return editorSchema.nodes.doc.createChecked(null, blocks(source.blocks, 0))
+  return schema.nodes.doc.createChecked(null, blocks(source.blocks, 0))
 }
 
 const fallbackIds = new WeakMap<PMNode, string>()
@@ -409,25 +353,22 @@ function nodeId(node: PMNode): string {
   return id
 }
 
-const structuralTypes = new Set(["list_item", "image", "table", "table_row", "table_header", "table_cell"])
+const structuralTypes = new Set(["listItem", "taskItem", "image", "table", "tableRow", "tableHeader", "tableCell"])
 export function ensureDocumentIds(doc: PMNode): PMNode {
   const seen = new Set<string>()
-  function assign(node: PMNode, parent?: PMNode): PMNode {
+  function assign(node: PMNode): PMNode {
     let result = node
     if (structuralTypes.has(node.type.name)) {
       let id = nodeId(node)
       if (seen.has(id)) id = newStructuralId()
       seen.add(id)
-      const checked = node.type.name === "list_item" ? parent?.type.name === "task_list" ? node.attrs.checked ?? false : null : undefined
-      if (id !== node.attrs.id || (checked !== undefined && checked !== node.attrs.checked)) {
-        result = node.type.create({ ...node.attrs, id, ...(checked !== undefined && { checked }) }, node.content, node.marks)
-      }
+      if (id !== node.attrs.id) result = node.type.create({ ...node.attrs, id }, node.content, node.marks)
     }
-    if (!node.childCount) return result
+    if (!node.childCount || node.isTextblock) return result
     const children: PMNode[] = []
     let changed = false
     node.forEach((child) => {
-      const next = assign(child, node)
+      const next = assign(child)
       children.push(next)
       changed ||= child !== next
     })
@@ -441,39 +382,75 @@ function mapChildren<T>(node: PMNode, visit: (child: PMNode) => T): T[] {
   node.forEach((child) => result.push(visit(child)))
   return result
 }
-function writeMark(mark: PMMark): Mark {
-  const type = mark.type.name as Mark["type"]
-  if (type === "link") return { type, href: mark.attrs.href, ...(mark.attrs.title != null && { title: mark.attrs.title }) }
-  if (isChoice(type, styleMarks)) return { type, value: mark.attrs.value }
-  return { type }
+function canonicalCss(value: string) {
+  const rgb = /^rgb\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\)$/.exec(value)
+  return rgb ? `#${rgb.slice(1).map(channel => Number(channel).toString(16).padStart(2, "0")).join("")}`
+    : value.toLowerCase().replace(/["']/g, "").replace(/,\s*/g, ",").trim()
+}
+
+export function styleToken(type: StyledMark, value: unknown) {
+  if (typeof value !== "string") return undefined
+  const canonical = canonicalCss(value)
+  return Object.entries(stylePresets[type]).find(([, css]) => canonicalCss(css) === canonical)?.[0]
+}
+
+export function publicMarkTypes(mark: PMMark): Mark["type"][] {
+  if (mark.type.name === "textStyle") return styleMarks.filter(type => type !== "highlight" && !!styleToken(type, mark.attrs[styleAttributes[type]]))
+  if (mark.type.name === "highlight") return ["highlight"]
+  return isChoice(mark.type.name, plainMarks) ? [mark.type.name] : ["extension"]
+}
+
+function writeMarks(marks: readonly PMMark[]): Mark[] {
+  return marks.flatMap<Mark>(mark => publicMarkTypes(mark).flatMap<Mark>(type => {
+    if (type === "extension") return [{ type, name: mark.type.name, ...(Object.keys(mark.attrs).length > 0 && { attrs: mark.attrs }) }]
+    if (type === "link") return [{ type, href: mark.attrs.href, ...(mark.attrs.title != null && { title: mark.attrs.title }) }]
+    if (isChoice(type, styleMarks)) {
+      const css = mark.attrs[styleAttributes[type]]
+      const value = type === "highlight" && css == null ? "yellow" : styleToken(type, css)
+      return value ? [{ type, value }] : []
+    }
+    return [{ type }]
+  })).sort((a, b) => markOrder.indexOf(a.type) - markOrder.indexOf(b.type))
+}
+
+function writeInline(node: PMNode): Inline[] {
+  return mapChildren<Inline>(node, child => {
+    if (child.type.name === "mention") return { type: "mention", id: child.attrs.id, label: child.attrs.label ?? child.attrs.id }
+    if (child.type.name === "hardBreak") return { type: "hardBreak" }
+    if (!child.isText) return { type: "extension", content: child.toJSON() }
+    const marks = writeMarks(child.marks)
+    return { type: "text", text: child.text ?? "", ...(marks.length > 0 && { marks }) }
+  })
 }
 function writeBlock(node: PMNode): Block {
   const name = node.type.name
-  const { align, dir, level, language, src, alt, title } = node.attrs
+  const { textAlign: align, dir, level, language, src, alt, title, width, height } = node.attrs
   let block: Block
   switch (name) {
     case "paragraph":
     case "heading": {
-      const content = mapChildren<Inline>(node, (child) => {
-        if (child.type.name === "mention") return { type: "mention", id: child.attrs.id, label: child.attrs.label }
-        if (child.type.name === "hard_break") return { type: "hardBreak" }
-        const marks = child.marks.map(writeMark)
-        return { type: "text", text: child.text ?? "", ...(marks.length && { marks }) }
-      })
+      const content = writeInline(node)
       const style = { ...(align != null && { align }), ...(dir != null && { dir }) }
       block = name === "heading" ? { type: name, content, level, ...style } : { type: name, content, ...style }
       break
     }
     case "blockquote": block = { type: "quote", blocks: writeBlocks(node) }; break
-    case "code_block": block = { type: "codeBlock", text: node.textContent, ...(language != null && { language }) }; break
-    case "horizontal_rule": block = { type: "rule" }; break
-    case "image": block = { type: "image", id: nodeId(node), src, alt, ...(title != null && { title }) }; break
-    case "bullet_list":
-    case "ordered_list":
-    case "task_list": {
-      const kind = name === "bullet_list" ? "bullet" : name === "ordered_list" ? "ordered" : "task"
+    case "codeBlock": block = { type: "codeBlock", text: node.textContent, ...(language != null && { language }) }; break
+    case "horizontalRule": block = { type: "rule" }; break
+    case "image": block = {
+      type: "image", id: nodeId(node), src, alt: alt ?? "", ...(title != null && { title }),
+      ...(width != null && { width }), ...(height != null && { height }), ...(node.attrs.align != null && { align: node.attrs.align }),
+    }; break
+    case "details": block = {
+      type: "details", ...(node.attrs.open && { open: true }), summary: writeInline(node.firstChild!), blocks: writeBlocks(node.lastChild!),
+    }; break
+    case "callout": block = { type: "callout", kind: node.attrs.kind, blocks: writeBlocks(node) }; break
+    case "bulletList":
+    case "orderedList":
+    case "taskList": {
+      const kind = name === "bulletList" ? "bullet" : name === "orderedList" ? "ordered" : "task"
       block = {
-        type: "list", kind, ...(kind === "ordered" && { start: node.attrs.order }),
+        type: "list", kind, ...(kind === "ordered" && { start: node.attrs.start }),
         items: mapChildren(node, (item) => ({
           id: nodeId(item), blocks: writeBlocks(item),
           ...(kind === "task" && { checked: item.attrs.checked === true }),
@@ -486,24 +463,29 @@ function writeBlock(node: PMNode): Block {
         type: "table", id: nodeId(node),
         rows: mapChildren(node, (row) => ({
           id: nodeId(row),
-          cells: mapChildren(row, (cell) => ({ id: nodeId(cell), header: cell.type.name === "table_header", blocks: writeBlocks(cell) })),
+          cells: mapChildren(row, cell => ({
+            id: nodeId(cell), header: cell.type.name === "tableHeader", blocks: writeBlocks(cell),
+            ...(cell.attrs.colspan > 1 && { colspan: cell.attrs.colspan }),
+            ...(cell.attrs.rowspan > 1 && { rowspan: cell.attrs.rowspan }),
+            ...(cell.attrs.colwidth && { colwidth: cell.attrs.colwidth }),
+          })),
         })),
       }
       break
     }
-    default: return badDocument()
+    default: return { type: "extension", content: node.toJSON() }
   }
   return block
 }
 function writeBlocks(node: PMNode): Block[] {
-  const blocks = mapChildren(node, (child) => child.type.name === "upload" ? null : writeBlock(child)).filter((block) => block !== null)
+  const blocks = mapChildren(node, writeBlock)
   return blocks.length ? blocks : [{ type: "paragraph", content: [] }]
 }
 export function writeJSON(node: PMNode): DocumentV1 {
   return { version: 1, type: "doc", blocks: writeBlocks(node) }
 }
 
-const allowedTags = new Set("p div span h1 h2 h3 h4 h5 h6 br strong b em i u s strike del sub sup code pre blockquote ul ol li a img figure table thead tbody tfoot tr th td hr".split(" "))
+const allowedTags = new Set("p div span mark aside details summary h1 h2 h3 h4 h5 h6 br strong b em i u s strike del sub sup code pre blockquote ul ol li a img figure table thead tbody tfoot tr th td hr".split(" "))
 const discardTags = new Set("script style iframe object embed svg math meta link base head form input textarea select button template noscript video audio canvas".split(" "))
 const htmlNamespace = "http://www.w3.org/1999/xhtml"
 
@@ -599,6 +581,12 @@ export function cleanHTML(input: string, owner: Document, policy?: EditorPolicie
       if (!src) return
       element.setAttribute("src", src)
       element.setAttribute("alt", (source.getAttribute("alt") ?? "").slice(0, 2048))
+      const align = source.getAttribute("data-rte-align")
+      if (isChoice(align, ["start", "center", "end"] as const)) element.setAttribute("data-rte-align", align)
+      for (const key of ["width", "height"]) {
+        const value = source.getAttribute(key)
+        if (value !== null && validDimensions(Number(value))) element.setAttribute(key, String(Number(value)))
+      }
     }
     if (tag === "a" || tag === "img") {
       const title = source.getAttribute("title")
@@ -608,22 +596,43 @@ export function cleanHTML(input: string, owner: Document, policy?: EditorPolicie
       const raw = source.getAttribute("start")
       if (raw !== null && /^\d{1,9}$/.test(raw)) element.setAttribute("start", raw)
     }
+    if (tag === "td" || tag === "th") {
+      for (const key of ["colspan", "rowspan"]) {
+        const value = Number(source.getAttribute(key))
+        if (validSpan(value)) element.setAttribute(key, String(value))
+      }
+      const widths = source.getAttribute("data-colwidth") ?? source.getAttribute("colwidth")
+      if (widths && widths.split(",").every(width => validDimensions(Number(width)))) element.setAttribute("colwidth", widths)
+    }
+    if (tag === "aside" && isChoice(source.getAttribute("data-rte-callout"), ["note", "warning", "success"] as const)) {
+      element.setAttribute("data-rte-callout", source.getAttribute("data-rte-callout")!)
+    }
+    if (tag === "details" && source.hasAttribute("open")) element.setAttribute("open", "")
+    if (tag === "div" && source.getAttribute("data-type") === "detailsContent") element.setAttribute("data-type", "detailsContent")
     if (tag === "li") {
       const checked = source.getAttribute("data-rte-checked") ?? source.getAttribute("data-checked")
-      if (checked === "true" || checked === "false") element.setAttribute("data-rte-checked", checked)
+      if (checked === "true" || checked === "false") {
+        element.setAttribute("data-type", "taskItem")
+        element.setAttribute("data-checked", checked)
+      }
       else {
-        const checkbox = Array.from(source.children).find((child) => child.matches('input[type="checkbox"]'))
-        if (checkbox) element.setAttribute("data-rte-checked", String(checkbox.hasAttribute("checked")))
+        const checkbox = Array.from(source.children).find((child) => child.matches('input[type=checkbox]'))
+        if (checkbox) {
+          element.setAttribute("data-type", "taskItem")
+          element.setAttribute("data-checked", String(checkbox.hasAttribute("checked")))
+        }
       }
     }
-    if (tag === "ul" && (source.hasAttribute("data-rte-task-list") || Array.from(source.children).some((child) => child.matches('li[data-rte-checked], li[data-checked]') || Array.from(child.children).some((input) => input.matches('input[type="checkbox"]'))))) {
-      element.setAttribute("data-rte-task-list", "")
+    if (tag === "ul" && (source.hasAttribute("data-rte-task-list") || source.getAttribute("data-type") === "taskList" || Array.from(source.children).some((child) => child.matches('li[data-rte-checked], li[data-checked]') || Array.from(child.children).some((input) => input.matches('input[type=checkbox]'))))) {
+      element.setAttribute("data-type", "taskList")
     }
     const directChild = source.firstElementChild
     if (tag === "pre") {
       const language = validLanguage(source.getAttribute("data-rte-language") ?? directChild?.className.match(/(?:^|\s)language-([\w+-]+)/)?.[1])
-      if (language) element.setAttribute("data-rte-language", language)
-      element.append(inert.createTextNode(source.textContent ?? ""))
+      const code = inert.createElement("code")
+      if (language) code.className = `language-${language}`
+      code.append(inert.createTextNode(source.textContent ?? ""))
+      element.append(code)
       parent.append(element)
       return
     }
@@ -636,7 +645,7 @@ export function cleanHTML(input: string, owner: Document, policy?: EditorPolicie
         !Array.from(source.children).some((child) => ["div", "p", "ul", "ol", "blockquote", "table"].includes(child.localName)) ? inert.createElement("p") : element
       if (source.hasAttribute("data-rte-whitespace")) target.setAttribute("data-rte-whitespace", "")
       if (isChoice(dir, directions)) target.setAttribute("dir", dir)
-      if (isChoice(logicalAlign, alignments)) target.setAttribute("data-rte-align", logicalAlign)
+      if (isChoice(logicalAlign, alignments)) target.style.textAlign = logicalAlign
       if (target !== element) {
         children(target)
         parent.append(target)
@@ -644,17 +653,19 @@ export function cleanHTML(input: string, owner: Document, policy?: EditorPolicie
       }
     }
     if (!clipboard && tag === "span") {
-      const mentionId = source.getAttribute("data-rte-mention")
+      const mentionId = source.getAttribute("data-rte-mention") ?? (source.getAttribute("data-type") === "mention" ? source.getAttribute("data-id") : null)
       const label = source.textContent?.replace(/^@/, "")
       if (validId(mentionId) && label && label.length <= 200) {
-        element.setAttribute("data-rte-mention", mentionId)
+        element.setAttribute("data-type", "mention")
+        element.setAttribute("data-id", mentionId)
+        element.setAttribute("data-label", label)
         element.textContent = `@${label}`
         parent.append(element)
         return
       }
     }
     let content = element
-    if (["span", "p", "div", "b", "strong", "i", "em", "a"].includes(tag)) {
+    if (["span", "mark", "p", "div", "b", "strong", "i", "em", "a"].includes(tag)) {
       const nativeStyle = source.style
       const decoration = nativeStyle.textDecorationLine || nativeStyle.textDecoration
       const tags = [
@@ -675,8 +686,9 @@ export function cleanHTML(input: string, owner: Document, policy?: EditorPolicie
           const raw = source.getAttribute(attr)
           const value = preset(mark, raw) ? raw : tokenForStyle(inert, mark, nativeStyle.getPropertyValue(styleProperties[mark]))
           if (!value) continue
-          const nested = inert.createElement("span")
-          nested.setAttribute(attr, value)
+          const nested = inert.createElement(mark === "highlight" ? "mark" : "span")
+          nested.style.setProperty(styleProperties[mark], preset(mark, value)!)
+          if (mark === "highlight") nested.setAttribute("data-color", preset(mark, value)!)
           content.append(nested)
           content = nested
         }
@@ -689,17 +701,58 @@ export function cleanHTML(input: string, owner: Document, policy?: EditorPolicie
   return result
 }
 
+function checkTableGeometry(table: PMNode) {
+  let maxWidth = 0
+  const rowWidths = Array<number>(table.childCount).fill(0)
+  table.forEach((row, _offset, index) => {
+    row.forEach(cell => {
+      const { rowspan, colspan } = cell.attrs
+      if (!validSpan(rowspan) || !validSpan(colspan) || index + rowspan > rowWidths.length) badDocument()
+      for (let level = index; level < index + rowspan; level++) {
+        rowWidths[level] += colspan
+        maxWidth = Math.max(maxWidth, rowWidths[level])
+      }
+    })
+    if (maxWidth * table.childCount > MAX_ITEMS) badDocument()
+  })
+  if (!maxWidth || rowWidths.some(width => width !== maxWidth)) badDocument()
+  // This synchronous check keeps malformed persisted values out of the schema before table editing loads.
+  const occupied = new Uint8Array(maxWidth * table.childCount)
+  table.forEach((row, _offset, rowIndex) => {
+    let column = 0
+    row.forEach(cell => {
+      const { colspan, rowspan } = cell.attrs
+      while (column < maxWidth && occupied[rowIndex * maxWidth + column]) column++
+      if (column + colspan > maxWidth) badDocument()
+      for (let y = rowIndex; y < rowIndex + rowspan; y++) {
+        for (let x = column; x < column + colspan; x++) {
+          const position = y * maxWidth + x
+          if (occupied[position]) badDocument()
+          occupied[position] = 1
+        }
+      }
+      column += colspan
+    })
+  })
+}
+
 export function rectangularTables(doc: PMNode): PMNode {
+  const schema = doc.type.schema
   function normalize(node: PMNode): PMNode {
     if (!node.childCount) return node
     const children = mapChildren(node, normalize)
+    if (node.type.name === "table" && children.some(row => mapChildren(row, cell => cell.attrs.colspan > 1 || cell.attrs.rowspan > 1).some(Boolean))) {
+      const table = node.copy(Fragment.fromArray(children))
+      checkTableGeometry(table)
+      return table
+    }
     if (node.type.name === "table") {
       const width = children.reduce((max, row) => Math.max(max, row.childCount), 0)
       // Bound the size of a ragged imported table before padding it.
       if (width * children.length > MAX_ITEMS) badDocument()
       for (const [index, row] of children.entries()) {
         if (row.childCount === width) continue
-        const type = row.firstChild?.type ?? editorSchema.nodes.table_cell
+        const type = row.firstChild?.type ?? schema.nodes.tableCell
         const padding = Array.from({ length: width - row.childCount }, () => type.createAndFill()!)
         children[index] = row.copy(row.content.append(Fragment.fromArray(padding)))
       }
@@ -710,8 +763,8 @@ export function rectangularTables(doc: PMNode): PMNode {
   return normalize(doc)
 }
 
-export function readHTML(input: string, owner: Document, policy?: EditorPolicies): PMNode {
-  const doc = PMDOMParser.fromSchema(editorSchema).parse(cleanHTML(input, owner, policy))
+export function readHTML(input: string, owner: Document, policy?: EditorPolicies, schema: Schema = defaultEditorSchema()): PMNode {
+  const doc = PMDOMParser.fromSchema(schema).parse(cleanHTML(input, owner, policy), { preserveWhitespace: true })
   return ensureDocumentIds(rectangularTables(doc))
 }
 
@@ -735,8 +788,8 @@ function htmlSpec(spec: DOMOutputSpec, content: string): string {
   return `<${tag}${attrs}>${parts.map((part) => part === 0 ? content : htmlSpec(part as DOMOutputSpec, content)).join("")}</${tag}>`
 }
 const htmlNodes = new WeakMap<PMNode, string>()
-const previewNodes = new WeakMap<PMNode, string>()
 const highlightedLanguages = ["ts", "tsx", "js", "jsx", "json", "css", "html", "bash"] as const
+export type HighlightLanguage = typeof highlightedLanguages[number]
 export function highlightLanguage(language: unknown) {
   if (typeof language !== "string") return undefined
   const name = language.toLowerCase()
@@ -744,46 +797,64 @@ export function highlightLanguage(language: unknown) {
   if (name === "javascript") return "js"
   return highlightedLanguages.find(candidate => candidate === name)
 }
-function highlightedCode(node: PMNode, preview: boolean) {
-  const language = highlightLanguage(node.attrs.language)
-  if (!preview || !language) return htmlText(node.textContent)
-  const text = node.textContent
-  const lines = tokenize(text, language)
-  const html = lines.map((line) => line.map(({ text, kind }) =>
-    kind ? `<span data-code-token="${kind}">${htmlText(text)}</span>` : htmlText(text),
-  ).join("")).join("\n")
-  // The house code display tokenizer suppresses one terminal newline for its line numbers.
-  return text.endsWith("\n") ? `${html}\n` : html
+function projectionSpec(node: PMNode): DOMOutputSpec | undefined {
+  const { attrs } = node
+  switch (node.type.name) {
+    case "paragraph":
+    case "heading":
+      return [node.type.name === "paragraph" ? "p" : `h${attrs.level}`, {
+        "data-rte-whitespace": "", dir: attrs.dir, "data-rte-align": attrs.textAlign,
+        style: attrs.textAlign ? `text-align:${attrs.textAlign}` : null,
+      }, 0]
+    case "codeBlock": return ["pre", { "data-rte-language": attrs.language }, ["code", 0]]
+    case "image": return ["figure", { "data-slot": "rich-text-editor-image" }, ["img", {
+      src: attrs.src, alt: attrs.alt ?? "", title: attrs.title, "data-rte-id": attrs.id, width: attrs.width,
+      height: attrs.height, "data-rte-align": attrs.align,
+    }]]
+    case "table": return ["div", { "data-slot": "rich-text-editor-table-scroll", role: "region", "aria-label": "Table" },
+      ["table", { "data-slot": "rich-text-editor-table", "data-rte-id": attrs.id }, ["tbody", 0]]]
+    case "tableHeader":
+    case "tableCell": return [node.type.name === "tableHeader" ? "th" : "td", {
+      "data-rte-id": attrs.id, scope: node.type.name === "tableHeader" ? "col" : null,
+      colspan: attrs.colspan > 1 ? attrs.colspan : null, rowspan: attrs.rowspan > 1 ? attrs.rowspan : null,
+      "data-colwidth": attrs.colwidth?.join(","),
+    }, 0]
+    case "taskList": return ["ul", { "data-rte-task-list": "" }, 0]
+    case "taskItem": return ["li", {
+      "data-rte-id": attrs.id, "data-rte-checked": String(attrs.checked), "data-slot": "rich-text-editor-task-item",
+    }, 0]
+    case "mention": return ["span", { "data-slot": "rich-text-editor-mention", "data-rte-mention": attrs.id },
+      `@${attrs.label ?? attrs.id}`]
+    case "details": return ["details", { open: attrs.open ? "" : null }, 0]
+    default: return node.type.spec.toDOM?.(node)
+  }
 }
-function serializeHTML(node: PMNode, preview = false): string {
-  const cache = preview ? previewNodes : htmlNodes
-  const cached = cache.get(node)
+function serializeHTML(node: PMNode): string {
+  const cached = htmlNodes.get(node)
   if (cached !== undefined) return cached
   const type = node.type.name
-  if (type === "upload") return ""
   let html: string
   if (node.isText) html = htmlText(node.text ?? "")
-  else if (type === "code_block") html = highlightedCode(node, preview)
-  else html = mapChildren(node, (child) => serializeHTML(child, preview)).join("")
+  else html = mapChildren(node, serializeHTML).join("")
   if (type !== "doc" && !node.isText) {
-    const spec = node.type.spec.toDOM?.(node)
+    const spec = projectionSpec(node)
     if (spec) html = htmlSpec(spec, html)
   }
   for (let index = node.marks.length - 1; index >= 0; index--) {
     const mark = node.marks[index]!
-    const spec = mark.type.spec.toDOM?.(mark, node.isInline)
+    const spec = mark.type.name === "link"
+      ? ["a", { href: mark.attrs.href, title: mark.attrs.title, rel: "noreferrer noopener" }, 0] as DOMOutputSpec
+      : mark.type.spec.toDOM?.(mark, node.isInline)
     if (spec) html = htmlSpec(spec, html)
   }
-  cache.set(node, html)
+  htmlNodes.set(node, html)
   return html
 }
 export function writeHTML(node: PMNode): string {
   return serializeHTML(node) || "<p></p>"
 }
 
-export function writePreviewHTML(node: PMNode): string {
-  return serializeHTML(node, true) || "<p></p>"
-}
+export const writePreviewHTML = writeHTML
 
 const textBlocks = new WeakMap<PMNode, string>()
 export function documentText(doc: PMNode): string {
@@ -791,7 +862,8 @@ export function documentText(doc: PMNode): string {
   if (text !== undefined) return text
   if (doc.isTextblock) {
     text = doc.textBetween(0, doc.content.size, "", (leaf) => {
-      if (leaf.type.name === "hard_break") return "\n"
+      if (leaf.type.name === "hardBreak") return "\n"
+      if (leaf.type.name === "mention") return `@${leaf.attrs.label ?? leaf.attrs.id}`
       return leaf.type.spec.leafText?.(leaf) ?? ""
     })
   } else {
