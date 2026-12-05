@@ -1,17 +1,19 @@
-// After `next build`: copy the prerendered ⌘K search index (app/api/search) to public/search-index.json, so it is
-// served as a static file from the CDN (no function call, no ISR read) and the browser searches it locally.
+// After `next build`: make sure public/search-index.json (the ⌘K index, see app/api/search/route.ts) was written by
+// this build. Next normally writes it while prerendering the route; if a host's build keeps the prerendered body in
+// .next instead, copy it from there. Fails the build when neither exists, so search can't ship broken.
 import fs from "node:fs"
 import path from "node:path"
 
 const root = path.resolve(import.meta.dirname, "..")
-const from = path.join(root, ".next/server/app/api/search.body")
 const dest = path.join(root, "public/search-index.json")
+const body = path.join(root, ".next/server/app/api/search.body")
+const started = fs.statSync(path.join(root, ".next")).birthtimeMs || 0
 
-if (!fs.existsSync(from)) {
-  console.error("search-index: .next/server/app/api/search.body is missing; is app/api/search still prerendered (○)?")
+const fresh = fs.existsSync(dest) && fs.statSync(dest).mtimeMs >= started - 1000
+if (!fresh && fs.existsSync(body)) fs.copyFileSync(body, dest)
+if (!fs.existsSync(dest)) {
+  console.error("search-index: public/search-index.json was not written; is app/api/search still prerendered (○)?")
   process.exit(1)
 }
-const body = fs.readFileSync(from, "utf8")
-JSON.parse(body)
-fs.writeFileSync(dest, body)
-console.log(`search-index: ${Math.round(Buffer.byteLength(body) / 1024)} KB -> public/search-index.json`)
+JSON.parse(fs.readFileSync(dest, "utf8"))
+console.log(`search-index: ${Math.round(fs.statSync(dest).size / 1024)} KB in public/search-index.json`)
