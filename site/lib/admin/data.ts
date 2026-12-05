@@ -2,7 +2,7 @@ import "server-only"
 
 import { CRAWLER_CLIENTS } from "@site/lib/usage"
 
-import type { AgentsData, Bucket, DownloadRow, EventRow, EventsData, InstallsData, OverviewData, Period, Totals, TrafficData } from "./types"
+import type { AgentsData, AskData, AskRow, Bucket, DownloadRow, EventRow, EventsData, InstallsData, OverviewData, Period, Totals, TrafficData } from "./types"
 
 /**
  * What /admin reads. Two tables, both read-only from here:
@@ -276,6 +276,49 @@ export async function recentEvents(): Promise<EventsData> {
     }
   } catch (error) {
     return { sample: false, error: describe(error), eventLog: false, rows: [] }
+  }
+}
+
+/* ---------------------------------------------------------------- what people ask */
+
+const outcomeOf = (outcomes: string[]): AskRow["outcome"] =>
+  outcomes.includes("limit") ? "Limit" : outcomes.includes("error") ? "Error" : outcomes.includes("acted") ? "Did it"
+    : outcomes.includes("answered") ? "Answered" : "Running"
+
+/** The latest 500 Ask tasks, newest first, one row per task with every step folded in. */
+export async function recentAsks(): Promise<AskData> {
+  const empty = { tasks: 0, visitors: 0, cost: 0, rows: [] }
+  const sql = await database()
+  if (!sql) return { sample: false, error: missing, table: false, ...empty }
+  try {
+    const rows = await sql`select task, visitor, min(at)::text as at, max(country) as country,
+        coalesce(max(prompt), '') as prompt,
+        coalesce(array_agg(outcome order by step), '{}') as outcomes,
+        coalesce((array_agg(answer order by step desc) filter (where answer is not null))[1], '') as answer,
+        coalesce(array_remove(array_agg(array_to_string(tools, ',') order by step), ''), '{}') as tools,
+        count(*)::int as steps, sum(cost_microusd)::bigint as cost
+      from public.ask_log group by task, visitor order by min(at) desc limit 500`
+    const list = rows.map((row): AskRow => ({
+      id: `${s(row.task)}:${s(row.visitor)}`,
+      at: s(row.at),
+      visitor: s(row.visitor),
+      country: row.country ? s(row.country) : null,
+      prompt: s(row.prompt),
+      actions: (row.tools as string[]).flatMap((t) => t.split(",")).filter(Boolean),
+      answer: s(row.answer),
+      outcome: outcomeOf(row.outcomes as string[]),
+      steps: n(row.steps),
+      cost: n(row.cost),
+    }))
+    return {
+      sample: false, error: null, table: true, rows: list,
+      tasks: list.length, visitors: new Set(list.map((r) => r.visitor)).size, cost: list.reduce((sum, r) => sum + r.cost, 0),
+    }
+  } catch (error) {
+    if (error instanceof Error && /ask_log/.test(error.message) && /does not exist/.test(error.message)) {
+      return { sample: false, error: null, table: false, ...empty }
+    }
+    return { sample: false, error: describe(error), table: false, ...empty }
   }
 }
 

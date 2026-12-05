@@ -1,6 +1,6 @@
 "use client"
 
-import { Bot, Download, ExternalLink, Globe, LayoutDashboard, LogOut, ScrollText } from "lucide-react"
+import { Bot, Download, ExternalLink, Globe, LayoutDashboard, LogOut, MessageSquareText, ScrollText } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import * as React from "react"
@@ -31,6 +31,7 @@ const NAV = [
   { href: "/admin/installs", label: "Installs", Icon: Download },
   { href: "/admin/traffic", label: "Traffic", Icon: Globe },
   { href: "/admin/agents", label: "AI agents", Icon: Bot },
+  { href: "/admin/ask", label: "Ask", Icon: MessageSquareText },
   { href: "/admin/events", label: "Event log", Icon: ScrollText },
 ]
 

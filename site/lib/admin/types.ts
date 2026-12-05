@@ -68,3 +68,19 @@ export type AgentsData = Base & {
 export type EventRow = { id: string; at: string; kind: string; item: string; client: string; visitor: string | null; country: string | null; referrer: string | null; detail: string | null }
 
 export type EventsData = Base & { eventLog: boolean; rows: EventRow[] }
+
+/** One Ask task: what the visitor typed and what Ask did about it (db/ask.sql ask_log). */
+export type AskRow = {
+  id: string
+  at: string
+  visitor: string
+  country: string | null
+  prompt: string
+  actions: string[]
+  answer: string
+  outcome: "Did it" | "Answered" | "Limit" | "Error" | "Running"
+  steps: number
+  cost: number
+}
+
+export type AskData = Base & { table: boolean; rows: AskRow[]; tasks: number; visitors: number; cost: number }

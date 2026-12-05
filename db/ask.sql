@@ -91,4 +91,22 @@ begin
 end;
 $$;
 
+-- What people ask: one row per Ask step (step 1 carries the request text). Kept so the owner can see what
+-- visitors try. The text is cut to 500 characters with emails and long numbers removed before it is stored;
+-- the visitor code is the same daily code as above (it can't be turned back into an address). No IP is stored.
+create table if not exists public.ask_log (
+  task text not null,
+  step int not null check (step > 0),
+  visitor text not null,
+  at timestamptz not null default now(),
+  country text,
+  prompt text,
+  tools text[] not null default '{}',
+  answer text,
+  outcome text not null default 'running',
+  cost_microusd bigint not null default 0 check (cost_microusd >= 0),
+  primary key (task, visitor, step)
+);
+create index if not exists ask_log_at_idx on public.ask_log (at desc);
+
 commit;

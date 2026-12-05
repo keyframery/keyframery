@@ -6,6 +6,8 @@ import type { NextRequest } from "next/server"
 import { askConfig as backroomAsk } from "@/templates/backroom/ask-config"
 import { promptCode, TURN_MS } from "./server/continuation"
 import { generateAsk } from "./server/generation"
+import { recordAsk } from "./log"
+import { requestFacts } from "@site/lib/usage"
 import { modelInput, readBody, readChat } from "./server/messages"
 import { MAX_OUTPUT_TOKENS } from "./server/policy"
 import type { AskAvailability, HostedAskError, HostedAskErrorCode, HostedAskMetadata } from "@site/lib/ask/contract"
@@ -113,16 +115,24 @@ export async function POST(request: NextRequest) {
   // Check the UTF-8 bound before a call, then carry forward measured input usage when available.
   if (!fitsTaskInput(spent, input.inputBytes)) return errorResponse("limit", undefined, "task")
 
+  const visitor = visitorCode(config, session.id, day)
+  // What people ask (db/ask.sql ask_log): the request on step 1, then what each step did.
+  const log = { task: prompt, step, visitor, country: requestFacts(request.headers).country,
+    prompt: step === 1 ? chat.userText : undefined }
+
   try {
     const reservation = await reserveRun({
       task: prompt,
       step,
-      visitor: visitorCode(config, session.id, day),
+      visitor,
       now,
       siteBudget: siteBudget(),
     }, session.counts)
-    if (!reservation.ok) return reservation.reason === "replay" ? errorResponse("invalid")
-      : errorResponse("limit", reservation.retryAfter, reservation.reason === "daily" ? "daily" : undefined)
+    if (!reservation.ok) {
+      if (reservation.reason === "replay") return errorResponse("invalid")
+      await recordAsk({ ...log, outcome: "limit", answer: `Limit: ${reservation.reason}` })
+      return errorResponse("limit", reservation.retryAfter, reservation.reason === "daily" ? "daily" : undefined)
+    }
     const headers = new Headers(noStore)
     if (reservation.counts) headers.set("Set-Cookie", sessionCookie(config, { ...session, counts: reservation.counts }, now))
     const counts = reservation.counts ?? session.counts
@@ -153,7 +163,14 @@ export async function POST(request: NextRequest) {
         } catch {
           console.warn("Ask: usage settlement failed. The reservation stays charged.")
         }
+        await recordAsk({ ...log, cost: Math.ceil(charge + priorCost) })
       },
+      observe: (record) => recordAsk({
+        ...log,
+        tools: record.tools,
+        answer: record.text.trim() || undefined,
+        outcome: record.failed ? "error" : record.tools.length ? "acted" : "answered",
+      }),
     })
   } catch {
     return errorResponse("unavailable")

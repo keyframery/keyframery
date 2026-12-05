@@ -61,8 +61,11 @@ export function usageOf(usage: LanguageModelUsage): AskUsage | undefined {
   }
 }
 
+/** What one step did, as the visitor saw it: the tools it called, its text and whether it failed. */
+export type StepRecord = { tools: string[]; text: string; failed: boolean }
+
 export function generateAsk({
-  model, input, lastStep, canRetry, signal, headers, start, finish, settle,
+  model, input, lastStep, canRetry, signal, headers, start, finish, settle, observe,
 }: {
   model: LanguageModel
   input: NonNullable<Awaited<ReturnType<typeof modelInput>>>
@@ -73,6 +76,8 @@ export function generateAsk({
   start(attempt: number): AskMetadata
   finish(attempt: number, usage: AskUsage | undefined, hasToolCalls: boolean): AskMetadata
   settle?(attempt: number, usage: AskUsage): void | Promise<void>
+  /** Called once when the step's stream ends, before the response closes. */
+  observe?(record: StepRecord): void | Promise<void>
 }) {
   const stream = retryGeneration((attempt) => streamText({
     model,
@@ -102,13 +107,26 @@ export function generateAsk({
     },
   }), () => !signal.aborted && canRetry(), unavailable)
 
+  const record: StepRecord = { tools: [], text: "", failed: false }
+  let observed = false
   return createUIMessageStreamResponse({
     headers,
     stream: new ReadableStream({
       async pull(controller) {
         const next = await stream.next()
-        if (next.done) controller.close()
-        else controller.enqueue(next.value)
+        if (next.done) {
+          if (!observed) {
+            observed = true
+            await observe?.(record)
+          }
+          controller.close()
+          return
+        }
+        const chunk = next.value
+        if (chunk.type === "text-delta") record.text += chunk.delta
+        else if (chunk.type === "tool-input-available") record.tools.push(chunk.toolName)
+        else if (chunk.type === "error") record.failed = true
+        controller.enqueue(chunk)
       },
       async cancel() { await stream.return() },
     }),

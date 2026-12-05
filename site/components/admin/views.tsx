@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Chart, type ChartConfig } from "@/components/ui/chart"
 import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
 import { Stat, StatComparison, StatGroup, StatIcon, StatLabel, StatValue } from "@/components/ui/stat"
-import type { AgentsData, DownloadRow, EventRow, EventsData, InstallsData, TrafficData } from "@site/lib/admin/types"
+import type { AgentsData, AskData, AskRow, DownloadRow, EventRow, EventsData, InstallsData, TrafficData } from "@site/lib/admin/types"
 
 import { ago, count, countryName, dateTime, Notices, PageHeader, pageStack, PeriodSwitch, plural, RankCard, tickEvery } from "./kit"
 
@@ -246,6 +246,62 @@ export function EventsView({ data }: { data: EventsData }) {
         searchPlaceholder="Search pages, files and clients"
         emptyTitle="No events"
         emptyDescription={data.eventLog ? "Nothing has been recorded yet." : "Run db/analytics.sql to start the event log."}
+      />
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- what people ask */
+
+const OUTCOME_VARIANT: Record<AskRow["outcome"], "default" | "success" | "secondary" | "destructive"> = {
+  "Did it": "success", Answered: "default", Limit: "secondary", Error: "destructive", Running: "secondary",
+}
+const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(micro < 10_000 ? 4 : 2)}`
+
+export function AskView({ data }: { data: AskData }) {
+  const columns = React.useMemo<DataTableColumnDef<AskRow>[]>(
+    () => [
+      { id: "at", header: "When", accessor: (r) => r.at, cell: (r) => <span title={dateTime(r.at)} className="whitespace-nowrap text-muted-foreground tabular-nums">{ago(r.at)}</span> },
+      {
+        id: "prompt", searchable: true, header: "They asked", accessor: (r) => `${r.prompt} ${r.answer}`,
+        cell: (r) => (
+          <span className="block max-w-[56ch]">
+            <span className="block whitespace-normal">{r.prompt || <span className="text-muted-foreground">(no text)</span>}</span>
+            {r.answer && <span className="mt-1 line-clamp-2 block whitespace-normal text-muted-foreground">{r.answer}</span>}
+          </span>
+        ),
+      },
+      {
+        id: "outcome", header: "Result", accessor: (r) => r.outcome,
+        filter: { options: (["Did it", "Answered", "Limit", "Error", "Running"] as const).map((value) => ({ value })) },
+        cell: (r) => <Badge variant={OUTCOME_VARIANT[r.outcome]}>{r.outcome}</Badge>,
+      },
+      { id: "actions", searchable: true, header: "Actions", accessor: (r) => r.actions.join(" "), hideBelow: "md", cell: (r) => <span className="block max-w-[28ch] whitespace-normal font-mono text-[12px] text-muted-foreground">{r.actions.join(" → ")}</span> },
+      { id: "country", header: "Country", accessor: (r) => (r.country ? countryName(r.country) : "Unknown"), hideBelow: "lg", cell: (r) => muted(r.country ? countryName(r.country) : "Unknown") },
+      { id: "cost", header: "Cost", accessor: (r) => r.cost, hideBelow: "lg", cell: (r) => muted(dollars(r.cost)) },
+      { id: "visitor", header: "Visitor", accessor: (r) => r.visitor, hideBelow: "lg", cell: (r) => <span className="font-mono text-[12px] text-muted-foreground">{r.visitor.slice(0, 8)}</span> },
+    ],
+    [],
+  )
+  return (
+    <div className={pageStack}>
+      <PageHeader
+        title="Ask"
+        description={`What people asked Ask in the Backroom demo, newest first: ${plural(data.tasks, "task")} from ${plural(data.visitors, "visitor")}, ${dollars(data.cost)} in model cost. Emails and long numbers are removed before anything is stored.`}
+      />
+      <Notices sample={data.sample} error={data.error} />
+      <DataTable<AskRow>
+        label="Ask tasks"
+        data={data.rows}
+        columns={columns}
+        getRowId={(r) => r.id}
+        selectable={false}
+        defaultSort={{ id: "at", direction: "descending" }}
+        defaultPageSize={50}
+        pageSizes={[25, 50, 100]}
+        searchPlaceholder="Search what people asked"
+        emptyTitle="Nothing asked yet"
+        emptyDescription={data.table ? "Tasks appear here as soon as someone uses Ask." : "Run db/ask.sql to start recording."}
       />
     </div>
   )
