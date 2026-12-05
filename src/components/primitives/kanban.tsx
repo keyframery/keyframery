@@ -49,6 +49,7 @@ const motion = `
   from { opacity: 0; translate: 0 -4px; }
 }
 [data-drag-preview][data-kanban-preview][data-kanban-settling] {
+  animation: none;
   scale: 1;
   rotate: 0deg;
   transition: translate calc((200ms + 60ms * var(--kf-flourish,0)) * var(--kf-speed,1)) var(--kanban-settle-ease,var(--ease-house)),
@@ -60,6 +61,18 @@ const motion = `
   transition: opacity calc(140ms * var(--kf-speed,1)) var(--ease-house);
 }
 [data-slot=kanban-card][data-kanban-landing] { opacity: 0 !important; transition: none !important; }
+[data-slot=kanban-card][data-kanban-flip=from] {
+  translate: var(--kanban-flip-x) var(--kanban-flip-y);
+  transition: none !important;
+}
+[data-slot=kanban-card][data-kanban-flip=to] {
+  translate: 0 0;
+  transition: translate calc(240ms * var(--kf-speed,1)) var(--ease-house) !important;
+}
+[data-slot=kanban-card][data-kanban-flip=enter] {
+  animation: kf-kanban-enter calc(320ms * var(--kf-speed,1)) var(--ease-house) both;
+}
+@keyframes kf-kanban-enter { from { opacity: 0; translate: 0 6px; } }
 @media (prefers-reduced-motion: reduce) {
   [data-slot^=kanban], [data-drag-preview][data-kanban-preview] {
     transition: none !important;
@@ -67,77 +80,6 @@ const motion = `
   }
 }
 `
-
-type Instance = PrimitiveHandle<typeof kanban>["instance"]
-
-/* Committed moves glide: the cards' boxes are read before the board changes and again after it
-   paints, and every card that moved plays from its old place to its new one (FLIP). A rollback
-   from the application plays the same way, so a rejected move visibly returns. The card a pointer
-   dropped is skipped: its copy is already flying into place. New cards rise in. */
-function useCardFlip(instance: Instance) {
-  const before = React.useRef<Map<string, DOMRect> | null>(null)
-  const known = React.useRef<Set<string> | null>(null)
-  const dropped = React.useRef<Set<string>>(new Set())
-  React.useEffect(() => {
-    let previous = instance.get()
-    return instance.subscribe(() => {
-      const state = instance.get()
-      const last = previous
-      previous = state
-      if (last.drag?.pointer && !state.drag) dropped.current = new Set(last.drag.ids)
-      if (!last.drag && state.drag) dropped.current = new Set()
-      if (state.value.cardOrder === last.value.cardOrder) return
-      const root = globalThis.document?.getElementById(instance.id)
-      if (!root || root.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-      const boxes = new Map<string, DOMRect>()
-      for (const card of root.querySelectorAll<HTMLElement>("[data-slot=kanban-card][data-card-id]")) {
-        boxes.set(card.dataset.cardId!, card.getBoundingClientRect())
-      }
-      before.current = boxes
-      known.current = new Set(Object.keys(last.value.cards))
-    })
-  }, [instance])
-  React.useLayoutEffect(() => {
-    const boxes = before.current
-    if (!boxes) return
-    const state = instance.get()
-    const root = globalThis.document?.getElementById(instance.id)
-    if (!root) return
-    const cards = root.querySelectorAll<HTMLElement>("[data-slot=kanban-card][data-card-id]")
-    // Wait for the commit that shows the new order.
-    const changed = [...cards].some((card) => {
-      const box = boxes.get(card.dataset.cardId!)
-      if (!box) return true
-      const now = card.getBoundingClientRect()
-      return Math.abs(now.top - box.top) > 0.5 || Math.abs(now.left - box.left) > 0.5
-    }) || cards.length !== boxes.size
-    if (!changed) return
-    before.current = null
-    const styles = getComputedStyle(root)
-    const speed = Number.parseFloat(styles.getPropertyValue("--kf-speed")) || 1
-    const flourish = Number.parseFloat(styles.getPropertyValue("--kf-flourish")) || 0
-    const easing = styles.getPropertyValue(flourish > 0 ? "--ease-spring" : "--ease-house").trim() || "ease-out"
-    const skip = dropped.current
-    dropped.current = new Set()
-    const existed = known.current
-    for (const card of cards) {
-      const id = card.dataset.cardId!
-      if (skip.has(id) || typeof card.animate !== "function") continue
-      const box = boxes.get(id)
-      if (!box) {
-        if (existed && !existed.has(id) && state.value.cards[id]) {
-          card.animate([{ opacity: 0, translate: "0 6px" }, { opacity: 1, translate: "0 0" }], { duration: 320 * speed, easing })
-        }
-        continue
-      }
-      const now = card.getBoundingClientRect()
-      const dx = box.left - now.left
-      const dy = box.top - now.top
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
-      card.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: (240 + 60 * flourish) * speed, easing })
-    }
-  })
-}
 
 export function Kanban({
   value, defaultValue, onValueChange, selected, defaultSelected, onSelectedChange,
@@ -151,7 +93,6 @@ export function Kanban({
     allowCardDrag, allowColumnDrag, selectable, wipMode, density, windowing, visibleCardIds,
     saveState, revision, canApply, getId, onBlocked,
   })
-  useCardFlip(handle.instance)
   const { children, ...elementProps } = props
   const root = usePart(handle, "root", {}, {
     ...elementProps,
