@@ -4,6 +4,28 @@ heading: "Changelog"
 description: "Read what's new in Keyframery, from the Event Calendar and Svelte support to Agent Pointer. Find the release that added a component or changed a motion style."
 ---
 
+## 3.5: Kanban and Rich Text Editor
+
+December 2026
+
+Two new Workspace components for React, Vue and Svelte: a [Kanban](/docs/components/kanban) board and a [Rich Text Editor](/docs/components/rich-text-editor) built on Tiptap. Both are quiet at rest and show their controls when you reach for them.
+
+**Rich Text Editor**
+
+- **Everything a document needs.** Headings, lists and task lists, quotes, code blocks with syntax colours, tables, images, callouts, toggles, links, mentions, emoji, highlight and text colour, with Markdown shortcuts while you type.
+- **Out of the way until you need it.** A slim toolbar on the page, a menu over the text you select, `/` for blocks, and a `+` and drag handle beside each paragraph. Turn the toolbar off for a pure writing surface.
+- **Add your own features with props.** Pass `extensions`, turn built-ins on or off with `features`, and add your own buttons to the toolbar, the selection menu and `/` with one item shape. `onReady` hands you the Tiptap editor for anything else.
+- **Your format.** The value is JSON, HTML or Markdown, and every change can be cancelled before it lands. Tables, Markdown, find and replace and image resizing load only when they are used.
+- **Built on Tiptap's free MIT packages,** with Keyframery's own toolbar, menus and popovers, so React, Vue and Svelte share one editor core.
+
+**Kanban**
+
+- **Drag with a clear target.** A card lifts, the others make room, and column counts update while you aim. A column over its limit says so once.
+- **Every way to move.** Drag by pointer or touch (long-press on phones), pick up with the keyboard, move a selection, or use Move to.
+- **Your app stays in charge.** Saves go through your handler, and a failed save puts the cards back with a message and Retry.
+- **Big boards stay smooth.** Long columns render only the cards on screen.
+- **Agents can use it.** An AI agent reads the board through UI SDK's bridge and moves, adds and selects cards the way a person would.
+
 ## 3.4: Event Calendar, and Backroom for Vue and Svelte
 
 December 2026

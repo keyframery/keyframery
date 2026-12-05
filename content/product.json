@@ -98,6 +98,8 @@
   "new": {
     "agent-pointer": "2027-01-01",
     "event-calendar": "2027-01-03",
-    "backroom": "2027-01-03"
+    "backroom": "2027-01-03",
+    "kanban": "2027-01-06",
+    "rich-text-editor": "2027-01-06"
   }
 }
