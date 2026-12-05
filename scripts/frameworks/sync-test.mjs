@@ -50,6 +50,13 @@ export function syncSvelte(app = path.join(fw, "test/svelte/src"), slugs = svelt
     fs.cpSync(path.join(source, name), path.join(dest, name), { recursive: true })
   }
   fs.cpSync(path.join(source, "_lib"), lib, { recursive: true })
+  if (slugs.includes("rich-text-editor")) {
+    const examples = path.join(lib, "examples/rich-text-editor")
+    fs.mkdirSync(examples, { recursive: true })
+    for (const name of ["01-document.svelte", "02-comment-composer.svelte"]) {
+      fs.copyFileSync(path.join(fw, "bench/examples/svelte/rich-text-editor", name), path.join(examples, name))
+    }
+  }
 }
 
 export function sync() {

@@ -27,6 +27,9 @@
   const show = (s: string) => !slug || slug === s
 </script>
 
+{#if slug === "rich-text-editor-proof"}
+  <RichTextEditorProof />
+{:else}
 <main class="flex min-h-screen flex-col items-center gap-16 bg-[oklch(0.975_0_0)] px-8 py-16 text-foreground dark:bg-[oklch(0.125_0_0)]">
   {#if show("tabs")}
     <section data-demo="tabs" class="w-[420px] max-w-full">
@@ -191,7 +194,5 @@
     </section>
   {/if}
 
-  {#if slug === "rich-text-editor-proof"}
-    <RichTextEditorProof />
-  {/if}
 </main>
+{/if}

@@ -49,7 +49,7 @@ export function ReviewNotes() {
 
 ### Work with the editor instance
 
-`onReady` gives you the Tiptap `Editor` after it mounts. Use it for commands, selection, or a host feature such as the live outline in the [Document example](#document).
+`onReady` gives you the Tiptap `Editor` after it mounts. Use it for commands, selection, or a host feature such as the live outline in the [Document example](#document). In Vue, listen for `@ready` or read `editor` from the component's template ref. In Svelte, use `onReady` or `bind:instance`.
 
 ```tsx
 "use client"
@@ -85,13 +85,13 @@ Set `locale` for word and character segmentation, `dir` for reading direction, a
 
 ## Choose a draft format
 
-Keep the value format fixed for the life of the editor. Use a React key when switching draft identities. Pass `defaultValue` for an uncontrolled editor or `value` with `onValueChange` when the host owns the state. Accept the candidate synchronously before saving it. Call `details.cancel()` to refuse it.
+Keep the value format fixed for the life of the editor. Give each draft its own component key when switching drafts. Pass `defaultValue` for an uncontrolled editor or `value` with `onValueChange` when the host owns the state. Vue also exposes `@value-change`. Accept the candidate synchronously before saving it. Call `details.cancel()` to refuse it.
 
 Versioned JSON retains the supported structure, IDs, marks and directions. HTML is a sanitized semantic projection. Markdown preserves standard syntax for common marks, code, tasks and simple tables. Use `onImportWarning` to surface format loss, including style information or mention IDs that Markdown cannot carry.
 
 ## Save and upload
 
-The host owns persistence, conflict handling and send. Pass the current `saveState` and supply `onRetrySave` to show the Retry action. Keep the last acknowledged revision so the host can restore it when needed. The comment composer places a host-supplied `footerAction` next to the formatting tools. `uploadImage` receives the file, a stable ID, an abort signal and a progress callback. Uploads stay local until the editor has an allowed URL and alternative text. An explicitly decorative image uses empty alt text.
+The host owns persistence, conflict handling and send. Pass the current `saveState` and supply `onRetrySave` to show the Retry action. Keep the last acknowledged revision so the host can restore it when needed. The comment composer places a host-supplied `footerAction` next to the formatting tools. Pass a React child, Vue's `#footer-action` slot, or Svelte's `footerAction` snippet. `uploadImage` receives the file, a stable ID, an abort signal and a progress callback. Uploads stay local until the editor has an allowed URL and alternative text. An explicitly decorative image uses empty alt text.
 
 ## Agents
 

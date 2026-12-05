@@ -5,6 +5,7 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [svelte(), tailwindcss()],
+  publicDir: path.resolve(import.meta.dirname, "../../../public"),
   resolve: {
     alias: { "$lib": path.resolve(import.meta.dirname, "src/lib") },
     // Calendar examples also run from the separate framework bench directory.

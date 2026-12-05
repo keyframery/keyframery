@@ -3677,7 +3677,7 @@
     [
       "--rich-text-editor-min-height",
       "Minimum writing height",
-      "12rem in document, three lines in composer"
+      "Two lines for an empty document, three lines in composer"
     ],
     [
       "--rich-text-editor-popup",

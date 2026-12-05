@@ -1,11 +1,13 @@
-/* Run against the React lab by default. To verify another renderer, set KF_EDITOR_TARGETS
-   and KF_EDITOR_<RENDERER>_URL to a fixture exposing window.kfRichTextProof.
+/* Run against the React lab by default. Set KF_EDITOR_TARGETS=vue or svelte to use a
+   framework test app. KF_EDITOR_<RENDERER>_URL overrides the fixture URL.
    KF_EDITOR_CASES, KF_EDITOR_PROFILES, and KF_EDITOR_BROWSERS narrow the matrix.
-   Set KF_EDITOR_SKIP_LATENCY=1 when you are measuring input in a separate run.
-   The fixture's `example` query supports the document and comment examples.
-   KF_EDITOR_INSTALL_URL runs the portable smoke against a clean registry install. */
+   KF_EDITOR_COMPARE compares change transcripts and agent snapshots with a React JSON report.
+   Set KF_EDITOR_MEASURE_LATENCY=1 only when explicitly measuring input.
+   KF_EDITOR_INSTALL_URL runs the portable smoke against a clean registry install.
+   Set KF_EDITOR_INSTALL_NAME to label that report and KF_EDITOR_SSR=1 to check server HTML. */
 import assert from "node:assert/strict"
-import { mkdir, writeFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { loadavg } from "node:os"
 import path from "node:path"
 import { chromium, firefox, webkit } from "playwright-core"
@@ -18,26 +20,33 @@ const browserKinds = csv(process.env.KF_EDITOR_BROWSERS) ?? ["chromium"]
 const chosen = csv(process.env.KF_EDITOR_TARGETS) ?? ["react"]
 const only = new Set(csv(process.env.KF_EDITOR_CASES))
 const install = process.env.KF_EDITOR_INSTALL_URL
-const skipLatency = process.env.KF_EDITOR_SKIP_LATENCY === "1"
+const installName = process.env.KF_EDITOR_INSTALL_NAME ?? "installed"
+const compare = process.env.KF_EDITOR_COMPARE
+const skipLatency = process.env.KF_EDITOR_SKIP_LATENCY === "1" || process.env.KF_EDITOR_MEASURE_LATENCY !== "1"
 const profiles = {
   desktop: { width: 1280, height: 900 },
   dark: { width: 1280, height: 900, dark: true },
   touch: { width: 390, height: 844, mobile: true },
   reduced: { width: 390, height: 844, mobile: true, dark: true, reduced: true },
+  rtl: { width: 1280, height: 900, dir: "rtl" },
 }
 const compactCases = new Set([
   "BUBBLE", "SLASH", "BLOCK-MENU", "TABLE", "MENTION", "EMOJI", "LINK", "IMAGE-URL",
   "UPLOAD", "CODE-BLOCK", "FIND", "RESPONSIVE", "POPUP-MOTION", "ARIA", "CALLOUT", "COLOR", "HIGHLIGHT", "COMMENT-SEND",
+  "KEYBOARD", "SAVE", "LARGE-DOCUMENT", "TABLE-OF-CONTENTS",
 ])
+const rtlCases = new Set(["KEYBOARD", "NATIVE-INPUT", "LOCALE", "RESPONSIVE", "SLASH", "VALUE", "SAVE", "ARIA"])
+const localTargets = {
+  react: `http://localhost:${process.env.KF_LAB_PORT ?? 4811}/scripts/tests/fixtures/rich-text-editor-react.html`,
+  vue: `http://localhost:${process.env.KF_VUE_TEST_PORT ?? 4818}/#/rich-text-editor-proof/usage`,
+  svelte: `http://localhost:${process.env.KF_SVELTE_TEST_PORT ?? 4815}/#/rich-text-editor-proof`,
+}
 const timeout = Number(process.env.KF_EDITOR_TIMEOUT ?? 12_000)
 const mod = process.platform === "darwin" ? "Meta" : "Control"
 const browsers = { chromium, firefox, webkit }
 const declaredCases = new Set()
-const targets = Object.fromEntries(chosen.map(target => {
-  const port = process.env.KF_LAB_PORT || 4811
-  const local = target === "react" ? `http://localhost:${port}/scripts/tests/fixtures/rich-text-editor-react.html` : undefined
-  return [target, process.env[`KF_EDITOR_${target.toUpperCase()}_URL`] ?? local]
-}))
+const targets = Object.fromEntries(chosen.map(target =>
+  [target, process.env[`KF_EDITOR_${target.toUpperCase()}_URL`] ?? localTargets[target]]))
 
 // A 144×96 parcel label keeps image selection and the resize grips independently reachable.
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAJAAAABgCAIAAAB9tmz2AAAA7klEQVR42u3aIQ6AMAxA0Z0IAQJHuDkawy1whDOAwpGgSJu+5AtSuSfYlrVtXZSoZgmACZiAARMwASsBdh67fggYMAETMGBWE5iAAXsHG+epVMCAAQMGDBgwYMBs653DBAwYMGACBgwYMAEDBgyYgAFz+Rv5HhkYMGBJwWTTIWDABEzAgFlKYHJwzvYKERgwYP5hAgYMGDABAwYMmIABAwZMwIABA6a4YN3Q3z3f5t/nwIABA2YODBgwYObAgAEDZg4MGDBg5sCAAQMGBhgwYMXB5E2HgAETMAEDZimBCRgwBQwYMAETMGACJmDpuwBjjFd4xK8UkAAAAABJRU5ErkJggg==", "base64")
@@ -54,6 +63,34 @@ const doc = (...text) => ({
 const selector = part => `[data-slot="${slug}${part ? "-" + part : ""}"]`
 const normalizeError = error => String(error?.message ?? error).split("\n").slice(0, 23).join("\n")
 const frame = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())))
+const structuralId = /^(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|rte-[a-z0-9]+-\d+)$/i
+
+function transcript(changes) {
+  const ids = new Map()
+  function stableId(id) {
+    if (!structuralId.test(id)) return id
+    if (!ids.has(id)) ids.set(id, `structural-${ids.size + 1}`)
+    return ids.get(id)
+  }
+  return changes.map(({ value, ...event }) => {
+    const serialized = typeof value === "string"
+      ? value.replace(/(data-rte-id=")([^"]+)"/g, (_match, attr, id) => `${attr}${stableId(id)}"`)
+      : JSON.stringify(value, (key, entry) => key === "id" && typeof entry === "string" ? stableId(entry) : entry)
+    return { ...event, valueHash: createHash("sha256").update(serialized).digest("hex").slice(0, 16) }
+  })
+}
+
+async function headingIcons(menu) {
+  for (const level of [1, 2, 3]) {
+    const row = menu.getByRole("option", { name: `Heading ${level}`, exact: true })
+    assert.equal(await row.locator("kbd").textContent(), "#".repeat(level))
+    const icon = row.locator("svg").first()
+    assert.equal(await icon.getAttribute("width"), "16")
+    assert.equal(await icon.getAttribute("height"), "16")
+    assert.equal(await icon.getAttribute("stroke-width"), "1.5")
+    assert.equal(await icon.getAttribute("aria-hidden"), "true")
+  }
+}
 const latencySummary = raw => {
   const sorted = [...raw].sort((a, b) => a - b)
   const percentile = fraction => sorted[Math.ceil(fraction * sorted.length) - 1]
@@ -61,7 +98,7 @@ const latencySummary = raw => {
 }
 
 async function suite(browser, kind, target, profile, selected) {
-  const { width, height, mobile = false, dark = false, reduced = false } = profiles[profile]
+  const { width, height, mobile = false, dark = false, reduced = false, dir = "ltr" } = profiles[profile]
   const ctx = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 2,
@@ -71,14 +108,23 @@ async function suite(browser, kind, target, profile, selected) {
   })
   await ctx.route("https://example.com/rich-text-editor-test.png", route => route.fulfill({ body: png, contentType: "image/png" }))
   await ctx.route("https://example.com/tracking*", route => route.fulfill({ body: "Local link proof", contentType: "text/plain" }))
-  await ctx.addInitScript(dark => {
-    if (dark) document.addEventListener("DOMContentLoaded", () => document.documentElement.classList.add("dark"), { once: true })
-  }, dark)
+  await ctx.addInitScript(({ dark, dir }) => {
+    document.addEventListener("DOMContentLoaded", () => {
+      if (dark) document.documentElement.classList.add("dark")
+      document.documentElement.dir = dir
+    }, { once: true })
+  }, { dark, dir })
   const page = await ctx.newPage()
   page.setDefaultTimeout(timeout)
   const errors = []
   let currentCase = "BOOT"
   let navigation = 0
+  let configureCount = 0
+  let recordedChanges = []
+  const scripts = new Set()
+  page.on("response", response => {
+    if (response.request().resourceType() === "script") scripts.add(new URL(response.url()).pathname)
+  })
   page.on("framenavigated", frame => {
     if (frame === page.mainFrame()) navigation += 1
   })
@@ -96,17 +142,19 @@ async function suite(browser, kind, target, profile, selected) {
   }
   observeErrors(page)
   const results = []
-  const root = page.locator(`[data-rich-text-proof] ${selector("")}`).first()
+  const root = page.locator(install ? selector("") : `[data-rich-text-proof] ${selector("")}`).first()
   const editable = root.locator(selector("editable"))
   const document = root.locator(selector("document"))
   const toolbar = root.locator(selector("toolbar"))
   const staticTool = name => toolbar.getByRole("button", { name, exact: true }).filter({ visible: true })
   const activeMenu = () => page.getByRole("menu").filter({ visible: true })
   const click = locator => mobile ? locator.tap() : locator.click()
-  const shot = async name => {
+  const shot = async (name, capturedPage = page) => {
     if (process.env.KF_EDITOR_SCREENSHOTS === "0") return
-    const file = path.join(output, `${kind}-${target}-${width}-${dark ? "dark" : "light"}-${name}.png`)
-    await page.screenshot({ path: file, timeout, animations: "disabled" })
+    const theme = dark ? "dark" : "light"
+    const suffix = dir === "rtl" ? "-rtl" : reduced ? "-reduced" : ""
+    const file = path.join(output, `${kind}-${target}-${width}-${theme}${suffix}-${name}.png`)
+    await capturedPage.screenshot({ path: file, timeout, animations: "disabled" })
     return file
   }
   const pressed = name => staticTool(name).getAttribute("aria-pressed")
@@ -116,6 +164,9 @@ async function suite(browser, kind, target, profile, selected) {
   const text = () => editable.textContent()
   const html = () => editable.innerHTML()
   const changes = () => page.evaluate(() => window.kfRichTextProof.changes)
+  const recordChanges = async () => {
+    if (configureCount) recordedChanges.push(transcript(await changes()))
+  }
   const reasons = async () => (await changes()).map(({ reason, source, canceled }) => ({ reason, source, canceled }))
   const last = async (reason, source) => {
     const value = (await changes()).at(-1)
@@ -132,7 +183,7 @@ async function suite(browser, kind, target, profile, selected) {
     route.searchParams.set("example", name)
     try {
       await examplePage.goto(route.href, { waitUntil: "domcontentloaded", timeout: 60000 })
-      await run(examplePage)
+      return await run(examplePage)
     } finally {
       await examplePage.close()
     }
@@ -148,10 +199,12 @@ async function suite(browser, kind, target, profile, selected) {
   const ready = () => page.waitForFunction(() => typeof window.kfRichTextProof?.configure === "function", null, { timeout: 30_000 })
   const configure = async (options = {}) => {
     await ready()
+    await recordChanges()
+    configureCount++
     const epoch = await page.evaluate(options => {
-      window.kfRichTextProof.configure({ layout: "document", ...options })
+      window.kfRichTextProof.configure(options)
       return window.kfRichTextProof.state().epoch
-    }, options)
+    }, { layout: "document", dir, ...options })
     await page.locator(`[data-proof-epoch="${epoch}"]`).waitFor({ state: "attached" })
     await (options.readOnly || options.disabled ? document : editable).waitFor({ state: "visible" })
     await frame(page)
@@ -238,19 +291,25 @@ async function suite(browser, kind, target, profile, selected) {
     if ((selected.size && !selected.has(id)) || (skipLatency && id === "LATENCY")) return
     currentCase = id
     const beforeNavigation = navigation
+    configureCount = 0
+    recordedChanges = []
     let reloaded = false
     try {
+      if (!mobile && !install) await page.mouse.move(0, 0)
       let details
       try {
         details = await run()
       } catch (error) {
         // Vite may reload once after resolving the lazy Markdown codec for the first time.
-        if (navigation === beforeNavigation) throw error
+        if (install || navigation === beforeNavigation) throw error
         reloaded = true
+        configureCount = 0
+        recordedChanges = []
         await ready()
         details = await run()
       }
-      results.push({ id, name, status: "PASS", details, ...(reloaded ? { reloaded: true } : {}) })
+      await recordChanges()
+      results.push({ id, name, status: "PASS", details, transcript: recordedChanges, ...(reloaded ? { reloaded: true } : {}) })
     } catch (error) {
       results.push({
         id, name, status: "FAIL", error: normalizeError(error),
@@ -261,22 +320,86 @@ async function suite(browser, kind, target, profile, selected) {
     const result = results.at(-1)
     console.log(`${kind}/${target}/${profile} ${result.status} ${id} ${name}${result.error ? "\n" + result.error : ""}`)
   }
+  async function installedCase(id, name, run) {
+    await check(id, name, async () => {
+      scripts.clear()
+      const response = await page.goto(install, { waitUntil: "load", timeout: 60000 })
+      assert(response?.ok(), "Installed app serves a successful document response")
+      if (process.env.KF_EDITOR_SSR === "1") {
+        const serverHTML = await response.text()
+        assert.match(serverHTML, /<[a-z]+\b[^>]*data-slot="rich-text-editor"/i, "Editor root is in the server HTML")
+        assert.match(serverHTML, /<[a-z]+\b[^>]*data-slot="rich-text-editor-viewport"/i, "Editor viewport is in the server HTML")
+      }
+      await editable.waitFor()
+      const initialScripts = [...scripts].sort()
+      await editable.focus()
+      await press(`${mod}+a`)
+      await press("Backspace")
+      await run()
+      return { initialScripts, interactionScripts: [...scripts].filter(src => !initialScripts.includes(src)).sort() }
+    })
+  }
   try {
-    await page.goto(install || targets[target], { waitUntil: "commit", timeout: 60000 })
     if (install) {
-      const surface = page.locator(selector("editable")).first()
-      await surface.waitFor()
-      await surface.focus()
-      await page.keyboard.press(`${mod}+a`)
-      await type("Installed reply")
-      await page.keyboard.press(`${mod}+a`)
-      await press(`${mod}+b`)
-      assert.match(await surface.innerHTML(), /<strong>Installed reply<\/strong>/i)
-      await press(`${mod}+z`)
-      assert.doesNotMatch(await surface.innerHTML(), /<strong>/i)
-      results.push({ id: "INSTALL", name: "Installed registry smoke", status: "PASS" })
+      const slash = root.locator(selector("slash-menu"))
+      await installedCase("INSTALL", "Type, format and undo in the installed editor", async () => {
+        await type("Installed reply")
+        await press(`${mod}+a`)
+        await press(`${mod}+b`)
+        assert.equal(await editable.locator("strong").textContent(), "Installed reply")
+        await press(`${mod}+z`)
+        assert.equal(await editable.locator("strong").count(), 0)
+      })
+      await installedCase("INSTALL-SLASH", "Open slash suggestions and insert a heading", async () => {
+        await keys("/")
+        await headingIcons(slash)
+        await press("ArrowDown")
+        await press("Enter")
+        await type("Delivery window")
+        assert.equal(await editable.locator("h2").textContent(), "Delivery window")
+      })
+      await installedCase("INSTALL-FIND", "Load Find and highlight matching text", async () => {
+        await type("The revised collection window is Tuesday.")
+        await press(`${mod}+f`)
+        await root.locator(selector("find-bar")).getByRole("textbox", { name: "Find", exact: true }).fill("collection")
+        const match = editable.locator("[data-rte-find-current]")
+        assert.equal(await match.textContent(), "collection")
+        await press("Escape")
+        await root.locator(selector("find-bar")).waitFor({ state: "detached" })
+      })
+      await installedCase("INSTALL-TABLE", "Load table editing from the size picker", async () => {
+        await keys("/table")
+        await slash.getByRole("option", { name: "Table", exact: true }).waitFor()
+        await press("Enter")
+        const picker = root.locator(selector("table-picker"))
+        await click(picker.locator('[data-table-rows="2"][data-table-cols="2"]'))
+        const table = editable.getByRole("table")
+        await table.waitFor()
+        assert.equal(await table.getByRole("row").count(), 2)
+        await click(table.locator("td").first())
+        await press("Tab")
+        await type("North quay")
+        assert.equal(await table.locator("td").last().textContent(), "North quay")
+      })
+      await installedCase("INSTALL-IMAGE", "Insert an image and load its resize handles", async () => {
+        await keys("/image")
+        await slash.getByRole("option", { name: "Image", exact: true }).waitFor()
+        await press("Enter")
+        const dialog = root.locator(selector("image-dialog"))
+        await dialog.getByLabel("Image URL").fill("https://example.com/rich-text-editor-test.png")
+        await dialog.getByLabel("Alt text").fill("Delivery label")
+        await click(dialog.getByRole("button", { name: "Insert image" }))
+        await click(editable.getByRole("img", { name: "Delivery label" }))
+        await editable.locator('[data-resize-handle="bottom-right"]').waitFor({ state: "attached" })
+      })
+      await installedCase("INSTALL-MARKDOWN", "Load the Markdown codec on paste", async () => {
+        await paste(null, "## Delivery window\n\n**Ready** today.")
+        assert.equal(await editable.locator("h2").textContent(), "Delivery window")
+        assert.equal(await editable.locator("strong").textContent(), "Ready")
+      })
       return { target, profile, results, errors }
     }
+    await page.goto(targets[target], { waitUntil: "commit", timeout: 60000 })
     await ready()
     await root.waitFor()
 
@@ -750,7 +873,7 @@ async function suite(browser, kind, target, profile, selected) {
       const slash = root.locator(selector("slash-menu"))
       await keys("/")
       await slash.getByRole("option", { name: /Task list/i }).waitFor()
-      assert.equal(await slash.getByRole("option", { name: "Heading 1", exact: true }).locator("kbd").textContent(), "#")
+      await headingIcons(slash)
       assert((await slash.boundingBox()).height <= 321)
       const captured = await shot("slash-menu")
       assert(await slash.getByText("Blocks", { exact: true }).count(), "Group label is visible")
@@ -1000,9 +1123,11 @@ async function suite(browser, kind, target, profile, selected) {
     })
 
     await check("TABLE-OF-CONTENTS", "Document example outline tracks headings and navigates to the selection", async () => {
-      await example("document", async demo => {
+      return example("document", async demo => {
         const outline = demo.getByRole("navigation", { name: "On this page" })
         const heading = outline.getByRole("button", { name: "Shift handoff" })
+        await heading.waitFor()
+        const screenshot = await shot("document-example", demo)
         await heading.click()
         await demo.waitForFunction(() => {
           const anchor = window.getSelection()?.anchorNode
@@ -1010,17 +1135,19 @@ async function suite(browser, kind, target, profile, selected) {
         })
         await demo.keyboard.insertText("Updated ")
         await outline.getByRole("button", { name: "Updated Shift handoff" }).waitFor()
+        return { screenshot }
       })
     })
 
     await check("COMMENT-SEND", "Comment example sends the accepted draft with the host shortcut", async () => {
-      await example("comment", async demo => {
+      return example("comment", async demo => {
         const input = demo.locator(selector("editable"))
         const rail = demo.locator(selector("toolbar"))
         const send = demo.getByRole("button", { name: "Send", exact: true })
         await rail.locator('[data-command="bold"]').waitFor()
         assert.deepEqual(await rail.locator("[data-command]").evaluateAll(items => items.map(item => item.dataset.command)),
           ["bold", "italic", "link", "bulletList", "code", "more"])
+        const screenshot = await shot("comment-example", demo)
         const toolbarBox = await rail.boundingBox(), sendBox = await send.boundingBox()
         assert(Math.abs(toolbarBox.y + toolbarBox.height / 2 - (sendBox.y + sendBox.height / 2)) < 2)
         await input.focus()
@@ -1028,6 +1155,7 @@ async function suite(browser, kind, target, profile, selected) {
         await demo.getByRole("status").filter({ hasText: "Comment sent." }).waitFor()
         await frame(demo)
         assert.equal(await input.textContent(), "")
+        return { screenshot }
       })
     })
 
@@ -1158,6 +1286,7 @@ async function suite(browser, kind, target, profile, selected) {
       await page.locator('[data-proof-save="error"]').waitFor({ state: "attached" })
       assert.equal(await text(), "Last saved draft with unsaved changes")
       assert.match(await root.locator(selector("status")).textContent(), /Couldn.t save/)
+      const screenshot = await shot("save-error")
       await click(page.getByRole("button", { name: "Rollback failed draft" }))
       assert.equal(await text(), "Last saved draft")
       await page.evaluate(() => window.kfRichTextProof.failNextSave())
@@ -1166,6 +1295,7 @@ async function suite(browser, kind, target, profile, selected) {
       await root.locator(selector("status")).getByRole("button", { name: "Retry" }).click()
       await root.locator(selector("status") + '[data-save-state="saved"]').waitFor()
       assert.equal(await text(), "Last saved draft to retry")
+      return { screenshot }
     })
 
     await check("FEATURES", "Feature flags, heading levels, and StarterKit configuration", async () => {
@@ -1207,6 +1337,9 @@ async function suite(browser, kind, target, profile, selected) {
       await configure({ value: doc("Original"), customItems: true })
       await page.waitForFunction(() => !!window.kfRichTextProof.editorInfo())
       assert((await page.evaluate(() => window.kfRichTextProof.editorInfo())).extensions.includes("proofExtension"))
+      if (target === "vue" || target === "svelte") {
+        await page.waitForFunction(() => window.kfRichTextProof.instanceMatchesReady())
+      }
       assert.equal(await toolbar.locator(selector("separator")).count(), 1)
       await select(0, 8)
       await press(`${mod}+b`)
@@ -1237,7 +1370,13 @@ async function suite(browser, kind, target, profile, selected) {
       const changesMade = await reasons()
       await configure({ format: "html", value: "<pre><code>disabled here</code></pre>", customItems: true })
       await select(0, 0, "pre")
-      assert.equal(await staticTool("Proof update").isDisabled(), true)
+      const disabled = staticTool("Proof update")
+      assert.equal(await disabled.isDisabled(), true)
+      assert.equal(await disabled.getAttribute("aria-disabled"), "true")
+      await disabled.focus()
+      await press("Enter")
+      assert.equal(await editable.locator("pre").textContent(), "disabled here")
+      assert.deepEqual(await changes(), [])
       return { changes: changesMade }
     })
 
@@ -1321,7 +1460,41 @@ async function suite(browser, kind, target, profile, selected) {
       await configure({ readOnly: true, value: doc("Copyable order information") })
       const readOnly = (await snapshot()).find(element => element.component === slug && element.label === fixtureName)
       assert.deepEqual(readOnly?.actions, [])
-      return { exposed: entry.actions, denied: [noSend.error?.message, denied.error?.message], privateRead }
+      const { wordCount, characterCount, excerpt, activeMarks } = summaries[0]
+      return {
+        snapshot: { label: entry.label, value: entry.value, actions: entry.actions, wordCount, characterCount, excerpt, activeMarks, readOnly: readOnly.actions },
+        denied: [noSend.error?.message, denied.error?.message], privateRead,
+      }
+    })
+
+    await check("KEYBOARD", "Reach and operate the toolbar, slash menu and selection using only keys", async () => {
+      await page.reload({ waitUntil: "domcontentloaded" })
+      await configure({ toolbar: ["bold", "italic", "insert"] })
+      const focused = () => page.evaluate(() => document.activeElement?.dataset.command)
+      await press("Tab")
+      assert.equal(await focused(), "bold")
+      const next = dir === "rtl" ? "ArrowLeft" : "ArrowRight"
+      await press(next)
+      assert.equal(await focused(), "italic")
+      await press(next)
+      assert.equal(await focused(), "insert")
+      await press("Enter")
+      await activeMenu().waitFor()
+      await press("Escape")
+      await activeMenu().waitFor({ state: "hidden" })
+      assert.equal(await focused(), "insert")
+      await press("Tab")
+      assert(await editable.evaluate(el => el === el.ownerDocument.activeElement))
+      await keys("/")
+      await root.locator(selector("slash-menu")).getByRole("option", { name: "Heading 2", exact: true }).waitFor()
+      await press("ArrowDown")
+      await press("Enter")
+      await type("Collection windows")
+      assert.equal(await editable.locator("h2").textContent(), "Collection windows")
+      await press(`${mod}+a`)
+      await press(`${mod}+b`)
+      assert.equal(await editable.locator("h2 > strong").textContent(), "Collection windows")
+      await last("format", "keyboard")
     })
 
     await check("RESPONSIVE", "Composer/document, one-row toolbar, RTL, touch and reduced motion", async () => {
@@ -1440,6 +1613,27 @@ async function suite(browser, kind, target, profile, selected) {
       return { samples, idleFrames, hostLoad, boundary: "keydown to first requestAnimationFrame" }
     })
 
+    await check("LARGE-DOCUMENT", "Edit and undo in 1,000-block controlled JSON, HTML and Markdown documents", async () => {
+      const line = "Delivery status stays visible across all the release verification steps"
+      const lines = Array(1000).fill(line)
+      for (const [format, value] of [
+        ["json", doc(...lines)], ["html", lines.map(text => `<p>${text}</p>`).join("")],
+        ["markdown", lines.join("\n\n")],
+      ]) {
+        await configure({ format, value })
+        assert.equal(await editable.locator(":scope > p").count(), 1000)
+        await select(line.length, line.length, "p:last-child")
+        await press(".")
+        assert.equal(await editable.locator("p").last().textContent(), line + ".")
+        assert.equal(await editable.locator("p").first().textContent(), line)
+        await last("input", "keyboard")
+        await press(`${mod}+z`)
+        assert.equal(await editable.locator("p").last().textContent(), line)
+        assert.equal(await editable.locator(":scope > p").count(), 1000)
+      }
+      return { blocks: 1000, formats: ["json", "html", "markdown"] }
+    })
+
     await check("ARIA", "UI SDK checker plus direct textbox/table semantics", async () => {
       const checks = {}
       const inlineListboxFindings = {}
@@ -1474,6 +1668,7 @@ async function suite(browser, kind, target, profile, selected) {
         await ensureRole(editable, "textbox", fixtureName)
         assert.equal(await editable.getAttribute("aria-multiline"), "true")
       })
+      await verify("group", async () => ensureRole(root, "group", fixtureName))
       await verify("floating-toolbar", async () => {
         await select(0, 6)
         await pattern("floating-toolbar", "toolbar")
@@ -1497,6 +1692,13 @@ async function suite(browser, kind, target, profile, selected) {
         await keys("@mi")
         await root.getByRole("option", { name: "Mina Patel" }).waitFor()
         await inlineListbox("mention-list")
+      })
+      await configure()
+      await verify("emoji-listbox", async () => {
+        await editable.focus()
+        await keys(":smi")
+        await root.getByRole("option", { name: /smile/i }).waitFor()
+        await inlineListbox("slash-menu")
       })
       await configure()
       await verify("link-dialog", async () => {
@@ -1525,6 +1727,19 @@ async function suite(browser, kind, target, profile, selected) {
         await openTool("Table tools")
         await pattern("table-menu", "menu")
       })
+      await configure()
+      await verify("table-picker-dialog", async () => {
+        await editable.focus()
+        await command("Table", "Insert")
+        await pattern("table-picker", "dialog")
+      })
+      await configure({ value: doc("Notes for dispatch") })
+      await verify("block-menu", async () => {
+        await editable.focus()
+        await page.keyboard.press("Alt+Shift+b")
+        await page.keyboard.press("Enter")
+        await pattern("block-menu", "menu")
+      })
       await configure({ value: doc("Check routing") })
       await verify("task-checkbox", async () => {
         await editable.focus()
@@ -1552,7 +1767,15 @@ for (const profile of requestedProfiles ?? []) {
   if (!(profile in profiles)) throw new Error(`Unsupported editor profile ${profile}`)
 }
 await mkdir(output, { recursive: true })
+const caseNames = [...only].join("-")
+const matrixName = [
+  browserKinds.join("-"), install ? installName : chosen.join("-"),
+  requestedProfiles?.join("-"), caseNames.length > 160 ? `${only.size}-selected` : caseNames || "all",
+  skipLatency && "without-latency",
+].filter(Boolean).join("-")
+const evidence = path.join(output, `${matrixName}.json`)
 const matrix = []
+const saveEvidence = () => writeFile(evidence, JSON.stringify(matrix, null, 2) + "\n")
 for (const kind of browserKinds) {
   const driver = browsers[kind]
   if (!driver) throw new Error(`Unsupported browser ${kind}`)
@@ -1563,38 +1786,60 @@ for (const kind of browserKinds) {
     const message = normalizeError(error)
     const status = /Executable doesn't exist/.test(message) ? "NOT INSTALLED" : "LAUNCH FAILED"
     matrix.push({ kind, status, message })
+    await saveEvidence()
     console.log(`${kind} ${status} ${message}`)
     continue
   }
   const groups = []
+  matrix.push({ kind, version: browser.version(), groups })
   try {
-    for (const target of install ? ["installed"] : chosen) {
+    for (const target of install ? [installName] : chosen) {
       const allProfiles = kind === "chromium" && !install && process.env.KF_EDITOR_DESKTOP_ONLY !== "1"
         ? Object.keys(profiles)
         : ["desktop"]
       for (const profile of requestedProfiles ?? allProfiles) {
-        const selected = only.size || profile === "desktop" ? only : compactCases
+        const selected = only.size || profile === "desktop" || install ? only : profile === "rtl" ? rtlCases : compactCases
         groups.push(await suite(browser, kind, target, profile, selected))
+        await saveEvidence()
       }
     }
-    matrix.push({ kind, version: browser.version(), groups })
   } finally { await browser.close() }
 }
-const caseNames = [...only].join("-")
-const matrixName = [
-  browserKinds.join("-"), install ? "installed" : chosen.join("-"),
-  requestedProfiles?.join("-"), caseNames.length > 160 ? `${only.size}-selected` : caseNames || "all",
-  skipLatency && "without-latency",
-].filter(Boolean).join("-")
-const evidence = path.join(output, `${matrixName}.json`)
-await writeFile(evidence, JSON.stringify(matrix, null, 2) + "\n")
+const baseline = compare ? JSON.parse(await readFile(compare, "utf8")) : matrix
+let parityChecked = 0
+let parityFailed = 0
+for (const { kind, groups } of install ? [] : matrix) {
+  const references = baseline.find(browser => browser.kind === kind)?.groups ?? []
+  for (const group of groups ?? []) {
+    if (group.target === "react") continue
+    const reference = references.find(item => item.target === "react" && item.profile === group.profile)
+    if (!reference && !compare) continue
+    group.parity = []
+    for (const result of group.results.filter(result => result.status === "PASS")) {
+      const expected = reference?.results.find(candidate => candidate.id === result.id && candidate.status === "PASS")
+      try {
+        assert(expected, "React baseline needs a passing result for the same browser, profile and case")
+        assert.deepEqual(result.transcript, expected.transcript)
+        assert.deepEqual(result.details?.snapshot, expected.details?.snapshot)
+        group.parity.push({ id: result.id, status: "PASS" })
+        parityChecked++
+      } catch (error) {
+        group.parity.push({ id: result.id, status: "FAIL", error: normalizeError(error) })
+        parityFailed++
+        console.error(`${kind}/${group.target}/${group.profile} change or snapshot parity failed for ${result.id}\n${normalizeError(error)}`)
+      }
+    }
+  }
+}
+await saveEvidence()
 const allGroups = matrix.flatMap(browser => browser.groups ?? [])
 const all = allGroups.flatMap(group => group.results)
 const passed = all.filter(result => result.status === "PASS").length
 const failed = all.filter(result => result.status === "FAIL").length
 const unavailable = matrix.filter(browser => browser.status).length
 const errors = allGroups.reduce((sum, group) => sum + group.errors.length, 0)
-const unknown = install || !declaredCases.size ? [] : [...only].filter(name => !declaredCases.has(name))
+const unknown = !declaredCases.size ? [] : [...only].filter(name => !declaredCases.has(name))
 if (unknown.length) console.error(`Unknown editor cases ${unknown.join(", ")}`)
+if (parityChecked || parityFailed) console.log(`${parityChecked} matching React transcripts and snapshots · ${parityFailed} differences.`)
 console.log(`${passed} passed · ${failed} failed · ${unavailable} browsers unavailable · ${errors} console/page errors. Evidence: ${evidence}`)
-if (failed || errors || unknown.length || !all.length || matrix.some(browser => browser.kind === "chromium" && browser.status)) process.exitCode = 1
+if (failed || parityFailed || errors || unknown.length || !all.length || matrix.some(browser => browser.kind === "chromium" && browser.status)) process.exitCode = 1
