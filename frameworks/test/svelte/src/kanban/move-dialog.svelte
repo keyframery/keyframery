@@ -3,43 +3,54 @@
   import { Button } from "$lib/components/keyframery/button"
   import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "$lib/components/keyframery/dialog"
   import { useKanban, useKanbanState } from "$lib/components/keyframery/kanban"
+  import { SegmentedControl, SegmentedControlItem } from "$lib/components/keyframery/segmented-control"
   import Choice from "./choice.svelte"
+  import { destinationOptions, sameFields } from "./fixture"
 
   let { ids, close }: { ids: string[]; close: () => void } = $props()
   const board = useKanban()
-  const model = useKanbanState()
-  const value = $derived($model.value)
-  const visible = $derived($model.visibleCardIds)
+  const model = useKanbanState((state) => [state.value, state.visibleCardIds, state.wipMode, state.message] as const, sameFields)
+  const [value, visible, wipMode, message] = $derived($model)
   const origin = $derived(value.columnOrder.find((id) => value.cardOrder[id].includes(ids[0])))
-  let column = $state(untrack(() => visible ? value.columnOrder.find((id) => id !== origin) ?? "" : origin ?? ""))
+  const options = $derived(destinationOptions(value, ids, wipMode, visible ? origin : undefined))
+  let column = $state(untrack(() => options.find((option) => option.id === origin && !option.disabled)?.id ?? options.find((option) => !option.disabled)?.id ?? ""))
   let position = $state("bottom")
   let anchor = $state("")
-  const positions = [
-    { id: "top", title: "Top" }, { id: "bottom", title: "Bottom" },
-    { id: "before", title: "Before card" }, { id: "after", title: "After card" },
-  ]
+  let denied = $state(false)
   const targetIds = $derived((value.cardOrder[column] ?? []).filter((id) => !ids.includes(id)))
-  const anchorNeeded = $derived(position === "before" || position === "after")
   const targetCard = $derived(targetIds.includes(anchor) ? anchor : targetIds[0])
-  const index = $derived(position === "top" ? 0 : position === "bottom" || !targetCard ? undefined : targetIds.indexOf(targetCard) + (position === "after" ? 1 : 0))
+  const index = $derived(position === "top" ? 0 : position === "after" && targetCard ? targetIds.indexOf(targetCard) + 1 : undefined)
+  const current = $derived(options.find((option) => option.id === column))
 </script>
 
 <Dialog open onOpenChange={(open) => { if (!open) close() }}>
-  <DialogContent finalFocus="none">
+  <DialogContent finalFocus="none" data-kanban-move-dialog="">
     <DialogTitle>{ids.length === 1 ? `Move ${ids[0]}` : `Move ${ids.length} cards`}</DialogTitle>
-    <DialogDescription>Choose the column and position.</DialogDescription>
+    <DialogDescription>Choose where the work goes next.</DialogDescription>
     <div class="grid gap-4">
-      <Choice name="Destination" value={column} items={value.columnOrder.filter((id) => !visible || id !== origin).map((id) => value.columns[id])} onChange={(id) => { column = id }} />
-      {#if !visible}<Choice name="Position" value={position} items={targetIds.length ? positions : positions.slice(0, 2)} onChange={(id) => { position = id }} />{/if}
-      {#if !visible && anchorNeeded && targetCard}
-        <Choice name="At card" value={targetCard} items={targetIds.map((id) => ({ id, title: `${id} · ${value.cards[id].title}` }))} onChange={(id) => { anchor = id }} />
+      <Choice name="Destination" value={column} items={options} onChange={(id) => { denied = false; column = id }} />
+      {#if !visible}
+        <SegmentedControl aria-label="Position" value={position} onValueChange={(next) => { if (next) position = next }}>
+          <SegmentedControlItem value="top">Top</SegmentedControlItem>
+          <SegmentedControlItem value="bottom">Bottom</SegmentedControlItem>
+          <SegmentedControlItem value="after" disabled={!targetIds.length}>After card</SegmentedControlItem>
+        </SegmentedControl>
       {/if}
+      {#if !visible && position === "after" && targetCard}
+        <Choice name="After card" value={targetCard} items={targetIds.map((id) => ({ id, title: `${id} · ${value.cards[id].title}` }))} onChange={(id) => { anchor = id }} />
+      {/if}
+      {#if current}
+        <p data-kanban-move-projection="" data-over={current.limit !== undefined && current.projected > current.limit ? "" : undefined} class="text-xs text-muted-foreground">
+          {current.disabled ? "Destination is full." : `${current.projected}${current.limit === undefined ? "" : ` / ${current.limit}`} cards after move`}
+        </p>
+      {/if}
+      {#if denied}<p role="alert" class="text-xs text-destructive">{message}</p>{/if}
     </div>
     <DialogFooter>
       <DialogClose>Cancel</DialogClose>
-      <Button variant="primary" disabled={!column} onclick={(event) => {
-        try { board.moveCards(ids, column, visible ? undefined : index, event) }
-        finally { close() }
+      <Button variant="primary" disabled={!current || current.disabled} onclick={(event) => {
+        if (board.moveCards(ids, column, visible ? undefined : index, event)) close()
+        else denied = true
       }}>Move</Button>
     </DialogFooter>
   </DialogContent>

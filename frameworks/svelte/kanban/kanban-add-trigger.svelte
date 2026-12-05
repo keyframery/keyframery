@@ -12,8 +12,8 @@
   import { partClasses } from "./parts"
   import { cn } from "$lib/utils"
 
-  let { kind, value, class: className, ...rest }: KanbanAddTriggerProps = $props()
-  const part = usePart(kanban, "add-trigger", () => ({ kind, value }))
+  let { kind, value, placement, class: className, ...rest }: KanbanAddTriggerProps = $props()
+  const part = usePart(kanban, "add-trigger", () => ({ kind, value, placement }))
   const elementProps = $derived({ ...rest, class: cn(partClasses["add-trigger"], className) })
 </script>
 

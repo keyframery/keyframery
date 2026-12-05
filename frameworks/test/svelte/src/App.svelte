@@ -16,7 +16,9 @@
   import EventCalendarDemo from "./EventCalendarDemo.svelte"
   import KanbanBoard from "./kanban/board.svelte"
   import { readFixture } from "./kanban/fixture"
-  const kanbanFixture = readFixture(typeof location === "undefined" ? null : new URLSearchParams(location.search).get("fixture"))
+  const params = typeof location === "undefined" ? new URLSearchParams() : new URLSearchParams(location.search)
+  const kanbanFixture = readFixture(params.get("fixture"))
+  const kanbanWipMode = params.get("controls")?.split(",").find((control) => control.startsWith("wipMode:"))?.slice("wipMode:".length)
 
   let { keepMounted = false }: { keepMounted?: boolean } = $props()
   let slug = $state(typeof location === "undefined" ? "" : location.hash.replace(/^#\/?/, ""))
@@ -44,7 +46,9 @@
   const show = (s: string) => !slug || slug === s
 </script>
 
-<main class="flex min-h-screen flex-col items-center gap-16 bg-[oklch(0.975_0_0)] px-8 py-16 text-foreground dark:bg-[oklch(0.125_0_0)]">
+<main class={`flex min-h-screen flex-col items-center gap-16 py-16 text-foreground ${slug === "kanban"
+  ? "bg-background px-4"
+  : "bg-[oklch(0.975_0_0)] px-8 dark:bg-[oklch(0.125_0_0)]"}`}>
   {#if show("tabs")}
     <section data-demo="tabs" class="w-[420px] max-w-full">
       <Tabs defaultValue="overview">
@@ -209,8 +213,8 @@
   {/if}
 
   {#if show("kanban")}
-    <section data-demo="kanban" class="w-full min-w-0 max-w-[1220px]">
-      <KanbanBoard fixture={kanbanFixture} />
+    <section data-demo="kanban" class={`w-full min-w-0 ${slug === "kanban" ? "max-w-[1034px]" : "max-w-[1220px]"}`}>
+      <KanbanBoard autoplay fixture={kanbanFixture} wipMode={kanbanWipMode === "warn" ? kanbanWipMode : "hard"} />
     </section>
   {/if}
 </main>
