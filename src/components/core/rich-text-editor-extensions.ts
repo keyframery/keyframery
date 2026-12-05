@@ -14,6 +14,7 @@ import { Typography } from "@tiptap/extension-typography"
 import { Mention } from "@tiptap/extension-mention"
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details"
 import type { Schema } from "@tiptap/pm/model"
+import { Plugin, TextSelection } from "@tiptap/pm/state"
 import { closeHistory } from "@tiptap/pm/history"
 import { safeLink, type EditorPolicies, type HeadingLevel } from "@/components/core/rich-text-editor-model"
 
@@ -314,10 +315,33 @@ export function editorExtensions(options: ExtensionOptions = {}, projection = fa
       },
     }),
     EditorMention,
-    Details.configure({
+    Details.extend({
+      addProseMirrorPlugins() {
+        return [new Plugin({
+          appendTransaction: (transactions, previous, current) => {
+            if (this.editor.view.composing || !previous.selection.empty || !current.selection.empty ||
+              !transactions.some(transaction => transaction.selectionSet)) return
+            const { $head } = current.selection
+            for (let depth = 2; depth <= $head.depth; depth++) {
+              if ($head.node(depth).type.name !== "detailsContent") continue
+              const details = $head.node(depth - 1)
+              const summary = details.firstChild
+              if (details.attrs.open || !summary) continue
+              // Resolve inside the visible summary using the candidate document. The view may still contain the old DOM.
+              const start = $head.start(depth - 1) + 1
+              const position = previous.selection.head < $head.pos ? start : start + summary.content.size
+              return current.tr.setSelection(TextSelection.create(current.doc, position))
+            }
+          },
+        })]
+      },
+    }).configure({
       persist: true, openWithoutDelay: true,
       renderToggleButton({ element, isOpen }) {
         const labels = current().labels
+        element.contentEditable = "false"
+        // The toggle is a control. ProseMirror must not turn its pointer press into a text selection.
+        element.onmousedown = event => event.preventDefault()
         element.setAttribute("aria-expanded", String(isOpen))
         element.setAttribute("aria-label", isOpen
           ? labels?.collapseDetails ?? "Collapse details content"
