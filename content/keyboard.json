@@ -1343,7 +1343,6 @@
       "Activates Approve, Deny, or Take over."
     ]
   ],
-<<<<<<< HEAD
   "event-calendar": [
     [
       "Tab",
@@ -1380,7 +1379,8 @@
     [
       "Move or Resize",
       "Choose an event action, adjust it with the arrows and press Enter to apply."
-=======
+    ]
+  ],
   "kanban": [
     [
       "Tab · Shift+Tab",
@@ -1409,7 +1409,6 @@
     [
       "Escape",
       "Cancel a move or edit. At rest, clear the selection."
->>>>>>> feat/kanban
     ]
   ]
 }

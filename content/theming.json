@@ -3637,7 +3637,7 @@
     [
       "--kanban-column-face",
       "Column surface",
-      "--muted"
+      "a quiet mix of --muted"
     ],
     [
       "--kanban-card-face",
@@ -3646,18 +3646,63 @@
     ],
     [
       "--kanban-card-ink",
-      "Card text",
+      "Card and drag copy text",
       "--card-foreground"
     ],
     [
       "--kanban-drop-accent",
-      "Drop marker and selection tint",
+      "Drop and selection accent",
       "--ring"
     ],
     [
       "--kanban-limit-ink",
-      "Capacity text",
+      "Over-limit ink",
       "--destructive"
+    ],
+    [
+      "--kanban-count-ink",
+      "Resting count and ID ink",
+      "--muted-foreground"
+    ],
+    [
+      "--kanban-placeholder",
+      "Drop placeholder fill",
+      "6% of --kanban-drop-accent"
+    ],
+    [
+      "--kanban-success",
+      "Shipped status glyph",
+      "oklch(.62 .16 150)"
+    ],
+    [
+      "--kanban-card-shadow",
+      "Resting card edge and shadow",
+      "theme-dependent"
+    ],
+    [
+      "--kanban-payments-ink",
+      "Payments label dot",
+      "--chart-1"
+    ],
+    [
+      "--kanban-delivery-ink",
+      "Delivery label dot",
+      "--chart-2"
+    ],
+    [
+      "--kanban-receipts-ink",
+      "Receipts label dot",
+      "--chart-3"
+    ],
+    [
+      "--kanban-taxes-ink",
+      "Taxes label dot",
+      "--chart-4"
+    ],
+    [
+      "--kanban-cart-ink",
+      "Cart label dot",
+      "--chart-5"
     ],
     [
       "--kanban-column-width",
@@ -3666,13 +3711,143 @@
     ],
     [
       "--kanban-gap",
-      "Space between columns",
-      "0.875rem"
+      "Column gap",
+      "0.75rem"
     ],
     [
       "--kanban-radius",
-      "Column corner radius",
+      "Column radius",
+      "0.875rem"
+    ],
+    [
+      "--kanban-column-padding",
+      "Column inset",
+      "0.375rem"
+    ],
+    [
+      "--kanban-header-height",
+      "Comfortable column header height",
+      "2.25rem"
+    ],
+    [
+      "--kanban-compact-header",
+      "Compact column header height",
+      "2rem"
+    ],
+    [
+      "--kanban-column-title",
+      "Column title size",
+      "0.8125rem"
+    ],
+    [
+      "--kanban-rail-width",
+      "Collapsed column and add-column rail width",
+      "2.75rem"
+    ],
+    [
+      "--kanban-list-height",
+      "List height cap",
+      "24rem"
+    ],
+    [
+      "--kanban-card-padding",
+      "Comfortable card inset",
       "0.75rem"
+    ],
+    [
+      "--kanban-card-radius",
+      "Card and drop slot radius",
+      "0.625rem"
+    ],
+    [
+      "--kanban-card-gap",
+      "Card gap",
+      "0.5rem"
+    ],
+    [
+      "--kanban-anatomy-gap",
+      "Gap between card text levels",
+      "0.375rem"
+    ],
+    [
+      "--kanban-action-size",
+      "Icon action size",
+      "1.5rem"
+    ],
+    [
+      "--kanban-title-size",
+      "Card title size",
+      "0.84375rem"
+    ],
+    [
+      "--kanban-id-size",
+      "Card ID size",
+      "0.71875rem"
+    ],
+    [
+      "--kanban-meta-size",
+      "Count and metadata size",
+      "0.75rem"
+    ],
+    [
+      "--kanban-avatar-size",
+      "Comfortable avatar size",
+      "1.25rem"
+    ],
+    [
+      "--kanban-avatar-type",
+      "Avatar initial size",
+      "0.625rem"
+    ],
+    [
+      "--kanban-label-size",
+      "Label dot size",
+      "0.375rem"
+    ],
+    [
+      "--kanban-label-ink",
+      "Fallback label dot ink",
+      "--muted-foreground"
+    ],
+    [
+      "--kanban-row-height",
+      "Compact row height",
+      "2.125rem"
+    ],
+    [
+      "--kanban-row-padding",
+      "Compact row inset",
+      "0.5rem"
+    ],
+    [
+      "--kanban-row-title",
+      "Compact row title size",
+      "0.8125rem"
+    ],
+    [
+      "--kanban-row-avatar",
+      "Compact avatar size",
+      "1.125rem"
+    ],
+    [
+      "--kanban-heading-size",
+      "Example board title size",
+      "1.3125rem"
+    ],
+    [
+      "--kanban-eyebrow-gap",
+      "Gap under the example board eyebrow",
+      "0.1875rem"
+    ],
+    [
+      "--kanban-details-width",
+      "Example details sheet width",
+      "40rem"
+    ],
+    [
+      "--kanban-chrome-rest",
+      "Card action visibility at rest",
+      "0"
     ]
   ]
 }

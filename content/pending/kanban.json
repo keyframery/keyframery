@@ -1,19 +1,52 @@
 {
-  "description": "A board for release work, fulfilment and team queues. Reorder columns, move a card or a selection between them, and set a capacity for each column. Use the grips, the keyboard or the Move action. Compose the cards with your own details and keep saves under the app's control.",
+  "description": "A quiet board for release work, fulfilment and team queues. Drag cards, move a selection, or use the keyboard and Move menu. See projected counts and capacity as you aim a drop. Keep card details and persistence under your app’s control.",
   "moves": [
-    ["Fade", "A copy follows the grip during a drag. The card keeps its space in the list."],
-    ["Glide", "A drop marker tracks the position and the copy settles onto the card when you release it."],
-    ["Direction", "A column folds into a rail that still accepts cards."],
-    ["Press", "Grips and selection controls respond to a press."]
+    [
+      "Glide",
+      "A lifted card follows the pointer. Nearby cards make room, and the copy settles into the destination after a drop."
+    ],
+    [
+      "Roll",
+      "The source and destination counts update as the drop target changes."
+    ],
+    [
+      "Height",
+      "A capacity reason opens under the destination header when it matters."
+    ],
+    [
+      "Direction",
+      "A folded column becomes a narrow rail and still accepts cards."
+    ]
   ],
   "keyboard": [
-    ["Tab · Shift+Tab", "Visit the board controls and the active card in each column."],
-    ["Arrow keys", "Browse cards from a grip. While picked up, choose a position or adjacent column."],
-    ["Home · End", "Go to the start or end of the column."],
-    ["Space · Enter", "Pick up or drop a card or column on its grip."],
-    ["Shift+ArrowUp · Shift+ArrowDown", "Extend the selection from the current card within its column."],
-    ["F2", "Edit the focused card's title."],
-    ["Escape", "Cancel a move or edit. At rest, clear the selection."]
+    [
+      "Tab · Shift+Tab",
+      "Visit the board controls and the active card in each column."
+    ],
+    [
+      "Arrow keys",
+      "Browse cards from a grip. While picked up, choose a position or adjacent column."
+    ],
+    [
+      "Home · End",
+      "Go to the start or end of the column."
+    ],
+    [
+      "Space · Enter",
+      "Pick up or drop a card or column on its grip."
+    ],
+    [
+      "Shift+ArrowUp · Shift+ArrowDown",
+      "Extend the selection from the current card within its column."
+    ],
+    [
+      "F2",
+      "Edit the focused card's title."
+    ],
+    [
+      "Escape",
+      "Cancel a move or edit. At rest, clear the selection."
+    ]
   ],
   "propDocs": {
     "Kanban.label": "Accessible name for the board.",
@@ -24,11 +57,11 @@
     "Kanban.collapsed": "Stable column IDs. Use defaultCollapsed to seed disclosure and onCollapsedChange to observe it.",
     "Kanban.readOnly": "Allows browsing and disclosure while preventing board mutations.",
     "Kanban.disabled": "Disables board controls.",
-    "Kanban.allowCardDrag": "Enables card grips for pointer and keyboard movement.",
+    "Kanban.allowCardDrag": "Enables mouse and pen dragging from the card, plus touch and keyboard dragging from its grip.",
     "Kanban.allowColumnDrag": "Enables column grips for pointer and keyboard movement.",
     "Kanban.selectable": "Enables selection and range extension.",
-    "Kanban.wipMode": "Hard limits block additions to a full column. Warn mode permits them and retains the capacity state.",
-    "Kanban.density": "Comfortable or compact card spacing.",
+    "Kanban.wipMode": "Hard limits block additions above capacity. Warn lets the move through and shows the projected overflow.",
+    "Kanban.density": "Use comfortable cards or compact one-line triage rows.",
     "Kanban.windowing": "Enable large-column windowing with estimatedCardHeight and overscan.",
     "Kanban.visibleCardIds": "An optional filter over the full board. Reordering is disabled during filtering, while moves to other columns append.",
     "Kanban.saveState": "Controlled save feedback for the optimistic operation and its optional rejection message.",
@@ -39,16 +72,225 @@
     "Kanban.speed": "Motion speed by named preset or multiplier.",
     "KanbanColumn.value": "Stable column ID from the board value.",
     "KanbanCard.value": "Stable card ID from the board value.",
-    "KanbanAddTrigger.kind": "Card or column. For cards, pass the destination column as value."
+    "KanbanAddTrigger.kind": "Card or column. For cards, pass the destination column as value.",
+    "KanbanColumnReason.value": "Shows the projected capacity or blocked-drop reason for the matching column.",
+    "KanbanAddTrigger.placement": "Set top for a header composer. Omit it for the standard composer at the end of a column."
   },
   "cssVars": [
-    ["--kanban-column-face", "Column surface", "--muted"],
-    ["--kanban-card-face", "Card and drag copy surface", "--card"],
-    ["--kanban-card-ink", "Card text", "--card-foreground"],
-    ["--kanban-drop-accent", "Drop marker and selection tint", "--ring"],
-    ["--kanban-limit-ink", "Capacity text", "--destructive"],
-    ["--kanban-column-width", "Expanded column width", "18rem"],
-    ["--kanban-gap", "Space between columns", "0.875rem"],
-    ["--kanban-radius", "Column corner radius", "0.75rem"]
+    [
+      "--kanban-column-face",
+      "Column surface",
+      "a quiet mix of --muted"
+    ],
+    [
+      "--kanban-card-face",
+      "Card and drag copy surface",
+      "--card"
+    ],
+    [
+      "--kanban-card-ink",
+      "Card and drag copy text",
+      "--card-foreground"
+    ],
+    [
+      "--kanban-drop-accent",
+      "Drop and selection accent",
+      "--ring"
+    ],
+    [
+      "--kanban-limit-ink",
+      "Over-limit ink",
+      "--destructive"
+    ],
+    [
+      "--kanban-count-ink",
+      "Resting count and ID ink",
+      "--muted-foreground"
+    ],
+    [
+      "--kanban-placeholder",
+      "Drop placeholder fill",
+      "6% of --kanban-drop-accent"
+    ],
+    [
+      "--kanban-success",
+      "Shipped status glyph",
+      "oklch(.62 .16 150)"
+    ],
+    [
+      "--kanban-card-shadow",
+      "Resting card edge and shadow",
+      "theme-dependent"
+    ],
+    [
+      "--kanban-payments-ink",
+      "Payments label dot",
+      "--chart-1"
+    ],
+    [
+      "--kanban-delivery-ink",
+      "Delivery label dot",
+      "--chart-2"
+    ],
+    [
+      "--kanban-receipts-ink",
+      "Receipts label dot",
+      "--chart-3"
+    ],
+    [
+      "--kanban-taxes-ink",
+      "Taxes label dot",
+      "--chart-4"
+    ],
+    [
+      "--kanban-cart-ink",
+      "Cart label dot",
+      "--chart-5"
+    ],
+    [
+      "--kanban-column-width",
+      "Expanded column width",
+      "18rem"
+    ],
+    [
+      "--kanban-gap",
+      "Column gap",
+      "0.75rem"
+    ],
+    [
+      "--kanban-radius",
+      "Column radius",
+      "0.875rem"
+    ],
+    [
+      "--kanban-column-padding",
+      "Column inset",
+      "0.375rem"
+    ],
+    [
+      "--kanban-header-height",
+      "Comfortable column header height",
+      "2.25rem"
+    ],
+    [
+      "--kanban-compact-header",
+      "Compact column header height",
+      "2rem"
+    ],
+    [
+      "--kanban-column-title",
+      "Column title size",
+      "0.8125rem"
+    ],
+    [
+      "--kanban-rail-width",
+      "Collapsed column and add-column rail width",
+      "2.75rem"
+    ],
+    [
+      "--kanban-list-height",
+      "List height cap",
+      "24rem"
+    ],
+    [
+      "--kanban-card-padding",
+      "Comfortable card inset",
+      "0.75rem"
+    ],
+    [
+      "--kanban-card-radius",
+      "Card and drop slot radius",
+      "0.625rem"
+    ],
+    [
+      "--kanban-card-gap",
+      "Card gap",
+      "0.5rem"
+    ],
+    [
+      "--kanban-anatomy-gap",
+      "Gap between card text levels",
+      "0.375rem"
+    ],
+    [
+      "--kanban-action-size",
+      "Icon action size",
+      "1.5rem"
+    ],
+    [
+      "--kanban-title-size",
+      "Card title size",
+      "0.84375rem"
+    ],
+    [
+      "--kanban-id-size",
+      "Card ID size",
+      "0.71875rem"
+    ],
+    [
+      "--kanban-meta-size",
+      "Count and metadata size",
+      "0.75rem"
+    ],
+    [
+      "--kanban-avatar-size",
+      "Comfortable avatar size",
+      "1.25rem"
+    ],
+    [
+      "--kanban-avatar-type",
+      "Avatar initial size",
+      "0.625rem"
+    ],
+    [
+      "--kanban-label-size",
+      "Label dot size",
+      "0.375rem"
+    ],
+    [
+      "--kanban-label-ink",
+      "Fallback label dot ink",
+      "--muted-foreground"
+    ],
+    [
+      "--kanban-row-height",
+      "Compact row height",
+      "2.125rem"
+    ],
+    [
+      "--kanban-row-padding",
+      "Compact row inset",
+      "0.5rem"
+    ],
+    [
+      "--kanban-row-title",
+      "Compact row title size",
+      "0.8125rem"
+    ],
+    [
+      "--kanban-row-avatar",
+      "Compact avatar size",
+      "1.125rem"
+    ],
+    [
+      "--kanban-heading-size",
+      "Example board title size",
+      "1.3125rem"
+    ],
+    [
+      "--kanban-eyebrow-gap",
+      "Gap under the example board eyebrow",
+      "0.1875rem"
+    ],
+    [
+      "--kanban-details-width",
+      "Example details sheet width",
+      "40rem"
+    ],
+    [
+      "--kanban-chrome-rest",
+      "Card action visibility at rest",
+      "0"
+    ]
   ]
 }

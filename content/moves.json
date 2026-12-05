@@ -1478,7 +1478,6 @@
         "With reduced motion, the target is outlined in place and there is no arrival wait."
       ]
     ],
-<<<<<<< HEAD
     "event-calendar": [
       [
         "Direction",
@@ -1499,24 +1498,24 @@
       [
         "Remove",
         "A deleted event collapses where it stood and its neighbours glide into the room. Undo plays it in reverse. Reduced motion removes it at once."
-=======
+      ]
+    ],
     "kanban": [
       [
-        "Fade",
-        "A copy follows the grip during a drag. The card keeps its space in the list."
+        "Glide",
+        "A lifted card follows the pointer. Nearby cards make room, and the copy settles into the destination after a drop."
       ],
       [
-        "Glide",
-        "A drop marker tracks the position and the copy settles onto the card when you release it."
+        "Roll",
+        "The source and destination counts update as the drop target changes."
+      ],
+      [
+        "Height",
+        "A capacity reason opens under the destination header when it matters."
       ],
       [
         "Direction",
-        "A column folds into a rail that still accepts cards."
-      ],
-      [
-        "Press",
-        "Grips and selection controls respond to a press."
->>>>>>> feat/kanban
+        "A folded column becomes a narrow rail and still accepts cards."
       ]
     ]
   }

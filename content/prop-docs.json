@@ -769,11 +769,11 @@
   "Kanban.collapsed": "Stable column IDs. Use defaultCollapsed to seed disclosure and onCollapsedChange to observe it.",
   "Kanban.readOnly": "Allows browsing and disclosure while preventing board mutations.",
   "Kanban.disabled": "Disables board controls.",
-  "Kanban.allowCardDrag": "Enables card grips for pointer and keyboard movement.",
+  "Kanban.allowCardDrag": "Enables mouse and pen dragging from the card, plus touch and keyboard dragging from its grip.",
   "Kanban.allowColumnDrag": "Enables column grips for pointer and keyboard movement.",
   "Kanban.selectable": "Enables selection and range extension.",
-  "Kanban.wipMode": "Hard limits block additions to a full column. Warn mode permits them and retains the capacity state.",
-  "Kanban.density": "Comfortable or compact card spacing.",
+  "Kanban.wipMode": "Hard limits block additions above capacity. Warn lets the move through and shows the projected overflow.",
+  "Kanban.density": "Use comfortable cards or compact one-line triage rows.",
   "Kanban.windowing": "Enable large-column windowing with estimatedCardHeight and overscan.",
   "Kanban.visibleCardIds": "An optional filter over the full board. Reordering is disabled during filtering, while moves to other columns append.",
   "Kanban.saveState": "Controlled save feedback for the optimistic operation and its optional rejection message.",
@@ -784,5 +784,7 @@
   "Kanban.speed": "Motion speed by named preset or multiplier.",
   "KanbanColumn.value": "Stable column ID from the board value.",
   "KanbanCard.value": "Stable card ID from the board value.",
-  "KanbanAddTrigger.kind": "Card or column. For cards, pass the destination column as value."
+  "KanbanAddTrigger.kind": "Card or column. For cards, pass the destination column as value.",
+  "KanbanColumnReason.value": "Shows the projected capacity or blocked-drop reason for the matching column.",
+  "KanbanAddTrigger.placement": "Set top for a header composer. Omit it for the standard composer at the end of a column."
 }

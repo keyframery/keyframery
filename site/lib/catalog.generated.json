@@ -1094,25 +1094,25 @@
       "slug": "kanban",
       "name": "Kanban",
       "group": "Workspace",
-      "description": "A board for release work, fulfilment and team queues. Reorder columns, move a card or a selection between them, and set a capacity for each column. Use the grips, the keyboard or the Move action. Compose the cards with your own details and keep saves under the app's control.",
+      "description": "A quiet board for release work, fulfilment and team queues. Drag cards, move a selection, or use the keyboard and Move menu. See projected counts and capacity as you aim a drop. Keep card details and persistence under your app’s control.",
       "sdk": null,
       "core": true,
       "moves": [
         [
-          "Fade",
-          "A copy follows the grip during a drag. The card keeps its space in the list."
+          "Glide",
+          "A lifted card follows the pointer. Nearby cards make room, and the copy settles into the destination after a drop."
         ],
         [
-          "Glide",
-          "A drop marker tracks the position and the copy settles onto the card when you release it."
+          "Roll",
+          "The source and destination counts update as the drop target changes."
+        ],
+        [
+          "Height",
+          "A capacity reason opens under the destination header when it matters."
         ],
         [
           "Direction",
-          "A column folds into a rail that still accepts cards."
-        ],
-        [
-          "Press",
-          "Grips and selection controls respond to a press."
+          "A folded column becomes a narrow rail and still accepts cards."
         ]
       ]
     },
