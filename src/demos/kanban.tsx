@@ -191,16 +191,17 @@ function CardMeta({ id, detail }: { id: string; detail?: Detail }) {
   )
 }
 
-function Choice({ name, value, items, onChange, disabled, valueLabel }: {
+function Choice({ name, value, items, onChange, disabled, valueLabel, virtualFocus }: {
   name: string
   value: string
   items: { id: string; title: string; disabled?: boolean; label?: string }[]
   onChange: (value: string) => void
   disabled?: boolean
   valueLabel?: React.ReactNode
+  virtualFocus?: boolean
 }) {
   return (
-    <Select disabled={disabled} value={value} items={items.map(({ id, title, disabled }) => ({ value: id, label: title, disabled }))}
+    <Select disabled={disabled} value={value} virtualFocus={virtualFocus} items={items.map(({ id, title, disabled }) => ({ value: id, label: title, disabled }))}
       onValueChange={(next) => next !== null && onChange(next)}>
       <SelectTrigger aria-label={name} className="w-full min-w-0">
         <SelectValue render={valueLabel === undefined ? undefined : (props) => <span {...props}>{valueLabel}</span>} />
@@ -617,7 +618,7 @@ function ColumnPicker({ counts }: { counts: boolean }) {
   return (
     <>
       <KanbanColumnPicker aria-label="Board columns">
-        <Choice name="Column" value={active.id} valueLabel={counts ? <>{active.title} · <KanbanColumnCount data-kanban-picker-count value={active.id} /></> : undefined} items={order.map((id) => {
+        <Choice name="Column" virtualFocus value={active.id} valueLabel={counts ? <>{active.title} · <KanbanColumnCount data-kanban-picker-count value={active.id} /></> : undefined} items={order.map((id) => {
           const column = value.columns[id]
           const { projected, limit } = kanbanProjection({ value, drag, wipMode }, id)
           return { id, title: counts ? `${column.title} · ${projected}${limit === undefined ? "" : ` / ${limit}`}` : column.title }

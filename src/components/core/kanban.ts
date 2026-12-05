@@ -648,7 +648,10 @@ export const kanban = definePrimitive({
       if (state.disabled || !has(state.value.columns, id) || typeof collapsed !== "boolean") return blocked("Choose an available column and a collapse state.")
       if (state.collapsed.includes(id) === collapsed) return true
       const next = collapsed ? [...state.collapsed, id] : state.collapsed.filter(key => key !== id)
-      const focus = collapsed && context.element("column-body", id)?.contains(currentFocus() ?? null)
+      const origin = currentFocus()
+      const focus = collapsed
+        ? context.element("column-body", id)?.contains(origin ?? null)
+        : origin === context.element("collapse-trigger", id)
       const accepted = change("collapsed", next, { reason: event ? "disclosure" : "imperative", event })
       if (accepted && focus) keepFocus(() => context.element("collapse-trigger", id) ?? context.element("column-header", id))
       return accepted || blocked("The application canceled this change.")
