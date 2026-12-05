@@ -204,7 +204,7 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
         const value = preset(type, plain(mark.value))
         if (!value) badDocument()
         if (type === "highlight") {
-          decoded = schema.marks.highlight.create({ color: value }).addToSet(decoded)
+          decoded = schema.mark("highlight", { color: value }).addToSet(decoded)
           expected++
         } else styles[styleAttributes[type]] = value
       } else if (isChoice(type, plainMarks)) {
@@ -219,7 +219,7 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
       } else badDocument()
     }
     if (Object.keys(styles).length) {
-      decoded = schema.marks.textStyle.create(styles).addToSet(decoded)
+      decoded = schema.mark("textStyle", styles).addToSet(decoded)
       expected++
     }
     if (decoded.length !== expected) badDocument()
@@ -235,13 +235,13 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
           if (!text) badDocument()
           return schema.text(text, node.marks === undefined ? undefined : marks(node.marks))
         }
-        case "hardBreak": return schema.nodes.hardBreak.create()
+        case "hardBreak": return schema.node("hardBreak")
         case "extension": return extensionNode(node.content, depth + 1, true)
         case "mention": {
           const id = validateId(plain(node.id))
           const label = plain(node.label)
           if (!label || label.length > 200) badDocument()
-          return schema.nodes.mention.create({ id, label })
+          return schema.node("mention", { id, label })
         }
         default: return badDocument()
       }
@@ -249,7 +249,7 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
   }
   function blocks(value: unknown, depth: number, fill = true): PMNode[] {
     const children = array(value).map((input) => block(input, depth))
-    return children.length || !fill ? children : [schema.nodes.paragraph.create()]
+    return children.length || !fill ? children : [schema.node("paragraph")]
   }
   function block(input: unknown, depth: number): PMNode {
     visit(depth)
@@ -261,15 +261,15 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
         if (align !== undefined && !isChoice(align, alignments)) badDocument()
         if (dir !== undefined && !isChoice(dir, directions)) badDocument()
         if (node.type === "heading" && !validLevel(level)) badDocument()
-        return schema.nodes[node.type].createChecked({ textAlign: align, dir, level }, inline(node.content, depth + 1))
+        return schema.node(node.type, { textAlign: align, dir, level }, inline(node.content, depth + 1))
       }
-      case "quote": return schema.nodes.blockquote.createChecked(null, blocks(node.blocks, depth + 1))
-      case "rule": return schema.nodes.horizontalRule.create()
+      case "quote": return schema.node("blockquote", null, blocks(node.blocks, depth + 1))
+      case "rule": return schema.node("horizontalRule")
       case "codeBlock": {
         const language = optionalString(node.language, 32)
         if (language !== undefined && !validLanguage(language)) badDocument()
         const text = plain(node.text)
-        return schema.nodes.codeBlock.createChecked({ language }, text ? schema.text(text) : undefined)
+        return schema.node("codeBlock", { language }, text ? schema.text(text) : undefined)
       }
       case "image": {
         const id = validateId(plain(node.id), ids)
@@ -282,7 +282,7 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
         const { width, height, align } = node
         if (!validDimensions(width) || !validDimensions(height) ||
           (align !== undefined && !isChoice(align, ["start", "center", "end"] as const))) badDocument()
-        return schema.nodes.image.create({ id, src, alt, title, width, height, align })
+        return schema.node("image", { id, src, alt, title, width, height, align })
       }
       case "list": {
         if (!isChoice(node.kind, ["bullet", "ordered", "task"] as const)) badDocument()
@@ -294,13 +294,13 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
           const id = validateId(plain(item.id), ids)
           if (item.checked !== undefined && (kind !== "task" || typeof item.checked !== "boolean")) badDocument()
           const content = blocks(item.blocks, depth + 2)
-          if (content[0]?.type !== schema.nodes.paragraph) content.unshift(schema.nodes.paragraph.create())
-          return schema.nodes[kind === "task" ? "taskItem" : "listItem"].createChecked(
+          if (content[0]?.type !== schema.nodes.paragraph) content.unshift(schema.node("paragraph"))
+          return schema.node(kind === "task" ? "taskItem" : "listItem",
             { id, checked: kind === "task" ? item.checked ?? false : null }, content,
           )
         })
         if (!children.length) badDocument()
-        return schema.nodes[`${kind}List`].createChecked({ start: node.start }, children)
+        return schema.node(`${kind}List`, { start: node.start }, children)
       }
       case "table": {
         const id = validateId(plain(node.id), ids)
@@ -308,41 +308,41 @@ export function readJSON(input: unknown, policy?: EditorPolicies, schema: Schema
           visit(depth + 1)
           const row = record(input)
           const rowId = validateId(plain(row.id), ids)
-          return schema.nodes.tableRow.createChecked({ id: rowId }, array(row.cells).map((input) => {
+          return schema.node("tableRow", { id: rowId }, array(row.cells).map((input) => {
             visit(depth + 2)
             const cell = record(input)
             const cellId = validateId(plain(cell.id), ids)
             if (typeof cell.header !== "boolean") badDocument()
-            const type = cell.header ? schema.nodes.tableHeader : schema.nodes.tableCell
+            const type = cell.header ? "tableHeader" : "tableCell"
             const colspan = cell.colspan ?? 1
             const rowspan = cell.rowspan ?? 1
             if (!validSpan(colspan) || !validSpan(rowspan)) badDocument()
             const colwidth = cell.colwidth === undefined ? null : array(cell.colwidth)
             if (colwidth && (colwidth.length !== colspan || colwidth.some(value => !validDimensions(value)))) badDocument()
-            return type.createChecked({ id: cellId, colspan, rowspan, colwidth }, blocks(cell.blocks, depth + 3))
+            return schema.node(type, { id: cellId, colspan, rowspan, colwidth }, blocks(cell.blocks, depth + 3))
           }))
         })
         if (!rows.length || rows.some(row => row.childCount > 1000) || rows.length > 1000) badDocument()
-        const table = schema.nodes.table.createChecked({ id }, rows)
+        const table = schema.node("table", { id }, rows)
         checkTableGeometry(table)
         return table
       }
       case "details": {
         if (node.open !== undefined && typeof node.open !== "boolean") badDocument()
-        return schema.nodes.details.createChecked({ open: node.open ?? false }, [
-          schema.nodes.detailsSummary.createChecked(null, inline(node.summary, depth + 1)),
-          schema.nodes.detailsContent.createChecked(null, blocks(node.blocks, depth + 1)),
+        return schema.node("details", { open: node.open ?? false }, [
+          schema.node("detailsSummary", null, inline(node.summary, depth + 1)),
+          schema.node("detailsContent", null, blocks(node.blocks, depth + 1)),
         ])
       }
       case "callout":
         if (!isChoice(node.kind, ["note", "warning", "success"] as const)) badDocument()
-        return schema.nodes.callout.createChecked({ kind: node.kind }, blocks(node.blocks, depth + 1))
+        return schema.node("callout", { kind: node.kind }, blocks(node.blocks, depth + 1))
       case "extension": return extensionNode(node.content, depth + 1, false)
       default: return badDocument()
     }
   }
 
-  return schema.nodes.doc.createChecked(null, blocks(source.blocks, 0))
+  return schema.node("doc", null, blocks(source.blocks, 0))
 }
 
 const fallbackIds = new WeakMap<PMNode, string>()
@@ -709,8 +709,9 @@ function checkTableGeometry(table: PMNode) {
       const { rowspan, colspan } = cell.attrs
       if (!validSpan(rowspan) || !validSpan(colspan) || index + rowspan > rowWidths.length) badDocument()
       for (let level = index; level < index + rowspan; level++) {
-        rowWidths[level] += colspan
-        maxWidth = Math.max(maxWidth, rowWidths[level])
+        const width = rowWidths[level]! + colspan
+        rowWidths[level] = width
+        maxWidth = Math.max(maxWidth, width)
       }
     })
     if (maxWidth * table.childCount > MAX_ITEMS) badDocument()
@@ -753,6 +754,7 @@ export function rectangularTables(doc: PMNode): PMNode {
       for (const [index, row] of children.entries()) {
         if (row.childCount === width) continue
         const type = row.firstChild?.type ?? schema.nodes.tableCell
+        if (!type) badDocument()
         const padding = Array.from({ length: width - row.childCount }, () => type.createAndFill()!)
         children[index] = row.copy(row.content.append(Fragment.fromArray(padding)))
       }

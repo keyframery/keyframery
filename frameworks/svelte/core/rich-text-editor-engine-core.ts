@@ -530,7 +530,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       const { anchor, head, revision: base } = execution.insertBelow
       if (base !== revision || !Number.isInteger(anchor) || anchor !== head ||
         anchor <= 0 || anchor > current.doc.content.size || current.doc.resolve(anchor).depth !== 0) return false
-      tr.insert(anchor, current.schema.nodes.paragraph.create())
+      tr.insert(anchor, current.schema.node("paragraph"))
       tr.setSelection(TextSelection.create(tr.doc, anchor + 1))
     } else if (execution.target) {
       const selection = selectionFor(current, execution.target, revision)
@@ -539,7 +539,7 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       if (execution.source && typeof execution.target === "string" && !(selection instanceof TextSelection) &&
         (reason === "input" || reason === "insert-link")) {
         const position = execution.target === "start" ? 0 : current.doc.content.size
-        tr.insert(position, editor.schema.nodes.paragraph.create())
+        tr.insert(position, current.schema.node("paragraph"))
         tr.setSelection(TextSelection.create(tr.doc, position + 1))
       }
     }
@@ -633,7 +633,9 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
     enabled: () => canRun() && enabled("images"),
     insert: (job, result) => {
       const state = view.state
-      const node = editor.schema.nodes.image.create({ id: job.id, src: result.src, alt: job.alt, title: result.title?.slice(0, 500) ?? null })
+      const image = state.schema.nodes.image
+      if (!image) return false
+      const node = image.create({ id: job.id, src: result.src, alt: job.alt, title: result.title?.slice(0, 500) ?? null })
       const tr = state.tr
       if (job.replacement) {
         const { from, to, text } = job.replacement
@@ -771,9 +773,9 @@ export function mountEditor(host: HTMLElement, initial: EditorOptions): EditorCo
       } finally {
         inputRuleTransactions = undefined
       }
-      if (!handled || !transactions.length) return handled
+      const [primary] = transactions
+      if (!handled || !primary) return handled
       const next = view.state
-      const primary = transactions[0]
       const reason = transactions.some(transaction => transaction.getMeta("inputRule")) ? "input-rule" : "input"
       editor.emit("beforeTransaction", { editor, transaction: primary, nextState: next })
       if (accept(base, next, transactions, { reason, event: nativeEvent })) {

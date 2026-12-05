@@ -1,4 +1,4 @@
-import { type CommandProps, type JSONContent } from "@tiptap/core"
+import type { CommandProps } from "@tiptap/core"
 import { Fragment, Slice, type MarkType, type Node as PMNode } from "@tiptap/pm/model"
 import { NodeSelection, Selection, type EditorState, type Transaction } from "@tiptap/pm/state"
 import { detailsNode } from "$lib/components/keyframery/core/rich-text-editor-extensions-core"
@@ -170,10 +170,10 @@ function blockCommand(command: Extract<EditorCommand, { type: "block" }>, props:
     case "taskList": return commands.toggleTaskList()
     case "details": {
       if (editor.isActive("details")) return commands.unsetDetails()
-      const details: JSONContent = detailsNode(summary)
+      const details = detailsNode(summary)
       const range = tr.selection.$from.blockRange(tr.selection.$to)
       if (!range || emptyDocument(state.doc)) return commands.insertContent(details)
-      details.content![1].content = tr.doc.slice(range.start, range.end).content.toJSON() ?? [{ type: "paragraph" }]
+      details.content[1].content = tr.doc.slice(range.start, range.end).content.toJSON() ?? [{ type: "paragraph" }]
       return commands.insertContentAt({ from: range.start, to: range.end }, details)
     }
     case "callout":
@@ -251,6 +251,7 @@ export function runEditorCommand(command: EditorCommand, props: CommandProps, po
       if (tr.selection.$from.parent.type.spec.code || !text.includes("\n")) tr.insertText(text)
       else {
         const { paragraph } = state.schema.nodes
+        if (!paragraph) return false
         const paragraphs = text.split("\n").map(line => paragraph.create(null, line ? state.schema.text(line) : undefined))
         tr.replaceSelection(Slice.maxOpen(Fragment.fromArray(paragraphs)))
       }

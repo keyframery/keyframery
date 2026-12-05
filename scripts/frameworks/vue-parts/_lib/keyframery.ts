@@ -245,7 +245,7 @@ export const LabelCopies = defineComponent({
         const children = v.children as unknown
         let inner: unknown = null
         if (children && typeof children === "object" && !Array.isArray(children) && typeof (children as Record<string, unknown>).default === "function")
-          inner = ((children as Record<string, (s: object) => unknown>).default)({ state: {} })
+          inner = (children as { default: (s: object) => unknown }).default({ state: {} })
         else inner = children
         const own = props.childClass && typeof v.props?.class === "string" ? v.props.class : undefined
         return [h("span", { "data-slot": props.slotName, class: own ? cn(props.boxClass, own) : props.boxClass }, inner as never)]

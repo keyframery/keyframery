@@ -46,17 +46,19 @@ export function createFind() {
       search(view.state.doc)
       if (!matches.length) return
       index = (index + matches.length + direction) % matches.length
-      view.setProps({})
       const match = matches[index]
+      if (!match) return
+      view.setProps({})
       const dom = view.domAtPos(match.from).node
       const anchor = dom instanceof Element ? dom : dom.parentElement
       anchor?.scrollIntoView({ block: "nearest" })
     },
     replace(view: EditorView, value: string, all: boolean) {
       search(view.state.doc)
-      if (!matches.length) return null
+      const match = matches[index]
+      if (!match) return null
       const tr = view.state.tr
-      const targets = all ? [...matches].reverse() : [matches[index]]
+      const targets = all ? [...matches].reverse() : [match]
       for (const match of targets) tr.insertText(value, match.from, match.to)
       return tr
     },

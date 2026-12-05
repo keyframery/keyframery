@@ -593,7 +593,7 @@ const richTextEditor = definePrimitive({
         insert: [...insertTools, ...choicesFor(options.slashCommands, options)],
         block: blockTools,
         "turn-into": [...blocks, ...headings],
-        heading: [blocks[0], ...headings, ...blocks.slice(1)],
+        heading: [blocks[0]!, ...headings, ...blocks.slice(1)],
         align: alignTools,
         color: moreTools.filter(tool => tool.swatch),
         highlight: moreTools.filter(tool => tool.id.startsWith("highlight-")),

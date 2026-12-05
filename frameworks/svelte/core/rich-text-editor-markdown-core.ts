@@ -94,5 +94,6 @@ export function writeMarkdown(doc: PMNode): { content: string; losses: string[] 
     }
     return [{ ...node, marks, content }]
   }
-  return { content: codec().serialize(clean(doc.toJSON())[0]), losses: [...losses] }
+  const [content] = clean(doc.toJSON())
+  return { content: content ? codec().serialize(content) : "", losses: [...losses] }
 }

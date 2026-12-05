@@ -3,12 +3,14 @@ import type { Node as TiptapNode } from "@tiptap/core"
 import type { NodeViewConstructor } from "@tiptap/pm/view"
 
 export function nodeContext(editor: Editor, extension: TiptapNode) {
+  const type = editor.schema.nodes[extension.name]
+  if (!type) throw new RangeError(`Missing editor node: ${extension.name}`)
   return {
     editor,
     name: extension.name,
     options: extension.options,
     storage: extension.storage,
-    type: editor.schema.nodes[extension.name],
+    type,
   }
 }
 

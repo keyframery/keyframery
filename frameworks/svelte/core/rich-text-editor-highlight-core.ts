@@ -41,7 +41,7 @@ export function loadCodeLanguage(language: HighlightLanguage) {
         for (const line of lines) {
           for (const token of line) {
             const { light, dark } = token.variants
-            if (!light.color || !dark.color || !hexColor.test(light.color) || !hexColor.test(dark.color)) continue
+            if (!light?.color || !dark?.color || !hexColor.test(light.color) || !hexColor.test(dark.color)) continue
             tokens.push({
               from: token.offset,
               to: token.offset + token.content.length,

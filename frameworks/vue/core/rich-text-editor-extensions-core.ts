@@ -1,4 +1,4 @@
-import { Extension, InputRule, Node, callOrReturn, getExtensionField, getSchema, mergeAttributes, textblockTypeInputRule, type Command, type CommandProps, type Editor, type Extensions, type RawCommands } from "@tiptap/core"
+import { Extension, InputRule, Node, callOrReturn, getExtensionField, getSchema, mergeAttributes, textblockTypeInputRule, type Command, type CommandProps, type Editor, type Extensions, type JSONContent, type RawCommands } from "@tiptap/core"
 import StarterKit, { type StarterKitOptions } from "@tiptap/starter-kit"
 import { Placeholder } from "@tiptap/extensions"
 import type { TableOptions } from "@tiptap/extension-table/table"
@@ -231,6 +231,7 @@ const EditorTable = Node.create<Partial<TableOptions>>({
         if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows * cols > 50_000) return false
         if (dispatch) {
           const { table, tableRow, tableHeader, tableCell } = editor.schema.nodes
+          if (!table || !tableRow || !tableHeader || !tableCell) return false
           const content = Array.from({ length: rows }, (_, row) => {
             const cell = withHeaderRow && row === 0 ? tableHeader : tableCell
             return tableRow.create(null, Array.from({ length: cols }, () => cell.createAndFill()!))
@@ -290,10 +291,11 @@ export function editorExtensions(options: ExtensionOptions = {}, projection = fa
           }]))
         },
         addInputRules() {
-          const rules = extension.name === "heading"
+          const heading = extension.name === "heading" ? this.editor.schema.nodes.heading : undefined
+          const rules = heading
             ? ([1, 2, 3, 4, 5, 6] as const).map(level => textblockTypeInputRule({
               find: new RegExp(`^(#{${level}})\\s$`),
-              type: this.editor.schema.nodes.heading,
+              type: heading,
               getAttributes: { level },
             }))
             : this.parent?.() ?? []
@@ -453,6 +455,6 @@ export function detailsNode(summary = detailsSummaryText) {
     content: [
       { type: "detailsSummary", content: [{ type: "text", text: summary }] },
       { type: "detailsContent", content: [{ type: "paragraph" }] },
-    ],
+    ] satisfies [JSONContent, JSONContent],
   }
 }
