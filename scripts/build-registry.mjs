@@ -20,7 +20,7 @@ const outDir = path.resolve(root, process.argv[2] ?? "public/r")
 const src = (...p) => path.join(root, "src", ...p)
 const descriptions = JSON.parse(fs.readFileSync(path.join(root, "content/components.json"), "utf8"))
 
-/* Keep UI SDK and the AI SDK client and server on their tested versions. */
+/* Keep the SDKs and editor engine on their tested versions. */
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"))
 const pin = (name) => `${name}@${pkg.dependencies[name]}`
 
@@ -55,8 +55,10 @@ function npmDeps(code) {
     }
     else if (spec === "ai" || spec === "@ai-sdk/react") deps.add(pin(spec))
     else if (!spec.startsWith("@/") && !spec.startsWith(".") && !spec.startsWith("node:") &&
-        spec !== "react" && spec !== "react-dom")
-      deps.add(spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0])
+        spec !== "react" && spec !== "react-dom") {
+      const name = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0]
+      deps.add(name.startsWith("@tiptap/") || name === "shiki" ? pin(name) : name)
+    }
   }
   return deps
 }

@@ -51,6 +51,7 @@ const kanbanProps = {
   progressLimit: numberControl("progressLimit") === 3 ? undefined : numberControl("progressLimit"),
 }
 const modules = import.meta.glob<{ default: Component }>("./examples/*/*.vue")
+modules["./examples/rich-text-editor-proof/usage.vue"] = () => import("./RichTextEditorProof.vue")
 const index: Record<string, string[]> = {}
 for (const k of Object.keys(modules)) {
   const m = k.match(/examples\/([^/]+)\/([^/]+)\.vue$/)
@@ -85,8 +86,9 @@ const schedule = computed(() => shown.value[0]?.id.startsWith("event-calendar/")
 </script>
 
 <template>
+  <component v-if="shown[0]?.id === 'rich-text-editor-proof/usage'" :is="shown[0].C" />
   <!-- One example: the React bench's exact stage (frameworks/bench/react/src/main.tsx), so sizes compare. -->
-  <main v-if="!listed && shown.length === 1" data-bench-stage class="flex min-h-screen justify-center bg-background text-foreground" :class="schedule ? 'px-4 py-8' : hash === 'kanban' ? 'px-4 py-16' : 'px-10 py-16'">
+  <main v-else-if="!listed && shown.length === 1" data-bench-stage class="flex min-h-screen justify-center bg-background text-foreground" :class="schedule ? 'px-4 py-8' : hash === 'kanban' ? 'px-4 py-16' : 'px-10 py-16'">
     <div :data-bench-example="shown[0].id" class="flex justify-center" :class="schedule ? 'w-full max-w-[1200px]' : hash === 'kanban' ? 'w-full min-w-0 max-w-[1034px]' : 'w-[640px]'">
       <component :is="shown[0].C" v-bind="hash === 'kanban' ? kanbanProps : {}" />
     </div>

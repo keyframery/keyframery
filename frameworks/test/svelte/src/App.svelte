@@ -12,6 +12,7 @@
   import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "$lib/components/keyframery/slider"
   import { Badge } from "$lib/components/keyframery/badge"
   import { Stepper, StepperList } from "$lib/components/keyframery/stepper"
+  import RichTextEditorProof from "./RichTextEditorProof.svelte"
 
   import EventCalendarDemo from "./EventCalendarDemo.svelte"
   import KanbanBoard from "./kanban/board.svelte"
@@ -46,6 +47,9 @@
   const show = (s: string) => !slug || slug === s
 </script>
 
+{#if slug === "rich-text-editor-proof"}
+  <RichTextEditorProof />
+{:else}
 <main class={`flex min-h-screen flex-col items-center gap-16 py-16 text-foreground ${slug === "kanban"
   ? "bg-background px-4"
   : "bg-[oklch(0.975_0_0)] px-8 dark:bg-[oklch(0.125_0_0)]"}`}>
@@ -218,3 +222,4 @@
     </section>
   {/if}
 </main>
+{/if}

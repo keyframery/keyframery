@@ -24,7 +24,12 @@ const SCHEMA = "https://shadcn-vue.com/schema/registry-item.json"
 
 const testPkg = JSON.parse(read(path.join(root, "frameworks/test/vue/package.json")))
 const allDeps = { ...testPkg.dependencies, ...testPkg.devDependencies }
-const pin = (name) => (name.startsWith("@ui-sdk/") && allDeps[name] ? `${name}@${allDeps[name].replace(/^[\^~]/, "")}` : name)
+const sharedDeps = JSON.parse(read(path.join(root, "package.json"))).dependencies
+const pin = (name) => {
+  if (name.startsWith("@ui-sdk/") && allDeps[name]) return `${name}@${allDeps[name].replace(/^[\^~]/, "")}`
+  if (name.startsWith("@tiptap/") || name === "shiki") return `${name}@${sharedDeps[name]}`
+  return name
+}
 
 const content = JSON.parse(read(path.join(root, "content/components.json")))
 const describe = (slug) => (typeof content[slug] === "string" ? content[slug] : content[slug]?.description ?? "")
@@ -57,7 +62,7 @@ const problems = []
 
 for (const slug of slugs) {
   const dir = path.join(vueDir, slug)
-  const files = fs.readdirSync(dir).filter((f) => /\.(vue|ts)$/.test(f)).sort()
+  const files = fs.readdirSync(dir).filter((f) => /\.(vue|ts|css)$/.test(f)).sort()
   const code = files.map((f) => read(path.join(dir, f))).join("\n")
   const npm = new Set(["@ui-sdk/vue", "@ui-sdk/core"].map(pin))
   const reg = new Set([`${BASE}/motion.json`, "utils"])

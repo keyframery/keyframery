@@ -35,6 +35,7 @@ export const svelteCoreSlugs = [
   "sidebar", "skeleton", "sparkline", "spinner", "stat", "table", "tool-call", "trace",
   "event-calendar",
   "kanban",
+  "rich-text-editor",
 ]
 
 export const svelteSlugs = [...sveltePilotSlugs, ...svelteGeneratedSlugs, ...svelteHandSlugs, ...svelteCoreSlugs].sort()

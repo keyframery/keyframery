@@ -96,5 +96,6 @@
   "tool-call": "One agent tool call as a card: the status mark, a title, the tool's name and the time it took, with the input and the output (or the error) in a body that opens. A failed call opens on its own. Agents read the name, status and summaries of the input and output, and open the card through its collapsible.",
   "agent-pointer": "See an agent act in your UI. Follow its UI SDK actions, approve sensitive steps, or take over to stop the rest.",
   "event-calendar": "Schedule events across week, day, month, agenda and year views. Create, move and resize events with a pointer, keyboard or the editor.",
-  "kanban": "A quiet board for release work, fulfilment and team queues. Drag cards, move a selection, or use the keyboard and Move menu. See projected counts and capacity as you aim a drop. Keep card details and persistence under your app’s control."
+  "kanban": "A quiet board for release work, fulfilment and team queues. Drag cards, move a selection, or use the keyboard and Move menu. See projected counts and capacity as you aim a drop. Keep card details and persistence under your app’s control.",
+  "rich-text-editor": "Write richly formatted replies, product descriptions and release notes in an editor for React, Vue and Svelte. Keep the selection while formatting, insert tables or images, and choose JSON, HTML or Markdown for the draft."
 }

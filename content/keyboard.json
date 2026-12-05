@@ -1410,5 +1410,127 @@
       "Escape",
       "Cancel a move or edit. At rest, clear the selection."
     ]
+  ],
+  "rich-text-editor": [
+    [
+      "Alt+F10",
+      "Focus the selection toolbar when open, or the fixed toolbar."
+    ],
+    [
+      "Alt+Shift+B",
+      "Focus the handle for the current block. Press Enter to open its actions."
+    ],
+    [
+      "ArrowLeft / ArrowRight",
+      "Move between commands in the focused toolbar."
+    ],
+    [
+      "Enter / Space",
+      "Activate a focused command or toggle a focused task."
+    ],
+    [
+      "Ctrl / ⌘ + B / I / U",
+      "Toggle bold, italic or underline."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+X",
+      "Toggle strikethrough."
+    ],
+    [
+      "Ctrl / ⌘ + E",
+      "Toggle inline code."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+H",
+      "Toggle highlight."
+    ],
+    [
+      "Ctrl / ⌘ + , / .",
+      "Toggle subscript or superscript."
+    ],
+    [
+      "Ctrl / ⌘ + K",
+      "Open link editing for the selection."
+    ],
+    [
+      "Ctrl / ⌘ + F",
+      "Open find and replace inside the editor."
+    ],
+    [
+      "Enter / Shift+Enter",
+      "Go to the next or previous result from the find field."
+    ],
+    [
+      "Ctrl / ⌘ + Z / Shift+Z",
+      "Undo or redo. Ctrl+Y also redoes on Windows."
+    ],
+    [
+      "Ctrl / ⌘ + A",
+      "Select the editor content."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+V",
+      "Paste plain text where supported by the browser."
+    ],
+    [
+      "Ctrl / ⌘ + Alt+0",
+      "Switch to a paragraph."
+    ],
+    [
+      "Ctrl / ⌘ + Alt+1 / 2 / 3",
+      "Switch to the chosen heading level."
+    ],
+    [
+      "Ctrl / ⌘ + Alt+C",
+      "Toggle a code block."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+E / J",
+      "Center or justify the text."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+B",
+      "Toggle a quote."
+    ],
+    [
+      "Ctrl / ⌘ + Shift+7 / 8 / 9",
+      "Toggle a numbered, bulleted or task list."
+    ],
+    [
+      "Shift+Enter",
+      "Insert a line break in the document."
+    ],
+    [
+      "Backspace",
+      "Restore the literal text immediately after an input rule changes it."
+    ],
+    [
+      "/, @, :",
+      "Open block commands, mention suggestions or emoji suggestions while typing."
+    ],
+    [
+      "ArrowUp / ArrowDown",
+      "Move through an open menu or suggestion list."
+    ],
+    [
+      "Home / End / Page Up / Page Down",
+      "Jump through an open menu or suggestion list."
+    ],
+    [
+      "Enter",
+      "Choose the highlighted suggestion or apply the active edit form."
+    ],
+    [
+      "Tab / Shift+Tab",
+      "Move across table cells, or indent and lift a list item when available."
+    ],
+    [
+      "Escape",
+      "Close the active panel. In the editor, Escape then Tab leaves a table or list."
+    ],
+    [
+      "Ctrl / ⌘ + Enter",
+      "Exit a code block, or send from the comment composer example."
+    ]
   ]
 }

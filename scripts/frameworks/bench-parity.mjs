@@ -134,6 +134,7 @@ const normalizeSdkIds = (value) => value.replace(/\bui-sdk-\S+/g, (id) =>
 /* One interaction per component kind: the first recipe whose target React renders is played on both. */
 const popupTriggers = ["dialog", "alert-dialog", "drawer", "popover", "menu", "select", "combobox", "date-picker", "navigation-menu", "menubar", "command", "filter", "native-select", "color-picker", "button-group", "breadcrumb", "sidebar"].map((c) => `[data-slot="${c}-trigger"]`)
 const recipes = [
+  { kind: "editor-more", target: '[data-slot="rich-text-editor-command"][data-command="more"]', act: "click", measure: '[data-slot="rich-text-editor-slash-menu"]' },
   { kind: "tabs", target: '[data-slot="tabs-tab"]', nth: "last", act: "click", measure: '[data-slot="tabs-indicator"]' },
   { kind: "segmented", target: '[data-slot="segmented-control-item"]:not([data-selected]):not([data-checked]):not([data-pressed])', nth: "last", act: "click", measure: '[data-slot="segmented-control-indicator"]' },
   { kind: "switch", target: '[data-slot="switch"]', act: "click", measure: '[data-slot="switch-thumb"]' },

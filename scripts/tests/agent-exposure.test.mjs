@@ -27,7 +27,7 @@ function loadLocal(file) {
   const module = { exports: {} }
   modules.set(file, module)
   const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
     fileName: file,
   })
   const localRequire = (specifier) => {
@@ -623,4 +623,21 @@ test("Kanban advertises model-wide commands and only a request for removal", () 
     "renameColumn", "setCollapsed", "requestRemoveCard", "requestRemoveColumn",
   ])
   assert.equal(definition.agent.reveals, false)
+})
+
+test("Rich Text Editor exposes six draft commands on a secret primitive", () => {
+  const { richTextEditor, richTextEditorSummary } = loadLocal(path.join(coreDirectory, "rich-text-editor.ts"))
+  const editor = definitions.get(richTextEditor)
+  const summary = definitions.get(richTextEditorSummary)
+  assert.ok(editor)
+  assert.ok(summary)
+  assert.equal(editor.agent.secret, true)
+  assert.deepEqual(editor.controlled, ["value", "expanded"])
+  assert.deepEqual(editor.agent.actions, ["setValue", "insertText", "toggleMark", "setBlock", "insertLink", "clear"])
+  assert.deepEqual(summary.agent.actions, [])
+  assert.deepEqual(summary.controlled, ["wordCount", "characterCount", "activeMarks", "excerpt"])
+  assert.equal(summary.state({}).readOnly, true)
+  assert.equal(summary.state({}).excerpt, undefined)
+  assert.equal(editor.state({ readOnly: true }).readOnly, true)
+  assert.equal(editor.state({ disabled: true }).readOnly, true)
 })

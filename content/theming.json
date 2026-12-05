@@ -3884,5 +3884,177 @@
       "Card action visibility at rest",
       "0"
     ]
+  ],
+  "rich-text-editor": [
+    [
+      "--rich-text-editor-surface",
+      "Paper and composer surface",
+      "--background"
+    ],
+    [
+      "--rich-text-editor-ink",
+      "Document text",
+      "--foreground"
+    ],
+    [
+      "--rich-text-editor-muted-ink",
+      "Placeholder, status and count",
+      "--muted-foreground"
+    ],
+    [
+      "--rich-text-editor-toolbar",
+      "Formatting rail",
+      "Editor surface"
+    ],
+    [
+      "--rich-text-editor-accent",
+      "Selection and mention accent",
+      "Ring lightness and chroma in Keyframery blue"
+    ],
+    [
+      "--rich-text-editor-selection",
+      "Text and cell selection",
+      "22% editor accent on the editor surface"
+    ],
+    [
+      "--rich-text-editor-radius",
+      "Editor corners",
+      "14px"
+    ],
+    [
+      "--rich-text-editor-measure",
+      "Document reading measure",
+      "68ch"
+    ],
+    [
+      "--rich-text-editor-min-height",
+      "Minimum writing height",
+      "Two lines for an empty document, three lines in composer"
+    ],
+    [
+      "--rich-text-editor-popup",
+      "Popup surface",
+      "--popover"
+    ],
+    [
+      "--rich-text-editor-popup-ink",
+      "Popup text",
+      "--popover-foreground"
+    ],
+    [
+      "--rich-text-editor-popup-radius",
+      "Popup corners",
+      "14px"
+    ],
+    [
+      "--rich-text-editor-key-radius",
+      "Command corners",
+      "8px"
+    ],
+    [
+      "--rich-text-editor-body-size",
+      "Document text size",
+      "1rem"
+    ],
+    [
+      "--rich-text-editor-leading",
+      "Document line height",
+      "1.7"
+    ],
+    [
+      "--rich-text-editor-row-height",
+      "Popup row height",
+      "32px"
+    ],
+    [
+      "--rich-text-editor-inset",
+      "Document side margin",
+      "clamp(2.5rem, 9cqi, 4.5rem)"
+    ],
+    [
+      "--rich-text-editor-selection-dark",
+      "Dark text and cell selection",
+      "30% editor accent on the editor surface"
+    ],
+    [
+      "--rich-text-editor-gutter-size",
+      "Block gutter and cell key size",
+      "24px"
+    ],
+    [
+      "--rich-text-editor-menu-height",
+      "Slash menu maximum height",
+      "320px"
+    ],
+    [
+      "--rich-text-editor-group-size",
+      "Menu group label size",
+      "11.5px"
+    ],
+    [
+      "--rich-text-editor-avatar-size",
+      "Mention suggestion avatar size",
+      "20px"
+    ],
+    [
+      "--rich-text-editor-mention-fill",
+      "Mention chip fill",
+      "12% editor accent on the editor surface"
+    ],
+    [
+      "--rich-text-editor-mention-radius",
+      "Mention chip corners",
+      "6px"
+    ],
+    [
+      "--rich-text-editor-highlight-ink",
+      "Highlight text in dark mode",
+      "--background"
+    ],
+    [
+      "--rich-text-editor-table-radius",
+      "Table corners",
+      "10px"
+    ],
+    [
+      "--rich-text-editor-table-cell-padding",
+      "Table cell padding",
+      "10px 12px"
+    ],
+    [
+      "--rich-text-editor-table-heading-size",
+      "Table header text size",
+      "13px"
+    ],
+    [
+      "--rich-text-editor-warning",
+      "Warning accent",
+      "--warning or amber"
+    ],
+    [
+      "--rich-text-editor-success",
+      "Success accent",
+      "--success or house green"
+    ],
+    [
+      "--rich-text-editor-footer-size",
+      "Count and save text size",
+      "12px"
+    ],
+    [
+      "--rich-text-editor-code-size",
+      "Code block text size",
+      "13.5px"
+    ],
+    [
+      "--rich-text-editor-code-leading",
+      "Code block line height",
+      "1.65"
+    ],
+    [
+      "--rich-text-editor-code-padding",
+      "Code block inset",
+      "16px"
+    ]
   ]
 }
