@@ -3,6 +3,7 @@
 import { computed, type Component } from "vue"
 
 import type { Language } from "./data"
+import { localeForLanguage } from "./format"
 import { useStore } from "./store"
 
 export { default as Metrics } from "./dashboard/Metrics.vue"
@@ -17,25 +18,23 @@ export { default as SeriesChart } from "./dashboard/SeriesChart.vue"
 export const dashboardStack = "flex flex-col gap-[var(--fd-gap)]"
 export const dashboardGrid = "grid gap-[var(--fd-gap)] lg:grid-cols-3"
 
-const locales: Record<Language, string> = { en: "en-US", es: "es-ES", ar: "ar-u-nu-arab" }
 export const share = (part: number, total: number) => total > 0 ? part / total : 0
 export const change = (value: number, previous: number) => previous ? (value - previous) / Math.abs(previous) : null
 export const sum = <T,>(items: readonly T[], valueOf: (item: T) => number) => items.reduce((total, item) => total + valueOf(item), 0)
 
 function dashboardFormat(language: Language) {
-  const locale = locales[language]
+  const locale = localeForLanguage(language)
   const format = (options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options).format
   const currency = { style: "currency", currency: "USD" } as const
   const money = format({ ...currency, maximumFractionDigits: 0 })
   const centsMoney = format(currency)
-  // Chronological chart axes use compact LTR numeric ticks even in an Arabic workspace.
   const compactFormat = (options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(
-    language === "ar" ? "en-US" : locale,
+    locale,
     { ...options, notation: "compact", maximumFractionDigits: 1 },
   ).format
   const compactMoney = compactFormat(currency)
   const date = (options: Intl.DateTimeFormatOptions) => {
-    const formatter = new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options })
+    const formatter = new Intl.DateTimeFormat(locale, { timeZone: "UTC", calendar: "gregory", ...options })
     return (value: string | number) => formatter.format(new Date(value))
   }
   return {
@@ -71,7 +70,7 @@ export type Metric = {
   delta?: number | null
   comparison?: string
   downIsGood?: boolean
-  series?: { data: number[]; labels: string[]; label?: string }
+  series?: { data: number[]; labels: string[]; label?: string; type?: "area" | "bar" }
 }
 
 export type RankedItem = { label: string; value: number }
