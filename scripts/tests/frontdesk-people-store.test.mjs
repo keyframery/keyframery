@@ -221,3 +221,24 @@ test("10. interpolated names sit in Unicode isolates", () => {
   assert.ok(text.includes("⁨Billing⁩"))
   assert.equal(stripIsolates(text).match(isolates), null)
 })
+
+test("seeded ticket histories follow their public reply order and use billing-cycle-relative dates", () => {
+  const { state } = harness()
+  for (const ticket of state.tickets) {
+    const publicReply = ticket.messages.find(message => !message.internal && message.authorId !== ticket.contactId)
+    assert.equal(publicReply?.at, ticket.firstResponseAt, String(ticket.number))
+    assert.equal(ticket.messages[0].at, ticket.createdAt)
+    assert.deepEqual(ticket.messages.map(message => message.at), ticket.messages.map(message => message.at).sort())
+  }
+  const reminders = state.tickets.find(ticket => ticket.number === 1029)
+  assert.equal(reminders.firstResponseAt, undefined)
+  assert.match(reminders.messages.at(-1).body, /whether its reminder is queued/)
+  const answered = state.tickets.find(ticket => ticket.number === 1041)
+  assert.ok(answered.firstResponseAt)
+  assert.match(answered.messages.at(2).body, /If we save the series again/)
+  for (const number of [1026, 1014]) {
+    const ticket = state.tickets.find(ticket => ticket.number === number)
+    assert.match(ticket.subject, /latest invoice/)
+    assert.doesNotMatch(ticket.messages.map(message => message.body).join(" "), /November|December/)
+  }
+})

@@ -32,7 +32,17 @@ export const savedReplies: SavedReply[] = [
   { id: "reply-003", title: "Resolved follow-up", body: "We’ve made the update. Please try the same steps again and let us know if the issue continues.", status: "resolved" },
 ]
 
-const scenarios = [
+type Scenario = {
+  subject: string
+  request: string
+  context: string
+  reply: string
+  followUp: string
+  resolution: string
+  waiting?: string
+}
+
+const scenarios: Scenario[] = [
   {
     subject: "Times shifted after calendar sync",
     request: "Three Monday visits moved an hour when we connected the reception calendar. The confirmation emails still have the original times. Which calendar should we trust?",
@@ -46,6 +56,7 @@ const scenarios = [
     request: "The first Tuesday follow-up got its usual text reminder, but the next two in the series show nothing under Messages. Can you check if the repeats are using the same reminder rule?",
     context: "I can reproduce it on a new test series, so it doesn’t look specific to one patient.",
     reply: "Those two visits were created before reminders were switched on for follow-ups. Their notification settings stayed with the original series. If you edit the series and save it again, the new settings will apply to future visits.",
+    waiting: "The second visit is tomorrow morning. Is there a way to check whether its reminder is queued?",
     followUp: "If we save the series again, will that replace the reminders on visits already booked? We need them to go out the night before.",
     resolution: "The next two reminders are now queued for the evening before each appointment. The previous appointment was left as it was.",
   },
@@ -66,12 +77,13 @@ const scenarios = [
     resolution: "I count 86 appointment types and no duplicate IDs. You can delete the old import file.",
   },
   {
-    subject: "December billing question",
-    request: "Our December invoice includes two extra seats. We removed both locum accounts before the renewal. Can you tell me which dates those seats were billed for?",
+    subject: "Extra seats on the latest invoice",
+    request: "Our latest invoice includes two extra seats. We removed both locum accounts before the renewal. Can you tell me which dates those seats were billed for?",
     context: "The invoice calls the item ‘Additional seats’. Finance needs the service dates to reconcile it.",
-    reply: "That line covers the last week of November, when both accounts were still active. The December subscription line uses your current seat count.",
-    followUp: "The removals show as November 28 in our audit log. Could you send the exact dates for the extra seat charge?",
-    resolution: "The seats were billed from November 22 through November 28. I added those dates to the receipt for your finance team.",
+    reply: "That line covers the final week of the previous billing cycle, when both accounts were still active. The new subscription line uses your current seat count.",
+    waiting: "I can send the invoice and the two removal entries from our audit log if that helps.",
+    followUp: "The audit log shows both removals on the same day. Could you confirm whether that day was included in the charge?",
+    resolution: "Yes, the removal day was included. I added the start and end dates to the receipt for your finance team.",
   },
   {
     subject: "Add intake link to confirmation",
@@ -94,6 +106,7 @@ const scenarios = [
     request: "Our office manager needs last quarter’s appointment counts for an audit. Can we export the visits without including patient names or contact details?",
     context: "A breakdown by clinic, visit type and status is enough. We don’t need individual appointment times.",
     reply: "In Reports, choose Appointment totals and export the summary. It groups by clinic and visit type and leaves out patient details.",
+    waiting: "Could the export cover canceled visits too? They need a separate total for the audit.",
     followUp: "I ran the summary export. Its preview covers the visits that happened, but we need cancellations for the audit as well.",
     resolution: "Include Canceled under Status before downloading. I checked the export preview and the canceled totals are now listed separately.",
   },
@@ -118,6 +131,7 @@ const scenarios = [
     request: "Our telehealth group is moving from Pacific to Mountain time next month. How do we change the team calendar without moving the visits people have already booked?",
     context: "We want the new office hours to be 8 to 4 Mountain. Existing confirmations should still show the times patients chose.",
     reply: "Change the location’s timezone first, then enter the new office hours. Existing visits keep their scheduled instant. New availability follows the new hours.",
+    waiting: "Friday is our last day on Pacific time. When should we make the change so Monday opens at 8 a.m. Mountain?",
     followUp: "The test visit stayed at the same time in the patient view. I’m planning to move the live calendar after Friday’s last visit.",
     resolution: "The live calendar now opens at 8 a.m. Mountain. I verified that Friday’s existing visits retained their original times.",
   },
@@ -149,14 +163,15 @@ export const tickets: Ticket[] = Array.from({ length: 36 }, (_, i) => {
     id: `ticket-${i}-msg-${index}`, authorId, body, at, internal: false, attachments,
   })
   const agentId = assigneeId ?? memberId(3)
+  const update = firstResponseAt ? conversation.followUp : conversation.waiting ?? "Is there anything else you need from us to check this?"
   const messages = [
     message(1, contact.id, conversation.request, createdAt),
     firstResponseAt
       ? message(2, agentId, conversation.reply, firstResponseAt)
       : i === 4
-        ? { ...message(2, agentId, "Pull the November 28 seat changes from the audit log and check the billing cutoff before replying.", onDay(0, 13, 51)), internal: true }
+        ? { ...message(2, agentId, "Pull the seat removals from the audit log and check the billing cutoff before replying.", onDay(0, 13, 51)), internal: true }
         : message(2, contact.id, conversation.context, iso(Date.parse(createdAt) + 4 * 60_000)),
-    message(3, contact.id, conversation.followUp + (i === 0 ? " I attached a redacted screenshot." : ""), followUpAt, i === 0
+    message(3, contact.id, update + (i === 0 ? " I attached a redacted screenshot." : ""), followUpAt, i === 0
       ? [{ id: "attachment-001", name: "calendar-redacted.png", type: "image/png", size: 184_032 }] : []),
     ...(resolvedAt ? [message(4, agentId, conversation.resolution, resolvedAt)] : []),
   ]
