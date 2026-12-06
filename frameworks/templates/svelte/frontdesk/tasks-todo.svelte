@@ -30,6 +30,8 @@
   const pageSizes = [12, 24, 48]
   const priorities = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" } as const
   const getRowId = (task: Task) => task.id
+  const boardTitle = (id: string) => store.state.boards.find((item) => item.id === id)?.title
+  const stageTitle = (task: Task) => boardColumns.find((column) => column.id === task.status)?.title ?? task.status
   let creating = $state(false)
   let writable = $derived(can(store.state, "tasks:write"))
   let back = $derived(origin ?? taskAddress(router))
@@ -83,9 +85,6 @@
       accessor: (task) => task.assigneeIds.map((id) => store.state.team.find((person) => person.id === id)?.name ?? "").filter(Boolean).join(", "),
     },
   ])
-
-  const boardTitle = (id: string) => store.state.boards.find((item) => item.id === id)?.title
-  const stageTitle = (task: Task) => boardColumns.find((column) => column.id === task.status)?.title ?? task.status
 </script>
 
 {#snippet complete(task: Task)}

@@ -32,7 +32,7 @@
   const date = $derived(query.get("date") ?? "")
   const view = $derived(views.find((item) => item === query.get("view")) ?? "month")
   const anchor = $derived(isISODate(date) ? date : civilAt(NOW, zone))
-  let calendarFilter = $state.raw<readonly string[] | null>()
+  let calendarFilter: readonly string[] | null | undefined = $state.raw(undefined)
   const visibleCalendarIds = $derived(calendarFilter !== undefined ? calendarFilter : calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id))
   const calendarChoices = $derived(calendars.map(({ id, name, color }) => ({ id, label: name, color })))
   const member = $derived(me(state))
@@ -47,7 +47,7 @@
   const time = $derived(new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: zone }))
   const allDayDate = $derived(new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" }))
   const dayLabel = $derived(new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }))
-  let calendarRegion = $state<HTMLDivElement | null>(null)
+  let calendarRegion: HTMLDivElement | null = $state(null)
   let focusDay = false
   let removed: EventRecord | undefined
 
@@ -56,7 +56,8 @@
     if (view !== "day" || !focusDay || !region) return
     focusDay = false
     const frame = requestAnimationFrame(() => {
-      region.querySelector<HTMLElement>('[data-view="day"] [role="gridcell"][tabindex="0"]')?.focus({ preventScroll: true })
+      const cell = region.querySelector('[data-view="day"] [role="gridcell"][tabindex="0"]')
+      if (cell instanceof HTMLElement) cell.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
   })

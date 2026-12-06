@@ -6,7 +6,7 @@
   import { Button } from "$lib/components/keyframery/button"
   import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "$lib/components/keyframery/dialog"
   import { Input } from "$lib/components/keyframery/input"
-  import { RichTextEditor, type EditorCommand } from "$lib/components/keyframery/rich-text-editor"
+  import { RichTextEditor } from "$lib/components/keyframery/rich-text-editor"
 
   import { currentAgentSource } from "./agent"
   import AttachmentInput from "./comms-attachment-input.svelte"
@@ -24,7 +24,7 @@
     onSave: (id: string, folder?: "drafts" | "sent") => void
   } = $props()
 
-  const toolbar: EditorCommand[] = ["bold", "italic", "underline", "link", "bulletList", "orderedList"]
+  const toolbar = ["bold", "italic", "underline", "link", "bulletList", "orderedList"] as const
   const starterKit = { heading: false } as const
   const addresses = (text: string) => [...new Set(text.split(/[,;\s]+/).filter(Boolean).map((email) => email.toLowerCase()))]
   const validAddress = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

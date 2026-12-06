@@ -39,7 +39,13 @@
   let currentTab = $state<HTMLAnchorElement | null>(null)
   $effect(() => {
     const link = currentTab
-    if (link?.offsetWidth) link.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" })
+    const strip = link?.closest("nav")
+    if (!link?.offsetWidth || !strip) return
+    const item = link.getBoundingClientRect()
+    const bounds = strip.getBoundingClientRect()
+    const before = item.left - bounds.left
+    const after = item.right - bounds.right
+    if (before < 0 || after > 0) strip.scrollBy({ left: before < 0 ? before : after })
   })
   let View = $derived(current.Component)
 </script>

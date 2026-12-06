@@ -6,11 +6,11 @@ export const chatRoutes: RouteDef[] = [
   {
     pattern: "/chat/channels/:id", title: "Channel", permission: "chat:read",
     crumbs: () => [{ label: "Chat", to: "/chat" }, { label: "Channel" }],
-    render: page(Chat, ({ params }) => ({ id: params.id, kind: "channel" })),
+    render: page(Chat, ({ params }) => ({ id: params.id, kind: "channel" as const })),
   },
   {
     pattern: "/chat/dm/:id", title: "Direct message", permission: "chat:read",
     crumbs: () => [{ label: "Chat", to: "/chat" }, { label: "Direct message" }],
-    render: page(Chat, ({ params }) => ({ id: params.id, kind: "dm" })),
+    render: page(Chat, ({ params }) => ({ id: params.id, kind: "dm" as const })),
   },
 ]
