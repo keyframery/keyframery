@@ -48,16 +48,17 @@ export function filesData(state: State, period: Period) {
     const files = state.files.filter((file) => kindOf(file) === kind.id)
     return { ...kind, files: files.length, size: sum(files, (file) => file.size) }
   })
-  const byProject: { projectId: string | null; name: string; value: number }[] = [
+  const showProjects = can(state, "projects:read")
+  const byProject: { projectId: string | null; name: string; value: number }[] = showProjects ? [
     ...state.projects.map((project) => ({ projectId: project.id, name: project.name, value: sum(state.files.filter((file) => file.projectId === project.id), (file) => file.size) })),
     { projectId: null, name: "", value: sum(state.files.filter((file) => !file.projectId || !state.projects.some((project) => project.id === file.projectId)), (file) => file.size) },
-  ].filter((row) => row.value > 0).sort((a, b) => b.value - a.value)
+  ].filter((row) => row.value > 0).sort((a, b) => b.value - a.value) : []
   const series = buckets(period).map(([from, to]) => {
     const files = state.files.filter((file) => inRange(file.createdAt, [from, to]))
     return { from, files: files.length, size: sum(files, (file) => file.size) }
   })
   const recent = [...state.files].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6)
-  return { plan, used, quota, added, addedBefore, shared, byKind, byProject, series, recent }
+  return { showProjects, plan, used, quota, added, addedBefore, shared, byKind, byProject, series, recent }
 }
 
 export function filesReport(state: State, period: Period): ReportRow[] {

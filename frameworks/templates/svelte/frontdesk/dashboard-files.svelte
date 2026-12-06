@@ -92,7 +92,7 @@
       </Panel>
     </div>
     <div class={dashboardGrid}>
-      <Panel title={t("Uploads")} description={period === 7 ? t("Files added each day") : t("Files added each week")} class="lg:col-span-2">
+      <Panel title={t("Uploads")} description={period === 7 ? t("Files added each day") : t("Files added each week")} class={data.showProjects ? "lg:col-span-2" : "lg:col-span-3"}>
         <SeriesChart
           title={t("Uploads")}
           type="bar"
@@ -101,10 +101,12 @@
           formatValue={format.number}
         />
       </Panel>
-      <Panel title={t("Storage by project")} description={t("Largest projects first")}>
-        {#snippet action()}<PanelLink to="/projects">{t("All projects")}</PanelLink>{/snippet}
-        <RankedList items={data.byProject.map((row) => ({ label: row.projectId ? row.name : t("No project"), value: row.value }))} total={data.used} format={size} />
-      </Panel>
+      {#if data.showProjects}
+        <Panel title={t("Storage by project")} description={t("Largest projects first")}>
+          {#snippet action()}<PanelLink to="/projects">{t("All projects")}</PanelLink>{/snippet}
+          <RankedList items={data.byProject.map((row) => ({ label: row.projectId ? row.name : t("No project"), value: row.value }))} total={data.used} format={size} />
+        </Panel>
+      {/if}
     </div>
     <div class="grid gap-[var(--fd-gap)] lg:grid-cols-2">
       <Panel title={t("Recently changed")}>
