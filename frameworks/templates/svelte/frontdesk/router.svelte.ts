@@ -10,7 +10,7 @@
    - After a navigation the page scrolls to the top, focus moves to the page's heading (the
      element with `data-page-heading`) and the document title follows the page. */
 
-import { getContext, onMount, setContext, type Component } from "svelte"
+import { getContext, onMount, setContext, tick, type Component } from "svelte"
 
 import { currentAgentSource } from "./agent"
 import type { Permission } from "./data"
@@ -96,6 +96,7 @@ export type Router = {
   readonly path: string
   readonly query: URLSearchParams
   readonly match: Match | null
+  pageScroller?: HTMLElement
   routes: RouteDef[]
   /** Goes to an address inside the admin and reports whether the browser reached it. */
   navigate: (to: string, options?: { replace?: boolean }) => boolean | Promise<boolean>
@@ -123,6 +124,9 @@ export type WriteHistory = (url: string, replace: boolean, state: { frontdeskAge
 
 const routerKey = Symbol("frontdesk-router")
 const readLocation = () => window.location.pathname + window.location.search
+const scrollOrigin = { top: 0, left: 0 }
+// Navigation entry keys distinguish repeated visits to the same URL and survive shallow writes.
+const readScrollEntry = () => window.navigation?.currentEntry?.key ?? readLocation()
 const writeBrowserHistory: WriteHistory = (url, replace, state) => {
   window.history[replace ? "replaceState" : "pushState"](state, "", url)
 }
@@ -142,6 +146,9 @@ export function provideRouter(
     : base + (initialPath === undefined || initialPath === "/" ? "" : initialPath))
   let visits = $state(0)
   let openedByAgent = $state(false)
+  let pageScroller = $state<HTMLElement>()
+  const positions = new Map<string, typeof scrollOrigin>()
+  let entry = ""
 
   let pathname = $derived(full.split("?")[0])
   let inside = $derived(pathname === base || pathname.startsWith(base + "/") ? pathname.slice(base.length) : "/")
@@ -168,16 +175,28 @@ export function provideRouter(
     full = readLocation()
     openedByAgent = window.history.state?.frontdeskAgent === true
   }
+  const restoreScroll = (position: typeof scrollOrigin) => {
+    const visit = visits
+    void tick().then(() => {
+      if (visits === visit) pageScroller?.scrollTo(position)
+    })
+  }
+  const rememberScroll = () => {
+    if (pageScroller && entry) positions.set(entry, { top: pageScroller.scrollTop, left: pageScroller.scrollLeft })
+  }
   const go = (url: string, replace = false, nextPage = false): boolean | Promise<boolean> => {
     const target = new URL(url, window.location.href)
     const address = target.pathname + target.search
     if (address === readLocation()) return true
+    rememberScroll()
     const complete = () => {
       sync()
       if (full !== address) return false
+      entry = readScrollEntry()
       if (nextPage) {
         visits += 1
-        window.scrollTo({ top: 0 })
+        if (pageScroller) restoreScroll(scrollOrigin)
+        else window.scrollTo({ top: 0 })
       }
       return true
     }
@@ -194,10 +213,14 @@ export function provideRouter(
 
   onMount(() => {
     sync()
+    entry = readScrollEntry()
     /* Back and forward count as navigations for the progress line too. */
     const pop = () => {
+      rememberScroll()
       sync()
+      entry = readScrollEntry()
       visits += 1
+      restoreScroll(positions.get(entry) ?? scrollOrigin)
     }
     window.addEventListener("popstate", pop)
     return () => window.removeEventListener("popstate", pop)
@@ -209,6 +232,8 @@ export function provideRouter(
     get query() { return query },
     get match() { return match },
     get visits() { return visits },
+    get pageScroller() { return pageScroller },
+    set pageScroller(node) { pageScroller = node },
     get openedByAgent() { return readAgentEntry?.() ?? openedByAgent },
     routes,
     href,

@@ -1,7 +1,6 @@
 <script lang="ts">
   import { PanelTop, Search, SlidersHorizontal } from "@lucide/svelte"
   import { Button as ButtonPart } from "@ui-sdk/svelte/button"
-  import { onMount } from "svelte"
 
   import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "$lib/components/keyframery/breadcrumb"
   import { Button } from "$lib/components/keyframery/button"
@@ -30,16 +29,19 @@
   let horizontal = $derived(store.state.appearance.layout === "horizontal" && !sidebar.isMobile)
   let groups = $derived(navigation(router))
   let scrolled = $state(false)
+  let header = $state<HTMLDivElement>()
 
-  onMount(() => {
-    const onScroll = () => (scrolled = window.scrollY > 10)
+  $effect(() => {
+    const scroller = router.pageScroller ?? header?.closest("[data-fd-scroll]")
+    const target = scroller ?? window
+    const onScroll = () => (scrolled = (scroller?.scrollTop ?? window.scrollY) > 10)
     onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
+    target.addEventListener("scroll", onScroll, { passive: true })
+    return () => target.removeEventListener("scroll", onScroll)
   })
 </script>
 
-<div class="sticky top-0 z-20">
+<div bind:this={header} class="sticky top-0 z-20">
   <header
     data-scrolled={scrolled ? "" : undefined}
     class={cn(

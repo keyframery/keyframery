@@ -1,7 +1,6 @@
 <script lang="ts">
   import { MessageSquare, X } from "@lucide/svelte"
   import { useShortcut } from "@ui-sdk/svelte/shortcuts"
-  import { onMount } from "svelte"
 
   import {
     AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription,
@@ -17,8 +16,8 @@
   import { useAskPointer } from "./ask-pointer-state.svelte"
   import AskRunControls from "./ask-run-controls.svelte"
   import AskThread from "./ask-thread.svelte"
+  import { askSafeBottom, askSafeRight, useAskViewport } from "./ask-viewport.svelte"
   import { useT } from "./i18n"
-  import { useStore } from "./store.svelte"
 
   const panelId = "frontdesk-ask-panel"
   const launcherSize = 44
@@ -27,31 +26,9 @@
   const ask = useAsk()
   const pointer = useAskPointer()
   const t = useT()
-  const store = useStore()
-  let rtl = $derived(store.state.appearance.dir === "rtl")
-  let viewport = $state({ left: 0, top: 0, width: 0, height: 0 })
+  const viewport = useAskViewport()
   let draft = $state("")
   let launcher = $state<HTMLElement>()
-
-  onMount(() => {
-    const read = () => {
-      const view = window.visualViewport
-      viewport = {
-        left: view?.offsetLeft ?? 0, top: view?.offsetTop ?? 0,
-        width: view?.width ?? window.innerWidth, height: view?.height ?? window.innerHeight,
-      }
-    }
-    read()
-    const visual = window.visualViewport
-    visual?.addEventListener("resize", read)
-    visual?.addEventListener("scroll", read)
-    window.addEventListener("resize", read)
-    return () => {
-      visual?.removeEventListener("resize", read)
-      visual?.removeEventListener("scroll", read)
-      window.removeEventListener("resize", read)
-    }
-  })
 
   $effect(() => {
     if (ask.draftSuggestion) draft = ask.draftSuggestion
@@ -72,22 +49,23 @@
   let panelWidth = $derived(width <= 640 ? Math.min(390, width - 24) : 366)
   let panelHeight = $derived(Math.min(ask.turns.length ? 432 : 354, height * 0.7, height - launcherSize - 32))
   const extra = launcherSize + panelGap
-  let full = $derived(ask.open && placeAsk(viewport, frame, rtl, {
+  let full = $derived(ask.open && placeAsk(viewport, frame, false, {
     width: panelWidth, height: panelHeight + extra, minWidth: 294, minHeight: 265 + extra,
   }))
-  let compact = $derived(ask.open && !full && placeAsk(viewport, frame, rtl, {
+  let compact = $derived(ask.open && !full && placeAsk(viewport, frame, false, {
     width: panelWidth, height: (decision ? 172 : 98) + extra, minWidth: 270, minHeight: (decision ? 120 : 94) + extra,
   }))
   let status = $derived(decision ? t("Approval needed") : ask.working ? t("Working…") : ask.unread ? t("New reply") : "")
   let label = $derived(status ? `${t("Ask Larkspur")}, ${status}` : t("Ask Larkspur"))
   let launcherWidth = $derived(decision ? 168 : ask.unread || ask.working ? 132 : 76)
-  let fit = $derived(full || compact || (width > 24 && height > 24 && placeAsk(viewport, frame, rtl, {
+  let fit = $derived(full || compact || (width > 24 && height > 24 && placeAsk(viewport, frame, false, {
     width: launcherWidth, height: launcherSize, minWidth: launcherWidth, minHeight: launcherSize,
   })))
   let showPanel = $derived(!!(full || compact))
   let stopOnly = $derived(ask.open && !showPanel && ask.working)
-  let position = $derived(fit ? `left:${fit.left}px;top:${fit.top}px;width:${fit.width}px;height:${fit.height}px`
-    : width ? "visibility:hidden" : "inset-inline-end:12px;bottom:12px")
+  let position = $derived(fit
+    ? `left:calc(${fit.left}px - ${askSafeRight});top:calc(${fit.top}px - ${askSafeBottom});width:${fit.width}px;height:${fit.height}px`
+    : width ? "visibility:hidden" : `right:calc(12px + ${askSafeRight});bottom:calc(12px + ${askSafeBottom})`)
 </script>
 
 {#snippet current()}
@@ -103,7 +81,7 @@
 
 {#if ask.enabled}
   <div data-agent-hidden="" data-fd-ask="" data-ask-positioned={frame ? "" : undefined}
-    class="pointer-events-none fixed z-[65] flex flex-col items-end justify-end gap-2"
+    class="pointer-events-none fixed z-[65] flex flex-col items-end justify-end gap-2 rtl:items-start"
     style={position}
   >
     {#if showPanel}
@@ -153,9 +131,7 @@
 
 <style>
   :global {
-    [data-fd-ask]:not([data-ask-positioned]) { translate: 0 calc(-1 * env(safe-area-inset-bottom, 0px)); }
     [data-ask-panel] { transform-origin: right bottom; }
-    [dir="rtl"] [data-ask-panel] { transform-origin: left bottom; }
     @media (prefers-reduced-motion: no-preference) {
       [data-fd-ask]:not([data-ask-positioned]) [data-ask-panel] {
         transition: opacity, transform, filter;
