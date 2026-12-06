@@ -69,6 +69,7 @@ function replay(event: MouseEvent) {
   let running = true
   let visible = false
   let pickedUp = false
+  let opened = false
   let until = 0
   let delay = 0
   let timer: number | undefined
@@ -92,9 +93,10 @@ function replay(event: MouseEvent) {
     [550, () => aim(findCard()?.querySelector<HTMLElement>("[data-kanban-detail]"))],
     [2650, () => {
       findCard()?.querySelector<HTMLElement>("[data-kanban-detail]")?.click()
+      opened = true
       pointer.hidden = true
     }],
-    [1000, () => document.querySelector<HTMLElement>("[data-kanban-play-close]")?.click()],
+    [1000, () => closeDetails()],
     [650, () => aim(getHandle())],
     [500, () => { key(" "); pickedUp = true }],
     [950, () => {
@@ -104,6 +106,11 @@ function replay(event: MouseEvent) {
     }],
     [1850, () => { key(" "); pickedUp = false; api.showColumn("progress"); pointer.hidden = true }],
   ]
+  const closeDetails = () => {
+    if (opened) document.querySelector<HTMLElement>("[data-kanban-play-close]")?.click()
+    opened = false
+  }
+  // A person reaching for the board takes over from the tour: a real pointer move stops it.
   const stop = () => {
     if (!running) return
     running = false
@@ -111,11 +118,13 @@ function replay(event: MouseEvent) {
     observer.disconnect()
     pointer.hidden = true
     if (pickedUp) key("Escape")
+    root.removeEventListener("pointermove", interrupt)
     document.removeEventListener("pointerdown", interrupt, true)
     document.removeEventListener("keydown", interrupt, true)
     document.removeEventListener("focusin", interrupt, true)
   }
   const interrupt = (event: Event) => {
+    if (event.isTrusted && event.type === "pointermove") closeDetails()
     const target = event.target
     if (event.isTrusted && (event.type !== "focusin" || (target instanceof Element && !root.contains(target) && !target.closest("[data-kanban-details]")))) stop()
   }
@@ -147,6 +156,7 @@ function replay(event: MouseEvent) {
     } else schedule(delay)
   }, { threshold: [0, 0.55] })
   observer.observe(root)
+  root.addEventListener("pointermove", interrupt)
   document.addEventListener("pointerdown", interrupt, true)
   document.addEventListener("keydown", interrupt, true)
   document.addEventListener("focusin", interrupt, true)

@@ -209,7 +209,7 @@ function ColumnIcon({ id }: { id: string }) {
   )
 }
 
-const ghost = "bg-none! shadow-none! hover:bg-accent data-open:bg-accent"
+const ghost = "bg-none! shadow-none! hover:bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)]! hover:text-foreground data-open:bg-[color-mix(in_oklab,var(--foreground)_9%,transparent)]! data-open:text-foreground"
 const smallKey = `h-7 w-7 shrink-0 px-0 text-muted-foreground ${ghost}`
 const headerGhost = `text-muted-foreground ${ghost}`
 const panel = "grid gap-4"
@@ -986,6 +986,7 @@ function Story({ frame, board, enabled, replay }: {
     let running = true
     let visible = false
     let pickedUp = false
+    let opened = false
     let until = 0
     let delay = 0
     let timer: number | undefined
@@ -1009,9 +1010,10 @@ function Story({ frame, board, enabled, replay }: {
       [550, () => aim(findCard()?.querySelector<HTMLElement>("[data-kanban-detail]"))],
       [2650, () => {
         findCard()?.querySelector<HTMLElement>("[data-kanban-detail]")?.click()
+        opened = true
         pointer.hidden = true
       }],
-      [1000, () => document.querySelector<HTMLElement>("[data-kanban-play-close]")?.click()],
+      [1000, () => closeDetails()],
       [650, () => aim(getHandle())],
       [500, () => { key(" "); pickedUp = true }],
       [950, () => {
@@ -1021,6 +1023,11 @@ function Story({ frame, board, enabled, replay }: {
       }],
       [1850, () => { key(" "); pickedUp = false; board.current?.showColumn("progress"); pointer.hidden = true }],
     ]
+    const closeDetails = () => {
+      if (opened) document.querySelector<HTMLElement>("[data-kanban-play-close]")?.click()
+      opened = false
+    }
+    // A person reaching for the board takes over from the tour: a real pointer move stops it.
     const stop = () => {
       if (!running) return
       running = false
@@ -1028,11 +1035,13 @@ function Story({ frame, board, enabled, replay }: {
       observer.disconnect()
       pointer.hidden = true
       if (pickedUp) key("Escape")
+      root.removeEventListener("pointermove", interrupt)
       document.removeEventListener("pointerdown", interrupt, true)
       document.removeEventListener("keydown", interrupt, true)
       document.removeEventListener("focusin", interrupt, true)
     }
     const interrupt = (event: Event) => {
+      if (event.isTrusted && event.type === "pointermove") closeDetails()
       const target = event.target
       if (event.isTrusted && (event.type !== "focusin" || (target instanceof Element && !root.contains(target) && !target.closest("[data-kanban-details]")))) stop()
     }
@@ -1064,6 +1073,7 @@ function Story({ frame, board, enabled, replay }: {
       } else schedule(delay)
     }, { threshold: [0, 0.55] })
     observer.observe(root)
+    root.addEventListener("pointermove", interrupt)
     document.addEventListener("pointerdown", interrupt, true)
     document.addEventListener("keydown", interrupt, true)
     document.addEventListener("focusin", interrupt, true)

@@ -2,7 +2,7 @@ import { capacityReason, type KanbanOptions, type KanbanState, type KanbanValue 
 
 export type Fixture = "release" | "triage" | "save" | "details" | "large" | "fulfilment"
 export type Detail = { label: string; due: string; attachment: string; checked: boolean; comments: string[] }
-export const ghost = "bg-none! shadow-none! hover:bg-accent data-open:bg-accent"
+export const ghost = "bg-none! shadow-none! hover:bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)]! hover:text-foreground data-open:bg-[color-mix(in_oklab,var(--foreground)_9%,transparent)]! data-open:text-foreground"
 export const smallKey = `h-7 w-7 shrink-0 px-0 text-muted-foreground ${ghost}`
 export const headerGhost = `text-muted-foreground ${ghost}`
 export const row = "flex min-w-0 items-center gap-2"
