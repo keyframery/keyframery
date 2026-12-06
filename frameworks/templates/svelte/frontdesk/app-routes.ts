@@ -7,6 +7,7 @@ import SupportDashboard from "./dashboard-support.svelte"
 import { faqRoutes } from "./faq-routes"
 import { filesRoutes } from "./files-routes"
 import { helpCenterRoutes } from "./help-center-routes"
+import { invoicesRoutes } from "./invoices-routes"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
 import { placeholder, records } from "./placeholder"
@@ -27,15 +28,6 @@ export const crmCompaniesRoutes: RouteDef[] = records("/crm/companies", "Compani
 export const crmDealsRoutes: RouteDef[] = records("/crm/deals", "Deals", "Deal", "crm:read")
 export const crmLeadsRoutes: RouteDef[] = records("/crm/leads", "Leads", "Lead", "crm:read")
 export const crmActivitiesRoutes: RouteDef[] = records("/crm/activities", "Activities", "Activity", "crm:read")
-
-const invoicesPath = "/billing/invoices"
-export const invoicesRoutes: RouteDef[] = [
-  placeholder(`${invoicesPath}/new`, "Create invoice", { permission: "billing:write", crumbs: () => [{ label: "Invoices", to: invoicesPath }, { label: "Create invoice" }] }),
-  placeholder(`${invoicesPath}/:id/edit`, "Edit invoice", { permission: "billing:write", crumbs: ({ params }) => [{ label: "Invoices", to: invoicesPath }, { label: "Invoice", to: `${invoicesPath}/${params.id}` }, { label: "Edit invoice" }] }),
-  placeholder(`${invoicesPath}/:id/preview`, "Invoice preview", { permission: "billing:read", layout: "bare", auth: true }),
-  placeholder(invoicesPath, "Invoices", { permission: "billing:read" }),
-  placeholder(`${invoicesPath}/:id`, "Invoice", { permission: "billing:read", crumbs: () => [{ label: "Invoices", to: invoicesPath }, { label: "Invoice" }] }),
-]
 
 const usersPath = "/team/users"
 export const usersRoutes: RouteDef[] = [
