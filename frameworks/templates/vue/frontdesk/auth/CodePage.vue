@@ -24,7 +24,8 @@ const { state, actions } = useStore()
 const router = useRouter()
 const challenge = computed(() => router.query.get("challenge") ?? "")
 const preview = computed(() => !challenge.value && state.session?.memberId === demoMember.id && !state.session.locked)
-const member = computed(() => preview.value ? demoMember : auth.challengeMember(state, challenge.value, props.kind))
+const invalidChallenge = ref<string>()
+const member = computed(() => preview.value ? demoMember : invalidChallenge.value === challenge.value ? undefined : auth.challengeMember(state, challenge.value, props.kind))
 const emailCode = computed(() => props.kind === "verify-email")
 const code = ref("")
 const error = ref<string | null>(null)
@@ -50,9 +51,11 @@ async function check(value: string) {
   }
   busy.value = true
   const source = currentAgentSource()
-  const result = await auth.verifyCode(state, challenge.value, value, props.kind)
+  const submitted = challenge.value
+  const result = await auth.verifyCode(state, submitted, value, props.kind)
   busy.value = false
   if (!result.ok) {
+    if (!auth.challengeMember(state, submitted, props.kind)) invalidChallenge.value = submitted
     error.value = t(result.error)
     code.value = ""
     return
@@ -64,9 +67,11 @@ async function check(value: string) {
 async function resend() {
   if (!preview.value) {
     resending.value = true
-    const result = await auth.resendCode(state, challenge.value, props.kind)
+    const submitted = challenge.value
+    const result = await auth.resendCode(state, submitted, props.kind)
     resending.value = false
     if (!result.ok) {
+      invalidChallenge.value = submitted
       error.value = t(result.error)
       return
     }

@@ -20,7 +20,8 @@ const t = useT()
 const { state, actions } = useStore()
 const router = useRouter()
 const token = computed(() => router.query.get("token") ?? "")
-const email = computed(() => auth.challengeMember(state, token.value, "reset")?.email ?? "")
+const invalidToken = ref<string>()
+const email = computed(() => invalidToken.value === token.value ? "" : auth.challengeMember(state, token.value, "reset")?.email ?? "")
 const password = ref("")
 const confirm = ref("")
 const errors = ref<Record<string, string>>({})
@@ -30,29 +31,32 @@ const setConfirm = (value: string) => { confirm.value = value; errors.value = {}
 
 async function submit() {
   if (busy.value) return
+  const submittedPassword = password.value
+  const submittedConfirmation = confirm.value
+  const submittedToken = token.value
   const next: Record<string, string> = {}
-  const failed = passwordRules.find((rule) => !rule.test(password.value))
+  const failed = passwordRules.find((rule) => !rule.test(submittedPassword))
   if (failed) next.password = t("Your password doesn't meet the requirements below.")
-  if (confirm.value !== password.value) next.confirm = t("The two passwords don't match.")
+  if (submittedConfirmation !== submittedPassword) next.confirm = t("The two passwords don't match.")
   errors.value = next
   if (Object.keys(next).length) return
   busy.value = true
   const source = currentAgentSource()
-  const result = await auth.resetPassword(state, token.value)
+  const result = await auth.resetPassword(state, submittedToken)
   busy.value = false
   if (!result.ok) {
+    invalidToken.value = submittedToken
     errors.value = { password: t(result.error) }
     return
   }
-  const address = email.value
-  withSource(source, () => actions.setPassword(result.email, password.value))
+  withSource(source, () => actions.setPassword(result.email, submittedPassword))
   toaster.success(t("Password changed"), { description: t("Sign in with your new password.") })
-  router.navigate(authAddress(router, `/sign-in?email=${encodeURIComponent(address)}`))
+  router.navigate(authAddress(router, `/sign-in?email=${encodeURIComponent(result.email)}`))
 }
 </script>
 
 <template>
-  <AuthFrame v-if="!email" layouts :title="t(`This link doesn't work`)" :description="t('It may be incomplete or too old. Ask for a new one.')">
+  <AuthFrame v-if="!email" layouts :title="t(`This link doesn't work`)" :description="errors.password || t('It may be incomplete or too old. Ask for a new one.')">
     <template #footer><AuthLink to="/sign-in">{{ t("Back to sign in") }}</AuthLink></template>
     <Button variant="primary" size="lg">
       <template #render="{ props: part, children }">
@@ -66,10 +70,10 @@ async function submit() {
     <template #footer><AuthLink to="/sign-in">{{ t("Back to sign in") }}</AuthLink></template>
     <form novalidate class="flex flex-col gap-4" @submit.prevent="submit">
       <div class="flex flex-col gap-2">
-        <Password auto-focus-on-arrival :label="t('New password')" autocomplete="new-password" :value="password" :error="errors.password" @change="setPassword" />
+        <Password :disabled="busy" auto-focus-on-arrival :label="t('New password')" autocomplete="new-password" :value="password" :error="errors.password" @change="setPassword" />
         <Rules :password="password" />
       </div>
-      <Password :label="t('Repeat the password')" autocomplete="new-password" :value="confirm" :error="errors.confirm" @change="setConfirm" />
+      <Password :disabled="busy" :label="t('Repeat the password')" autocomplete="new-password" :value="confirm" :error="errors.confirm" @change="setConfirm" />
       <Button variant="primary" size="lg" type="submit" :disabled="busy" class="w-full" :data-agent-confirm="`Resets the password for ${email || 'the specified account'}`">
         {{ busy ? t("Saving…") : t("Save and sign in") }}
       </Button>

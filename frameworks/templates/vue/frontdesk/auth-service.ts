@@ -16,6 +16,8 @@
  * Keep permissions authoritative on the server in any connected deployment.
  */
 
+import { shallowReactive } from "vue"
+
 import type { AuthMessage } from "./auth-strings"
 import type { Member } from "./data"
 import type { State } from "./store"
@@ -90,7 +92,7 @@ const wait = (ms = 450) => new Promise<void>((resolve) => setTimeout(resolve, ms
 const challengeLifetime: Record<ChallengeKind, number> = { "two-step": 5, "verify-email": 30, reset: 60 }
 
 export function createMockAuthService(): AuthService {
-  const challenges = new Map<string, Challenge>()
+  const challenges = shallowReactive(new Map<string, Challenge>())
   function issue(memberId: string, kind: ChallengeKind) {
     const now = Date.now()
     for (const [token, challenge] of challenges) {
