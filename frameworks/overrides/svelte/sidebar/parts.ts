@@ -71,11 +71,11 @@ export const groupClass = "flex flex-col"
 /* Glide: the key is anchored to whichever button has data-active; it waits for data-ready. */
 export const contentClass = cn(
   "relative isolate min-h-0 flex-1 [anchor-scope:--kf-sidebar-key]",
-  "[&_[data-slot=sidebar-menu-button][data-active]]:[anchor-name:--kf-sidebar-key]",
+  "[&_:is([data-slot=sidebar-menu-button],[data-slot=sidebar-menu-item]>*)[data-active]]:[anchor-name:--kf-sidebar-key]",
   "before:pointer-events-none before:absolute before:-z-10 before:bg-[color-mix(in_oklch,currentColor_9%,transparent)]",
   "before:[position-anchor:--kf-sidebar-key] before:top-[anchor(top)] before:right-[anchor(right)] before:bottom-[anchor(bottom)] before:left-[anchor(left)]",
   "data-ready:before:[transition:top_calc(260ms*var(--kf-speed,1))_var(--ease-spring),right_calc(260ms*var(--kf-speed,1))_var(--ease-spring),bottom_calc(260ms*var(--kf-speed,1))_var(--ease-spring),left_calc(260ms*var(--kf-speed,1))_var(--ease-spring),opacity_calc(160ms*var(--kf-speed,1))_var(--ease-house)]",
-  "not-has-[[data-slot=sidebar-menu-button][data-active]]:before:opacity-0 has-[[hidden]_[data-active]]:before:opacity-0",
+  "not-has-[:is([data-slot=sidebar-menu-button],[data-slot=sidebar-menu-item]>*)[data-active]]:before:opacity-0 has-[[hidden]_[data-active]]:before:opacity-0",
   "motion-reduce:before:[transition:none]!",
   "flex flex-col gap-4 overflow-x-hidden overflow-y-auto px-2 py-1",
   "before:rounded-[var(--sidebar-radius,9px)] before:bg-[var(--sidebar-key,var(--background))] before:shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)]",
