@@ -53,8 +53,8 @@ export function Notifications() {
           <span role="img" aria-label={t("Unread")} className="absolute top-1.5 end-1.5 size-2 rounded-full bg-[var(--chart-1)] shadow-[0_0_0_2px_var(--background)]" />
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(380px,calc(100vw-16px))] p-0 [--popover-padding:0]">
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+      <PopoverContent align="end" className="flex w-[min(380px,calc(100vw-16px))] flex-col p-0 [--popover-padding:0]">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
           <PopoverTitle className="text-[14px] font-semibold">
             {t("Notifications")}
             {unread > 0 && <span className="ms-2 text-[12px] font-medium text-muted-foreground tabular-nums">{count(unread, language)}</span>}
@@ -74,10 +74,10 @@ export function Notifications() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ScrollArea className="max-h-[min(420px,60vh)]">
-            <ScrollAreaViewport className="max-h-[min(420px,60vh)]">
+          <ScrollArea className="min-h-0 overflow-hidden [--scroll-area-fade:8px] [--notification-rows:6] [@media(max-height:660px)]:[--notification-rows:5] [@media(max-height:530px)]:[--notification-rows:4] [@media(max-height:440px)]:[--notification-rows:3]">
+            <ScrollAreaViewport className="h-auto max-h-[calc(var(--notification-rows)*4rem+0.375rem)] snap-y snap-proximity scroll-pt-1.5">
               <ScrollAreaContent>
-                <ul className="flex flex-col p-1.5" aria-label={t("Notifications")}>
+                <ul className="flex flex-col px-1.5 pt-1.5" aria-label={t("Notifications")}>
                   {list.map((n) => {
                     const Glyph = KIND_ICON[n.kind]
                     const link = n.to && router.canOpen(n.to)
@@ -91,13 +91,13 @@ export function Notifications() {
                             <span className="min-w-0 flex-1 truncate">{n.title}</span>
                             <span className="shrink-0 text-[11px] font-normal text-muted-foreground tabular-nums">{ago(n.at, language)}</span>
                           </ItemTitle>
-                          <ItemDescription className="line-clamp-2 text-[12px] leading-[1.45]">{n.body}</ItemDescription>
+                          <ItemDescription className="line-clamp-2 text-[12px] leading-tight">{n.body}</ItemDescription>
                         </ItemContent>
                         {!n.read && <span role="img" aria-label={t("Unread")} className="mt-1.5 size-2 shrink-0 self-start rounded-full bg-[var(--chart-1)]" />}
                       </>
                     )
                     return (
-                      <li key={n.id}>
+                      <li key={n.id} className="h-16 snap-start [&>[data-slot=item]]:h-full [&>[data-slot=item]]:flex-nowrap [&>[data-slot=item]]:py-2!">
                         {link ? (
                           <Item
                             size="sm"
@@ -130,7 +130,7 @@ export function Notifications() {
           </ScrollArea>
         )}
         {router.exists("/notifications") && (
-          <div className="border-t border-border p-1.5">
+          <div className="shrink-0 border-t border-border p-1.5">
             <Button variant="ghost" size="sm" className="w-full" render={<a {...linkProps(router, "/notifications", () => setOpen(false))} />}>
               {t("See all notifications")}
             </Button>

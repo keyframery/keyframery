@@ -5,13 +5,15 @@
 import { ArrowLeft } from "lucide-react"
 import * as React from "react"
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectItems, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
-import { initials } from "./format"
+import type { Member } from "./data"
+import { count, initials } from "./format"
+import { useLanguage } from "./i18n"
 import { linkProps, useRouter } from "./router"
 
 export const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
@@ -37,17 +39,17 @@ export function PageHeader({
 }) {
   const router = useRouter()
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="flex min-w-0 items-start gap-3">
         {back && router.canOpen(back.to) && (
-          <Button variant="ghost" size="icon" aria-label={back.label} className="mt-0.5 shrink-0 rtl:-scale-x-100" render={<a {...linkProps(router, back.to)} />}>
+          <Button variant="ghost" size="icon" aria-label={back.label} className="shrink-0 rtl:-scale-x-100" render={<a {...linkProps(router, back.to)} />}>
             <ArrowLeft {...icon} />
           </Button>
         )}
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {lead}
-            <h1 data-page-heading tabIndex={-1} className="text-[24px] leading-tight font-semibold tracking-tight outline-none">
+            <h1 data-page-heading tabIndex={-1} className="text-[24px] leading-8 font-semibold tracking-tight outline-none">
               {title}
             </h1>
             {badges}
@@ -157,6 +159,23 @@ export function PersonAvatar({ person, size = "sm" }: { person: { id?: string; n
       {person?.avatar && <AvatarImage src={person.avatar} alt="" />}
       <AvatarFallback>{initials(person?.name ?? "")}</AvatarFallback>
     </Avatar>
+  )
+}
+
+export function PeopleStack({ people, className, limit = 3 }: {
+  people: readonly (Pick<Member, "id" | "name" | "avatar"> | undefined)[]; className?: string; limit?: number
+}) {
+  const language = useLanguage()
+  const members = people.filter((person) => person !== undefined)
+  if (!members.length) return null
+  const names = members.map(({ name }) => name).join(", ")
+  const extra = members.length - limit
+  return (
+    <AvatarGroup role="img" aria-label={names} title={names}
+      className={cn("shrink-0 [--avatar-ring:var(--card)] [--avatar-overlap:-0.25rem] rtl:[&>*:not(:first-child)]:ml-0 rtl:[&>*:not(:first-child)]:-mr-1", className)}>
+      {members.slice(0, limit).map((member) => <PersonAvatar key={member.id} person={member} />)}
+      {extra > 0 && <AvatarGroupCount size="sm"><bdi>+{count(extra, language)}</bdi></AvatarGroupCount>}
+    </AvatarGroup>
   )
 }
 

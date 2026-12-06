@@ -11,7 +11,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import type { Project, Task, WorkspaceFile } from "./data"
 import { ErrorPage } from "./errors"
 import { useLanguage, useT } from "./i18n"
-import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
+import { icon, InlineLink, PageHeader, pageStack, PeopleStack, PersonAvatar } from "./kit"
 import { ProjectDate, projectPath, ProjectProgress, ProjectStatus } from "./projects-kit"
 import { useProjectsT } from "./projects-strings"
 import { linkProps, useRouter } from "./router"
@@ -89,12 +89,7 @@ function ProjectOverview({ project, tasks, files, state, showTasks }: { project:
                     <InlineLink to={`/tasks/${encodeURIComponent(task.id)}`} className="block max-w-full truncate text-start"><bdi>{task.title}</bdi></InlineLink>
                     <span className="block text-xs text-muted-foreground">{t(taskStatuses[task.status])}</span>
                   </div>
-                  <div className="flex shrink-0 -space-x-1.5 rtl:space-x-reverse">
-                    {task.assigneeIds.slice(0, 2).map((id) => {
-                      const person = state.team.find((member) => member.id === id)
-                      return person && <span key={id} title={person.name} className="rounded-full ring-2 ring-card"><PersonAvatar person={person} /></span>
-                    })}
-                  </div>
+                  <PeopleStack people={task.assigneeIds.map((id) => state.team.find((member) => member.id === id))} limit={2} />
                   <span className="w-20 shrink-0 text-end text-xs text-muted-foreground">{task.dueAt ? <ProjectDate value={task.dueAt} /> : t("No due date")}</span>
                 </li>
               ))}
@@ -145,12 +140,7 @@ function ProjectTasks({ tasks, boardId }: { tasks: Task[]; boardId?: string }) {
                   </TableCell>
                   <TableCell><Badge variant={task.status === "done" ? "success" : "secondary"}>{t(taskStatuses[task.status])}</Badge></TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <div className="flex -space-x-1.5 rtl:space-x-reverse">
-                      {task.assigneeIds.map((id) => {
-                        const person = state.team.find((member) => member.id === id)
-                        return person && <span key={id} title={person.name} className="rounded-full ring-2 ring-card"><PersonAvatar person={person} /><span className="sr-only">{person.name}</span></span>
-                      })}
-                    </div>
+                    <PeopleStack people={task.assigneeIds.map((id) => state.team.find((member) => member.id === id))} />
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">{task.dueAt ? <ProjectDate value={task.dueAt} /> : t("No due date")}</TableCell>
                 </TableRow>

@@ -184,20 +184,43 @@ function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
                   </div>
                   <bdi className="text-xs font-medium tabular-nums text-muted-foreground">{moneyWhole(stageTotals[stage.id], readerLanguage)}</bdi>
                 </KanbanColumnHeader>
-                <KanbanColumnBody value={stage.id}>
+                <PipelineColumnBody value={stage.id}>
                   <KanbanList value={stage.id}>
                     {ids.map((id) => (
                       <PipelineCard key={id} deal={dealById.get(id)!} stages={stages} editable={editable} move={move} />
                     ))}
                   </KanbanList>
                   {!ids.length && <KanbanEmpty>{t("No deals in this stage")}</KanbanEmpty>}
-                </KanbanColumnBody>
+                </PipelineColumnBody>
               </KanbanColumn>
             )
           })}
         </KanbanViewport>
       </Kanban>
     </div>
+  )
+}
+
+function PipelineColumnBody({ value, children }: { value: string; children: React.ReactNode }) {
+  const markOverflow = (body: HTMLElement) => {
+    body.toggleAttribute("data-overflow-end", body.scrollHeight - body.scrollTop - body.clientHeight > 1)
+  }
+  const bodyRef = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    const body = bodyRef.current
+    if (!body) return
+    const observer = new ResizeObserver(() => markOverflow(body))
+    observer.observe(body)
+    if (body.firstElementChild) observer.observe(body.firstElementChild)
+    markOverflow(body)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <KanbanColumnBody ref={bodyRef} value={value} onScroll={(event) => markOverflow(event.currentTarget)}
+      className="data-[overflow-end]:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_18px),transparent)]">
+      {children}
+    </KanbanColumnBody>
   )
 }
 
@@ -221,7 +244,7 @@ function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit
   const readerLanguage = useLanguage()
   const t = useT()
   return (
-    <KanbanCard value={deal.id} className="gap-2">
+    <KanbanCard value={deal.id} className="gap-1.5">
       <div className="flex min-w-0 items-start gap-1">
         <KanbanCardTitle value={deal.id} className="flex-1">
           <InlineLink to={detailPath(deal.id)} className="text-start whitespace-normal">
@@ -234,7 +257,9 @@ function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit
           </KanbanCardHandle>
         )}
       </div>
-      <KanbanCardMeta value={deal.id} className="-mt-1 truncate">{deal.company?.name ?? t("Company unavailable")}</KanbanCardMeta>
+      {deal.company && !deal.name.startsWith(`${deal.company.name.split(" ")[0]} · `) && (
+        <KanbanCardMeta value={deal.id} className="-mt-0.5 truncate">{deal.company.name}</KanbanCardMeta>
+      )}
       <div className="flex items-center justify-between gap-1.5">
         <div className="min-w-0">
           <div className="text-[13px] font-semibold tabular-nums"><bdi>{moneyWhole(deal.value, readerLanguage)}</bdi></div>
@@ -244,7 +269,7 @@ function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit
           {deal.owner && <span title={deal.owner.name}><PersonAvatar person={deal.owner} /></span>}
           {editable && (
             <Menu>
-              <MenuTrigger aria-label={fill(t("Stage actions for {deal}"), { deal: deal.name })} render={<Button variant="ghost" size="icon-sm" className="-me-1" />}>
+              <MenuTrigger aria-label={fill(t("Stage actions for {deal}"), { deal: deal.name })} render={<Button variant="ghost" size="icon-sm" className="-me-1 bg-none shadow-none hover:bg-muted" />}>
                 <Ellipsis {...icon} />
               </MenuTrigger>
               <MenuContent>

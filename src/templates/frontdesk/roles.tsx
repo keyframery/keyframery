@@ -4,7 +4,6 @@ import { Check, Copy, Plus, Shield, Trash2, UserPlus } from "lucide-react"
 import * as React from "react"
 
 import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
-import { AvatarGroup } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -18,7 +17,7 @@ import type { Member, Permission, Role } from "./data"
 import { ErrorPage } from "./errors"
 import { count } from "./format"
 import { translate, useLanguage } from "./i18n"
-import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
+import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PeopleStack, PersonAvatar } from "./kit"
 import { canEditMember, canGrantRole, permissionAreas } from "./people-access"
 import { countKey, usePeopleLabel, usePeopleT } from "./people-strings"
 import { stripIsolates } from "./store-messages"
@@ -68,10 +67,7 @@ function RoleCard({ role, members }: { role: Role; members: Member[] }) {
         <CardDescription className="min-h-10">{role.description ? <bdi>{label(role.description)}</bdi> : t(countKey(role.permissions.length, "1 permission", "{count} permissions"), { count: role.permissions.length })}</CardDescription>
       </CardHeader>
       <CardFooter className="mt-auto flex min-h-11 justify-between gap-3 border-t border-border/70 pt-4">
-        {members.length > 0 &&
-          <AvatarGroup aria-label={members.slice(0, 5).map(({ name }) => name).join(", ")} className="[--avatar-ring:var(--card)] rtl:[&>*:not(:first-child)]:ml-0 rtl:[&>*:not(:first-child)]:-mr-1">
-            {members.slice(0, 5).map((member) => <PersonAvatar key={member.id} person={member} />)}
-          </AvatarGroup>}
+        <PeopleStack people={members} limit={4} />
         <p className="ms-auto text-xs tabular-nums text-muted-foreground">{t(countKey(members.length, "1 member", "{count} members"), { count: count(members.length, readerLanguage) })}</p>
       </CardFooter>
     </Card>
