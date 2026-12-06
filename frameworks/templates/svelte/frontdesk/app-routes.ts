@@ -3,6 +3,7 @@ import { calendarRoutes } from "./calendar-routes"
 import FilesDashboard from "./dashboard-files.svelte"
 import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
+import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
 import { placeholder, records } from "./placeholder"
 import { page, type RouteDef } from "./router.svelte"
@@ -13,10 +14,6 @@ const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
 const rolesTitle = "Roles & permissions"
 
-export const mailRoutes: RouteDef[] = [
-  placeholder("/mail", "Mail", { permission: "mail:read" }),
-  placeholder("/mail/:id", "Mail thread", { permission: "mail:read", crumbs: () => [{ label: "Mail", to: "/mail" }, { label: "Mail thread" }] }),
-]
 export const chatRoutes: RouteDef[] = [
   placeholder("/chat", "Chat", { permission: "chat:read" }),
   placeholder("/chat/channels/:id", "Channel", { permission: "chat:read", crumbs: () => [{ label: "Chat", to: "/chat" }, { label: "Channel" }] }),
