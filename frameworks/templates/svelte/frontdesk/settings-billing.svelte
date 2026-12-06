@@ -8,17 +8,21 @@
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "$lib/components/keyframery/table"
 
   import type { BillingReceipt, PaymentMethod } from "./data"
+  import { useFileSize } from "./files-strings"
   import { date, money } from "./format"
   import { translate, useT } from "./i18n"
   import { csvCell, downloadText, icon } from "./kit"
   import CardDialog from "./settings-card-dialog.svelte"
   import { RemovalDialog } from "./settings-kit"
   import PlanDialog from "./settings-plan-dialog.svelte"
-  import { can, useStore } from "./store.svelte"
+  import { can, storageQuota, storageUsed, useStore } from "./store.svelte"
 
   const store = useStore()
   const t = useT()
+  const size = useFileSize()
   let fd = $derived(store.state)
+  let storage = $derived(storageUsed(fd))
+  let quota = $derived(storageQuota(fd))
   let language = $derived(fd.appearance.language)
   let readable = $derived(can(fd, "billing:read"))
   let writable = $derived(can(fd, "billing:write"))
@@ -64,10 +68,13 @@
           </span>
           <MeterTrack><MeterIndicator /></MeterTrack>
         </Meter>
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <span class="font-medium">{t("Storage allowance")}</span>
-          <span class="text-xs text-muted-foreground tabular-nums">{t("{amount} GB").replace("{amount}", String(plan.storageGb))}</span>
-        </div>
+        <Meter value={Math.min(storage, quota)} max={quota} aria-label={t("Storage allowance")} aria-valuetext={`${size(storage)} / ${size(quota)}`} class="flex flex-col gap-2">
+          <span class="flex w-full items-baseline justify-between gap-2">
+            <span class="font-medium">{t("Storage allowance")}</span>
+            <span class="text-xs text-muted-foreground tabular-nums"><bdi>{size(storage)}</bdi> / <bdi>{size(quota)}</bdi></span>
+          </span>
+          <MeterTrack><MeterIndicator /></MeterTrack>
+        </Meter>
       </CardContent>
     </Card>
   {/if}
@@ -114,8 +121,8 @@
       <CardTitle>{t("Billing history")}</CardTitle>
       <CardDescription>{t("Download invoices for your records.")}</CardDescription>
     </CardHeader>
-    <CardContent class="overflow-x-auto px-[calc(var(--card-padding,1.25rem)-0.75rem)]">
-      <Table aria-label={t("Billing history")} class="w-full">
+    <CardContent>
+      <Table aria-label={t("Billing history")} class="w-full [&_tr>*:first-child]:ps-0 [&_tr>*:last-child]:pe-0">
         <TableHeader>
           <TableRow>
             <TableHead class="text-start">{t("Invoice")}</TableHead>

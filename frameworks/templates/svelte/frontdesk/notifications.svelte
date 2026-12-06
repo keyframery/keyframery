@@ -37,8 +37,8 @@
       <Button {...props} variant="ghost" size="icon" class={cn(typeof props.class === "string" ? props.class : undefined, "relative")}>{@render children?.(state)}</Button>
     {/snippet}
   </PopoverTrigger>
-  <PopoverContent align="end" class="w-[min(380px,calc(100vw-16px))] p-0 [--popover-padding:0]">
-    <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+  <PopoverContent align="end" class="flex w-[min(380px,calc(100vw-16px))] flex-col p-0 [--popover-padding:0]">
+    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
       <PopoverTitle class="text-[14px] font-semibold">
         {t("Notifications")}
         {#if unread > 0}<span class="ms-2 text-[12px] font-medium text-muted-foreground tabular-nums">{count(unread, language())}</span>{/if}
@@ -56,10 +56,10 @@
         </EmptyHeader>
       </Empty>
     {:else}
-      <ScrollArea class="max-h-[min(420px,60vh)]">
-        <ScrollAreaViewport class="max-h-[min(420px,60vh)]">
+      <ScrollArea class="flex min-h-0 flex-col overflow-hidden [--scroll-area-fade:8px] [--notification-rows:6] [@media(max-height:660px)]:[--notification-rows:5] [@media(max-height:530px)]:[--notification-rows:4] [@media(max-height:440px)]:[--notification-rows:3]">
+        <ScrollAreaViewport class="h-auto min-h-0 flex-auto max-h-[calc(var(--notification-rows)*4rem+0.375rem)] snap-y snap-proximity scroll-pt-1.5">
           <ScrollAreaContent>
-            <ul class="flex flex-col p-1.5" aria-label={t("Notifications")}>
+            <ul class="flex flex-col px-1.5 pt-1.5" aria-label={t("Notifications")}>
               {#each list as n (n.id)}
                 {@const Glyph = KIND_ICON[n.kind]}
                 {#snippet row()}
@@ -69,11 +69,11 @@
                       <span class="min-w-0 flex-1 truncate">{n.title}</span>
                       <span class="shrink-0 text-[11px] font-normal text-muted-foreground tabular-nums">{ago(n.at, language())}</span>
                     </ItemTitle>
-                    <ItemDescription class="line-clamp-2 text-[12px] leading-[1.45]">{n.body}</ItemDescription>
+                    <ItemDescription class="line-clamp-2 text-[12px] leading-tight">{n.body}</ItemDescription>
                   </ItemContent>
                   {#if !n.read}<span role="img" aria-label={t("Unread")} class="mt-1.5 size-2 shrink-0 self-start rounded-full bg-[var(--chart-1)]"></span>{/if}
                 {/snippet}
-                <li>
+                <li class="h-16 snap-start [&>[data-slot=item]]:h-full [&>[data-slot=item]]:flex-nowrap [&>[data-slot=item]]:py-2!">
                   {#if n.to && router.isReady(n.to)}
                     {@const link = linkProps(router, n.to, () => {
                       if (!n.read) store.actions.markNotificationsRead([n.id])
@@ -96,7 +96,7 @@
       </ScrollArea>
     {/if}
     {#if router.exists("/notifications")}
-      <div class="border-t border-border p-1.5">
+      <div class="shrink-0 border-t border-border p-1.5">
         <LinkButton variant="ghost" size="sm" class="w-full" link={linkProps(router, "/notifications", () => { open = false })}>
           {t("See all notifications")}
         </LinkButton>
