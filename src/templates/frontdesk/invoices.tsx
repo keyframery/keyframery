@@ -7,7 +7,7 @@ import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent,
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent, DataTableFooter, DataTableToolbar, type DataTableColumnDef } from "@/components/ui/data-table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
@@ -53,8 +53,8 @@ function InvoiceList() {
       ),
     },
     { id: "companyName", header: t("Client"), searchable: true, hideBelow: "sm", cell: (invoice) => <span className="text-muted-foreground">{invoice.companyName}</span> },
-    { id: "issuedAt", header: t("Issued"), hideBelow: "lg", cell: (invoice) => <span className="text-muted-foreground">{date(invoice.issuedAt)}</span> },
-    { id: "dueAt", header: t("Due date"), hideBelow: "md", cell: (invoice) => <span className="text-muted-foreground">{date(invoice.dueAt)}</span> },
+    { id: "issuedAt", header: t("Issued"), hideBelow: "lg", cell: (invoice) => <bdi className="text-muted-foreground">{date(invoice.issuedAt)}</bdi> },
+    { id: "dueAt", header: t("Due date"), hideBelow: "md", cell: (invoice) => <bdi className="text-muted-foreground">{date(invoice.dueAt)}</bdi> },
     {
       id: "status", header: t("Status"),
       filter: { title: t("Status"), options: Object.entries(statusLabels).map(([value, label]) => ({ value, label: t(label) })) },
@@ -98,7 +98,6 @@ function InvoiceList() {
         data={rows}
         columns={columns}
         selectable={false}
-        searchPlaceholder={t("Search invoices or clients")}
         search={q.get("q") ?? ""}
         onSearchChange={(value) => router.setQuery({ q: value, page: null })}
         filters={{ status: q.get("status")?.split(",").filter((value) => Object.hasOwn(statusLabels, value)) ?? [] }}
@@ -112,9 +111,11 @@ function InvoiceList() {
         pageSize={[10, 25, 50].includes(Number(q.get("size"))) ? Number(q.get("size")) : 10}
         onPageSizeChange={(value) => router.setQuery({ size: value === 10 ? null : String(value), page: null })}
         pageSizes={[10, 25, 50]}
-        emptyTitle={t("No matching invoices")}
-        emptyDescription={t("Try a different search or clear the status filter.")}
-      />
+      >
+        <DataTableToolbar searchPlaceholder={t("Search invoices or clients")} />
+        <DataTableContent emptyTitle={t("No matching invoices")} emptyDescription={t("Try a different search or clear the status filter.")} />
+        <DataTableFooter label={t("invoices")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+      </DataTable>
     </div>
   )
 }
@@ -251,7 +252,7 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
                 ].filter((entry) => entry.at).map(({ label, at }) => (
                   <div className="flex justify-between gap-3" key={label}>
                     <dt className="text-muted-foreground">{label}</dt>
-                    <dd><time dateTime={at}>{date(at!)}</time></dd>
+                    <dd><bdi><time dateTime={at}>{date(at!)}</time></bdi></dd>
                   </div>
                 ))}
                 {invoice.sentTo && <div className="flex justify-between gap-3">

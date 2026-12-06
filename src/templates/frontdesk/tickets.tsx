@@ -8,7 +8,7 @@ import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, DataTableBulkAction, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableBulkAction, DataTableBulkBar, DataTableContent, DataTableFooter, DataTableToolbar, type DataTableColumnDef } from "@/components/ui/data-table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
@@ -122,7 +122,7 @@ function TicketsPage() {
     },
     { id: "sla", header: t("First response SLA"), hideBelow: "sm", accessor: (row) => ticketSla(row, now), filter: { title: t("SLA"), options: options(slaLabels, t) }, cell: (row) => <TicketSla ticket={row} now={now} /> },
     { id: "channel", header: t("Channel"), hideBelow: "lg", filter: { title: t("Channel"), options: options(channelLabels, t) }, cell: (row) => <span className="text-muted-foreground">{t(channelLabels[row.channel])}</span> },
-    { id: "updatedAt", header: t("Updated"), hideBelow: "lg", cell: (row) => <time dateTime={row.updatedAt} className="whitespace-nowrap text-muted-foreground tabular-nums">{when(row.updatedAt)}</time> },
+    { id: "updatedAt", header: t("Updated"), hideBelow: "lg", cell: (row) => <bdi><time dateTime={row.updatedAt} className="whitespace-nowrap text-muted-foreground tabular-nums">{when(row.updatedAt)}</time></bdi> },
   ], [assignees, companies, now, requesters, rows, t])
 
   const sortParam = query.get("sort") ?? ""
@@ -150,7 +150,6 @@ function TicketsPage() {
         data={rows}
         columns={columns}
         selectable={canExport}
-        searchPlaceholder={t("Ticket, subject or customer")}
         search={query.get("q") ?? ""}
         onSearchChange={(q) => router.setQuery({ q, page: null })}
         filters={Object.fromEntries(filterKeys.map((key) => [key, query.get(key)?.split(",").filter(Boolean) ?? []]))}
@@ -169,12 +168,14 @@ function TicketsPage() {
         pageSize={pageSizes.includes(pageSize) ? pageSize : pageSizes[0]}
         onPageSizeChange={(next) => router.setQuery({ size: next === pageSizes[0] ? null : String(next), page: null })}
         pageSizes={pageSizes}
-        emptyTitle={t("No tickets match")}
-        emptyDescription={t("Try another search or clear a filter.")}
-        bulkActions={canExport ? (ids) => (
+      >
+        <DataTableToolbar searchPlaceholder={t("Ticket, subject or customer")} />
+        <DataTableContent emptyTitle={t("No tickets match")} emptyDescription={t("Try another search or clear a filter.")} />
+        <DataTableBulkBar>{canExport ? (ids) => (
           <DataTableBulkAction icon={<Download {...icon} />} label={t("Export selected")} onClick={() => exportTickets(rows.filter((row) => ids.includes(row.id)))} />
-        ) : undefined}
-      />
+        ) : null}</DataTableBulkBar>
+        <DataTableFooter label={t("tickets")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+      </DataTable>
     </div>
   )
 }
@@ -237,10 +238,10 @@ function TicketDetail({ ticket }: { ticket: Ticket }) {
                     <div className="min-w-0 space-y-2">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span className="font-semibold">{author?.name ?? t("Unknown sender")}</span>
-                        <time dateTime={message.at} className="text-[11.5px] text-muted-foreground tabular-nums">{when(message.at)}</time>
+                        <bdi><time dateTime={message.at} className="text-[11.5px] text-muted-foreground tabular-nums">{when(message.at)}</time></bdi>
                         {message.internal && <Badge variant="outline">{t("Internal note")}</Badge>}
                       </div>
-                      <p className={`break-words whitespace-pre-wrap leading-relaxed ${message.internal ? "rounded-lg bg-amber-500/10 px-3 py-2" : ""}`}>{message.body}</p>
+                      <p dir="auto" className={`break-words whitespace-pre-wrap leading-relaxed ${message.internal ? "rounded-lg bg-amber-500/10 px-3 py-2" : ""}`}>{message.body}</p>
                       {message.attachments.map((file) => (
                         <Attachment key={file.id} size="sm">
                           <AttachmentMedia><FileImage {...icon} /></AttachmentMedia>
@@ -291,7 +292,7 @@ function TicketDetail({ ticket }: { ticket: Ticket }) {
                   <dt className="text-muted-foreground">{t("Channel")}</dt><dd>{t(channelLabels[ticket.channel])}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">{t("Created")}</dt><dd><time dateTime={ticket.createdAt} className="tabular-nums">{when(ticket.createdAt)}</time></dd>
+                  <dt className="text-muted-foreground">{t("Created")}</dt><dd><bdi><time dateTime={ticket.createdAt} className="tabular-nums">{when(ticket.createdAt)}</time></bdi></dd>
                 </div>
                 {ticket.tags.length > 0 && (
                   <div className="flex items-center justify-between gap-2">

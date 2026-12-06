@@ -212,7 +212,7 @@ function UserPage({ id }: { id: string }) {
               <ProfileSection title={t("Workspace access")} items={[
                 [t("Role"), roleLink],
                 [t("Department"), member.department],
-                [t("Last active"), member.status !== "invited" && when(member.lastActive)],
+                [t("Last active"), member.status !== "invited" && <bdi key="last-active">{when(member.lastActive)}</bdi>],
               ]} />
             </div>
           </TabsPanel>
@@ -223,7 +223,7 @@ function UserPage({ id }: { id: string }) {
                 [t("Two-step verification"), account ? account.twoStep ? t("Enabled") : t("Off") : undefined],
               ]} />
               {account && <ProfileSection title={t("Active sessions")} items={account.sessions.map((session) => [
-                session.device, `${session.browser} · ${session.current ? t("This session") : when(session.lastActive)}`,
+                session.device, <span key={session.id}><bdi>{session.browser}</bdi> · <bdi>{session.current ? t("This session") : when(session.lastActive)}</bdi></span>,
               ])} empty={t("No active sessions.")} />}
             </div>
           </TabsPanel>
@@ -239,7 +239,7 @@ function UserPage({ id }: { id: string }) {
                           {event.to ? <InlineLink to={event.to}>{event.title}</InlineLink> : <p className="text-[13px] font-medium">{event.title}</p>}
                           <p className="text-xs/5 text-muted-foreground">{event.detail}</p>
                         </div>
-                        <time dateTime={event.at} className="text-xs text-muted-foreground">{when(event.at)}</time>
+                        <bdi><time dateTime={event.at} className="text-xs text-muted-foreground">{when(event.at)}</time></bdi>
                       </li>
                     ))}
                   </ul>

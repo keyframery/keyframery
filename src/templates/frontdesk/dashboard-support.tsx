@@ -203,7 +203,7 @@ function SupportDashboard() {
                     <span className="hidden w-12 shrink-0 text-xs text-muted-foreground tabular-nums sm:block">#{ticket.number}</span>
                     <div className="flex min-w-0 flex-1 flex-col items-start">
                       <InlineLink to={`${ticketsPath}/${ticket.id}`} className="max-w-full whitespace-normal text-start leading-5">{ticket.subject}</InlineLink>
-                      <span className="text-xs text-muted-foreground">{company?.name} · {when(ticket.slaDueAt)}</span>
+                      <span className="text-xs text-muted-foreground"><bdi>{company?.name}</bdi> · <bdi>{when(ticket.slaDueAt)}</bdi></span>
                     </div>
                     <Badge variant={breached ? "destructive" : "outline"}>{breached ? t("Breached") : t("Due soon")}</Badge>
                   </li>
