@@ -27,7 +27,7 @@ for (const extension of [".ts", ".tsx"]) {
   }
 }
 const storeModule = require(path.join(root, "store.tsx"))
-const { StoreProvider, useStore, FILE_SIZE_LIMIT, ATTACHMENT_SIZE_LIMIT, STORAGE_QUOTA, storageUsed } = storeModule
+const { StoreProvider, useStore, FILE_SIZE_LIMIT, ATTACHMENT_SIZE_LIMIT, storageQuota, storageUsed } = storeModule
 
 const revoked = []
 URL.revokeObjectURL = (url) => { revoked.push(url) }
@@ -120,7 +120,11 @@ test("uploads and attachments respect the size limit, the quota and local URLs, 
   assert.throws(() => actions.uploadFile({ ...base, name: "remote.txt", size: 10, url: "https://example.com/x" }), /uploaded from this browser/)
   assert.throws(() => actions.uploadFile({ ...base, name: "script.txt", size: 10, url: "javascript:alert(1)" }), /uploaded from this browser/)
 
-  const room = STORAGE_QUOTA - storageUsed(state())
+  /* The quota is the plan's storage: move to a plan with about 60 MB free so a few uploads fill it. */
+  const current = state().plans.find((plan) => plan.id === state().workspacePlanId)
+  const snug = actions.createPlan({ ...current, id: undefined, name: "Snug", storageGb: (storageUsed(state()) + 60_000_000) / 1e9 })
+  actions.changePlan(snug.id)
+  const room = storageQuota(state()) - storageUsed(state())
   const fills = Math.ceil(room / FILE_SIZE_LIMIT)
   let filled = 0
   for (let index = 0; index < fills - 1; index++) {

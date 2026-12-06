@@ -38,13 +38,18 @@ function routePatterns() {
   const read = (file) => fs.readFileSync(path.join(directory, file), "utf8")
   const appFiles = Array.from(read("app-routes.ts").matchAll(/from "\.\/(.+)"/g), ([, file]) => `${file}.tsx`)
   const patterns = new Set()
+  /* Pages may keep a path in a constant: their own first, else one exported from a sibling file. */
+  const constants = new Map()
+  for (const file of fs.readdirSync(directory).filter((name) => name.endsWith(".tsx"))) {
+    for (const [, name, value] of read(file).matchAll(/\bexport const (\w+) = "(\/[^"]*)"/g)) constants.set(name, value)
+  }
   for (const file of appFiles) {
     const source = read(file)
     for (const [, pattern] of source.matchAll(/\b(?:placeholder\(|pattern:\s*)"(\/[^"]*)"/g)) patterns.add(pattern)
-    /* Pages that keep their path in a constant: `pattern: path` and `pattern: \`${path}/:id\``. */
-    const constants = new Map(Array.from(source.matchAll(/\bconst (\w+) = "(\/[^"]*)"/g), ([, name, value]) => [name, value]))
+    const local = new Map(Array.from(source.matchAll(/\bconst (\w+) = "(\/[^"]*)"/g), ([, name, value]) => [name, value]))
     for (const [, name, rest = ""] of source.matchAll(/\bpattern:\s*(?:(\w+)\b|`\$\{(\w+)\}([^`]*)`)/g).map(([, bare, inner, tail]) => [, bare ?? inner, tail])) {
-      if (constants.has(name)) patterns.add(constants.get(name) + rest)
+      const base = local.get(name) ?? constants.get(name)
+      if (base) patterns.add(base + rest)
     }
     for (const [, pattern] of read(file).matchAll(/\brecords\("(\/[^"]*)"/g)) {
       patterns.add(pattern)

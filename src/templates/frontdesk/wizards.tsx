@@ -1,7 +1,7 @@
 "use client"
 
 import { CreateDealWizard } from "./deal-wizard"
-import { placeholder } from "./placeholder"
+import { OnboardingWizard } from "./onboarding-wizard"
 import type { RouteDef } from "./router"
 
 export const wizardsRoutes: RouteDef[] = [
@@ -15,5 +15,5 @@ export const wizardsRoutes: RouteDef[] = [
       <CreateDealWizard key={JSON.stringify([query.get("company"), query.get("contact"), query.get("stage")])} />
     ),
   },
-  placeholder("/wizards/onboarding", "Onboarding", { permission: "settings:write" }),
+  { pattern: "/wizards/onboarding", title: "Onboarding", permission: "settings:write", render: () => <OnboardingWizard /> },
 ]

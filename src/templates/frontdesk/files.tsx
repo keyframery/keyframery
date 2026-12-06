@@ -18,7 +18,7 @@ import { useFileSize, useFilesText, type FilesMessage } from "./files-strings"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
-import { can, STORAGE_QUOTA, storageUsed, storedItems, useStore } from "./store"
+import { can, storageQuota, storageUsed, storedItems, useStore } from "./store"
 
 const folderPath = (id: string) => `/files/folders/${encodeURIComponent(id)}`
 const filePath = (id: string) => `/files/${encodeURIComponent(id)}`
@@ -102,6 +102,7 @@ function FileBrowser({ folderId }: { folderId?: string }) {
   ]
   const selectedFile = selected && state.files.find(({ id }) => id === selected.id)
   const used = storageUsed(state)
+  const quota = storageQuota(state)
   const formatUsage = (amount: number) => formatFileSize(amount)
   const withView = (path: string) => display === "grid" ? `${path}?view=grid` : path
   const rowPath = (row: FileRow) => withView(row.kind === "folder" ? folderPath(row.item.id) : filePath(row.item.id))
@@ -157,20 +158,20 @@ function FileBrowser({ folderId }: { folderId?: string }) {
         </div>
         <Card render={<aside />} className="gap-3 max-lg:row-start-1">
           <CardContent>
-            <Progress value={Math.min(used, STORAGE_QUOTA)} max={STORAGE_QUOTA} className="[--progress-fill:var(--chart-1)]">
+            <Progress value={Math.min(used, quota)} max={quota} className="[--progress-fill:var(--chart-1)]">
               <ProgressLabel>{f("Storage")}</ProgressLabel>
-              <ProgressValue><bdi>{Math.floor(used / STORAGE_QUOTA * 100)}%</bdi></ProgressValue>
+              <ProgressValue><bdi>{Math.floor(used / quota * 100)}%</bdi></ProgressValue>
               <ProgressTrack><ProgressIndicator /></ProgressTrack>
             </Progress>
             <p className="mt-2.5 text-xs text-muted-foreground">{f("{used} of {total} used").split(/(\{used\}|\{total\})/).map((part, index) =>
-              part === "{used}" || part === "{total}" ? <bdi key={index}>{formatUsage(part === "{used}" ? used : STORAGE_QUOTA)}</bdi> : part
+              part === "{used}" || part === "{total}" ? <bdi key={index}>{formatUsage(part === "{used}" ? used : quota)}</bdi> : part
             )}</p>
             <StorageBreakdown items={storedItems(state)} />
           </CardContent>
         </Card>
       </div>
       {writable && dialog === "folder" && <NewFolderDialog parent={folder} onClose={() => setDialog(null)} />}
-      {writable && dialog === "upload" && <UploadDialog folder={folder} available={STORAGE_QUOTA - used} onClose={() => setDialog(null)} />}
+      {writable && dialog === "upload" && <UploadDialog folder={folder} available={quota - used} onClose={() => setDialog(null)} />}
       {writable && selected && selectedFile && <FileDialogs key={selectedFile.id} file={selectedFile} operation={selected.operation} onClose={() => setSelected(null)} />}
     </div>
   )

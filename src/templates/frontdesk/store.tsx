@@ -13,6 +13,7 @@ import { fill } from "./crm-strings"
 import { isPastDay, MAX_CENTS } from "./crm-values"
 import * as seed from "./data"
 import { t as translated } from "./i18n"
+import type { TeamStoreMessage } from "./team-strings"
 import type {
   Account, AccountSession, ApiScope, Attachment, ChatMessage, Comment, Company, Contact,
   Deal, Domain, FeedEntry, Invoice, Iso, Language, MailFolderId, MailMessage, MailThread, Member,
@@ -287,6 +288,95 @@ function checkSeats(state: State, seatsAdded: number) {
   if (state.team.length + seatsAdded > plan.seats) throw new SeatLimitError(translate(state.appearance.language, "The workspace has reached its plan’s seat limit."))
 }
 
+/** A store error in the reader's language, so Ask, agents and the page all show the same text. */
+const teamFail = (state: State, key: TeamStoreMessage, vars: Record<string, string | number> = {}) =>
+  new Error(translate(state.appearance.language, key).replace(/\{(\w+)\}/g, (match, name: string) => name in vars ? String(vars[name]) : match))
+
+const isEmailAddress = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+const isFuture = (at: string) => Number.isFinite(Date.parse(at)) && Date.parse(at) > Math.max(Date.now(), seed.NOW)
+
+type PostContent = Pick<seed.Post, "title" | "excerpt" | "body" | "tags" | "slug">
+/** Only the writing of a post; status and dates change through publishPost and unpublishPost. */
+function postContent(state: State, patch: Partial<PostContent>, id: string): Partial<PostContent> {
+  const out: Partial<PostContent> = {}
+  if (patch.title !== undefined) {
+    const title = String(patch.title).trim()
+    if (!title) throw teamFail(state, "Enter a title.")
+    if (title.length > 160) throw teamFail(state, "Titles can be up to {max} characters.", { max: 160 })
+    out.title = title
+  }
+  if (patch.excerpt !== undefined) {
+    const excerpt = String(patch.excerpt).trim()
+    if (!excerpt) throw teamFail(state, "Write a one- or two-sentence excerpt.")
+    if (excerpt.length > 200) throw teamFail(state, "Keep the excerpt under 200 characters.")
+    out.excerpt = excerpt
+  }
+  if (patch.body !== undefined) {
+    if (typeof patch.body !== "string" || patch.body.length > 200_000) throw teamFail(state, "Write the post before saving it.")
+    out.body = patch.body
+  }
+  if (patch.tags !== undefined) {
+    if (!Array.isArray(patch.tags) || patch.tags.length > 10 || patch.tags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40)) throw teamFail(state, "Use up to 10 topics.")
+    out.tags = [...new Set(patch.tags.map((tag) => tag.trim()))]
+  }
+  if (patch.slug !== undefined) {
+    const slug = String(patch.slug)
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) throw teamFail(state, "Use lowercase letters, numbers and single hyphens.")
+    if (state.posts.some((row) => row.id !== id && row.slug === slug)) throw teamFail(state, "Another post already uses this address.")
+    out.slug = slug
+  }
+  return out
+}
+
+const JOB_STATUSES: seed.Job["status"][] = ["draft", "open", "closed"]
+const JOB_TYPES: seed.Job["type"][] = ["Full-time", "Part-time", "Contract"]
+function checkJob(state: State, job: seed.Job) {
+  if (!job.title?.trim()) throw teamFail(state, "Enter a job title.")
+  if (!JOB_STATUSES.includes(job.status)) throw teamFail(state, "Choose draft, open or closed.")
+  if (!JOB_TYPES.includes(job.type)) throw teamFail(state, "Choose full-time, part-time or contract.")
+  if (!state.team.some((member) => member.id === job.hiringManagerId)) throw teamFail(state, "Choose a hiring manager from the team.")
+  return job
+}
+
+const CANDIDATE_SOURCES: seed.Candidate["source"][] = ["referral", "careers", "direct"]
+function checkCandidate(state: State, candidate: seed.Candidate) {
+  if (!seed.candidateStages.some((stage) => stage.id === candidate.stage)) throw teamFail(state, "Choose a hiring stage from the pipeline.")
+  if (!state.jobs.some((job) => job.id === candidate.jobId)) throw teamFail(state, "Choose a job that exists.")
+  if (!candidate.name?.trim()) throw teamFail(state, "Enter the candidate’s name.")
+  const email = emailAddress(candidate.email ?? "")
+  if (!isEmailAddress(email)) throw teamFail(state, "Enter a valid email address.")
+  if (!CANDIDATE_SOURCES.includes(candidate.source)) throw teamFail(state, "Choose where the candidate came from.")
+  if (state.candidates.some((row) => row.id !== candidate.id && row.jobId === candidate.jobId && emailAddress(row.email) === email)) throw teamFail(state, "{email} has already applied for this job.", { email })
+  return { ...candidate, name: candidate.name.trim(), email }
+}
+
+type FeedContent = Pick<FeedEntry, "title" | "body" | "kind" | "to">
+/** Only the words, kind and link of a feed post; authors, dates, comments and reactions have their own verbs. */
+function feedContent(state: State, patch: Partial<FeedContent>): Partial<FeedContent> {
+  const out: Partial<FeedContent> = {}
+  if (patch.kind !== undefined) {
+    if (!seed.feedKinds.includes(patch.kind)) throw teamFail(state, "Choose a kind of post from the list.")
+    out.kind = patch.kind
+  }
+  if (patch.title !== undefined) {
+    const title = String(patch.title).trim()
+    if (!title) throw teamFail(state, "Add a headline.")
+    if (title.length > 120) throw teamFail(state, "Headlines can be up to {max} characters.", { max: 120 })
+    out.title = title
+  }
+  if (patch.body !== undefined) {
+    const body = String(patch.body).trim()
+    if (!body) throw teamFail(state, "Say a little more.")
+    if (body.length > 2000) throw teamFail(state, "Posts can be up to {max} characters.", { max: 2000 })
+    out.body = body
+  }
+  if ("to" in patch) {
+    if (patch.to !== undefined && (typeof patch.to !== "string" || !/^\/(?!\/)/.test(patch.to))) throw teamFail(state, "Links in posts must point inside the workspace.")
+    out.to = patch.to
+  }
+  return out
+}
+
 function checkFeedEdit(row: FeedEntry, state: State) {
   const actor = activeMember(state)
   const role = effectiveRole(state)?.id
@@ -296,7 +386,8 @@ function checkFeedEdit(row: FeedEntry, state: State) {
 }
 
 /** Workspace storage rules. The store enforces them so every caller (a page, Ask, a script) gets the same answer. */
-export const STORAGE_QUOTA = 1_000_000_000
+/** The workspace plan's storage in decimal bytes (1 GB = 1,000,000,000), the one limit every upload and the dashboards use. */
+export const storageQuota = (state: State) => (state.plans.find((plan) => plan.id === state.workspacePlanId)?.storageGb ?? 0) * 1e9
 export const FILE_SIZE_LIMIT = 25_000_000
 export const ATTACHMENT_SIZE_LIMIT = 10_000_000
 export const ATTACHMENTS_PER_TASK = 12
@@ -320,7 +411,7 @@ function checkStoredBytes(state: State, items: { name: string; size: number; url
     if (item.url !== undefined && !localUrl(item.url)) throw new Error(`${item.name} must be uploaded from this browser.`)
   }
   const added = items.reduce((total, item) => total + item.size, 0)
-  if (storageUsed(state) + added > STORAGE_QUOTA) throw new Error("There is not enough workspace storage for this upload.")
+  if (storageUsed(state) + added > storageQuota(state)) throw new Error("There is not enough workspace storage for this upload.")
 }
 
 /**
@@ -617,14 +708,22 @@ export function useActions(apply: Apply, get: () => State) {
       },
       logActivity: activity.create, createActivity: activity.create, updateActivity: activity.update, deleteActivity: activity.remove,
       importContacts(rows: Omit<Contact, "id" | "createdAt">[]) {
-        const contacts = rows.map((row): Contact => ({ ...row, id: newId("contact"), createdAt: nowIso() }))
+        let contacts: Contact[] = []
         apply({ type: "contact/import", collection: "contacts" }, (state) => {
-          const emails = new Set(state.contacts.map((row) => emailAddress(row.email)))
-          for (const row of contacts) {
-            const email = emailAddress(row.email)
-            if (emails.has(email)) throw new Error(localize("A contact with {email} already exists.").replace("{email}", () => email))
+          if (!Array.isArray(rows) || rows.length > 5000) throw teamFail(state, "Import up to 5,000 contacts at a time.")
+          const emails = new Set(state.contacts.map((row) => emailAddress(row.email)).filter(Boolean))
+          const at = nowIso()
+          contacts = rows.map((row, index): Contact => {
+            const line = index + 1
+            const name = typeof row.name === "string" ? row.name.trim() : ""
+            const email = emailAddress(typeof row.email === "string" ? row.email : "")
+            if (!name) throw teamFail(state, "Row {row} needs a name.", { row: line })
+            if (!isEmailAddress(email)) throw teamFail(state, "Row {row} needs a valid email address.", { row: line })
+            if (emails.has(email)) throw teamFail(state, "A contact with {email} already exists.", { email })
+            if (!state.team.some((member) => member.id === row.ownerId)) throw teamFail(state, "Choose a contact owner from the team.")
             emails.add(email)
-          }
+            return { ...row, name, email, status: row.status === "inactive" ? "inactive" : "active", tags: Array.isArray(row.tags) ? row.tags : [], id: newId("contact"), createdAt: at }
+          })
           return { ...state, contacts: [...contacts, ...state.contacts] }
         }, "crm:write")
         toaster.success(localize("{count} contacts imported").replace("{count}", count(contacts.length, language())))
@@ -1147,51 +1246,122 @@ export function useActions(apply: Apply, get: () => State) {
         return note.update(id, { ...patch, updatedAt: nowIso() })
       },
       deleteNote: note.remove,
-      createJob: job.create, updateJob: job.update,
+      createJob(draft: Omit<seed.Job, "id">) {
+        const id = newId("job")
+        let row!: seed.Job
+        apply({ type: "job/create", id, collection: "jobs" }, (state) => {
+          row = checkJob(state, { ...draft, id, title: draft.title?.trim() })
+          return { ...state, jobs: [row, ...state.jobs] }
+        }, "hiring:write")
+        toaster.success("Job created")
+        return row
+      },
+      updateJob(id: string, patch: Partial<Omit<seed.Job, "id" | "createdAt">>) {
+        return job.save("update", id, (row, state) => checkJob(state, { ...row, ...patch, id, createdAt: row.createdAt, updatedAt: nowIso() }), "Job saved")
+      },
       deleteJob(id: string) {
         if (get().candidates.some((row) => row.jobId === id)) throw new Error(localize("Close the job to retain its candidates’ records."))
         job.remove(id)
       },
-      createCandidate: candidate.create, updateCandidate: candidate.update, deleteCandidate: candidate.remove,
-      moveCandidate(id: string, stage: seed.CandidateStage) {
-        return candidate.save("move", id, (row) => ({ ...row, stage, updatedAt: nowIso() }), "Candidate moved")
+      createCandidate(draft: Omit<seed.Candidate, "id">) {
+        const id = newId("candidate")
+        let row!: seed.Candidate
+        apply({ type: "candidate/create", id, collection: "candidates" }, (state) => {
+          const at = nowIso()
+          row = checkCandidate(state, { ...draft, id, appliedAt: draft.appliedAt ?? at, updatedAt: at, notes: draft.notes ?? "", attachments: draft.attachments ?? [] })
+          return { ...state, candidates: [row, ...state.candidates] }
+        }, "hiring:write")
+        toaster.success("Candidate created")
+        return row
       },
-      createPost: post.create, updatePost: post.update, deletePost: post.remove,
-      publishPost(id: string, scheduledAt?: Iso) {
-        return post.save("publish", id, (row) => ({
-          ...row, publishedAt: scheduledAt ? undefined : nowIso(), scheduledAt, status: scheduledAt ? "scheduled" : "published", updatedAt: nowIso(),
-        }), scheduledAt ? "Post scheduled" : "Post published")
+      updateCandidate(id: string, patch: Partial<Omit<seed.Candidate, "id" | "appliedAt">>) {
+        return candidate.save("update", id, (row, state) => checkCandidate(state, { ...row, ...patch, id, appliedAt: row.appliedAt, updatedAt: nowIso() }), "Candidate saved")
+      },
+      deleteCandidate: candidate.remove,
+      moveCandidate(id: string, stage: seed.CandidateStage) {
+        return candidate.save("move", id, (row, state) => checkCandidate(state, { ...row, stage, updatedAt: nowIso() }), "Candidate moved")
+      },
+      /** Always a draft by the signed-in member; publishPost puts it live or on the schedule. */
+      createPost(draft: Omit<PostContent, "slug"> & { slug?: string }) {
+        const id = newId("post")
+        let row!: seed.Post
+        apply({ type: "post/create", id, collection: "posts" }, (state) => {
+          const content = postContent(state, { title: draft.title, excerpt: draft.excerpt, body: draft.body, tags: draft.tags ?? [], slug: draft.slug || `post-${id.slice(-8)}` }, id)
+          if (!content.title || !content.excerpt || content.body === undefined) throw teamFail(state, "Enter a title.")
+          const at = nowIso()
+          row = {
+            id, title: content.title, excerpt: content.excerpt, body: content.body, tags: content.tags ?? [], slug: content.slug!,
+            authorId: activeMember(state).id, status: "draft", createdAt: at, updatedAt: at, publishedAt: undefined, scheduledAt: undefined,
+          }
+          return { ...state, posts: [row, ...state.posts] }
+        }, "blog:write")
+        toaster.success("Post created")
+        return row
+      },
+      updatePost(id: string, patch: Partial<PostContent>) {
+        return post.save("update", id, (row, state) => ({ ...row, ...postContent(state, patch, id), updatedAt: nowIso() }), "Post saved")
+      },
+      deletePost: post.remove,
+      /** Publishes now, or schedules when given a future time. Edits to the writing can ride along in the same write. */
+      publishPost(id: string, scheduledAt?: Iso, content?: Partial<PostContent>) {
+        return post.save("publish", id, (row, state) => {
+          const next = { ...row, ...(content ? postContent(state, content, id) : {}), updatedAt: nowIso() }
+          if (scheduledAt !== undefined) {
+            if (!isFuture(scheduledAt)) throw teamFail(state, "Choose a time in the future.")
+            if (row.status === "published") throw teamFail(state, "Unpublish this post before scheduling it.")
+            return { ...next, status: "scheduled", scheduledAt: seed.iso(Date.parse(scheduledAt)), publishedAt: undefined }
+          }
+          return { ...next, status: "published", scheduledAt: undefined, publishedAt: row.status === "published" && row.publishedAt ? row.publishedAt : nowIso() }
+        }, scheduledAt ? "Post scheduled" : "Post published")
       },
       unpublishPost(id: string) {
         return post.save("unpublish", id, (row) => ({ ...row, status: "draft", publishedAt: undefined, scheduledAt: undefined, updatedAt: nowIso() }), "Post unpublished")
       },
-      createFeedEntry(draft: Pick<FeedEntry, "title" | "body" | "kind" | "to">) {
-        return feed.create({ ...draft, at: nowIso(), authorId: authorId(), comments: [], reactions: [] })
+      createFeedEntry(draft: FeedContent) {
+        const id = newId("feed")
+        let row!: FeedEntry
+        apply({ type: "feed/create", id, collection: "feed" }, (state) => {
+          const content = feedContent(state, { title: draft.title ?? "", body: draft.body ?? "", kind: draft.kind ?? "update", to: draft.to })
+          row = { id, title: content.title!, body: content.body!, kind: content.kind!, to: content.to, at: nowIso(), authorId: activeMember(state).id, comments: [], reactions: [] }
+          return { ...state, feed: [row, ...state.feed] }
+        }, "feed:write")
+        toaster.success("Feed entry created")
+        return row
       },
-      updateFeedEntry(id: string, patch: Partial<Pick<FeedEntry, "title" | "body" | "kind" | "to">>) {
+      updateFeedEntry(id: string, patch: Partial<FeedContent>) {
         return feed.save("update", id, (row, state) => {
           checkFeedEdit(row, state)
-          return { ...row, ...patch }
-        }, recordMessage(language(), "{record} saved", "Feed entry"))
+          return { ...row, ...feedContent(state, patch) }
+        }, "Feed entry saved")
       },
       deleteFeedEntry(id: string) {
         apply({ type: "feed/delete", id, collection: "feed" }, (state) => {
           checkFeedEdit(requireRow(state.feed, id, "Feed entry"), state)
           return { ...state, feed: state.feed.filter((row) => row.id !== id) }
         }, "feed:write")
-        toaster.success(recordMessage(language(), "{record} deleted", "Feed entry"))
+        toaster.success("Feed entry deleted")
       },
       commentOnFeed(id: string, body: string) {
-        const comment = appendComment(body)
-        return feed.save("comment", id, (row) => ({ ...row, comments: [...row.comments, comment] }), "Comment added")
+        const text = typeof body === "string" ? body.trim() : ""
+        return feed.save("comment", id, (row, state) => {
+          if (!text) throw teamFail(state, "Write a comment first.")
+          if (text.length > 1000) throw teamFail(state, "Comments can be up to {max} characters.", { max: 1000 })
+          return { ...row, comments: [...row.comments, appendComment(text)] }
+        }, "Comment added")
       },
+      /** Toggles the member's reaction. Chips always sit in the order of the reaction list, so a toggle never moves one. */
       reactToFeed(id: string, emoji: string) {
-        const memberId = authorId()
-        return feed.save("react", id, (row) => {
-          const members = row.reactions.find((reaction) => reaction.emoji === emoji)?.memberIds ?? []
-          const next = members.includes(memberId) ? members.filter((id) => id !== memberId) : [...members, memberId]
-          const reactions = [...row.reactions.filter((reaction) => reaction.emoji !== emoji), ...(next.length ? [{ emoji, memberIds: next }] : [])]
-          return { ...row, reactions }
+        return feed.save("react", id, (row, state) => {
+          if (!seed.feedReactions.includes(emoji)) throw teamFail(state, "React with one of the listed emojis.")
+          const memberId = activeMember(state).id
+          const existing = row.reactions.find((reaction) => reaction.emoji === emoji)
+          const reactions = existing
+            ? row.reactions.map((reaction) => reaction.emoji !== emoji ? reaction : {
+              emoji, memberIds: reaction.memberIds.includes(memberId) ? reaction.memberIds.filter((member) => member !== memberId) : [...reaction.memberIds, memberId],
+            }).filter((reaction) => reaction.memberIds.length > 0)
+            : [...row.reactions, { emoji, memberIds: [memberId] }]
+          const place = (value: string) => seed.feedReactions.indexOf(value)
+          return { ...row, reactions: reactions.sort((a, b) => place(a.emoji) - place(b.emoji)) }
         })
       },
       createArticle: article.create, updateArticle: article.update, deleteArticle: article.remove,
@@ -1409,7 +1579,11 @@ export function useActions(apply: Apply, get: () => State) {
       },
       updateSettings(patch: Partial<WorkspaceSettings>) {
         apply({ type: "settings/update" }, (state) => {
-          const settings = { ...state.settings, ...patch }
+          const settings = { ...state.settings, ...patch, address: { ...state.settings.address, ...patch.address } }
+          settings.name = String(settings.name ?? "").trim()
+          settings.email = emailAddress(String(settings.email ?? ""))
+          if (!settings.name) throw teamFail(state, "Enter the workspace name.")
+          if (!isEmailAddress(settings.email)) throw teamFail(state, "Enter a valid email address.")
           return { ...state, settings, workspaces: state.workspaces.map((row) => row.id === state.workspace ? { ...row, name: settings.name } : row) }
         }, "settings:write")
         toaster.success("Workspace settings saved")
@@ -1417,7 +1591,8 @@ export function useActions(apply: Apply, get: () => State) {
       changePlan(planId: string) {
         apply({ type: "plan/change", id: planId, collection: "plans" }, (state) => {
           const plan = requireRow(state.plans, planId, "Plan")
-          if (plan.seats < state.team.length) throw new Error("Choose a plan with enough seats for the team.")
+          if (plan.seats < state.team.length) throw teamFail(state, "Choose a plan with enough seats for the team.")
+          if (plan.storageGb * 1e9 < storageUsed(state)) throw teamFail(state, "Choose a plan with enough storage for your files.")
           const workspaces = state.workspaces.map((row) => row.id === state.workspace ? { ...row, plan: plan.name } : row)
           return { ...state, workspacePlanId: plan.id, workspaces }
         }, "billing:write")

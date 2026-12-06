@@ -14,6 +14,7 @@ import { pricingStrings } from "./pricing-strings"
 import { peopleTitles } from "./people-titles"
 import { settingsStrings } from "./settings-strings"
 import { storeStrings } from "./store-strings"
+import { teamStrings } from "./team-strings"
 import { useStore } from "./store"
 
 export type Language = "en" | "es" | "ar"
@@ -222,7 +223,7 @@ const shellStrings = {
 
 const strings = {
   ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...storeStrings, ...askStrings,
-  ...mailStrings, ...chatStrings, ...notesStrings, ...frontStrings, ...pricingStrings, ...crmStrings, ...peopleTitles,
+  ...mailStrings, ...chatStrings, ...notesStrings, ...frontStrings, ...pricingStrings, ...crmStrings, ...peopleTitles, ...teamStrings,
 }
 
 export type Message = keyof typeof strings
