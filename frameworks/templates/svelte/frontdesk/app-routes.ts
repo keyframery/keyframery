@@ -20,6 +20,7 @@ import { invoicesRoutes } from "./invoices-routes"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
 import { placeholder } from "./placeholder"
+import { profilesRoutes } from "./profiles-routes"
 import { projectsRoutes } from "./projects-routes"
 import { rolesRoutes } from "./roles-routes"
 import { page, type RouteDef } from "./router.svelte"
@@ -35,13 +36,6 @@ export const pricingRoutes: RouteDef[] = [
 export const wizardsRoutes: RouteDef[] = [
   ...dealWizardRoutes,
   placeholder("/wizards/onboarding", "Onboarding", { permission: "settings:write" }),
-]
-export const profilesRoutes: RouteDef[] = [
-  placeholder("/profiles/user", "User profile", { permission: "team:read" }),
-  placeholder("/profiles/user/:id", "User profile", { permission: "team:read", crumbs: () => [{ label: "Team profile", to: "/profiles/team" }, { label: "User profile" }] }),
-  placeholder("/profiles/company", "Company profile", { permission: "team:read" }),
-  placeholder("/profiles/company/:id", "Company profile", { permission: "crm:read", crumbs: () => [{ label: "Companies", to: "/crm/companies" }, { label: "Company profile" }] }),
-  placeholder("/profiles/team", "Team profile", { permission: "team:read" }),
 ]
 export const frontPagesRoutes: RouteDef[] = [
   placeholder("/front", "Larkspur", { layout: "bare" }),
