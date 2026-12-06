@@ -43,7 +43,10 @@
     })
     if (tasks) stats.push({
       label: t("My open tasks"), value: data.remaining, format: format.number, icon: ListChecks, comparison: t("Assigned to you"),
-      series: { label: t("Open tasks due per day"), labels: days, data: data.daily.map(({ tasksDue }) => tasksDue) },
+      series: {
+        type: "bar", label: t("Open tasks by due date"),
+        labels: [t("Overdue"), t("Today"), t("Next 7 days"), t("Later or undated")], data: data.taskBuckets,
+      },
     })
     if (support) stats.push({
       label: t("Open tickets"), value: data.tickets.length, format: format.number, icon: Ticket, comparison: t("Open and pending"),
@@ -68,8 +71,13 @@
             title={t("New deal value")}
             type="bar"
             stacked
-            data={data.buckets.map((bucket, i) => ({ period: stages[i], open: bucket.open, won: bucket.won }))}
-            config={{ open: { label: t("Open"), color: "var(--chart-2)" }, won: { label: t("Won"), color: "var(--chart-1)" } }}
+            class="[--chart-height:14rem] sm:[--chart-height:16.75rem]"
+            data={data.buckets.map((bucket, i) => ({ period: stages[i], open: bucket.open, won: bucket.won, lost: bucket.lost }))}
+            config={{
+              open: { label: t("Open"), color: "color-mix(in oklab, var(--chart-1) 46%, var(--card))" },
+              won: { label: t("Won"), color: "var(--chart-1)" },
+              lost: { label: t("Lost"), color: "var(--chart-4)" },
+            }}
             formatValue={format.money}
             formatTick={format.compactMoney}
           />
@@ -91,7 +99,7 @@
                 config={{ mrr: { label: t("Monthly recurring revenue"), color: "var(--chart-1)" } }}
                 formatValue={format.money}
                 formatTick={format.compactMoney}
-                class="[--chart-height:11.75rem]"
+                class="[--chart-height:12.5rem] sm:[--chart-height:14.25rem]"
               />
             {:else}
               <NoRecords>{t("No data in this period.")}</NoRecords>

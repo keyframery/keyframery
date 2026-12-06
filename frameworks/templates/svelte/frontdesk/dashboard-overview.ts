@@ -19,6 +19,7 @@ export function overviewData(state: State, period: Period) {
       amount: sum(rows, (deal) => deal.value),
       open: sum(rows.filter((deal) => stages.get(deal.stageId) === "open"), (deal) => deal.value),
       won: sum(rows.filter((deal) => stages.get(deal.stageId) === "won"), (deal) => deal.value),
+      lost: sum(rows.filter((deal) => stages.get(deal.stageId) === "lost"), (deal) => deal.value),
     }
   })
   const activeSubscriptions = state.subscriptions.filter(({ status }) => status === "active")
@@ -33,19 +34,24 @@ export function overviewData(state: State, period: Period) {
   const tickets = state.tickets.filter((ticket) => ticket.status === "open" || ticket.status === "pending")
     .sort((a, b) => a.slaDueAt.localeCompare(b.slaDueAt))
   const openTasks = tasks.filter((task) => task.status !== "done")
+  const taskBuckets = [0, 0, 0, 0]
+  for (const task of openTasks) {
+    const due = task.dueAt ? Date.parse(task.dueAt) : Infinity
+    const bucket = due < TODAY ? 0 : due < TODAY + DAY ? 1 : due < TODAY + 8 * DAY ? 2 : 3
+    taskBuckets[bucket] += 1
+  }
   const daily = Array.from({ length: period }, (_, i) => {
     const day = current[0] + i * DAY
     const bounds: [number, number] = [day, day + DAY]
     return {
       day,
-      tasksDue: openTasks.filter((task) => inRange(task.dueAt, bounds)).length,
       ticketsOpened: state.tickets.filter((ticket) => inRange(ticket.createdAt, bounds)).length,
     }
   })
   return {
     deals, before, buckets, daily, history, tasks, meetings, tickets, activeSubscriptions, mrr,
     pipeline: sum(deals, ({ value }) => value),
-    remaining: openTasks.length,
+    remaining: openTasks.length, taskBuckets,
   }
 }
 

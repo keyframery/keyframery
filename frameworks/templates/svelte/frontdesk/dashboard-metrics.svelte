@@ -34,7 +34,7 @@
       {#if item.comparison}<StatComparison class="whitespace-normal">{item.comparison}</StatComparison>{/if}
       {#if item.series}
         <StatChart>
-          <Sparkline type="area" data={item.series.data} labels={item.series.labels} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} />
+          <Sparkline type={item.series.type ?? "area"} data={item.series.data} labels={item.series.labels} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} />
         </StatChart>
       {/if}
     </Stat>
