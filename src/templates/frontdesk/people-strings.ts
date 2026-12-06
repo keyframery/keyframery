@@ -5,7 +5,7 @@
 
 import { useCallback } from "react"
 
-import { t as sharedT, useLanguage, type Language, type Message } from "./i18n"
+import { t as sharedT, translate, useLanguage, type Language, type Message } from "./i18n"
 
 const support = {
   // Ticket fields
@@ -111,7 +111,64 @@ const support = {
   "Due soon": ["Vence pronto", "تستحق قريبًا"],
 } as const
 
-const strings = { ...support } as const
+const users = {
+  "Active": ["Activo", "نشط"],
+  "Invited": ["Invitado", "مدعو"],
+  "Unverified": ["Sin verificar", "غير موثّق"],
+  "Department": ["Departamento", "القسم"],
+  "Last active": ["Última actividad", "آخر نشاط"],
+  "User view": ["Vista de usuarios", "طريقة عرض المستخدمين"],
+  "Table view": ["Vista de tabla", "عرض الجدول"],
+  "Cards view": ["Vista de tarjetas", "عرض البطاقات"],
+  "1 member": ["1 miembro", "عضو واحد"],
+  "{count} members": ["{count} miembros", "{count} أعضاء"],
+  "{count} active in {workspace}": ["{count} activos en {workspace}", "{count} نشطون في {workspace}"],
+  "Search people…": ["Buscar personas…", "ابحث عن أشخاص…"],
+  "No users match": ["Ningún usuario coincide", "لا يوجد مستخدمون مطابقون"],
+  "Try another name or clear the filters.": ["Prueba otro nombre o quita los filtros.", "جرّب اسمًا آخر أو امسح عوامل التصفية."],
+  "users": ["usuarios", "مستخدمين"],
+  "Contact details": ["Datos de contacto", "بيانات الاتصال"],
+  "Phone": ["Teléfono", "الهاتف"],
+  "Time zone": ["Zona horaria", "المنطقة الزمنية"],
+  "About": ["Acerca de", "نبذة"],
+  "Workspace access": ["Acceso al espacio de trabajo", "الوصول إلى مساحة العمل"],
+  "Account security": ["Seguridad de la cuenta", "أمان الحساب"],
+  "Email verification": ["Verificación del correo", "التحقق من البريد"],
+  "Verified {date}": ["Verificado el {date}", "تم التحقق في {date}"],
+  "Pending verification": ["Verificación pendiente", "بانتظار التحقق"],
+  "Two-step verification": ["Verificación en dos pasos", "التحقق بخطوتين"],
+  "Enabled": ["Activada", "مفعّل"],
+  "Off": ["Desactivada", "متوقف"],
+  "Active sessions": ["Sesiones activas", "الجلسات النشطة"],
+  "This session": ["Esta sesión", "هذه الجلسة"],
+  "No active sessions.": ["No hay sesiones activas.", "لا توجد جلسات نشطة."],
+  "Recent activity": ["Actividad reciente", "النشاط الأخير"],
+  "No activity to show for this user.": ["No hay actividad de este usuario.", "لا يوجد نشاط لهذا المستخدم."],
+  "This user has no permissions.": ["Este usuario no tiene permisos.", "ليس لدى هذا المستخدم أي أذونات."],
+  "View and manage": ["Ver y gestionar", "عرض وإدارة"],
+  "Manage": ["Gestionar", "إدارة"],
+  "View": ["Ver", "عرض"],
+  "No details available.": ["No hay detalles disponibles.", "لا توجد تفاصيل."],
+  "Data export": ["Exportación de datos", "تصدير البيانات"],
+  "Enter a full name.": ["Escribe el nombre completo.", "أدخل الاسم الكامل."],
+  "Enter a valid email address.": ["Escribe un correo válido.", "أدخل بريدًا إلكترونيًا صالحًا."],
+  "This email already belongs to a user.": ["Este correo ya pertenece a un usuario.", "هذا البريد مستخدم لدى مستخدم آخر."],
+  "Choose a role for this user.": ["Elige un rol para este usuario.", "اختر دورًا لهذا المستخدم."],
+  "The user could not be saved.": ["No se pudo guardar el usuario.", "تعذّر حفظ المستخدم."],
+  "Add a teammate to {workspace}.": ["Añade a alguien del equipo a {workspace}.", "أضف عضوًا إلى فريق {workspace}."],
+  "User details": ["Datos del usuario", "بيانات المستخدم"],
+  "Full name": ["Nombre completo", "الاسم الكامل"],
+  "Job title": ["Puesto", "المسمى الوظيفي"],
+  "Choose a role": ["Elige un rol", "اختر دورًا"],
+  "Save changes": ["Guardar cambios", "حفظ التغييرات"],
+  "Remove user": ["Quitar usuario", "إزالة المستخدم"],
+  "Remove {name}?": ["¿Quitar a {name}?", "إزالة {name}؟"],
+  "{name} loses access right away. Contacts, deals, tickets and other records they own move to you.": ["{name} pierde el acceso de inmediato. Sus contactos, negocios, solicitudes y demás registros pasan a ti.", "سيفقد {name} الوصول فورًا، وتنتقل إليك جهات الاتصال والصفقات والتذاكر وغيرها من السجلات التي يملكها."],
+  "Keep user": ["Mantener usuario", "الإبقاء على المستخدم"],
+  "The user could not be removed.": ["No se pudo quitar al usuario.", "تعذّرت إزالة المستخدم."],
+} as const
+
+const strings = { ...support, ...users } as const
 
 export type PeopleMessage = keyof typeof strings | Message
 export type PeopleVars = Record<string, string | number>
@@ -123,10 +180,20 @@ export function peopleText(language: Language, key: PeopleMessage, vars?: People
   return vars ? text.replace(/\{(\w+)\}/g, (match, name: string) => name in vars ? String(vars[name]) : match) : text
 }
 
+/** For labels that come from data (role names, permission areas): translated when the dictionary has them. */
+export function peopleTextOrSelf(language: Language, text: string) {
+  return Object.hasOwn(strings, text) ? peopleText(language, text as keyof typeof strings) : translate(language, text)
+}
+
 /** `t("{count} tickets", { count: 3 })`. Falls back to the shared dictionary for nav and page titles. */
 export function usePeopleT() {
   const language = useLanguage()
   return useCallback((key: PeopleMessage, vars?: PeopleVars) => peopleText(language, key, vars), [language])
+}
+
+export function usePeopleLabel() {
+  const language = useLanguage()
+  return useCallback((text: string) => peopleTextOrSelf(language, text), [language])
 }
 
 export type PeopleT = ReturnType<typeof usePeopleT>

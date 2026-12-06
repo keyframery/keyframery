@@ -1,9 +1,10 @@
 "use client"
 
-import { LayoutGrid, List, Pencil, UserPlus } from "lucide-react"
+import { LayoutGrid, List, Pencil, UserMinus, UserPlus } from "lucide-react"
 import * as React from "react"
 
 import { DataTableContent as TableRows } from "@/components/primitives/data-table"
+import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,18 +16,20 @@ import { Textarea } from "@/components/ui/textarea"
 
 import type { Member, Role, SecurityEvent } from "./data"
 import { ErrorPage } from "./errors"
-import { ago, date, plural, when } from "./format"
-import { translate, useLanguage, useT } from "./i18n"
+import { ago, count, date, when } from "./format"
+import { translate, useLanguage } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { canEditMember, canGrantRole, permissionAreas } from "./people-access"
+import { countKey, usePeopleLabel, usePeopleT } from "./people-strings"
 import { linkProps, type RouteDef, useRouter } from "./router"
 import { can, useStore } from "./store"
 
 const usersPath = "/team/users"
-const statuses: Record<Member["status"], string> = { active: "Active", invited: "Invited", unverified: "Unverified" }
+const statuses = { active: "Active", invited: "Invited", unverified: "Unverified" } as const satisfies Record<Member["status"], string>
 
 function MemberStatus({ member }: { member: Member }) {
-  return <Badge variant={member.status === "active" ? "success" : "secondary"}>{statuses[member.status]}</Badge>
+  const t = usePeopleT()
+  return <Badge variant={member.status === "active" ? "success" : "secondary"}>{t(statuses[member.status])}</Badge>
 }
 
 type UserRow = Member & { roleName: string }
@@ -34,7 +37,7 @@ type UserRow = Member & { roleName: string }
 function UsersPage() {
   const { state } = useStore()
   const router = useRouter()
-  const t = useT()
+  const t = usePeopleT()
   const language = useLanguage()
   const cards = router.query.get("view") === "cards"
   const rows = state.team.map((member) => ({
@@ -60,39 +63,39 @@ function UsersPage() {
     {
       id: "role", header: t("Role"), hideBelow: "sm",
       sortValue: (row) => row.roleName,
-      filter: { options: state.roles.map((role) => ({ value: role.id, label: translate(language, role.name) })) },
+      filter: { title: t("Role"), options: state.roles.map((role) => ({ value: role.id, label: translate(language, role.name) })) },
       cell: (row) => <Badge variant="outline">{row.roleName}</Badge>,
     },
     {
-      id: "department", header: "Department", searchable: true, hideBelow: "md",
+      id: "department", header: t("Department"), searchable: true, hideBelow: "md",
       cell: (row) => <span className="text-muted-foreground">{row.department || "—"}</span>,
     },
     {
-      id: "status", header: "Status",
-      filter: { options: Object.entries(statuses).map(([value, label]) => ({ value, label })) },
+      id: "status", header: t("Status"),
+      filter: { title: t("Status"), options: Object.entries(statuses).map(([value, label]) => ({ value, label: t(label) })) },
       cell: (row) => <MemberStatus member={row} />,
     },
     {
-      id: "lastActive", header: "Last active", align: "end", hideBelow: "lg",
+      id: "lastActive", header: t("Last active"), align: "end", hideBelow: "lg",
       cell: (row) => <span className="text-muted-foreground">{row.status === "invited" ? "—" : ago(row.lastActive, language)}</span>,
     },
   ]
 
   const view = (
     <SegmentedControl
-      aria-label="User view"
+      aria-label={t("User view")}
       value={cards ? "cards" : "table"}
       onValueChange={(value) => router.setQuery({ view: value === "cards" ? "cards" : null })}
       className="[--segmented-control-height:1.5rem]"
     >
-      <SegmentedControlItem value="table" aria-label="Table view"><List {...icon} /></SegmentedControlItem>
-      <SegmentedControlItem value="cards" aria-label="Cards view"><LayoutGrid {...icon} /></SegmentedControlItem>
+      <SegmentedControlItem value="table" aria-label={t("Table view")}><List {...icon} /></SegmentedControlItem>
+      <SegmentedControlItem value="cards" aria-label={t("Cards view")}><LayoutGrid {...icon} /></SegmentedControlItem>
     </SegmentedControl>
   )
 
   return (
     <div className={pageStack}>
-      <PageHeader title={t("Users")} description={<bdi>{`${plural(rows.length, "member")} · ${rows.filter((row) => row.status === "active").length} active in ${state.settings.name}`}</bdi>}
+      <PageHeader title={t("Users")} description={<bdi>{`${t(countKey(rows.length, "1 member", "{count} members"), { count: count(rows.length) })} · ${t("{count} active in {workspace}", { count: rows.filter((row) => row.status === "active").length, workspace: state.settings.name })}`}</bdi>}
         actions={router.canOpen(`${usersPath}/new`) && (
           <Button variant="primary" render={<a {...linkProps(router, `${usersPath}/new`)} />}>
             <UserPlus {...icon} />{t("Create user")}
@@ -106,22 +109,22 @@ function UsersPage() {
       >
         {cards ? (
           <div className="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-            <DataTableSearch placeholder="Search people…" />
+            <DataTableSearch placeholder={t("Search people…")} />
             <DataTableFilters />
             <DataTableReset />
             <div className="ms-auto">{view}</div>
           </div>
-        ) : <DataTableToolbar searchPlaceholder="Search people…">{view}</DataTableToolbar>}
+        ) : <DataTableToolbar searchPlaceholder={t("Search people…")}>{view}</DataTableToolbar>}
         {cards ? (
           <TableRows>
             {({ entries }) => entries.length ? (
               <div className="grid gap-[var(--fd-gap)] @min-[33rem]/data-table:grid-cols-2 @min-[52rem]/data-table:grid-cols-3">
                 {entries.map(({ id, row }: { id: string; row: UserRow }) => <UserCard key={id} user={row} />)}
               </div>
-            ) : <div className="rounded-[14px] border border-border"><DataTableEmpty title="No users match" /></div>}
+            ) : <div className="rounded-[14px] border border-border"><DataTableEmpty title={t("No users match")} /></div>}
           </TableRows>
-        ) : <DataTableContent emptyTitle="No users match" emptyDescription="Try another name or clear the filters." />}
-        <DataTableFooter label="users" className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+        ) : <DataTableContent emptyTitle={t("No users match")} emptyDescription={t("Try another name or clear the filters.")} />}
+        <DataTableFooter label={t("users")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
       </DataTable>
     </div>
   )
@@ -153,10 +156,13 @@ const profileTabs = ["overview", "security", "activity", "permissions"] as const
 function UserPage({ id }: { id: string }) {
   const { state } = useStore()
   const router = useRouter()
-  const t = useT()
+  const t = usePeopleT()
   const language = useLanguage()
+  const label = usePeopleLabel()
+  const [removing, setRemoving] = React.useState(false)
   const member = state.team.find((person) => person.id === id)
   if (!member) return <ErrorPage code="404" />
+  const removable = can(state, "team:write") && canEditMember(state, member) && member.role !== "owner" && member.id !== state.session?.memberId
   const role = state.roles.find((entry) => entry.id === member.role)
   const selected = profileTabs.find((key) => key === router.query.get("tab")) ?? "overview"
   const account = state.session?.memberId === member.id || can(state, "team:write") ? state.accounts[member.id] : undefined
@@ -179,13 +185,16 @@ function UserPage({ id }: { id: string }) {
         title={member.name} description={description} lead={<PersonAvatar person={member} size="lg" />}
         badges={<MemberStatus member={member} />} back={{ to: usersPath, label: t("Users") }}
         actions={canEditMember(state, member) && (
-          <Button render={<a {...linkProps(router, `${usersPath}/${id}/edit`)} />}>
-            <Pencil {...icon} />{t("Edit user")}
-          </Button>
+          <>
+            {removable && <Button onClick={() => setRemoving(true)}><UserMinus {...icon} />{t("Remove user")}</Button>}
+            <Button render={<a {...linkProps(router, `${usersPath}/${id}/edit`)} />}>
+              <Pencil {...icon} />{t("Edit user")}
+            </Button>
+          </>
         )}
       />
       <Tabs value={selected} onValueChange={(value) => typeof value === "string" && router.setQuery({ tab: value === "overview" ? null : value })}>
-        <TabsList aria-label="User profile" className="max-w-full overflow-x-auto">
+        <TabsList aria-label={t("User profile")} className="max-w-full overflow-x-auto">
           <TabsTab value="overview" className="px-2.5 sm:px-3">{t("Overview")}</TabsTab>
           <TabsTab value="security" className="px-2.5 sm:px-3">{t("Security")}</TabsTab>
           <TabsTab value="activity" className="px-2.5 sm:px-3">{t("Activity")}</TabsTab>
@@ -194,33 +203,33 @@ function UserPage({ id }: { id: string }) {
         <TabsPanels>
           <TabsPanel value="overview">
             <div className="grid gap-[var(--fd-gap)] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-              <ProfileSection title="Contact details" items={[
-                ["Email", <bdi key="email">{member.email}</bdi>],
-                ["Phone", member.phone && <bdi key="phone">{member.phone}</bdi>],
-                ["Time zone", member.timezone],
-                ["About", member.bio],
+              <ProfileSection title={t("Contact details")} items={[
+                [t("Email"), <bdi key="email">{member.email}</bdi>],
+                [t("Phone"), member.phone && <bdi key="phone">{member.phone}</bdi>],
+                [t("Time zone"), member.timezone],
+                [t("About"), member.bio],
               ]} />
-              <ProfileSection title="Workspace access" items={[
+              <ProfileSection title={t("Workspace access")} items={[
                 [t("Role"), roleLink],
-                ["Department", member.department],
-                ["Last active", member.status !== "invited" && when(member.lastActive)],
+                [t("Department"), member.department],
+                [t("Last active"), member.status !== "invited" && when(member.lastActive)],
               ]} />
             </div>
           </TabsPanel>
           <TabsPanel value="security">
             <div className="grid gap-[var(--fd-gap)] lg:grid-cols-2">
-              <ProfileSection title="Account security" items={[
-                ["Email verification", member.emailVerifiedAt ? `Verified ${date(member.emailVerifiedAt)}` : "Pending verification"],
-                ["Two-step verification", account ? account.twoStep ? "Enabled" : "Off" : undefined],
+              <ProfileSection title={t("Account security")} items={[
+                [t("Email verification"), member.emailVerifiedAt ? t("Verified {date}", { date: date(member.emailVerifiedAt) }) : t("Pending verification")],
+                [t("Two-step verification"), account ? account.twoStep ? t("Enabled") : t("Off") : undefined],
               ]} />
-              {account && <ProfileSection title="Active sessions" items={account.sessions.map((session) => [
-                session.device, `${session.browser} · ${session.current ? "This session" : when(session.lastActive)}`,
-              ])} empty="No active sessions." />}
+              {account && <ProfileSection title={t("Active sessions")} items={account.sessions.map((session) => [
+                session.device, `${session.browser} · ${session.current ? t("This session") : when(session.lastActive)}`,
+              ])} empty={t("No active sessions.")} />}
             </div>
           </TabsPanel>
           <TabsPanel value="activity">
             <Card className="max-w-3xl gap-3">
-              <CardHeader><CardTitle render={<h2 />}>Recent activity</CardTitle></CardHeader>
+              <CardHeader><CardTitle render={<h2 />}>{t("Recent activity")}</CardTitle></CardHeader>
               <CardContent>
                 {activity.length ? (
                   <ul className="divide-y divide-border/70">
@@ -234,7 +243,7 @@ function UserPage({ id }: { id: string }) {
                       </li>
                     ))}
                   </ul>
-                ) : <p className="text-[13px] text-muted-foreground">No activity to show for this user.</p>}
+                ) : <p className="text-[13px] text-muted-foreground">{t("No activity to show for this user.")}</p>}
               </CardContent>
             </Card>
           </TabsPanel>
@@ -242,17 +251,17 @@ function UserPage({ id }: { id: string }) {
             <Card className="max-w-3xl gap-3">
               <CardHeader>
                 <CardTitle render={<h2 />}>{t("Permissions")}</CardTitle>
-                <CardDescription>{role?.description || "This user has no permissions."}</CardDescription>
+                <CardDescription>{role?.description || t("This user has no permissions.")}</CardDescription>
               </CardHeader>
               <CardContent>
                 {roleLink && <p className="mb-3 text-[13px] text-muted-foreground">{t("Role")} · {roleLink}</p>}
                 <ul className="grid gap-x-5 sm:grid-cols-2">
-                  {permissionAreas.map(({ label, read, write }) => {
+                  {permissionAreas.map(({ label: area, read, write }) => {
                     const reads = role?.permissions.includes(read)
                     const writes = !!write && role?.permissions.includes(write)
                     if (!reads && !writes) return null
-                    return <li key={label} className="flex min-h-10 items-center justify-between gap-3 border-t border-border/70 py-1 text-[13px]">
-                      {label}<Badge variant="outline">{reads && writes ? "View and manage" : writes ? "Manage" : "View"}</Badge>
+                    return <li key={area} className="flex min-h-10 items-center justify-between gap-3 border-t border-border/70 py-1 text-[13px]">
+                      {label(area)}<Badge variant="outline">{reads && writes ? t("View and manage") : writes ? t("Manage") : t("View")}</Badge>
                     </li>
                   })}
                 </ul>
@@ -261,11 +270,43 @@ function UserPage({ id }: { id: string }) {
           </TabsPanel>
         </TabsPanels>
       </Tabs>
+      {removable && <RemoveUserDialog member={member} open={removing} onOpenChange={setRemoving} />}
     </div>
   )
 }
 
-function ProfileSection({ title, items, empty = "No details available." }: { title: string; items: [string, React.ReactNode][]; empty?: string }) {
+function RemoveUserDialog({ member, open, onOpenChange }: { member: Member; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { actions } = useStore()
+  const router = useRouter()
+  const t = usePeopleT()
+  const [error, setError] = React.useState("")
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => { setError(""); onOpenChange(next) }}>
+      <AlertDialogBackdrop />
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("Remove {name}?", { name: member.name })}</AlertDialogTitle>
+          <AlertDialogDescription>{t("{name} loses access right away. Contacts, deals, tickets and other records they own move to you.", { name: member.name })}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {error && <p role="alert" className="mt-3 text-[13px] text-destructive">{error}</p>}
+        <AlertDialogFooter>
+          <AlertDialogClose>{t("Keep user")}</AlertDialogClose>
+          <Button variant="destructive" data-agent-confirm={`Removes ${member.name} from the workspace and moves their records to you`} onClick={() => {
+            try {
+              actions.removeMember(member.id)
+              router.navigate(usersPath)
+            } catch (cause) {
+              setError(cause instanceof Error ? cause.message : t("The user could not be removed."))
+            }
+          }}>{t("Remove user")}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+function ProfileSection({ title, items, empty }: { title: string; items: [string, React.ReactNode][]; empty?: string }) {
+  const t = usePeopleT()
   const present = items.filter(([, value]) => value)
   return (
     <Card className="gap-3">
@@ -278,7 +319,7 @@ function ProfileSection({ title, items, empty = "No details available." }: { tit
               <dd className="min-w-0 text-[13px]/5 wrap-anywhere">{value}</dd>
             </div>
           ))}
-        </dl> : <p className="text-[13px] text-muted-foreground">{empty}</p>}
+        </dl> : <p className="text-[13px] text-muted-foreground">{empty ?? t("No details available.")}</p>}
       </CardContent>
     </Card>
   )
@@ -298,7 +339,7 @@ function UserEditorRoute({ id }: { id: string }) {
 function UserEditor({ member }: { member?: Member }) {
   const { state, actions } = useStore()
   const router = useRouter()
-  const t = useT()
+  const t = usePeopleT()
   const language = useLanguage()
   const roles = state.roles.filter((role) => role.id !== "owner" && canGrantRole(state, role))
   const assigned = state.roles.find((role) => role.id === member?.role)
@@ -320,10 +361,10 @@ function UserEditor({ member }: { member?: Member }) {
     const name = values.name.trim()
     const email = values.email.trim().toLowerCase()
     const next: typeof errors = {}
-    if (!name) next.name = "Enter a full name."
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Enter a valid email address."
-    else if (state.team.some((user) => user.id !== member?.id && user.email === email)) next.email = "This email already belongs to a user."
-    if (!member && !roles.some((role) => role.id === values.role)) next.role = "Choose a role for this user."
+    if (!name) next.name = t("Enter a full name.")
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = t("Enter a valid email address.")
+    else if (state.team.some((user) => user.id !== member?.id && user.email === email)) next.email = t("This email already belongs to a user.")
+    if (!member && !roles.some((role) => role.id === values.role)) next.role = t("Choose a role for this user.")
     setErrors(next)
     setFailure("")
     if (Object.keys(next).length) return
@@ -338,7 +379,7 @@ function UserEditor({ member }: { member?: Member }) {
         router.navigate(`${usersPath}/${created.id}`)
       }
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : "The user could not be saved.")
+      setFailure(error instanceof Error ? error.message : t("The user could not be saved."))
     }
   }
 
@@ -353,31 +394,31 @@ function UserEditor({ member }: { member?: Member }) {
     <div className={pageStack}>
       <PageHeader
         title={member ? t("Edit user") : t("Create user")}
-        description={member ? member.name : `Add a teammate to ${state.settings.name}.`}
+        description={member ? member.name : t("Add a teammate to {workspace}.", { workspace: state.settings.name })}
         back={{ to: back, label: member ? member.name : t("Users") }}
       />
       <form noValidate onSubmit={submit} className="w-full max-w-3xl">
         <Card className="gap-4">
-          <CardHeader><CardTitle render={<h2 />}>User details</CardTitle></CardHeader>
+          <CardHeader><CardTitle render={<h2 />}>{t("User details")}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            {field("name", "Full name", { autoComplete: "off", "data-page-autofocus": "" } as React.ComponentProps<typeof Input>)}
-            {field("email", "Email", { type: "email", maxLength: 254, dir: "ltr", className: "rtl:text-right", autoComplete: "off" })}
-            {field("title", "Job title")}
-            {field("department", "Department")}
+            {field("name", t("Full name"), { autoComplete: "off", "data-page-autofocus": "" } as React.ComponentProps<typeof Input>)}
+            {field("email", t("Email"), { type: "email", maxLength: 254, dir: "ltr", className: "rtl:text-right", autoComplete: "off" })}
+            {field("title", t("Job title"))}
+            {field("department", t("Department"))}
             {!member && <LabelledField label={t("Role")} error={errors.role} className="sm:col-span-2">
               <Choice label={t("Role")} value={values.role || null} onChange={(value) => change("role", value)}
                 options={roles.map((role) => ({ value: role.id, label: roleLabel(role) }))}
-                placeholder="Choose a role"
+                placeholder={t("Choose a role")}
               />
             </LabelledField>}
             {member && (
               <>
-                {field("phone", "Phone", { type: "tel", dir: "ltr", className: "rtl:text-right" })}
+                {field("phone", t("Phone"), { type: "tel", dir: "ltr", className: "rtl:text-right" })}
                 {assigned && <div className="flex flex-col gap-1.5">
                   <p className="text-[13px] font-medium">{t("Role")}</p>
                   <InlineLink to={`/team/roles/${assigned.id}`} className="self-start">{roleLabel(assigned)}</InlineLink>
                 </div>}
-                <LabelledField label="About" className="sm:col-span-2">
+                <LabelledField label={t("About")} className="sm:col-span-2">
                   <Textarea value={values.bio} rows={3} maxLength={500} onChange={(event) => change("bio", event.target.value)} />
                 </LabelledField>
               </>
@@ -385,9 +426,9 @@ function UserEditor({ member }: { member?: Member }) {
             {failure && <p role="alert" className="text-[13px] text-destructive sm:col-span-2">{failure}</p>}
           </CardContent>
           <CardFooter className="flex justify-end gap-2 border-t border-border/70 pt-4">
-            <Button render={<a {...linkProps(router, back)} />}>Cancel</Button>
+            <Button render={<a {...linkProps(router, back)} />}>{t("Cancel")}</Button>
             <Button type="submit" variant="primary" data-agent-confirm={member ? `Saves the profile for ${member.name}` : `Creates an active user with the ${roles.find((role) => role.id === values.role)?.name ?? "selected"} role`}>
-              {member ? "Save changes" : t("Create user")}
+              {member ? t("Save changes") : t("Create user")}
             </Button>
           </CardFooter>
         </Card>
