@@ -2,14 +2,14 @@ import { PERMISSIONS, onDay, recordId, type Domain, type FeedEntry, type Iso, ty
 
 const read = (...domains: Domain[]): Permission[] => domains.map<Permission>((domain) => `${domain}:read`)
 const write = (...domains: Domain[]): Permission[] => domains.flatMap<Permission>((domain) => [`${domain}:read`, `${domain}:write`])
-const collaboration = write("mail", "chat", "calendar", "tasks", "projects", "files", "notes")
+const collaboration: Permission[] = [...write("mail", "chat", "calendar", "tasks", "projects", "files", "notes"), "feed:write"]
 export const roles: Role[] = [
   { id: "owner", name: "Owner", description: "Full access to Larkspur and its workspace settings.", permissions: [...PERMISSIONS], builtIn: true },
   { id: "admin", name: "Administrator", description: "Manages workspace operations, access and billing.", permissions: [...PERMISSIONS], builtIn: true },
   { id: "sales", name: "Sales", description: "Manages the pipeline and works across shared apps.", permissions: [...read("dashboard", "billing", "team", "settings"), ...write("crm"), ...collaboration], builtIn: true },
   { id: "support", name: "Support", description: "Manages support conversations and sees customer records.", permissions: [...read("dashboard", "crm", "team", "settings"), ...write("support"), ...collaboration], builtIn: true },
   { id: "member", name: "Member", description: "Works in the team's shared apps and project spaces.", permissions: [...read("dashboard", "team", "settings"), ...collaboration], builtIn: true },
-  { id: "viewer", name: "Viewer", description: "Reads shared work and sales reports.", permissions: read("dashboard", "calendar", "tasks", "projects", "files", "notes", "crm", "team", "settings"), builtIn: true },
+  { id: "viewer", name: "Viewer", description: "Reads shared work and sales reports.", permissions: [...read("dashboard", "calendar", "tasks", "projects", "files", "notes", "crm", "team", "settings"), "feed:write"], builtIn: true },
 ]
 
 export const settings: WorkspaceSettings = {
@@ -125,11 +125,11 @@ export const integrations: Integration[] = [
 
 export const API_SCOPES = ["contacts:read", "contacts:write", "appointments:read", "appointments:write", "billing:read"] as const
 export type ApiScope = (typeof API_SCOPES)[number]
-export type ApiKey = { id: string; name: string; token: string; prefix: string; scopes: ApiScope[]; createdAt: Iso; lastUsedAt?: Iso; revokedAt?: Iso }
+export type ApiKey = { id: string; name: string; prefix: string; scopes: ApiScope[]; createdAt: Iso; lastUsedAt?: Iso; revokedAt?: Iso }
 
 export const apiKeys: ApiKey[] = [
-  { id: "key-001", name: "Clinic reporting", token: "lk_demo_7af59dc86b7e", prefix: "lk_demo_7af5", scopes: ["contacts:read", "appointments:read", "billing:read"], createdAt: onDay(-123), lastUsedAt: onDay(0, 8) },
-  { id: "key-002", name: "Availability sync", token: "lk_demo_c3b60a99752a", prefix: "lk_demo_c3b6", scopes: ["appointments:read", "appointments:write"], createdAt: onDay(-51), lastUsedAt: onDay(-2) },
+  { id: "key-001", name: "Clinic reporting", prefix: "lk_demo_7af5", scopes: ["contacts:read", "appointments:read", "billing:read"], createdAt: onDay(-123), lastUsedAt: onDay(0, 8) },
+  { id: "key-002", name: "Availability sync", prefix: "lk_demo_c3b6", scopes: ["appointments:read", "appointments:write"], createdAt: onDay(-51), lastUsedAt: onDay(-2) },
 ]
 
 export const notifications: Notification[] = [

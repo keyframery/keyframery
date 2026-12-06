@@ -69,6 +69,7 @@ export type ChatMessage = {
   at: Iso
   editedAt?: Iso
   replyToId?: string
+  replyToDeleted?: boolean
   attachments: Attachment[]
   reactions: ChatReaction[]
 }

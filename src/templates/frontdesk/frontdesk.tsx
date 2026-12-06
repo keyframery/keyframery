@@ -55,11 +55,13 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   const signedOut = needsAuth && !me(state)
   const locked = needsAuth && state.session?.locked
   const denied = route?.permission && !can(state, route.permission)
+  const publicError = !me(state) && (router.path === "/errors/403" ? "403" : router.path === "/errors/404" ? "404" : null)
   const title = translate(language, signedOut ? "Signed out" : locked ? "Lock screen" : denied ? "Error 403" : route ? titleOf(route, ctx) : "Page not found")
   const crumbs = (route?.crumbs?.(ctx) ?? [{ label: title }]).map((crumb) => ({ ...crumb, label: translate(language, crumb.label) }))
 
   let page: React.ReactNode
-  if (signedOut) page = <SignedOutPage />
+  if (publicError) page = <ErrorPage code={publicError} standalone />
+  else if (signedOut) page = <SignedOutPage />
   else if (locked) page = <LockScreenPage />
   else if (bare) page = denied ? <ErrorPage code="403" standalone /> : route?.render(ctx)
   else page = (
@@ -73,7 +75,7 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   return (
     <Direction dir={dir} onDirChange={(next) => actions.setAppearance({ dir: next })} data-frontdesk="" className="min-h-svh bg-background [font-family:var(--font-sans,ui-sans-serif,system-ui,sans-serif)] text-foreground antialiased">
       <style href="fd-appearance" precedence="default">{appearanceStyles}</style>
-      <PageEffects title={title} storeName={state.settings.name} />
+      <PageEffects title={title} workspaceName={state.settings.name} />
       <AskSlot endpoint={askEndpoint}>
         <PageErrorBoundary resetKey={router.path}>{page}</PageErrorBoundary>
       </AskSlot>
@@ -96,7 +98,7 @@ html[data-fd-accent="slate"], [data-accent-swatch="slate"] { --fd-swatch: oklch(
 html[data-fd-accent] { --chart-1: var(--fd-swatch); --ring: var(--fd-swatch) }
 html.dark[data-fd-accent] { --chart-1: var(--fd-accent); --ring: var(--fd-accent) }
 
-[data-frontdesk] [data-skin="semi-dark"] :is([data-slot="sidebar"], nav[aria-label]) {
+[data-frontdesk] [data-skin="semi-dark"] :is([data-slot="sidebar"], [data-fd-top-nav]) {
   --foreground: oklch(.96 0 0);
   --muted-foreground: oklch(.76 0 0);
   --background: oklch(.24 0 0);

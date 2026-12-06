@@ -151,11 +151,11 @@ export function PersonAvatar({ person, size = "sm" }: { person: { name: string; 
 
 /** How a text link looks: the words only, no surface at rest or on hover, an underline under the pointer.
     (A control gets a surface; a link doesn't.) The button's sheen is a background image, so it goes too:
-    left on, it draws a faint grey chip behind every name and order number. */
+    left on, it draws a faint grey chip behind every contact name and ticket number. */
 export const linkLook =
   "h-auto rounded-[4px] bg-none! px-0 py-0.5 font-semibold shadow-none! dark:bg-none! dark:shadow-none! not-data-disabled:hover:bg-transparent! not-data-disabled:active:bg-transparent! hover:underline underline-offset-4 decoration-foreground/30 focus-visible:ring-offset-1"
 
-/** A link inside the admin drawn as text: an order number, a customer's name. */
+/** A link inside Frontdesk drawn as text, such as a ticket number or contact name. */
 export function InlineLink({ to, children, className, label }: { to: string; children: React.ReactNode; className?: string; label?: string }) {
   const router = useRouter()
   if (!router.canOpen(to)) return <span className={className}>{children}</span>
@@ -168,7 +168,7 @@ export function InlineLink({ to, children, className, label }: { to: string; chi
 
 /** Downloads text as a file in the browser. */
 export function downloadText(name: string, text: string, type = "text/csv") {
-  /* A byte order mark so spreadsheet apps read € and accented names as UTF-8. */
+  /* A byte order mark so spreadsheet apps read localized Frontdesk data as UTF-8. */
   const url = URL.createObjectURL(new Blob(["\uFEFF", text], { type: `${type};charset=utf-8` }))
   const a = document.createElement("a")
   a.href = url
@@ -181,5 +181,9 @@ export function downloadText(name: string, text: string, type = "text/csv") {
 
 export const csvCell = (value: string | number) => {
   const text = String(value)
-  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+  /* Text that a spreadsheet could read as a formula gets a leading apostrophe. Numbers can't be formulas,
+     so a negative amount (as a number or as plain digits) stays a number. */
+  const plainNumber = /^-?\d+(\.\d+)?$/.test(text)
+  const safe = typeof value === "string" && !plainNumber && /^[\t\r]|^\s*[=+@-]/.test(text) ? `'${text}` : text
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }

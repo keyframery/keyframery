@@ -5,6 +5,7 @@ import { useCallback } from "react"
 import { authStrings } from "./auth-strings"
 import { dashboardStrings } from "./dashboard-strings"
 import { settingsStrings } from "./settings-strings"
+import { storeStrings } from "./store-strings"
 import { useStore } from "./store"
 
 export type Language = "en" | "es" | "ar"
@@ -148,6 +149,9 @@ const shellStrings = {
   "Stay signed in": ["Mantener la sesión", "البقاء مسجّل الدخول"],
   "Mark all read": ["Marcar todo como leído", "تحديد الكل كمقروء"],
   "Unread": ["Sin leer", "غير مقروء"],
+  "{count} open": ["{count} abiertos", "المفتوحة: {count}"],
+  "{count} unread": ["{count} sin leer", "{count} غير مقروءة"],
+  "Original message deleted": ["Mensaje original eliminado", "حُذفت الرسالة الأصلية"],
   "See all notifications": ["Ver todas las notificaciones", "عرض كل الإشعارات"],
   "You're all caught up": ["Estás al día", "أنت مطّلع على كل شيء"],
   "Deal updates, tickets and team activity appear here.": ["Aquí aparecen negocios, solicitudes y actividad del equipo.", "تظهر هنا تحديثات الصفقات والتذاكر ونشاط الفريق."],
@@ -195,6 +199,8 @@ const shellStrings = {
   "Full": ["Completo", "كامل"],
   "Boxed": ["Limitado", "محدود"],
   "Accent color": ["Color de acento", "لون التمييز"],
+  "Accent, first row": ["Color de acento, primera fila", "لون التمييز، الصف الأول"],
+  "Accent, second row": ["Color de acento, segunda fila", "لون التمييز، الصف الثاني"],
   "Used in charts, highlights and markers.": ["Se usa en gráficos, resaltados e indicadores.", "يُستخدم في الرسوم البيانية وعلامات التمييز."],
   "Teal": ["Verde azulado", "أخضر مزرق"],
   "Blue": ["Azul", "أزرق"],
@@ -219,7 +225,7 @@ const shellStrings = {
   "Play preview": ["Reproducir vista previa", "تشغيل المعاينة"],
 } as const
 
-const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings }
+const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...storeStrings }
 
 export type Message = keyof typeof strings
 

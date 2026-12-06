@@ -20,7 +20,9 @@ import type { AuthMessage } from "./auth-strings"
 import type { Member } from "./data"
 import type { State } from "./store"
 
-export const DEMO_PASSWORD = "tideline-2026"
+export const DEMO_PASSWORD = "larkspur-2026"
+// Set false when you wire a real authenticator.
+export const DEMO_MODE = true
 export const DEMO_CODE = "246810"
 /** Public fixture shared by the demo QR and both authenticator form checks. */
 export const DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXP"
@@ -34,7 +36,7 @@ function demoSecret() {
 }
 
 export async function checkSecondFactor(code: string): Promise<boolean> {
-  if (code === DEMO_CODE) return true
+  if (DEMO_MODE && code === DEMO_CODE) return true
   if (!/^\d{6}$/.test(code) || !globalThis.crypto?.subtle) return false
 
   const key = await crypto.subtle.importKey("raw", demoSecret(), { name: "HMAC", hash: "SHA-1" }, false, ["sign"])
@@ -62,10 +64,15 @@ export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
 /** Used by the mock adapter and Settings › Security. */
 export const checkPassword = (state: State, email: string, password: string) => password === (state.passwords[email.trim().toLowerCase()] ?? DEMO_PASSWORD)
 
+/** Asks again before a sensitive change, such as turning off two-step: the current password or a valid code. */
+export async function confirmIdentity(state: State, email: string, credential: string) {
+  return checkPassword(state, email, credential) || await checkSecondFactor(credential).catch(() => false)
+}
+
 type Failure = { ok: false; field?: "email" | "password"; error: AuthMessage }
 type Result<T = object> = ({ ok: true } & T) | Failure
 type ChallengeKind = "two-step" | "verify-email" | "reset"
-type Challenge = { memberId: string; kind: ChallengeKind; expiresAt: number }
+type Challenge = { memberId: string; kind: ChallengeKind; expiresAt: number; misses: number }
 
 export interface AuthService {
   signIn(state: State, email: string, password: string): Promise<Result<{ memberId: string; challenge?: string; verification?: string }>>
@@ -90,7 +97,7 @@ export function createMockAuthService(): AuthService {
       if (challenge.expiresAt <= now || (challenge.memberId === memberId && challenge.kind === kind)) challenges.delete(token)
     }
     const token = globalThis.crypto.randomUUID()
-    challenges.set(token, { memberId, kind, expiresAt: now + challengeLifetime[kind] * 60_000 })
+    challenges.set(token, { memberId, kind, expiresAt: now + challengeLifetime[kind] * 60_000, misses: 0 })
     return token
   }
   function challengeMember(state: State, token: string, kind: ChallengeKind) {
@@ -123,8 +130,17 @@ export function createMockAuthService(): AuthService {
       await wait()
       const member = challengeMember(state, token, kind)
       if (!member) return { ok: false, error: "This code has expired. Request a new one." }
-      if (!(kind === "two-step" ? await checkSecondFactor(code) : code === DEMO_CODE)) return { ok: false, error: "That code isn't right. Check it and try again." }
+      const valid = kind === "two-step" ? await checkSecondFactor(code) : DEMO_MODE && code === DEMO_CODE
       if (!challengeMember(state, token, kind)) return { ok: false, error: "This code has expired. Request a new one." }
+      if (!valid) {
+        const challenge = challenges.get(token)!
+        challenge.misses += 1
+        if (challenge.misses === 5) {
+          challenges.delete(token)
+          return { ok: false, error: "Too many tries. Request a new code." }
+        }
+        return { ok: false, error: "That code isn't right. Check it and try again." }
+      }
       challenges.delete(token)
       return { ok: true, memberId: member.id }
     },

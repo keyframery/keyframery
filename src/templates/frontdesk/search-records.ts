@@ -1,5 +1,6 @@
-import type { Message } from "./i18n"
+import { translate, type Message } from "./i18n"
 import type { State } from "./store"
+import { viewerConversations, viewerMail } from "./viewer-records"
 
 export type SearchRecord = {
   group: Message
@@ -19,7 +20,24 @@ function records<T extends { id: string }>(group: Message, path: string, rows: T
 /** Details with their own addresses get their own result. Nested records open the containing page. */
 export function searchRecords(state: State) {
   const company = (id?: string) => state.companies.find((entry) => entry.id === id)?.name ?? id ?? ""
-  const plan = (id: string) => state.plans.find((entry) => entry.id === id)?.name ?? id
+  const planName = (name: string) => translate(state.appearance.language, name)
+  const plan = (id: string) => planName(state.plans.find((entry) => entry.id === id)?.name ?? id)
+  const mailbox = viewerMail(state)
+  const channels = viewerConversations(state, state.channels)
+  const directMessages = viewerConversations(state, state.directMessages)
+  const labels = new Set(mailbox.flatMap((thread) => thread.labelIds))
+  const conversations = new Set([
+    ...mailbox.map(({ id }) => `/mail/${encodeURIComponent(id)}`),
+    ...channels.map(({ id }) => `/chat/channels/${encodeURIComponent(id)}`),
+    ...directMessages.map(({ id }) => `/chat/dm/${encodeURIComponent(id)}`),
+  ])
+  const notices = state.notifications.filter(({ kind, to }) => {
+    const target = to?.split("?")[0]
+    if (kind === "mail" || target?.startsWith("/mail/") || target?.startsWith("/chat/")) {
+      return target !== undefined && conversations.has(target)
+    }
+    return true
+  })
   return [
     ...records("Contacts", "/crm/contacts", state.contacts, (row) => row.name, (row) => [row.email, row.title, company(row.companyId)]),
     ...records("Companies", "/crm/companies", state.companies, (row) => row.name, (row) => [row.domain, row.industry]),
@@ -29,11 +47,11 @@ export function searchRecords(state: State) {
     ...records("Invoices", "/billing/invoices", state.invoices, (row) => `${row.number} · ${company(row.companyId)}`, (row) => [row.status, ...row.lineItems.map((line) => line.name)]),
     ...records("Subscriptions", "/billing/subscriptions", state.subscriptions, (row) => `${company(row.companyId)} · ${plan(row.planId)}`, (row) => [row.status, row.interval]),
     ...records("Tickets", "/support/tickets", state.tickets, (row) => `#${row.number} · ${row.subject}`, (row) => [row.status, ...row.messages.map((message) => message.body)]),
-    ...records("Mail", "/mail", state.mailThreads, (row) => row.subject, (row) => [...row.participants, ...row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])]),
+    ...records("Mail", "/mail", mailbox, (row) => row.subject, (row) => [...row.participants, ...row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])]),
     ...records("Mail", "/mail", state.mailFolders, (row) => row.name, undefined, (row) => `/mail?folder=${encodeURIComponent(row.id)}`),
-    ...records("Mail", "/mail", state.mailLabels, (row) => row.name, undefined, (row) => `/mail?label=${encodeURIComponent(row.id)}`),
-    ...records("Chat", "/chat/channels", state.channels, (row) => `#${row.name}`, (row) => [row.description, ...row.messages.map((m) => m.body)]),
-    ...records("Chat", "/chat/dm", state.directMessages, (row) => row.name, (row) => row.messages.map((m) => m.body)),
+    ...records("Mail", "/mail", state.mailLabels.filter(({ id }) => labels.has(id)), (row) => row.name, undefined, (row) => `/mail?label=${encodeURIComponent(row.id)}`),
+    ...records("Chat", "/chat/channels", channels, (row) => `#${row.name}`, (row) => [row.description, ...row.messages.map((m) => m.body)]),
+    ...records("Chat", "/chat/dm", directMessages, (row) => row.name, (row) => row.messages.map((m) => m.body)),
     ...records("Calendar", "/calendar", state.events, (row) => row.title),
     ...records("Calendar", "/calendar/calendars", state.calendars, (row) => row.name),
     ...records("Projects", "/projects", state.projects, (row) => row.name),
@@ -49,7 +67,7 @@ export function searchRecords(state: State) {
     ...records("Blog", "/team/blog", state.posts, (row) => row.title),
     ...records("Feed", "/team/feed", state.feed, (row) => row.title, (row) => [row.body, ...row.comments.map((c) => c.body)]),
     ...records("Help center", "/help-center", state.articles, (row) => row.title),
-    ...records("Notifications", "/notifications", state.notifications, (row) => row.title, (row) => [row.body], (row) => row.to ?? "/notifications"),
-    ...records("Pricing", "/pricing", state.plans, (row) => row.name, (row) => row.features, () => "/pricing"),
+    ...records("Notifications", "/notifications", notices, (row) => row.title, (row) => [row.body], (row) => row.to ?? "/notifications"),
+    ...records("Pricing", "/pricing", state.plans, (row) => planName(row.name), (row) => [row.name, ...row.features], () => "/pricing"),
   ]
 }

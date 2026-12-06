@@ -18,7 +18,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { cn } from "@/lib/utils"
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from "@/components/ui/slider"
 
-import { useT, type Message } from "./i18n"
+import { translate, useT, type Message } from "./i18n"
 import { useShellState } from "./shell-state"
 import { type Appearance, DEFAULT_APPEARANCE, useStore } from "./store"
 
@@ -202,8 +202,8 @@ function AppearanceChoice<K extends ChoiceField>({ field, title, hint, options }
       ? { language: value as Appearance["language"], dir: value === "ar" ? "rtl" : "ltr" }
       : { [field]: value })
   }
-  const segments = (choices: typeof options) => (
-    <SegmentedControl aria-label={t(title)} value={state.appearance[field]} onValueChange={(value) => {
+  const segments = (choices: typeof options, label = t(title)) => (
+    <SegmentedControl aria-label={label} value={state.appearance[field]} onValueChange={(value) => {
       const match = choices.find(([id]) => id === value)
       if (match) update(match[0])
     }} className={cn(fill, "[--segmented-control-item-padding:0.375rem]")}>
@@ -217,7 +217,10 @@ function AppearanceChoice<K extends ChoiceField>({ field, title, hint, options }
   )
   return (
     <Section title={title} hint={hint} changed={state.appearance[field] !== DEFAULT_APPEARANCE[field]} onReset={() => update(DEFAULT_APPEARANCE[field])}>
-      {field === "accent" ? <>{segments(options.slice(0, 3))}{segments(options.slice(3))}</> : segments(options)}
+      {field === "accent" ? <>
+        {segments(options.slice(0, 3), translate(state.appearance.language, "Accent, first row"))}
+        {segments(options.slice(3), translate(state.appearance.language, "Accent, second row"))}
+      </> : segments(options)}
     </Section>
   )
 }

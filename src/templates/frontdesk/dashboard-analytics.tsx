@@ -61,13 +61,14 @@ export function analyticsReport(state: State, period: Period): ReportRow[] {
   return [
     ["Acquisition metrics", "Activation rate", "", (share(data.totals.activated, data.totals.signups) * 100).toFixed(2), "%"],
     ...data.days.flatMap((day): ReportRow[] => {
-      return [["Traffic", "Page views", day.date, day.views, "views"], ...FUNNEL.map(({ key, label }): ReportRow => ["Traffic", label, day.date, day[key], "people"])]
+      const date = day.date.slice(0, 10)
+      return [["Traffic", "Page views", date, day.views, "views"], ...FUNNEL.map(({ key, label }): ReportRow => ["Traffic", label, date, day[key], "people"])]
     }),
     ...FUNNEL.map(({ key, label }): ReportRow => ["Signup funnel", label, "", data.totals[key], "people"]),
     ...data.dimensions.flatMap(({ rows, label, key }) => rows.map((item): ReportRow => [label, label, item.label, item.value, key === "pages" ? "views" : "visits"])),
     ...data.cohorts.flatMap((cohort): ReportRow[] => [
-      ["Retention cohorts", "Accounts", cohort.month, cohort.size, "accounts"],
-      ...cohort.weeks.map((rate, i): ReportRow => ["Retention cohorts", `Week ${i + 1}`, cohort.month, rate, "%"]),
+      ["Retention cohorts", "Accounts", cohort.month.slice(0, 7), cohort.size, "accounts"],
+      ...cohort.weeks.map((rate, i): ReportRow => ["Retention cohorts", `Week ${i}`, cohort.month.slice(0, 7), rate, "%"]),
     ]),
   ]
 }
@@ -149,7 +150,7 @@ function Retention({ rows }: { rows: ReturnType<typeof analyticsData>["cohorts"]
               <TableRow>
                 <TableHead className="text-start">{t("Signup month")}</TableHead>
                 <TableHead className="text-end">{t("Accounts")}</TableHead>
-                {Array.from({ length: weeks }, (_, i) => <TableHead key={i} className="text-center">{t("Week")} {format.number(i + 1)}</TableHead>)}
+                {Array.from({ length: weeks }, (_, i) => <TableHead key={i} className="text-center">{t("Week")} {format.number(i)}</TableHead>)}
               </TableRow>
             </TableHeader>
             <TableBody>

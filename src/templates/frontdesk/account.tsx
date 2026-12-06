@@ -21,6 +21,7 @@ import { effectiveRole, me, useStore } from "./store"
 export function WorkspaceSwitcher() {
   const { state } = useStore()
   const router = useRouter()
+  const language = useLanguage()
   const plan = state.plans.find(({ id }) => id === state.workspacePlanId)
   return (
     <SidebarMenuButton
@@ -30,7 +31,7 @@ export function WorkspaceSwitcher() {
       <WorkspaceMark />
       <SidebarLabel className="flex min-w-0 flex-col gap-1 text-start">
         <span className="truncate text-[13px] leading-none font-semibold">{state.settings.name}</span>
-        <span className="truncate text-[11.5px] leading-none font-normal opacity-75">{plan?.name}</span>
+        <span className="truncate text-[11.5px] leading-none font-normal opacity-75">{plan && translate(language, plan.name)}</span>
       </SidebarLabel>
     </SidebarMenuButton>
   )

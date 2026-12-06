@@ -52,7 +52,7 @@ export function Dashboard({ view }: { view: DashboardView }) {
     }[view]()
     const rows = [
       ["Section", "Metric", "Item", "Value", "Unit"],
-      ...report.map(([section, metric, item, value, unit]) => [section, metric, /^[\s]*[=+@-]/.test(item) ? `'${item}` : item, value, unit]),
+      ...report,
     ]
     const filename = `larkspur-${view}-${isRevenue ? `${months}m` : `${period}d`}.csv`
     downloadText(filename, rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n")

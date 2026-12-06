@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { ScrollArea, ScrollAreaContent, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from "@/components/ui/scroll-area"
 
 import type { NotificationKind } from "./data"
-import { ago } from "./format"
+import { ago, count } from "./format"
 import { linkProps, useRouter } from "./router"
 import { useStore } from "./store"
 import { useLanguage, useT } from "./i18n"
@@ -40,23 +40,24 @@ export function Notifications() {
   const list = state.notifications.filter((n) => !n.to || router.canOpen(n.to)).sort((a, b) => b.at.localeCompare(a.at))
   const ids = list.filter((n) => !n.read).map((n) => n.id)
   const unread = ids.length
+  const unreadLabel = t("{count} unread").replace("{count}", count(unread, language))
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        aria-label={unread ? `${t("Notifications")} · ${unread} ${t("Unread")}` : t("Notifications")}
+        aria-label={unread ? `${t("Notifications")} · ${unreadLabel}` : t("Notifications")}
         render={<Button variant="ghost" size="icon" className="relative" />}
       >
         <Bell {...icon} />
         {unread > 0 && (
-          <span aria-hidden className="absolute top-1.5 end-1.5 size-2 rounded-full bg-[var(--chart-1)] shadow-[0_0_0_2px_var(--background)]" />
+          <span role="img" aria-label={t("Unread")} className="absolute top-1.5 end-1.5 size-2 rounded-full bg-[var(--chart-1)] shadow-[0_0_0_2px_var(--background)]" />
         )}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(380px,calc(100vw-16px))] p-0 [--popover-padding:0]">
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
           <PopoverTitle className="text-[14px] font-semibold">
             {t("Notifications")}
-            {unread > 0 && <span className="ms-2 text-[12px] font-medium text-muted-foreground tabular-nums">{unread}</span>}
+            {unread > 0 && <span className="ms-2 text-[12px] font-medium text-muted-foreground tabular-nums">{count(unread, language)}</span>}
           </PopoverTitle>
           <Button size="sm" variant="ghost" disabled={!unread} onClick={() => actions.markNotificationsRead(ids)} className="-me-1.5">
             {t("Mark all read")}
@@ -92,7 +93,7 @@ export function Notifications() {
                           </ItemTitle>
                           <ItemDescription className="line-clamp-2 text-[12px] leading-[1.45]">{n.body}</ItemDescription>
                         </ItemContent>
-                        {!n.read && <span aria-label={t("Unread")} className="mt-1.5 size-2 shrink-0 self-start rounded-full bg-[var(--chart-1)]" />}
+                        {!n.read && <span role="img" aria-label={t("Unread")} className="mt-1.5 size-2 shrink-0 self-start rounded-full bg-[var(--chart-1)]" />}
                       </>
                     )
                     return (
@@ -164,7 +165,7 @@ export function NotificationsPage() {
                 <ItemDescription className="text-[12px]">{n.body}</ItemDescription>
               </ItemContent>
               <span className="text-xs text-muted-foreground">{ago(n.at, language)}</span>
-              {!n.read && <span aria-label={t("Unread")} className="size-2 shrink-0 rounded-full bg-[var(--chart-1)]" />}
+              {!n.read && <span role="img" aria-label={t("Unread")} className="size-2 shrink-0 rounded-full bg-[var(--chart-1)]" />}
             </Item>
           )
         })}

@@ -19,7 +19,7 @@ import { useStore } from "./store"
 export const dashboardStack = "flex flex-col gap-[var(--fd-gap)]"
 export const dashboardGrid = "grid gap-[var(--fd-gap)] lg:grid-cols-3"
 
-const locales: Record<Language, string> = { en: "en-US", es: "es-ES", ar: "ar" }
+const locales: Record<Language, string> = { en: "en-US", es: "es-ES", ar: "ar-u-nu-arab" }
 export const share = (part: number, total: number) => total > 0 ? part / total : 0
 export const change = (value: number, previous: number) => previous ? (value - previous) / Math.abs(previous) : null
 export const sum = <T,>(items: readonly T[], valueOf: (item: T) => number) => items.reduce((total, item) => total + valueOf(item), 0)
@@ -38,7 +38,7 @@ export function useDashboardFormat() {
   ).format
   const compactMoney = compactFormat(currency)
   const date = (options: Intl.DateTimeFormatOptions) => {
-    const formatter = new Intl.DateTimeFormat(language === "ar" ? "ar-u-nu-arab" : locale, { timeZone: "UTC", ...options })
+    const formatter = new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options })
     return (value: string | number) => formatter.format(new Date(value))
   }
   return {
@@ -52,7 +52,7 @@ export function useDashboardFormat() {
     day: date({ day: "numeric", month: "short" }),
     today: date({ weekday: "long", month: "long", day: "numeric" }),
     time: date({ hour: "numeric", minute: "2-digit" }),
-    month: date({ month: "short", year: "2-digit" }),
+    month: date({ month: "short", year: "numeric" }),
   }
 }
 
@@ -64,7 +64,7 @@ export type Metric = {
   delta?: number | null
   comparison?: string
   downIsGood?: boolean
-  series?: { data: number[]; labels: string[] }
+  series?: { data: number[]; labels: string[]; label?: string }
 }
 
 export function Metrics({ label, items }: { label: string; items: Metric[] }) {
@@ -89,7 +89,7 @@ export function Metrics({ label, items }: { label: string; items: Metric[] }) {
           {item.comparison && <StatComparison className="whitespace-normal">{item.comparison}</StatComparison>}
           {item.series && (
             <StatChart>
-              <Sparkline type="area" data={item.series.data} labels={item.series.labels} label={item.label} formatValue={item.format} downIsGood={item.downIsGood} />
+              <Sparkline type="area" data={item.series.data} labels={item.series.labels} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} />
             </StatChart>
           )}
         </Stat>

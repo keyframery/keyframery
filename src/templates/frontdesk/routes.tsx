@@ -21,6 +21,7 @@ import type { RouteDef } from "./router"
 import { SettingsPage } from "./settings"
 import type { State } from "./store"
 import { UtilityPage } from "./utility"
+import { viewerConversations, viewerMail } from "./viewer-records"
 
 export const dashboardPages = [
   { to: "/", label: "Overview", view: "overview", icon: House },
@@ -103,8 +104,8 @@ export const nav: NavGroup[] = [
     { to: "/dashboards/files", label: "Files dashboard", icon: Files },
   ] },
   { label: "Apps", icon: Blocks, items: [
-    { to: "/mail", label: "Mail", icon: Mail, badge: (s) => s.mailThreads.filter((thread) => thread.unread).length },
-    { to: "/chat", label: "Chat", icon: MessageCircle, badge: (s) => s.channels.reduce((sum, channel) => sum + channel.unread, 0) + s.directMessages.reduce((sum, dm) => sum + dm.unread, 0) },
+    { to: "/mail", label: "Mail", icon: Mail, badge: (s) => viewerMail(s).filter((thread) => thread.folder === "inbox" && thread.unread).length },
+    { to: "/chat", label: "Chat", icon: MessageCircle, badge: (s) => viewerConversations(s, [...s.channels, ...s.directMessages]).reduce((sum, row) => sum + row.unread, 0) },
     { to: "/calendar", label: "Calendar", icon: CalendarDays },
     { to: "/tasks", label: "Tasks", icon: ListChecks },
     { to: "/projects", label: "Projects", icon: FolderKanban },

@@ -18,6 +18,8 @@ import { icon, LabelledField } from "./kit"
 import { copyText, RemovalDialog } from "./settings-kit"
 import { can, me, toaster, useStore } from "./store"
 
+type IssuedApiKey = ApiKey & { token: string }
+
 function integrationIcon(id: string) {
   if (/calendar|outlook/i.test(id)) return CalendarDays
   if (/slack|teams/i.test(id)) return MessagesSquare
@@ -114,11 +116,12 @@ function ConnectDialog({ integration, onClose }: { integration: Integration; onC
 export function ApiKeysSettings() {
   const { state, actions } = useStore()
   const t = useT()
+  const language = state.appearance.language
   const writable = can(state, "settings:write")
   const [creating, setCreating] = React.useState(false)
   const [revoking, setRevoking] = React.useState<ApiKey | null>(null)
-  const [issued, setIssued] = React.useState<ApiKey | null>(null)
-  function copy(key: ApiKey) {
+  const [issued, setIssued] = React.useState<IssuedApiKey | null>(null)
+  function copy(key: IssuedApiKey) {
     return copyText(key.token, () => toaster.success(t("API key copied")), () => toaster.error(t("Clipboard unavailable")))
   }
   return (
@@ -145,8 +148,8 @@ export function ApiKeysSettings() {
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <code dir="ltr">{key.prefix}…</code>
-                      <span>{t("Created {date}").replace("{date}", date(key.createdAt))}</span>
-                      <span>{key.lastUsedAt ? t("Last used {date}").replace("{date}", date(key.lastUsedAt)) : t("Never used")}</span>
+                      <span>{t("Created {date}").replace("{date}", date(key.createdAt, language))}</span>
+                      <span>{key.lastUsedAt ? t("Last used {date}").replace("{date}", date(key.lastUsedAt, language)) : t("Never used")}</span>
                     </p>
                     <ul aria-label={t("Scopes")} className="mt-2 flex flex-wrap gap-1">
                       {key.scopes.map((scope) => <li key={scope}><Badge variant="outline"><code dir="ltr">{scope}</code></Badge></li>)}
@@ -154,12 +157,7 @@ export function ApiKeysSettings() {
                   </div>
                 </div>
                 {writable && !key.revokedAt && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button size="sm" aria-label={t("Copy {name}").replace("{name}", key.name)} onClick={() => void copy(key)} data-agent-confirm={`Copies the API key ${key.name} to the clipboard`}>
-                      <Copy {...icon} />{t("Copy")}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setRevoking(key)}>{t("Revoke")}</Button>
-                  </div>
+                  <Button size="sm" variant="ghost" onClick={() => setRevoking(key)}>{t("Revoke")}</Button>
                 )}
               </li>
             ))}
@@ -172,7 +170,7 @@ export function ApiKeysSettings() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("API key created")}</DialogTitle>
-            <DialogDescription>{t("Copy this key into your integration and keep it private.")}</DialogDescription>
+            <DialogDescription>{t("Copy this key now and keep it private. It will only be shown once.")}</DialogDescription>
           </DialogHeader>
           <div data-agent-hidden className="my-4 break-all rounded-[9px] bg-muted p-3 font-mono text-[12px]" dir="ltr">{issued?.token}</div>
           <DialogFooter>
@@ -194,7 +192,7 @@ export function ApiKeysSettings() {
   )
 }
 
-function NewKeyDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (key: ApiKey) => void }) {
+function NewKeyDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (key: IssuedApiKey) => void }) {
   const { actions } = useStore()
   const t = useT()
   const [name, setName] = React.useState("")
