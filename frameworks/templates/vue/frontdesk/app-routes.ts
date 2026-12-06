@@ -6,6 +6,7 @@ import { dashboardProjectsRoutes } from "./dashboard-projects"
 import { dashboardSupportRoutes } from "./dashboard-support"
 import { helpCenterRoutes } from "./help-center"
 import { faqRoutes } from "./faq"
+import { pricingRoutes } from "./pricing"
 import { filesRoutes } from "./files"
 import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
@@ -51,8 +52,7 @@ const blogRoutes: RouteDef[] = [
   placeholder(`${blogPath}/:id`, "Post", { permission: "blog:read", crumbs: () => [{ label: "Blog", to: blogPath }, { label: "Post" }] }),
 ]
 const feedRoutes = records("/team/feed", "Feed", "Feed entry", "team:read")
-const pricingRoutes: RouteDef[] = [
-  placeholder("/pricing", "Pricing"),
+const checkoutRoutes: RouteDef[] = [
   placeholder("/checkout", "Checkout", { permission: "billing:write" }),
 ]
 const wizardsRoutes: RouteDef[] = [
@@ -97,6 +97,7 @@ export const appRoutes = [
   ...blogRoutes,
   ...feedRoutes,
   ...pricingRoutes,
+  ...checkoutRoutes,
   ...faqRoutes,
   ...wizardsRoutes,
   ...profilesRoutes,
