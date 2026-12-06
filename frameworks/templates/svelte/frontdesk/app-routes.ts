@@ -10,6 +10,7 @@ import { notesRoutes } from "./notes-routes"
 import { placeholder, records } from "./placeholder"
 import { projectsRoutes } from "./projects-routes"
 import { page, type RouteDef } from "./router.svelte"
+import { tasksRoutes } from "./tasks-routes"
 
 const hiringPath = "/team/hiring"
 const jobPath = (id: string) => `${hiringPath}/${encodeURIComponent(id)}`
@@ -17,12 +18,6 @@ const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
 const rolesTitle = "Roles & permissions"
 
-export const tasksRoutes: RouteDef[] = [
-  placeholder("/tasks", "Tasks", { permission: "tasks:read" }),
-  placeholder("/tasks/todo", "Todo", { permission: "tasks:read" }),
-  placeholder("/tasks/boards/:id", "Board", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Board" }] }),
-  placeholder("/tasks/:id", "Task", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Task" }] }),
-]
 export const crmContactsRoutes: RouteDef[] = records("/crm/contacts", "Contacts", "Contact", "crm:read")
 export const crmCompaniesRoutes: RouteDef[] = records("/crm/companies", "Companies", "Company", "crm:read")
 export const crmDealsRoutes: RouteDef[] = records("/crm/deals", "Deals", "Deal", "crm:read")
