@@ -103,6 +103,7 @@ const monthStyles = `
     height: auto;
     margin: 0;
     clip: auto;
+    clip-path: none;
     line-height: 1.15rem;
   }
 }

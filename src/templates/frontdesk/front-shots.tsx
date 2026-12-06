@@ -11,7 +11,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
-import { useT, type Message } from "./i18n"
+import { time } from "./format"
+import { useLanguage, useT, type Language, type Message } from "./i18n"
 
 const glyph = { size: 14, strokeWidth: 1.75, "aria-hidden": true } as const
 
@@ -56,7 +57,7 @@ const first = 8 * 60
 const hours = [8, 9, 10, 11]
 const hourHeight = 76
 const now = 9 * 60 + 20
-const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`
+const clock = (minutes: number, language: Language) => time(Date.UTC(2026, 11, 8, 0, minutes), language)
 
 const statusLabel: Record<NonNullable<Visit["status"]>, Message> = {
   in: "Checked in", confirmed: "Confirmed", reminded: "Reminder sent", online: "Booked online",
@@ -64,6 +65,7 @@ const statusLabel: Record<NonNullable<Visit["status"]>, Message> = {
 
 export function DayViewShot() {
   const t = useT()
+  const language = useLanguage()
   return (
     <Shot className="@container/shot" caption={t("Larkspur's day view: three clinicians' appointments for Tuesday morning, with check-ins, confirmations and an online booking.")}>
       <div className="relative">
@@ -94,10 +96,10 @@ export function DayViewShot() {
               </div>
             ))}
           </div>
-          <div className={cn(grid, "relative")} style={{ height: hours.length * hourHeight }}>
+          <div className={cn(grid, "relative h-[228px] @min-[32rem]/shot:h-[304px]")}>
             <div className="relative">
               {hours.map((hour, index) => (
-                <span key={hour} className="absolute end-2 text-[11px] text-muted-foreground tabular-nums" style={{ top: index * hourHeight + 6 }} dir="ltr">{hour}:00</span>
+                <span key={hour} className={cn("absolute end-2 text-[11px] text-muted-foreground tabular-nums", index === hours.length - 1 && "@max-[32rem]/shot:hidden")} style={{ top: index * hourHeight + 6 }} dir="ltr">{clock(hour * 60, language)}</span>
               ))}
             </div>
             {columns.map((column, index) => (
@@ -120,18 +122,20 @@ export function DayViewShot() {
 
 function VisitBlock({ visit, tint }: { visit: Visit; tint: string }) {
   const t = useT()
+  const language = useLanguage()
   const top = ((visit.start - first) / 60) * hourHeight + 3
   const height = (visit.minutes / 60) * hourHeight - 6
   const style = { top, height, "--tint": tint } as CSSProperties
   return (
-    <div className="absolute inset-x-1.5 z-[2] flex flex-col gap-0.5 overflow-hidden rounded-[8px] border-s-[3px] border-[color:var(--tint)] bg-[color-mix(in_oklab,var(--tint)_11%,var(--card))] px-2 py-1.5 sm:inset-x-2" style={style}>
+    <div className={cn("absolute inset-x-1.5 z-[2] flex flex-col gap-0.5 overflow-hidden rounded-[8px] border-s-[3px] border-[color:var(--tint)] bg-[color-mix(in_oklab,var(--tint)_11%,var(--card))] px-2 py-1.5 sm:inset-x-2",
+      visit.start + visit.minutes > 11 * 60 && "@max-[32rem]/shot:hidden")} style={style}>
       <span className="flex min-w-0 items-center gap-1.5">
         <span className="truncate text-[12px] leading-4 font-semibold">{visit.patient}</span>
         {visit.status === "in" && <CircleCheck size={12} strokeWidth={2} aria-hidden className="shrink-0 text-[color:var(--tint)]" />}
       </span>
       {height > 30 && (
         <span className="truncate text-[11px] leading-4 text-muted-foreground">
-          <bdi dir="ltr">{clock(visit.start)}</bdi> · {t(visit.kind)}
+          <bdi dir="ltr">{clock(visit.start, language)}</bdi> · {t(visit.kind)}
         </span>
       )}
       {height > 54 && visit.status && visit.status !== "in" && (
