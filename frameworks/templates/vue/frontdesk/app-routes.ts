@@ -1,4 +1,4 @@
-/* Every app and business page, in React's order. Phase (c) routes use the in-preparation page. */
+/* The workspace apps and business pages in navigation order. */
 import { calendarRoutes } from "./calendar"
 import { chatRoutes } from "./chat"
 import { dashboardFilesRoutes } from "./dashboard-files"
@@ -12,53 +12,24 @@ import { frontPagesRoutes } from "./front-pages"
 import { invoicesRoutes } from "./invoices"
 import { subscriptionsRoutes } from "./subscriptions"
 import { ticketsRoutes } from "./tickets"
+import { crmContactsRoutes } from "./crm-contacts"
+import { crmCompaniesRoutes } from "./crm-companies"
+import { crmDealsRoutes } from "./crm-deals"
+import { crmLeadsRoutes } from "./crm-leads"
+import { crmActivitiesRoutes } from "./crm-activities"
+import { dealWizardRoutes } from "./deal-wizard"
+import { usersRoutes } from "./users"
+import { rolesRoutes } from "./roles"
+import { hiringRoutes } from "./hiring"
+import { blogRoutes } from "./blog"
+import { profilesRoutes } from "./profiles"
+import { feedRoutes } from "./feed"
+import { onboardingRoutes } from "./onboarding-wizard"
 import { filesRoutes } from "./files"
 import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
-import { placeholder, records } from "./placeholder"
 import { projectsRoutes } from "./projects"
-import type { RouteDef } from "./router"
 import { tasksRoutes } from "./tasks"
-
-const crmContactsRoutes = records("/crm/contacts", "Contacts", "Contact", "crm:read")
-const crmCompaniesRoutes = records("/crm/companies", "Companies", "Company", "crm:read")
-const crmDealsRoutes = records("/crm/deals", "Deals", "Deal", "crm:read")
-const crmLeadsRoutes = records("/crm/leads", "Leads", "Lead", "crm:read")
-const crmActivitiesRoutes = records("/crm/activities", "Activities", "Activity", "crm:read")
-const usersPath = "/team/users"
-const usersRoutes: RouteDef[] = [
-  placeholder(`${usersPath}/new`, "Create user", { permission: "team:write", crumbs: () => [{ label: "Users", to: usersPath }, { label: "Create user" }] }),
-  placeholder(`${usersPath}/:id/edit`, "Edit user", { permission: "team:write", crumbs: ({ params }) => [{ label: "Users", to: usersPath }, { label: "User", to: `${usersPath}/${params.id}` }, { label: "Edit user" }] }),
-  ...records(usersPath, "Users", "User", "team:read"),
-]
-const rolesRoutes = records("/team/roles", "Roles & permissions", "Role", "team:read")
-const hiringPath = "/team/hiring"
-const hiringRoutes: RouteDef[] = [
-  placeholder(hiringPath, "Hiring", { permission: "hiring:read" }),
-  placeholder(`${hiringPath}/new`, "Create job", { permission: "hiring:write", crumbs: () => [{ label: "Hiring", to: hiringPath }, { label: "Create job" }] }),
-  placeholder(`${hiringPath}/candidates/:id`, "Candidate", { permission: "hiring:read", crumbs: () => [{ label: "Hiring", to: `${hiringPath}?view=pipeline` }, { label: "Candidate" }] }),
-  placeholder(`${hiringPath}/:id/edit`, "Edit job", { permission: "hiring:write", crumbs: ({ params }) => [{ label: "Hiring", to: hiringPath }, { label: "Job", to: `${hiringPath}/${params.id}` }, { label: "Edit job" }] }),
-  placeholder(`${hiringPath}/:id`, "Job", { permission: "hiring:read", crumbs: () => [{ label: "Hiring", to: hiringPath }, { label: "Job" }] }),
-]
-const blogPath = "/team/blog"
-const blogRoutes: RouteDef[] = [
-  placeholder(blogPath, "Blog", { permission: "blog:read" }),
-  placeholder(`${blogPath}/new`, "Create post", { permission: "blog:write", crumbs: () => [{ label: "Blog", to: blogPath }, { label: "Create post" }] }),
-  placeholder(`${blogPath}/:id/edit`, "Edit post", { permission: "blog:write", crumbs: ({ params }) => [{ label: "Blog", to: blogPath }, { label: "Post", to: `${blogPath}/${params.id}` }, { label: "Edit post" }] }),
-  placeholder(`${blogPath}/:id`, "Post", { permission: "blog:read", crumbs: () => [{ label: "Blog", to: blogPath }, { label: "Post" }] }),
-]
-const feedRoutes = records("/team/feed", "Feed", "Feed entry", "team:read")
-const wizardsRoutes: RouteDef[] = [
-  placeholder("/wizards/deal", "Create deal", { permission: "crm:write", crumbs: () => [{ label: "Deals", to: "/crm/deals" }, { label: "Create deal" }] }),
-  placeholder("/wizards/onboarding", "Onboarding", { permission: "settings:write" }),
-]
-const profilesRoutes: RouteDef[] = [
-  placeholder("/profiles/user", "User profile", { permission: "team:read" }),
-  placeholder("/profiles/user/:id", "User profile", { permission: "team:read", crumbs: () => [{ label: "Team profile", to: "/profiles/team" }, { label: "User profile" }] }),
-  placeholder("/profiles/company", "Company profile", { permission: "team:read" }),
-  placeholder("/profiles/company/:id", "Company profile", { permission: "crm:read", crumbs: () => [{ label: "Companies", to: "/crm/companies" }, { label: "Company profile" }] }),
-  placeholder("/profiles/team", "Team profile", { permission: "team:read" }),
-]
 
 export const appRoutes = [
   ...mailRoutes,
@@ -85,7 +56,8 @@ export const appRoutes = [
   ...pricingRoutes,
   ...checkoutRoutes,
   ...faqRoutes,
-  ...wizardsRoutes,
+  ...dealWizardRoutes,
+  ...onboardingRoutes,
   ...profilesRoutes,
   ...frontPagesRoutes,
   ...dashboardProjectsRoutes,

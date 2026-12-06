@@ -2,12 +2,28 @@
    conversion. Pure TS (no React) so the store's checks and the forms' checks are the same code.
    Every date here is a UTC calendar day, `YYYY-MM-DD`, read and written with UTC getters only. */
 
-import { iso, NOW, type Iso } from "./data"
+import { iso, NOW, type Activity, type Iso, type Language } from "./data"
 
 const DAY = 86_400_000
 
-/** Today in the sample clock (or later, once the real clock passes it). */
-export const today = () => iso(Math.max(Date.now(), NOW)).slice(0, 10)
+/** The real clock, with the demo's timestamp as a floor. */
+export const crmNow = () => Math.max(Date.now(), NOW)
+export const today = () => iso(crmNow()).slice(0, 10)
+
+/** Most recent completed call or meeting for the supplied contact activities. */
+export function lastContactAt(activities: readonly Activity[], now = crmNow()) {
+  let latest: Iso | undefined
+  let latestTime = -Infinity
+  for (const activity of activities) {
+    if (activity.type === "note" || !activity.completedAt) continue
+    const time = Date.parse(activity.completedAt)
+    if (time <= now && time > latestTime) {
+      latestTime = time
+      latest = activity.completedAt
+    }
+  }
+  return latest
+}
 
 /** `day` moved by whole days. */
 export const addDays = (day: string, days: number) => iso(Date.parse(`${day}T00:00:00.000Z`) + days * DAY).slice(0, 10)
@@ -27,8 +43,10 @@ export const amountMessages = {
 } as const
 
 /** Whole cents from a typed USD amount ("1250", "1,250.50", "$1250", ".75"), or why it can't be used. */
-export function parseUsd(text: string): { cents: number; error?: undefined } | { cents?: undefined; error: keyof typeof amountMessages } {
-  const value = text.trim().replace(/^\$\s*/, "")
+export function parseUsd(text: string, language: Language = "en"): { cents: number; error?: undefined } | { cents?: undefined; error: keyof typeof amountMessages } {
+  const ascii = asciiDigits(text).trim().replace(/^\$\s*/, "").replaceAll("٬", ",").replaceAll("٫", ".")
+  const spanishNumber = /^(?:\d{1,3}(?:\.\d{3})+|\d+)?(?:,\d{0,2})?$/
+  const value = language === "es" && spanishNumber.test(ascii) ? ascii.replaceAll(".", "").replace(",", ".") : ascii
   if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d{0,2})?$/.test(value) || !/\d/.test(value)) return { error: "invalid" }
   const [whole, fraction = ""] = value.replaceAll(",", "").split(".")
   const cents = Number(whole || "0") * 100 + Number(fraction.padEnd(2, "0"))
@@ -38,14 +56,14 @@ export function parseUsd(text: string): { cents: number; error?: undefined } | {
 
 const ARABIC_DIGITS = /[٠-٩۰-۹]/g
 
-/** The UTC day a person typed in a date field ("12/01/2026", "2026-12-01", or the same in Arabic-Indic digits),
-    or `null` when it isn't a real date. Numbers are read as month/day/year unless the year comes first. */
-export function typedDay(text: string): string | null {
-  const ascii = text.replace(ARABIC_DIGITS, (digit) => String(digit.charCodeAt(0) & 0xf))
-  const parts = ascii.match(/\d+/g)
+export const asciiDigits = (text: string) => text.replace(ARABIC_DIGITS, (digit) => String(digit.charCodeAt(0) & 0xf))
+
+/** The UTC day a person typed, in ISO or the month/day order of the reader's language. */
+export function typedDay(text: string, language: Language = "en"): string | null {
+  const parts = asciiDigits(text).match(/\d+/g)
   if (!parts || parts.length !== 3) return null
   const [a, b, c] = parts.map(Number)
-  const [year, month, day] = parts[0].length === 4 ? [a, b, c] : [c, a, b]
+  const [year, month, day] = parts[0].length === 4 ? [a, b, c] : language === "en" ? [c, a, b] : [c, b, a]
   const at = new Date(Date.UTC(year, month - 1, day))
   if (at.getUTCFullYear() !== year || at.getUTCMonth() !== month - 1 || at.getUTCDate() !== day) return null
   return at.toISOString().slice(0, 10)

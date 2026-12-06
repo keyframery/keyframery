@@ -285,5 +285,6 @@ export function useLanguage(): ComputedRef<Language> {
 
 export function useT() {
   const language = useLanguage()
-  return Object.assign((key: Message) => t(language.value, key), { get language() { return language.value } })
+  const copy = (key: Message) => t(language.value, key)
+  return Object.defineProperty(copy, "language", { get: () => language.value }) as typeof copy & { readonly language: Language }
 }
