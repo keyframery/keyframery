@@ -1,6 +1,7 @@
 /* Every app and business page, in React's order (app-routes.ts). Phase (a) of the Vue port registers each with the
    in-preparation page so the navigation, ⌘K, permissions and page titles are complete; phases (b) and (c) swap each
    group for its module's own routes (mail.ts, chat.ts, ...), as React imports them. */
+import { dashboardFilesRoutes } from "./dashboard-files"
 import { dashboardProjectsRoutes } from "./dashboard-projects"
 import { dashboardSupportRoutes } from "./dashboard-support"
 import { placeholder, records } from "./placeholder"
@@ -95,7 +96,6 @@ const frontPagesRoutes: RouteDef[] = [
   placeholder("/front/help-center/:id", "Article", { layout: "bare" }),
   placeholder("/front/checkout", "Checkout", { layout: "bare" }),
 ]
-const dashboardFilesRoutes = [placeholder("/dashboards/files", "Files dashboard", { permission: "files:read" })]
 
 export const appRoutes = [
   ...mailRoutes,
