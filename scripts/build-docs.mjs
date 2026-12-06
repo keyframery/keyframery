@@ -290,6 +290,33 @@ const props = readProps(root, slugs)
 const keyboard = fs.existsSync(path.join(root, "content/keyboard.json")) ? JSON.parse(read("content/keyboard.json")) : {}
 const hookDocs = JSON.parse(read("content/prop-docs.json"))
 
+/* The Hooks section. A hook's intro is its entry in prop-docs.json, else its own JSDoc; each field's
+   description is its JSDoc, else its "hook.field" entry. An entry of null hides a hook or a field
+   that is plumbing for the parts rather than something to call. A hook or field with no words fails
+   the build, so a blank row never ships. */
+function hookSections(slug, hooks) {
+  const shown = hooks.filter((h) => hookDocs[h.name] !== null)
+  if (!shown.length) return []
+  const missing = []
+  const out = ["## Hooks", ""]
+  for (const h of shown) {
+    const intro = hookDocs[h.name] ?? h.intro
+    if (!intro) missing.push(h.name)
+    out.push(`### ${h.name}`, "", intro ?? "", "")
+    if (h.returns) out.push(`Returns \`${h.returns}\`.`, "")
+    const rows = h.fields
+      .filter((f) => hookDocs[`${h.name}.${f.name}`] !== null)
+      .map((f) => {
+        const description = f.description || hookDocs[`${h.name}.${f.name}`] || ""
+        if (!description) missing.push(`${h.name}.${f.name}`)
+        return { name: f.name, type: f.type, description, required: true }
+      })
+    if (rows.length) out.push(`<PropsTable rows={${JSON.stringify(rows)}} />`, "")
+  }
+  if (missing.length) throw new Error(`${slug}: hooks need words in content/prop-docs.json: ${missing.join(", ")}`)
+  return out
+}
+
 for (const slug of slugs) {
   const demo = read(`src/demos/${slug}.tsx`)
   const name = demo.match(/export const meta = \{\s*name:\s*"([^"]+)"/)?.[1] ?? slug
@@ -496,21 +523,7 @@ for (const slug of slugs) {
         : "Every part takes `className` and `children`, along with the props of the element it renders.",
     "",
     ...apiSections(api, usageOrder(tree)),
-    ...(api.hooks.length
-      ? [
-          "## Hooks",
-          "",
-          ...api.hooks.flatMap((h) => [
-            `### ${h.name}`,
-            "",
-            hookDocs[h.name] ?? "Call it inside the component to read and change its state.",
-            "",
-            ...(h.fields.length
-              ? [`<PropsTable rows={${JSON.stringify(h.fields.map((f) => ({ name: f.name, type: f.type, description: f.description || hookDocs[`${h.name}.${f.name}`] || "" })))}} />`, ""]
-              : []),
-          ]),
-        ]
-      : []),
+    ...hookSections(slug, api.hooks),
     ...(keys.length
       ? ["## Keyboard", "", "| Key | What it does |", "| --- | --- |", ...keys.map(([k, what]) => `| ${k.split(" + ").map((x) => `<kbd>${x}</kbd>`).join(" + ")} | ${what} |`), ""]
       : []),

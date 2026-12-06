@@ -4,6 +4,18 @@ heading: "Changelog"
 description: "Read what's new in Keyframery, from the Event Calendar and Svelte support to Agent Pointer. Find the release that added a component or changed a motion style."
 ---
 
+## 3.5.1: Smoother Kanban moves
+
+December 2026
+
+[Kanban](/docs/components/kanban) cards now move the way you expect, in React, Vue and Svelte.
+
+- **Cards swap at the halfway point.** A dragged card trades places with its neighbour once it covers half of it, and the place it left looks like the slot it can land in.
+- **No jump on drop.** Cards settle into place in one move, without the column snapping and sliding back.
+- **Keyboard moves glide.** A card picked up with the keyboard lifts and slides to each new place, within a column and across columns.
+- **Large boards keep their spacing.** Windowed columns keep the same gap between cards as short ones. The large-board example is now a 5,000-order fulfilment queue with a box that jumps to any order.
+- **Every hook is documented.** `useKanban` and `useKanbanState` list what each command and value does, and internal plumbing is hidden.
+
 ## 3.5: Kanban and Rich Text Editor
 
 December 2026

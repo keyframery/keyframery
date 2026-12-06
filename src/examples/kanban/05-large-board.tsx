@@ -1,5 +1,5 @@
 // Large board
-// Ten columns contain 5,000 cards. Enter an order ID such as ORD-1499 to reveal and focus an off-screen card.
+// Ten stages hold 5,000 orders, and only the cards in view are rendered. Type an order such as ORD-1499 to jump to it.
 import KanbanDemo from "@/demos/kanban"
 
 export default function LargeBoard() {

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue"
-import { ChevronDown, ListFilter, Play, Plus, X } from "@lucide/vue"
+import { ChevronDown, ListFilter, Play, Plus, Search, X } from "@lucide/vue"
 import { createAgent } from "@ui-sdk/vue/agent"
 
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/keyframery/alert-dialog"
 import { Button } from "@/components/keyframery/button"
-import { Input } from "@/components/keyframery/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/keyframery/input-group"
 import { KanbanAddTrigger, KanbanBulkActions, KanbanEmpty, KanbanStatus, KanbanViewport, useKanban, useKanbanState, type BoardCommand } from "@/components/keyframery/kanban"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/keyframery/menu"
 import { Toolbar, ToolbarButton } from "@/components/keyframery/toolbar"
@@ -179,9 +179,27 @@ function newCard(event: MouseEvent) {
   api.edit("card", column, undefined, "top")
 }
 
+/* Jumps to any of the 5,000 orders: the column scrolls it into view and focuses it, and the card
+   flashes once so the eye lands on it. */
+const missing = ref("")
 function focusCard(event: SubmitEvent) {
-  const input = new FormData(event.currentTarget as HTMLFormElement).get("card")
-  if (typeof input === "string") api.focusCard(input.trim())
+  const form = event.currentTarget as HTMLFormElement
+  const raw = String(new FormData(form).get("card") ?? "").trim().toUpperCase()
+  const id = /^\d+$/.test(raw) ? `ORD-${raw}` : raw
+  if (!value.value.cards[id]) { missing.value = raw; return }
+  missing.value = ""
+  api.focusCard(id)
+  const root = form.closest("[data-slot=kanban]")
+  let tries = 0
+  const flash = () => {
+    const card = root?.querySelector<HTMLElement>(`[data-slot=kanban-card][data-card-id="${id}"]`)
+    if (!card) { if (++tries < 20) requestAnimationFrame(flash); return }
+    card.removeAttribute("data-kanban-found")
+    void card.offsetWidth
+    card.setAttribute("data-kanban-found", "")
+    card.addEventListener("animationend", () => card.removeAttribute("data-kanban-found"), { once: true })
+  }
+  requestAnimationFrame(flash)
 }
 
 function retryMove(event: MouseEvent) {
@@ -199,7 +217,7 @@ function saveDetails(detail: Detail) {
 <template>
   <header data-kanban-board-header="true" class="flex flex-wrap items-end justify-between gap-3 pb-1 @max-[420px]:pe-10">
     <div class="min-w-0">
-      <p data-kanban-eyebrow="true">{{ fixture === "large" ? "Fulfilment queue" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12" }}</p>
+      <p data-kanban-eyebrow="true">{{ fixture === "large" ? "Fulfilment queue · 5,000 orders" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12" }}</p>
       <h2 class="font-semibold tracking-tight">{{ label }}</h2>
     </div>
     <div :class="row">
@@ -217,16 +235,20 @@ function saveDetails(detail: Detail) {
           <MenuItem v-for="option in ['', 'Payments', 'Delivery', 'Receipts']" :key="option" :value="option || 'all'" @select="emit('filter', option)">{{ option || "All cards" }}</MenuItem>
         </MenuContent>
       </Menu>
+      <form v-if="fixture === 'large'" data-kanban-find class="flex items-center gap-2" @submit.prevent="focusCard">
+        <InputGroup :data-invalid="missing ? '' : undefined" class="w-44">
+          <InputGroupAddon><Icon :glyph="Search" /></InputGroupAddon>
+          <InputGroupInput name="card" aria-label="Go to order" :aria-invalid="missing ? true : undefined" placeholder="Go to ORD-1499"
+            autocomplete="off" :spellcheck="false" @input="missing = ''" />
+        </InputGroup>
+        <span role="status" class="sr-only">{{ missing ? `No order ${missing}` : "" }}</span>
+      </form>
       <Button v-if="state.editing" variant="primary" size="sm" @click="newCard"><Icon :glyph="Plus" />{{ expanded ? "New card" : "New column" }}</Button>
     </div>
   </header>
   <div v-if="state.filter" class="flex items-center gap-2 text-xs text-muted-foreground">
     {{ state.filter.length }} of {{ count }} cards<Button variant="ghost" size="sm" @click="emit('filter', '')">Clear filters to reorder</Button>
   </div>
-  <form v-if="fixture === 'large'" :class="row" @submit.prevent="focusCard">
-    <Input name="card" aria-label="Card ID" placeholder="ORD-1042" class="w-36" />
-    <Button type="submit" size="sm">Go to card</Button>
-  </form>
   <div v-if="fixture === 'fulfilment'" class="flex flex-wrap items-center gap-2">
     <Button size="sm" :disabled="!value.cards['ORD-1042'] || value.cardOrder.shipped?.includes('ORD-1042')" @click="run('moveCard', ['ORD-1042', 'shipped'])">Ship ORD-1042</Button>
     <Button size="sm" :disabled="!value.columns.packing" @click="run('addCard', ['packing', 'Replace torn carton'])">Add packing task</Button>

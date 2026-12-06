@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Circle, CircleCheck, Ellipsis, GripVertical, ListFilter, PanelRightOpen, Play, Plus, Square, SquareCheck, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Circle, CircleCheck, Ellipsis, GripVertical, ListFilter, PanelRightOpen, Play, Plus, Search, Square, SquareCheck, X } from "lucide-react"
 import { createAgent } from "@ui-sdk/react/agent"
 
 import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog"
@@ -15,6 +15,7 @@ import {
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Kbd } from "@/components/ui/kbd"
 import {
   Kanban, KanbanActions, KanbanAddTrigger, KanbanBulkActions, KanbanCard, KanbanCardCover, KanbanCardHandle,
@@ -107,21 +108,81 @@ const fulfilmentValue: KanbanValue = {
   cardOrder: { packing: ["ORD-1042", "ORD-1043"], shipped: [] },
 }
 
+/* 5,000 orders across ten stages, busiest at the start of the line. Seeded, so every render and
+   every framework shows the same board. */
+const largeStages: [string, number][] = [
+  ["Received", 1240], ["Payment check", 860], ["Picking", 640], ["Packing", 520], ["Quality check", 430],
+  ["Labelled", 380], ["Awaiting pickup", 300], ["In transit", 260], ["Out for delivery", 210], ["Delivered", 160],
+]
+const largeItems = [
+  "Pour-over kettle", "Linen apron", "Stoneware mugs, set of 4", "Walnut cutting board", "Glass carafe", "Wool throw",
+  "Ceramic planter", "Brass desk lamp", "Cotton tote", "Enamel saucepan", "Bamboo steamer", "Copper measuring cups",
+  "Oak serving tray", "Felt slippers", "Cast-iron skillet", "Hand-thrown bowl",
+]
+const largeCities = ["Lisbon", "Oslo", "Austin", "Kyoto", "Melbourne", "Toronto", "Porto", "Dublin", "Seoul", "Lyon", "Denver", "Cape Town", "Ghent", "Malmö"]
+const largeLabels = ["Delivery", "Payments", "Cart", "Receipts", "Taxes"]
+const largeOwners = Object.keys(owners)
+const largeHash = (n: number) => { let x = (n ^ 0x9e3779b9) >>> 0; x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0; return (x ^ (x >>> 13)) >>> 0 }
+
 export function largeValue(): KanbanValue {
-  const stages = ["Intake", "Qualify", "Prepare", "Development", "Review", "Acceptance", "Ready", "Rollout", "Monitoring", "Done"]
-  const work = ["Validate checkout totals", "Review carrier estimates for remote addresses", "Audit invoice rounding", "Reconcile partial refunds with the payment provider"]
   const value: KanbanValue = { columnOrder: [], columns: {}, cards: {}, cardOrder: {} }
-  stages.forEach((title, lane) => {
+  let order = 1000
+  largeStages.forEach(([title, count], lane) => {
     const columnId = `stage-${lane + 1}`
     value.columnOrder.push(columnId)
     value.columns[columnId] = { id: columnId, title }
-    value.cardOrder[columnId] = Array.from({ length: 500 }, (_, row) => {
-      const id = `ORD-${1000 + lane * 500 + row}`
-      value.cards[id] = { id, title: work[(row + lane) % work.length] }
+    value.cardOrder[columnId] = Array.from({ length: count }, () => {
+      const n = order++
+      const id = `ORD-${n}`
+      const h = largeHash(n)
+      value.cards[id] = { id, title: `${largeItems[h % largeItems.length]} to ${largeCities[(h >>> 5) % largeCities.length]}` }
+      const day = 1 + ((h >>> 9) % 14)
+      metadataById[id] = {
+        label: largeLabels[(h >>> 13) % largeLabels.length],
+        owner: largeOwners[(h >>> 17) % largeOwners.length],
+        date: (h >>> 21) % 3 ? `2026-12-${String(day).padStart(2, "0")}` : undefined,
+      }
       return id
     })
   })
   return value
+}
+
+/* Jumps to any of the 5,000 orders: the column scrolls the card into view, focuses it, and the
+   card flashes once so the eye lands on it. */
+function FindOrder() {
+  const board = useKanban()
+  const known = useKanbanState((s) => s.value.cards)
+  const [missing, setMissing] = React.useState("")
+  return (
+    <form data-kanban-find className="flex items-center gap-2" onSubmit={(event) => {
+      event.preventDefault()
+      const form = event.currentTarget
+      const raw = String(new FormData(form).get("card") ?? "").trim().toUpperCase()
+      const id = /^\d+$/.test(raw) ? `ORD-${raw}` : raw
+      if (!known[id]) { setMissing(raw); return }
+      setMissing("")
+      board.focusCard(id)
+      const root = form.closest("[data-slot=kanban]")
+      let tries = 0
+      const flash = () => {
+        const card = root?.querySelector<HTMLElement>(`[data-slot=kanban-card][data-card-id="${id}"]`)
+        if (!card) { if (++tries < 20) requestAnimationFrame(flash); return }
+        card.removeAttribute("data-kanban-found")
+        void card.offsetWidth
+        card.setAttribute("data-kanban-found", "")
+        card.addEventListener("animationend", () => card.removeAttribute("data-kanban-found"), { once: true })
+      }
+      requestAnimationFrame(flash)
+    }}>
+      <InputGroup data-invalid={missing ? "" : undefined} className="w-44">
+        <InputGroupAddon><Icon icon={Search} /></InputGroupAddon>
+        <InputGroupInput name="card" aria-label="Go to order" aria-invalid={missing ? true : undefined} placeholder="Go to ORD-1499"
+          autoComplete="off" spellCheck={false} onChange={() => missing && setMissing("")} />
+      </InputGroup>
+      <span role="status" className="sr-only">{missing ? `No order ${missing}` : ""}</span>
+    </form>
+  )
 }
 
 function getFixture(fixture?: Fixture): Fixture {
@@ -619,7 +680,7 @@ function ColumnPicker({ counts }: { counts: boolean }) {
   return (
     <>
       <KanbanColumnPicker aria-label="Board columns">
-        <Choice name="Column" virtualFocus value={active.id} valueLabel={counts ? <>{active.title} · <KanbanColumnCount data-kanban-picker-count value={active.id} /></> : undefined} items={order.map((id) => {
+        <Choice name="Column" virtualFocus value={active.id} valueLabel={counts ? <span className="flex min-w-0 items-center gap-1"><span className="truncate">{active.title}</span><span aria-hidden="true">·</span><KanbanColumnCount data-kanban-picker-count value={active.id} className="shrink-0" /></span> : undefined} items={order.map((id) => {
           const column = value.columns[id]
           const { projected, limit } = kanbanProjection({ value, drag, wipMode }, id)
           return { id, title: counts ? `${column.title} · ${projected}${limit === undefined ? "" : ` / ${limit}`}` : column.title }
@@ -701,10 +762,11 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
     <>
       <header data-kanban-board-header className="flex flex-wrap items-end justify-between gap-3 pb-1 @max-[420px]:pe-10">
         <div className="min-w-0">
-          <p data-kanban-eyebrow>{fixture === "large" ? "Fulfilment queue" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
+          <p data-kanban-eyebrow>{fixture === "large" ? "Fulfilment queue · 5,000 orders" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
           <h2 className="font-semibold tracking-tight">{label}</h2>
         </div>
         <div className={row}>
+          {fixture === "large" && <FindOrder />}
           {story && <Button data-kanban-replay size="icon-sm" variant="ghost" className={headerGhost} aria-label="Replay" onClick={replay}><Icon icon={Play} /></Button>}
           {fixture !== "large" && fixture !== "fulfilment" && <Menu presentation="popover">
             <MenuTrigger aria-label={filter ? `Filter, ${filter} active` : "Filter"} render={<Button variant="ghost" size="sm" className={`${headerGhost} @max-[399px]:px-1.75`} />}>
@@ -723,14 +785,6 @@ function BoardRecipe({ fixture, label, counts, metadata, covers, filter, setFilt
         </div>
       </header>
       {visibleCardIds && <div className="flex items-center gap-2 text-xs text-muted-foreground">{visibleCardIds.length} of {count} cards<Button variant="ghost" size="sm" onClick={() => setFilter("")}>Clear filters to reorder</Button></div>}
-      {fixture === "large" && <form className={row} onSubmit={(event) => {
-        event.preventDefault()
-        const id = new FormData(event.currentTarget).get("card")
-        if (typeof id === "string") board.focusCard(id.trim())
-      }}>
-        <Input name="card" aria-label="Card ID" placeholder="ORD-1042" className="w-36" />
-        <Button type="submit" size="sm">Go to card</Button>
-      </form>}
       {fixture === "fulfilment" && <FulfilmentCommands />}
       <ColumnPicker counts={counts} />
       <KanbanViewport>

@@ -3671,8 +3671,8 @@
     ],
     [
       "--kanban-source-face",
-      "Source footprint ink",
-      "One darker step from the well"
+      "The place a dragged card left",
+      "The drop slot's face (--kanban-slot)"
     ],
     [
       "--kanban-reason-size",

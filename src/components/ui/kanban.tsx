@@ -46,7 +46,7 @@ const styles = `
   --kanban-card-line: rgb(255 255 255/.09);
   --kanban-card-shadow: 0 0 0 1px var(--kanban-card-line);
 }
-[data-motion=springy], [data-motion=playful] { --kanban-tilt: calc(var(--kf-flourish,0) * 1.5deg); }
+[data-motion=springy], [data-motion=playful] { --kanban-tilt: calc(var(--kf-flourish,0) * 1.5deg); --kanban-shift-ease: var(--ease-spring); }
 
 /* Columns: a quiet well; the cards are the keys that sit in it. */
 [data-slot=kanban-viewport] { --kanban-single-column: 0; scrollbar-width: thin; }
@@ -161,14 +161,16 @@ const styles = `
 [data-slot=kanban-card] [data-kanban-chrome]:has([data-open],[aria-expanded=true]) { opacity: 1; pointer-events: auto; }
 
 /* A card being dragged leaves its slot behind; a keyboard move lifts it where it is. */
-[data-slot=kanban-card][data-dragging=pointer] {
-  background: var(--kanban-source-face,oklch(from var(--kanban-well,var(--background)) calc(l - .08) c h));
-  box-shadow: none !important;
+/* The place a card left looks exactly like the slot it can land in, so it reads as "it goes here". */
+[data-slot=kanban-card]:is([data-dragging=pointer],[data-dragging=keyboard][data-kanban-lifted]) {
+  background: var(--kanban-source-face,var(--kanban-slot));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab,var(--kanban-accent) 35%,transparent) !important;
   outline: none;
-  opacity: .4;
   border-color: transparent;
 }
 [data-slot=kanban-card][data-dragging=pointer] > * { visibility: hidden; }
+/* A card lifted from the keyboard leaves the same slot; its handle stays focusable under the copy. */
+[data-slot=kanban-card][data-kanban-lifted] > * { opacity: 0; }
 [data-slot=kanban-card][data-dragging=keyboard] {
   z-index: 2;
   outline: 2px solid var(--kanban-accent);
@@ -189,11 +191,12 @@ const styles = `
   --kanban-slot-tail: calc(var(--kanban-drop-room) - var(--kanban-slot-size));
 }
 [data-slot=kanban][data-card-drag] [data-slot=kanban-card] {
-  transition: transform calc(220ms*var(--kf-speed,1)) var(--ease-house), opacity calc(140ms*var(--kf-speed,1)) var(--ease-house);
+  transition: transform calc(260ms*var(--kf-speed,1)) var(--kanban-shift-ease,var(--ease-house)), opacity calc(140ms*var(--kf-speed,1)) var(--ease-house);
 }
 [data-slot=kanban-card][data-drop-after] { transform: translateY(var(--kanban-drop-room)); }
 [data-slot=kanban-card][data-drop-shift=back] { transform: translateY(calc(-1 * var(--kanban-drop-room))); }
-[data-slot=kanban-list][data-drop-within] > [data-slot=kanban-card][data-dragging=pointer] { opacity: 0; }
+[data-slot=kanban-list][data-drop-within] > [data-slot=kanban-card]:is([data-dragging=pointer],[data-kanban-lifted]),
+[data-slot=kanban-card][data-drop-away]:is([data-dragging=pointer],[data-kanban-lifted]) { opacity: 0; }
 [data-slot=kanban][data-card-drag] [data-slot=kanban-list] {
   transition: padding-block-end calc(220ms*var(--kf-speed,1)) var(--ease-house);
 }
@@ -244,7 +247,7 @@ const styles = `
 .dark [data-drag-preview][data-kanban-preview=card] {
   box-shadow: 0 0 0 1px rgb(255 255 255/.1), inset 0 1px 0 rgb(255 255 255/.08), 0 18px 36px -12px rgb(0 0 0/.8);
 }
-[data-drag-preview][data-kanban-snapped] { animation: none; rotate: none; scale: none; }
+[data-drag-preview][data-kanban-preview-keyboard] { outline: 2px solid var(--kanban-accent,var(--ring)); outline-offset: -1px; cursor: default; }
 [data-drag-preview][data-kanban-preview=card] [data-kanban-chrome] { opacity: 0; }
 @keyframes kf-kanban-lift { from { scale: 1; rotate: 0deg; } }
 [data-drag-preview][data-kanban-preview-stack]::after {
@@ -291,6 +294,17 @@ const styles = `
   font-size: var(--kanban-heading-size,1.3125rem);
   line-height: 1.18;
 }
+/* A card found by ID flashes once, so the eye lands on it after the column scrolls. */
+[data-slot=kanban-card][data-kanban-found] {
+  animation: kf-kanban-found calc(1400ms * var(--kf-speed,1)) var(--ease-house) both;
+}
+@keyframes kf-kanban-found {
+  0%, 35% { box-shadow: 0 0 0 2px var(--kanban-accent), 0 0 0 6px color-mix(in oklab,var(--kanban-accent) 16%,transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot=kanban-card][data-kanban-found] { animation-duration: 1ms; outline: 2px solid var(--kanban-accent); outline-offset: -2px; }
+}
+[data-kanban-find] [data-invalid] { box-shadow: 0 0 0 1px var(--destructive); }
 [data-kanban-eyebrow] {
   color: var(--kanban-count-ink,var(--muted-foreground));
   font-size: var(--kanban-meta-size,.75rem);
@@ -534,6 +548,7 @@ const styles = `
 @container kf-kanban (width <= 580px) {
   [data-slot=kanban-viewport] { --kanban-single-column: 1; flex-wrap: wrap; }
   [data-slot=kanban-column-picker] { display: flex; }
+
   [data-kanban-mobile-aim] { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
   [data-kanban-add-column], [data-kanban-add-column][data-editing] { flex-basis: 100%; padding: 0; }
   [data-kanban-add-column] > button { width: fit-content; }

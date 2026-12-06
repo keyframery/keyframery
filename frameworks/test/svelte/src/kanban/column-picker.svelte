@@ -22,7 +22,7 @@
 </script>
 
 {#if active}
-  {#snippet valueLabel()}{active?.title} · <KanbanColumnCount value={active?.id ?? ""} data-kanban-picker-count="true" />{/snippet}
+  {#snippet valueLabel()}<span class="flex min-w-0 items-center gap-1"><span class="truncate">{active?.title}</span><span aria-hidden="true">·</span><KanbanColumnCount value={active?.id ?? ""} data-kanban-picker-count="true" class="shrink-0" /></span>{/snippet}
   <KanbanColumnPicker aria-label="Board columns">
     <Choice name="Column" value={active?.id ?? ""} {items} valueLabel={counts ? valueLabel : undefined} onChange={(id) => board.showColumn(id)} virtualFocus />
     <span dir="ltr" class="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{index + 1} / {order.length}</span>

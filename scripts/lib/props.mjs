@@ -34,7 +34,7 @@ export function readProps(root, slugs) {
       const type = checker.getTypeOfSymbolAtLocation(exp, sf)
       const sig = type.getCallSignatures()[0]
       if (/^use[A-Z]/.test(name) && sig) {
-        hooks.push(readHook(checker, sf, name, sig))
+        hooks.push(readHook(checker, sf, exp, sig))
         continue
       }
       if (!/^[A-Z]/.test(name) || !sig) continue
@@ -163,14 +163,27 @@ function elementOf(checker, propsType, sf) {
   return map[m[1]] ?? m[1].toLowerCase()
 }
 
-function readHook(checker, sf, name, sig) {
-  const ret = checker.getReturnTypeOfSignature(sig)
-  const fields = ret.getProperties().map((p) => ({
-    name: p.name,
-    type: typeText(checker, checker.getTypeOfSymbolAtLocation(p, sf), sf),
-    description: ts.displayPartsToString(p.getDocumentationComment(checker)).replace(/\s+/g, " ").trim(),
-  }))
-  return { name, fields }
+/* A hook's fields are the properties of what it returns. A hook that returns a plain value
+   (a string, a union of strings, a generic state) has no fields: it shows its return type. */
+function readHook(checker, sf, exp, sig) {
+  const symbol = exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp
+  const intro = ts.displayPartsToString(symbol.getDocumentationComment(checker)).replace(/\s+/g, " ").trim()
+  const ret = checker.getNonNullableType(checker.getReturnTypeOfSignature(sig))
+  const plain = (t) => Boolean(t.flags & (ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike | ts.TypeFlags.BooleanLike |
+    ts.TypeFlags.EnumLike | ts.TypeFlags.BigIntLike | ts.TypeFlags.TypeParameter | ts.TypeFlags.Void | ts.TypeFlags.Any | ts.TypeFlags.Unknown))
+  if (plain(ret) || (ret.isUnion() && ret.types.every(plain))) {
+    // InTypeAlias spells out an alias like `Dir` as `"ltr" | "rtl"`.
+    const returns = strip(checker.typeToString(ret, sf, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias))
+    return { name: exp.name, intro, returns, fields: [] }
+  }
+  const fields = ret.getProperties()
+    .filter((p) => !p.getJsDocTags(checker).some((tag) => tag.name === "internal"))
+    .map((p) => ({
+      name: p.name,
+      type: typeText(checker, checker.getTypeOfSymbolAtLocation(p, sf), sf),
+      description: ts.displayPartsToString(p.getDocumentationComment(checker)).replace(/\s+/g, " ").trim(),
+    }))
+  return { name: exp.name, intro, fields }
 }
 
 export function sourceExists(root, rel) {

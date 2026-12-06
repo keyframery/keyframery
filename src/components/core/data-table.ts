@@ -544,6 +544,7 @@ const dataTable = definePrimitive({
         const direction: DataTableSortDirection = now?.id === target.id && now.direction === "ascending" ? "descending" : "ascending"
         return this.setSort(target.id, direction, event)
       },
+      /** Removes the sort, so rows return to their original order. Returns `false` if nothing was sorted. */
       clearSort: () => (store.get().sort === null ? false : change("sort", null, { reason: "agent" })),
 
       /* ---- search */
@@ -555,6 +556,7 @@ const dataTable = definePrimitive({
         firstPage("filter-change")
         return done
       },
+      /** Clears the search. Returns `false` if there was none. */
       clearSearch: (event?: Event) => {
         if (!store.get().search) return false
         const done = change("search", "", { reason: event ? "clear-press" : "agent", event })
@@ -579,6 +581,7 @@ const dataTable = definePrimitive({
         const now = store.get().filters[target.id] ?? emptyList
         return this.setFilter(target.id, now.includes(value) ? now.filter((v) => v !== value) : [...now, value], event)
       },
+      /** Removes the filter on a column. Returns `false` if it had none. */
       clearFilter(columnId: string, event?: Event) {
         const target = column(columnId)
         if (!target) return false
@@ -594,16 +597,19 @@ const dataTable = definePrimitive({
       },
 
       /* ---- columns */
+      /** Hides a column. Returns `false` if it is already hidden or cannot be hidden. */
       hideColumn(columnId: string, event?: Event) {
         const target = column(columnId)
         if (!target) return false
         return setHidden([...store.get().hiddenColumns, target.id], event ? "item-press" : "agent", event)
       },
+      /** Shows a hidden column again. Returns `false` if it is already shown. */
       showColumn(columnId: string, event?: Event) {
         const target = column(columnId)
         if (!target) return false
         return setHidden(store.get().hiddenColumns.filter((id) => id !== target.id), event ? "item-press" : "agent", event)
       },
+      /** Hides a shown column, or shows a hidden one. */
       toggleColumn(columnId: string, event?: Event) {
         const target = column(columnId)
         if (!target) return false
@@ -616,6 +622,7 @@ const dataTable = definePrimitive({
       /** Adds rows (by id) to the selection. */
       selectRows: (ids: string[], event?: Event) =>
         setSelected([...store.get().selected, ...(Array.isArray(ids) ? ids.map(String) : [String(ids)])], event ? "item-press" : "agent", event),
+      /** Selects a row, or deselects it if it is already selected. */
       toggleRow(id: string, event?: Event) {
         const now = store.get().selected
         const key = String(id)
@@ -627,13 +634,17 @@ const dataTable = definePrimitive({
         const all = rows.length > 0 && rows.every((id) => selected.includes(id))
         return setSelected(all ? selected.filter((id) => !rows.includes(id)) : [...selected, ...rows], "select-all", event)
       },
+      /** Adds every row on the current page to the selection. */
       selectPage: () => setSelected([...store.get().selected, ...store.get().rows], "agent"),
+      /** Deselects every row. */
       clearSelection: (event?: Event) => keepFocus(() => setSelected([], event?.type === "keydown" ? "escape-key" : event ? "clear-press" : "agent", event)),
 
       /* ---- pages */
       /** Goes to a page, from 1. */
       setPage: (page: number, event?: Event) => pageTo(Number(page), event ? "item-press" : "agent", event),
+      /** Goes to the next page. Returns `false` on the last page. */
       nextPage: (event?: Event) => pageTo(store.get().page + 1, event ? "item-press" : "agent", event),
+      /** Goes to the previous page. Returns `false` on the first page. */
       previousPage: (event?: Event) => pageTo(store.get().page - 1, event ? "item-press" : "agent", event),
       /** Shows this many rows per page, and goes back to the first page. */
       setPageSize(size: number, event?: Event) {

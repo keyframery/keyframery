@@ -4,7 +4,7 @@
   import { createAgent } from "@ui-sdk/svelte/agent"
   import { AlertDialog, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "$lib/components/keyframery/alert-dialog"
   import { Button } from "$lib/components/keyframery/button"
-  import { Input } from "$lib/components/keyframery/input"
+  import { InputGroup, InputGroupAddon, InputGroupInput } from "$lib/components/keyframery/input-group"
   import {
     KanbanAddTrigger, KanbanBulkActions, KanbanEmpty, KanbanStatus, KanbanViewport, useKanban, useKanbanState,
   } from "$lib/components/keyframery/kanban"
@@ -66,16 +66,34 @@
     agentMessage = result?.error?.message ?? ""
   }
 
+  /* Jumps to any of the 5,000 orders: the column scrolls it into view and focuses it, and the card
+     flashes once so the eye lands on it. */
+  let missing = $state("")
   function goToCard(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault()
-    const id = new FormData(event.currentTarget).get("card")
-    if (typeof id === "string") board.focusCard(id.trim())
+    const form = event.currentTarget
+    const raw = String(new FormData(form).get("card") ?? "").trim().toUpperCase()
+    const id = /^\d+$/.test(raw) ? `ORD-${raw}` : raw
+    if (!value.cards[id]) { missing = raw; return }
+    missing = ""
+    board.focusCard(id)
+    const root = form.closest("[data-slot=kanban]")
+    let tries = 0
+    const flash = () => {
+      const card = root?.querySelector<HTMLElement>(`[data-slot=kanban-card][data-card-id="${id}"]`)
+      if (!card) { if (++tries < 20) requestAnimationFrame(flash); return }
+      card.removeAttribute("data-kanban-found")
+      void card.offsetWidth
+      card.setAttribute("data-kanban-found", "")
+      card.addEventListener("animationend", () => card.removeAttribute("data-kanban-found"), { once: true })
+    }
+    requestAnimationFrame(flash)
   }
 </script>
 
 <header data-kanban-board-header="true" class="flex flex-wrap items-end justify-between gap-3 pb-1 @max-[420px]:pe-10">
   <div class="min-w-0">
-    <p data-kanban-eyebrow="true">{fixture === "large" ? "Fulfilment queue" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
+    <p data-kanban-eyebrow="true">{fixture === "large" ? "Fulfilment queue · 5,000 orders" : fixture === "fulfilment" ? "Warehouse · Dec 4" : "Sprint 24 · Dec 1–12"}</p>
     <h2 class="font-semibold tracking-tight">{label}</h2>
   </div>
   <div class={row}>
@@ -92,6 +110,16 @@
         </MenuContent>
       </Menu>
     {/if}
+    {#if fixture === "large"}
+      <form data-kanban-find class="flex items-center gap-2" onsubmit={goToCard}>
+        <InputGroup data-invalid={missing ? "" : undefined} class="w-44">
+          <InputGroupAddon><Icon name="Search" /></InputGroupAddon>
+          <InputGroupInput name="card" aria-label="Go to order" aria-invalid={missing ? true : undefined} placeholder="Go to ORD-1499"
+            autocomplete="off" spellcheck={false} oninput={() => { if (missing) missing = "" }} />
+        </InputGroup>
+        <span role="status" class="sr-only">{missing ? `No order ${missing}` : ""}</span>
+      </form>
+    {/if}
     {#if editable}
       <Button variant="primary" size="sm" onclick={(event) => {
         if (!expandedColumn) { board.edit("column"); return }
@@ -103,12 +131,6 @@
 </header>
 {#if visibleCardIds}
   <div class="flex items-center gap-2 text-xs text-muted-foreground">{visibleCardIds.length} of {count} cards<Button variant="ghost" size="sm" onclick={() => setFilter("")}>Clear filters to reorder</Button></div>
-{/if}
-{#if fixture === "large"}
-  <form class={row} onsubmit={goToCard}>
-    <Input name="card" aria-label="Card ID" placeholder="ORD-1042" class="w-36" />
-    <Button type="submit" size="sm">Go to card</Button>
-  </form>
 {/if}
 {#if fixture === "fulfilment"}
   <div class="flex flex-wrap items-center gap-2">

@@ -46,17 +46,40 @@ export const fulfilmentValue: KanbanValue = {
   cardOrder: { packing: ["ORD-1042", "ORD-1043"], shipped: [] },
 }
 
+/* 5,000 orders across ten stages, busiest at the start of the line. Seeded, so every render and
+   every framework shows the same board. */
+const largeStages: [string, number][] = [
+  ["Received", 1240], ["Payment check", 860], ["Picking", 640], ["Packing", 520], ["Quality check", 430],
+  ["Labelled", 380], ["Awaiting pickup", 300], ["In transit", 260], ["Out for delivery", 210], ["Delivered", 160],
+]
+const largeItems = [
+  "Pour-over kettle", "Linen apron", "Stoneware mugs, set of 4", "Walnut cutting board", "Glass carafe", "Wool throw",
+  "Ceramic planter", "Brass desk lamp", "Cotton tote", "Enamel saucepan", "Bamboo steamer", "Copper measuring cups",
+  "Oak serving tray", "Felt slippers", "Cast-iron skillet", "Hand-thrown bowl",
+]
+const largeCities = ["Lisbon", "Oslo", "Austin", "Kyoto", "Melbourne", "Toronto", "Porto", "Dublin", "Seoul", "Lyon", "Denver", "Cape Town", "Ghent", "Malmö"]
+const largeLabels = ["Delivery", "Payments", "Cart", "Receipts", "Taxes"]
+const largeOwners = Object.keys(owners)
+const largeHash = (n: number) => { let x = (n ^ 0x9e3779b9) >>> 0; x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0; return (x ^ (x >>> 13)) >>> 0 }
+
 export function largeValue(): KanbanValue {
-  const stages = ["Intake", "Qualify", "Prepare", "Development", "Review", "Acceptance", "Ready", "Rollout", "Monitoring", "Done"]
-  const work = ["Validate checkout totals", "Review carrier estimates for remote addresses", "Audit invoice rounding", "Reconcile partial refunds with the payment provider"]
   const value: KanbanValue = { columnOrder: [], columns: {}, cards: {}, cardOrder: {} }
-  stages.forEach((title, lane) => {
+  let order = 1000
+  largeStages.forEach(([title, count], lane) => {
     const columnId = `stage-${lane + 1}`
     value.columnOrder.push(columnId)
     value.columns[columnId] = { id: columnId, title }
-    value.cardOrder[columnId] = Array.from({ length: 500 }, (_, row) => {
-      const id = `ORD-${1000 + lane * 500 + row}`
-      value.cards[id] = { id, title: work[(row + lane) % work.length] }
+    value.cardOrder[columnId] = Array.from({ length: count }, () => {
+      const n = order++
+      const id = `ORD-${n}`
+      const h = largeHash(n)
+      value.cards[id] = { id, title: `${largeItems[h % largeItems.length]} to ${largeCities[(h >>> 5) % largeCities.length]}` }
+      const day = 1 + ((h >>> 9) % 14)
+      metadataById[id] = {
+        label: largeLabels[(h >>> 13) % largeLabels.length],
+        owner: largeOwners[(h >>> 17) % largeOwners.length],
+        date: (h >>> 21) % 3 ? `2026-12-${String(day).padStart(2, "0")}` : undefined,
+      }
       return id
     })
   })

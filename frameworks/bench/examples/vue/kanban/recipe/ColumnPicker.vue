@@ -29,7 +29,7 @@ const items = computed(() => order.value.map(id => {
 <template>
   <KanbanColumnPicker v-if="active" aria-label="Board columns">
     <Choice name="Column" virtual-focus :value="active.id" :items="items" @change="api.showColumn">
-      <template v-if="counts" #value>{{ active.title }} · <KanbanColumnCount data-kanban-picker-count="true" :value="active.id" /></template>
+      <template v-if="counts" #value><span class="flex min-w-0 items-center gap-1"><span class="truncate">{{ active.title }}</span><span aria-hidden="true">·</span><KanbanColumnCount data-kanban-picker-count="true" :value="active.id" class="shrink-0" /></span></template>
     </Choice>
     <span dir="ltr" class="ms-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">{{ index + 1 }} / {{ order.length }}</span>
     <Button variant="ghost" :class="smallKey" aria-label="Previous column" :disabled="index === 0" @click="api.showColumn(order[index - 1])"><span class="rtl:rotate-180"><Icon :glyph="ArrowLeft" /></span></Button>
