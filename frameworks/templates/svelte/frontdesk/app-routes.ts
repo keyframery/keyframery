@@ -1,6 +1,7 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
 import { calendarRoutes } from "./calendar-routes"
 import { chatRoutes } from "./chat-routes"
+import { crmActivitiesRoutes } from "./crm-activities-routes"
 import { crmCompaniesRoutes } from "./crm-companies-routes"
 import { crmContactsRoutes } from "./crm-contacts-routes"
 import { crmDealsRoutes } from "./crm-deals-routes"
@@ -27,8 +28,6 @@ const hiringPath = "/team/hiring"
 const jobPath = (id: string) => `${hiringPath}/${encodeURIComponent(id)}`
 const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
-
-export const crmActivitiesRoutes: RouteDef[] = records("/crm/activities", "Activities", "Activity", "crm:read")
 
 const usersPath = "/team/users"
 export const usersRoutes: RouteDef[] = [
