@@ -600,7 +600,28 @@ function useActions(apply: Apply, get: () => State) {
           return { ...row, start, end, calendarId: calendarId ?? row.calendarId }
         })
       },
-      createProject: project.create, updateProject: project.update,
+      createProject(draft: Draft<seed.Project>, verb = "create") {
+        const id = draft.id ?? newId("project")
+        const row = { ...draft, id }
+        const boardId = `board-${id}`
+        const folderId = `folder-${id}`
+        apply({ type: `project/${verb}`, id, collection: "projects" }, (state) => {
+          if (state.projects.some((item) => item.id === id) ||
+            state.boards.some((item) => item.id === boardId) ||
+            state.folders.some((item) => item.id === folderId)) {
+            throw new Error("Project already exists.")
+          }
+          return {
+            ...state,
+            projects: [row, ...state.projects],
+            boards: [{ id: boardId, title: row.name, projectId: id, columns: seed.boardColumns, createdAt: row.createdAt }, ...state.boards],
+            folders: [{ id: folderId, name: row.name, projectId: id, ownerId: row.leadId, createdAt: row.createdAt }, ...state.folders],
+          }
+        }, "projects:write")
+        toaster.success("Project created")
+        return row
+      },
+      updateProject: project.update,
       deleteProject(id: string) {
         apply({ type: "project/delete", id, collection: "projects" }, (state) => {
           requireRow(state.projects, id, "Project")
