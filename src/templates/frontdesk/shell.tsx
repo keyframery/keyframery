@@ -42,12 +42,13 @@ import { cn } from "@/lib/utils"
 import { HeaderAccount, ShortcutsDialog, SidebarAccount, SignOutDialog, WorkspaceSwitcher } from "./account"
 import { AppearanceDrawer } from "./appearance"
 import { CommandMenu } from "./command-menu"
+import { count as formatCount } from "./format"
 import { Notifications } from "./notifications"
 import { nav, type NavGroup, type NavLink } from "./routes"
-import { useT } from "./i18n"
+import { translate, useT } from "./i18n"
 import { type Crumb, linkProps, useRouter } from "./router"
 import { ShellStateProvider, useShellState } from "./shell-state"
-import { type Appearance, useStore } from "./store"
+import { type Appearance, type State, useStore } from "./store"
 
 const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
 
@@ -142,7 +143,12 @@ function SkipLink() {
   return (
     <Button
       size="sm"
-      render={<a href="#content" />}
+      render={<a href="#content" onClick={(event) => {
+        const main = document.getElementById("content")
+        if (!main) return
+        event.preventDefault()
+        main.focus()
+      }} />}
       className="pointer-events-none fixed top-2 start-2 z-[60] opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100"
     >
       {t("Skip to content")}
@@ -285,6 +291,7 @@ function NavEntry({ item }: { item: NavLink }) {
   const sidebar = useSidebar()
   const t = useT()
   const count = item.badge?.(state) ?? 0
+  const badge = formatCount(count, state.appearance.language)
   const active = isActive(router.path, item.to)
   return (
     <SidebarMenuItem>
@@ -296,10 +303,14 @@ function NavEntry({ item }: { item: NavLink }) {
       >
         {item.icon && <item.icon {...icon} />}
         <SidebarLabel>{t(item.label)}</SidebarLabel>
-        {count > 0 && <SidebarMenuBadge>{count}</SidebarMenuBadge>}
+        {count > 0 && <SidebarMenuBadge role="img" aria-label={badgeLabel(state, item, badge)}>{badge}</SidebarMenuBadge>}
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
+}
+
+function badgeLabel(state: State, item: NavLink, count: string) {
+  return translate(state.appearance.language, item.to === "/support/tickets" ? "{count} open" : "{count} unread").replace("{count}", count)
 }
 
 function GroupMenu({ group, rail = false }: { group: NavGroup; rail?: boolean }) {
@@ -319,12 +330,13 @@ function GroupMenu({ group, rail = false }: { group: NavGroup; rail?: boolean })
         <MenuGroup>
           {rail && <MenuGroupLabel>{t(group.label)}</MenuGroupLabel>}
           {group.items.map((item) => {
-            const badge = item.badge?.(state) ?? 0
+            const count = item.badge?.(state) ?? 0
+            const badge = formatCount(count, state.appearance.language)
             return (
               <MenuItem key={item.to} render={<a {...linkProps(router, item.to)} aria-current={isActive(router.path, item.to) ? "page" : undefined} />}>
                 {item.icon && <item.icon {...icon} />}
                 {t(item.label)}
-                {badge > 0 && <span className="ms-auto text-xs text-muted-foreground tabular-nums">{badge}</span>}
+                {count > 0 && <span role="img" aria-label={badgeLabel(state, item, badge)} className="ms-auto text-xs text-muted-foreground tabular-nums">{badge}</span>}
               </MenuItem>
             )
           })}
@@ -338,7 +350,7 @@ function TopNavigation() {
   const groups = useNavigation()
   const t = useT()
   return (
-    <nav aria-label={t("Main navigation")} className="flex min-w-0 flex-wrap gap-1 border-y border-border bg-background px-[var(--fd-page-x)] py-1.5">
+    <nav data-fd-top-nav="" aria-label={t("Main navigation")} className="flex min-w-0 flex-wrap gap-1 border-y border-border bg-background px-[var(--fd-page-x)] py-1.5">
       {groups.map((group) => <GroupMenu key={group.label} group={group} />)}
     </nav>
   )

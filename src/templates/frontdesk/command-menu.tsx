@@ -49,7 +49,7 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
     const tr = (label: string) => translate(language, label)
     const go = (to: string) => () => router.navigate(to)
     const items = nav.flatMap(({ items }) => items)
-    const pages: Row[] = router.routes.filter((route) => !route.pattern.includes(":") && router.canOpen(route.pattern)).map((route) => {
+    const pages: Row[] = router.routes.filter((route) => route.pattern !== "/verify" && !route.pattern.includes(":") && router.canOpen(route.pattern)).map((route) => {
       const item = items.find(({ to }) => to === route.pattern)
       const title = titleOf(route, { params: {}, query: new URLSearchParams() })
       return { value: `page:${route.pattern}`, label: tr(title), keywords: [title, route.pattern], icon: item?.icon ? <item.icon {...icon} /> : null, run: go(route.pattern) }
@@ -114,11 +114,11 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
               <CommandGroup key={group.label}>
                 <CommandGroupLabel>{group.label}</CommandGroupLabel>
                 {group.rows.map((row) => (
-                  <CommandItem key={row.value} value={row.value} label={row.label} keywords={row.keywords} shortcut={row.shortcut}>
+                  <CommandItem key={row.value} value={row.value} label={row.label} keywords={row.keywords} shortcut={row.shortcut} aria-label={row.current ? `${row.label} · ${t("Current")}` : undefined}>
                     {row.icon && <CommandItemIcon>{row.icon}</CommandItemIcon>}
                     <CommandItemText>{row.label}</CommandItemText>
                     {row.detail && <span className="ms-auto shrink-0 ps-3 text-[12px] text-muted-foreground tabular-nums">{row.detail}</span>}
-                    {row.current && <Check {...icon} className="ms-auto shrink-0 text-muted-foreground" aria-label={t("Current")} />}
+                    {row.current && <Check {...icon} className="ms-auto shrink-0 text-muted-foreground" />}
                     {row.shortcut && <CommandShortcut />}
                   </CommandItem>
                 ))}

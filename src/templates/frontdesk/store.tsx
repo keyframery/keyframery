@@ -16,6 +16,8 @@ import type {
   NotificationChannel, NotificationEvent, PaymentMethod, Permission, RoleId, Subscription, TaskStatus,
   Ticket, WorkspaceFile, WorkspaceSettings,
 } from "./data"
+import { count } from "./format"
+import { t, translate, type Message } from "./i18n"
 
 export type Theme = "light" | "dark" | "system"
 export type SidebarStyle = "inset" | "floating" | "plain"
@@ -112,7 +114,8 @@ export const inRange = (date: Iso | null | undefined, [start, end]: [number, num
   return time >= start && time < end
 }
 
-export const toaster = createToaster()
+const storeToaster = createToaster()
+export { storeToaster as toaster }
 
 /** The mutation descriptor Ask records. The action body is synchronous and never escapes the store. */
 export type Action = { type: string; id?: string; collection?: Collection }
@@ -125,7 +128,7 @@ const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 const emailAddress = (email: string) => email.trim().toLowerCase()
 const activeMember = (state: State) => {
   const member = me(state)
-  if (!member || state.session?.locked) throw new Error("Sign in to make this change.")
+  if (!member || state.session?.locked) throw new Error(t(state.appearance.language, "Sign in to make this change."))
   return member
 }
 
@@ -152,9 +155,13 @@ function signedIn(state: State, member: Member): State {
   }
 }
 
-function requireRow<T extends { id: string }>(rows: T[], id: string, label: string): T {
+function recordMessage(language: Language, key: Message, label: string) {
+  return t(language, key).replace("{record}", () => translate(language, label))
+}
+
+function findRequiredRow<T extends { id: string }>(rows: T[], id: string, label: string, language: Language): T {
   const row = rows.find((entry) => entry.id === id)
-  if (!row) throw new Error(`${label} could not be found.`)
+  if (!row) throw new Error(recordMessage(language, "{record} could not be found.", label))
   return row
 }
 
@@ -165,8 +172,10 @@ function withRow<K extends Collection>(state: State, key: K, row: Row<K>) {
 function memberDraft(state: State, candidate: { email: string; role: RoleId; name?: string }, status: Member["status"]): Member {
   const email = emailAddress(candidate.email)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.")
-  if (state.team.some((member) => member.email === email)) throw new Error(`${email} already belongs to a workspace member.`)
-  requireRow(state.roles, candidate.role, "Role")
+  if (state.team.some((member) => member.email === email)) {
+    throw new Error(t(state.appearance.language, "{email} already belongs to a workspace member.").replace("{email}", () => email))
+  }
+  findRequiredRow(state.roles, candidate.role, "Role", state.appearance.language)
   return { id: newId("user"), email, name: candidate.name?.trim() || email.split("@")[0], role: candidate.role, status, title: "", lastActive: nowIso() }
 }
 
@@ -174,7 +183,7 @@ type Invite = { email: string; role: RoleId; name?: string }
 
 function checkAssignableRole(state: State, roleId: RoleId) {
   if (roleId === "owner") throw new Error("The owner role can’t be assigned.")
-  const role = requireRow(state.roles, roleId, "Role")
+  const role = findRequiredRow(state.roles, roleId, "Role", state.appearance.language)
   if (role.permissions.some((permission) => !can(state, permission))) throw new Error("You can only assign access you have.")
 }
 
@@ -186,13 +195,30 @@ function checkMemberAccess(state: State, member: Member) {
 export class SeatLimitError extends Error {}
 
 function checkSeats(state: State, seatsAdded: number) {
-  const plan = requireRow(state.plans, state.workspacePlanId, "Workspace plan")
-  if (state.team.length + seatsAdded > plan.seats) throw new SeatLimitError("The workspace has reached its plan’s seat limit.")
+  const plan = findRequiredRow(state.plans, state.workspacePlanId, "Workspace plan", state.appearance.language)
+  if (state.team.length + seatsAdded > plan.seats) throw new SeatLimitError(translate(state.appearance.language, "The workspace has reached its plan’s seat limit."))
+}
+
+function checkFeedEdit(row: FeedEntry, state: State) {
+  const actor = activeMember(state)
+  const role = effectiveRole(state)?.id
+  if (row.authorId === actor.id) return
+  if ((actor.role === "owner" || actor.role === "admin") && (role === "owner" || role === "admin")) return
+  throw new Error("You can only manage your own feed posts.")
 }
 
 function useActions(apply: Apply, get: () => State) {
   return React.useMemo(() => {
-    function crud<K extends Collection>(key: K, domain: Domain, singular: string, prefix: string, quiet = false) {
+    const language = () => get().appearance.language
+    const localize = (key: Message) => t(language(), key)
+    const requireRow = <T extends { id: string }>(rows: T[], id: string, label: string) =>
+      findRequiredRow(rows, id, label, language())
+    const toaster = {
+      success: (message: string, options?: Parameters<typeof storeToaster.success>[1]) =>
+        storeToaster.success(translate(language(), message), options),
+    }
+
+    function crud<K extends Collection>(key: K, domain: Domain | "feed", singular: string, prefix: string, quiet = false) {
       const write: Permission = `${domain}:write`
       const save = (type: string, id: string, edit: (row: Row<K>, state: State) => Row<K>, message?: string) => {
         let result!: Row<K>
@@ -209,14 +235,14 @@ function useActions(apply: Apply, get: () => State) {
           const id = draft.id ?? newId(prefix)
           const row = { ...draft, id } as Row<K>
           apply({ type: `${prefix}/${verb}`, id, collection: key }, (state) => {
-            if (state[key].some((item) => item.id === id)) throw new Error(`${singular} already exists.`)
+            if (state[key].some((item) => item.id === id)) throw new Error(recordMessage(language(), "{record} already exists.", singular))
             return { ...state, [key]: [row, ...state[key]] }
           }, write)
-          if (!quiet) toaster.success(`${singular} created`)
+          if (!quiet) toaster.success(recordMessage(language(), "{record} created", singular))
           return row
         },
         update(id: string, patch: Patch<Row<K>>) {
-          return save("update", id, (row) => ({ ...row, ...patch }), quiet ? undefined : `${singular} saved`)
+          return save("update", id, (row) => ({ ...row, ...patch }), quiet ? undefined : recordMessage(language(), "{record} saved", singular))
         },
         save,
         remove(id: string) {
@@ -224,7 +250,7 @@ function useActions(apply: Apply, get: () => State) {
             requireRow<Row<K>>(state[key], id, singular)
             return { ...state, [key]: state[key].filter((row) => row.id !== id) }
           }, write)
-          toaster.success(`${singular} deleted`)
+          toaster.success(recordMessage(language(), "{record} deleted", singular))
         },
       }
     }
@@ -255,7 +281,7 @@ function useActions(apply: Apply, get: () => State) {
     const job = crud("jobs", "hiring", "Job", "job")
     const candidate = crud("candidates", "hiring", "Candidate", "candidate")
     const post = crud("posts", "blog", "Post", "post")
-    const feed = crud("feed", "team", "Feed entry", "feed")
+    const feed = crud("feed", "feed", "Feed entry", "feed")
     const article = crud("articles", "support", "Help article", "article")
     const category = crud("helpCategories", "support", "Help category", "help-category")
     const faq = crud("faqs", "support", "Question", "faq")
@@ -314,7 +340,7 @@ function useActions(apply: Apply, get: () => State) {
       },
       createDealStage: stage.create, updateDealStage: stage.update,
       deleteDealStage(id: string) {
-        if (get().deals.some((row) => row.stageId === id)) throw new Error("Move the deals in this stage first.")
+        if (get().deals.some((row) => row.stageId === id)) throw new Error(localize("Move the deals in this stage first."))
         stage.remove(id)
       },
       createLead: lead.create, updateLead: lead.update, deleteLead: lead.remove,
@@ -363,12 +389,12 @@ function useActions(apply: Apply, get: () => State) {
           const emails = new Set(state.contacts.map((row) => emailAddress(row.email)))
           for (const row of contacts) {
             const email = emailAddress(row.email)
-            if (emails.has(email)) throw new Error(`A contact with ${email} already exists.`)
+            if (emails.has(email)) throw new Error(localize("A contact with {email} already exists.").replace("{email}", () => email))
             emails.add(email)
           }
           return { ...state, contacts: [...contacts, ...state.contacts] }
         }, "crm:write")
-        toaster.success(`${contacts.length} contacts imported`)
+        toaster.success(localize("{count} contacts imported").replace("{count}", count(contacts.length, language())))
         return contacts
       },
       createInvoice(draft: Omit<Draft<Invoice>, "number" | "subtotal" | "tax" | "total"> & { number?: string }) {
@@ -411,7 +437,7 @@ function useActions(apply: Apply, get: () => State) {
       createPlan: plan.create, updatePlan: plan.update,
       deletePlan(id: string) {
         const state = get()
-        if (state.workspacePlanId === id || state.subscriptions.some((row) => row.planId === id)) throw new Error("This plan is still in use.")
+        if (state.workspacePlanId === id || state.subscriptions.some((row) => row.planId === id)) throw new Error(localize("This plan is still in use."))
         plan.remove(id)
       },
       createSubscription: subscription.create, updateSubscription: subscription.update, deleteSubscription: subscription.remove,
@@ -566,7 +592,10 @@ function useActions(apply: Apply, get: () => State) {
           const row = requireRow(state[key], conversationId, "Conversation")
           const message = requireRow(row.messages, messageId, "Message")
           if (message.authorId !== activeMember(state).id) throw new Error("You can only delete messages you sent.")
-          return withRow(state, key, { ...row, messages: row.messages.filter((item) => item.id !== messageId && item.replyToId !== messageId) })
+          const messages = row.messages.filter((item) => item.id !== messageId).map((item) =>
+            item.replyToId === messageId ? { ...item, replyToId: undefined, replyToDeleted: true } : item
+          )
+          return withRow(state, key, { ...row, messages })
         }, "chat:write")
       },
       reactToMessage(conversationId: string, messageId: string, emoji: string) {
@@ -591,7 +620,7 @@ function useActions(apply: Apply, get: () => State) {
       },
       createCalendar: calendar.create, updateCalendar: calendar.update,
       deleteCalendar(id: string) {
-        if (get().events.some((row) => row.calendarId === id)) throw new Error("Move this calendar’s events before deleting it.")
+        if (get().events.some((row) => row.calendarId === id)) throw new Error(localize("Move this calendar’s events before deleting it."))
         calendar.remove(id)
       },
       createEvent: event.create, updateEvent: event.update, deleteEvent: event.remove,
@@ -617,7 +646,7 @@ function useActions(apply: Apply, get: () => State) {
       },
       createBoard: board.create, updateBoard: board.update,
       deleteBoard(id: string) {
-        if (get().tasks.some((row) => row.boardId === id)) throw new Error("Move this board’s tasks before deleting it.")
+        if (get().tasks.some((row) => row.boardId === id)) throw new Error(localize("Move this board’s tasks before deleting it."))
         board.remove(id)
       },
       createTask: task.create, updateTask: task.update, deleteTask: task.remove,
@@ -643,7 +672,7 @@ function useActions(apply: Apply, get: () => State) {
       },
       createFolder: folder.create, updateFolder: folder.update,
       deleteFolder(id: string) {
-        if (get().folders.some((row) => row.parentId === id) || get().files.some((row) => row.folderId === id)) throw new Error("Empty this folder before deleting it.")
+        if (get().folders.some((row) => row.parentId === id) || get().files.some((row) => row.folderId === id)) throw new Error(localize("Empty this folder before deleting it."))
         folder.remove(id)
       },
       moveFolder(id: string, parentId?: string) {
@@ -685,7 +714,7 @@ function useActions(apply: Apply, get: () => State) {
       deleteNote: note.remove,
       createJob: job.create, updateJob: job.update,
       deleteJob(id: string) {
-        if (get().candidates.some((row) => row.jobId === id)) throw new Error("Close the job to retain its candidates’ records.")
+        if (get().candidates.some((row) => row.jobId === id)) throw new Error(localize("Close the job to retain its candidates’ records."))
         job.remove(id)
       },
       createCandidate: candidate.create, updateCandidate: candidate.update, deleteCandidate: candidate.remove,
@@ -704,10 +733,31 @@ function useActions(apply: Apply, get: () => State) {
       createFeedEntry(draft: Pick<FeedEntry, "title" | "body" | "kind" | "to">) {
         return feed.create({ ...draft, at: nowIso(), authorId: authorId(), comments: [], reactions: [] })
       },
-      updateFeedEntry: feed.update, deleteFeedEntry: feed.remove,
+      updateFeedEntry(id: string, patch: Partial<Pick<FeedEntry, "title" | "body" | "kind" | "to">>) {
+        return feed.save("update", id, (row, state) => {
+          checkFeedEdit(row, state)
+          return { ...row, ...patch }
+        }, recordMessage(language(), "{record} saved", "Feed entry"))
+      },
+      deleteFeedEntry(id: string) {
+        apply({ type: "feed/delete", id, collection: "feed" }, (state) => {
+          checkFeedEdit(requireRow(state.feed, id, "Feed entry"), state)
+          return { ...state, feed: state.feed.filter((row) => row.id !== id) }
+        }, "feed:write")
+        toaster.success(recordMessage(language(), "{record} deleted", "Feed entry"))
+      },
       commentOnFeed(id: string, body: string) {
         const comment = appendComment(body)
         return feed.save("comment", id, (row) => ({ ...row, comments: [...row.comments, comment] }), "Comment added")
+      },
+      reactToFeed(id: string, emoji: string) {
+        const memberId = authorId()
+        return feed.save("react", id, (row) => {
+          const members = row.reactions.find((reaction) => reaction.emoji === emoji)?.memberIds ?? []
+          const next = members.includes(memberId) ? members.filter((id) => id !== memberId) : [...members, memberId]
+          const reactions = [...row.reactions.filter((reaction) => reaction.emoji !== emoji), ...(next.length ? [{ emoji, memberIds: next }] : [])]
+          return { ...row, reactions }
+        })
       },
       createArticle: article.create, updateArticle: article.update, deleteArticle: article.remove,
       voteOnArticle(id: string, helpful: boolean) {
@@ -719,7 +769,7 @@ function useActions(apply: Apply, get: () => State) {
       },
       createHelpCategory: category.create, updateHelpCategory: category.update,
       deleteHelpCategory(id: string) {
-        if (get().articles.some((row) => row.categoryId === id) || get().faqs.some((row) => row.categoryId === id)) throw new Error("Move the articles and questions in this category first.")
+        if (get().articles.some((row) => row.categoryId === id) || get().faqs.some((row) => row.categoryId === id)) throw new Error(localize("Move the articles and questions in this category first."))
         category.remove(id)
       },
       createFaq: faq.create, updateFaq: faq.update, deleteFaq: faq.remove,
@@ -765,13 +815,13 @@ function useActions(apply: Apply, get: () => State) {
           members = rows.map((row) => {
             checkAssignableRole(state, row.role)
             const member = memberDraft(state, row, "invited")
-            if (emails.has(member.email)) throw new Error(`${member.email} appears more than once in this import.`)
+            if (emails.has(member.email)) throw new Error(localize("{email} appears more than once in this import.").replace("{email}", () => member.email))
             emails.add(member.email)
             return member
           })
           return { ...state, team: [...state.team, ...members] }
         }, "team:write")
-        toaster.success(`${members.length} ${members.length === 1 ? "member" : "members"} invited`)
+        toaster.success(localize(members.length === 1 ? "{count} member invited" : "{count} members invited").replace("{count}", count(members.length, language())))
         return members
       },
       changeRole(id: string, roleId: RoleId) {
@@ -798,7 +848,7 @@ function useActions(apply: Apply, get: () => State) {
         toaster.success("Member removed")
       },
       createRole(draft: Omit<Draft<seed.Role>, "builtIn">) {
-        if (draft.permissions.some((permission) => !can(get(), permission))) throw new Error("You can only grant access you have.")
+        if (draft.permissions.some((permission) => !can(get(), permission))) throw new Error(localize("You can only grant access you have."))
         return role.create({ ...draft, builtIn: false })
       },
       updateRole(id: RoleId, patch: Patch<Omit<seed.Role, "builtIn">>) {
@@ -810,13 +860,13 @@ function useActions(apply: Apply, get: () => State) {
       },
       duplicateRole(id: RoleId, name?: string) {
         const source = requireRow(get().roles, id, "Role")
-        if (source.permissions.some((permission) => !can(get(), permission))) throw new Error("You can only grant access you have.")
+        if (source.permissions.some((permission) => !can(get(), permission))) throw new Error(localize("You can only grant access you have."))
         return role.create({ ...source, id: undefined, name: name ?? `${source.name} copy`, builtIn: false }, "duplicate")
       },
       deleteRole(id: RoleId) {
         const state = get()
         const row = requireRow(state.roles, id, "Role")
-        if (row.builtIn || state.team.some((member) => member.role === id)) throw new Error("Choose a custom role with no members assigned.")
+        if (row.builtIn || state.team.some((member) => member.role === id)) throw new Error(localize("Choose a custom role with no members assigned."))
         apply({ type: "role/delete", id, collection: "roles" }, (state) => ({
           ...state, roles: state.roles.filter((row) => row.id !== id), viewAs: state.viewAs === id ? null : state.viewAs,
         }), "team:write")
@@ -831,7 +881,7 @@ function useActions(apply: Apply, get: () => State) {
       },
       createWorkspace: workspace.create, updateWorkspace: workspace.update,
       deleteWorkspace(id: string) {
-        if (id === get().workspace) throw new Error("Switch workspaces before deleting this one.")
+        if (id === get().workspace) throw new Error(localize("Switch workspaces before deleting this one."))
         workspace.remove(id)
       },
       switchWorkspace(id: string) {
@@ -893,7 +943,7 @@ function useActions(apply: Apply, get: () => State) {
       },
       createApiKey(draft: { name: string; scopes: ApiScope[] }) {
         const name = draft.name.trim()
-        if (!name || !draft.scopes.length || draft.scopes.some((scope) => !seed.API_SCOPES.includes(scope))) throw new Error("Enter a name and select at least one valid scope.")
+        if (!name || !draft.scopes.length || draft.scopes.some((scope) => !seed.API_SCOPES.includes(scope))) throw new Error(localize("Enter a name and select at least one valid scope."))
         const token = `lk_demo_${crypto.randomUUID().replaceAll("-", "")}`
         const row: seed.ApiKey = { id: newId("key"), name, prefix: token.slice(0, 12), scopes: [...new Set(draft.scopes)], createdAt: nowIso() }
         apply({ type: "api-key/create", id: row.id, collection: "apiKeys" }, (state) => ({ ...state, apiKeys: [row, ...state.apiKeys] }), "settings:write")
@@ -952,7 +1002,7 @@ function useActions(apply: Apply, get: () => State) {
           if (member.status !== "active") throw new Error("Activate this account before signing in.")
           return signedIn(state, member)
         })
-        toaster.success(`Welcome back, ${me(get())?.name.split(" ")[0]}`)
+        toaster.success(localize("Welcome back, {name}").replace("{name}", () => me(get())?.name.split(" ")[0] ?? ""))
       },
       signOut() {
         apply({ type: "session/signOut" }, (state) => {
@@ -1003,9 +1053,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const get = React.useCallback(() => latest.current.state, [])
   const apply = React.useCallback<Apply>((action, update, permission) => {
     const before = latest.current
-    if (permission && !can(before.state, permission)) throw new Error("Your role does not have permission to make this change.")
-    const origin = checkStoreWrite(currentAgentSource(), action.type)
-    const next = update(before.state)
+    const language = before.state.appearance.language
+    if (permission && !can(before.state, permission)) throw new Error(t(language, "Your role does not have permission to make this change."))
+    let origin: ReturnType<typeof checkStoreWrite>
+    let next: State
+    try {
+      origin = checkStoreWrite(currentAgentSource(), action.type)
+      next = update(before.state)
+    } catch (error) {
+      if (error instanceof Error) error.message = translate(language, error.message)
+      throw error
+    }
     if (next === before.state) return
     latest.current = { state: next, edits: before.edits + (origin.ask ? 0 : 1) }
     setState(next)
@@ -1017,12 +1075,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const checkpoint = React.useCallback(() => latest.current, [])
   const editedSince = React.useCallback((checkpoint: StoreCheckpoint) => checkpoint.edits !== latest.current.edits, [])
   const restore = React.useCallback((checkpoint: StoreCheckpoint) => {
-    if (editedSince(checkpoint)) throw new Error("The workspace changed after this task.")
+    if (editedSince(checkpoint)) throw new Error(t(get().appearance.language, "The workspace changed after this task."))
     apply({ type: "store/restore" }, (state) => ({
       ...checkpoint.state, appearance: state.appearance, session: state.session, lastMemberId: state.lastMemberId,
       workspace: state.workspace, viewAs: state.viewAs,
     }))
-  }, [apply, editedSince])
+  }, [apply, editedSince, get])
   const subscribeAskWrites = React.useCallback((listener: (write: StoreWrite) => void) => {
     listeners.add(listener)
     return () => { listeners.delete(listener) }

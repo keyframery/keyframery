@@ -2,14 +2,14 @@ import { PERMISSIONS, onDay, recordId, type Domain, type FeedEntry, type Iso, ty
 
 const read = (...domains: Domain[]): Permission[] => domains.map<Permission>((domain) => `${domain}:read`)
 const write = (...domains: Domain[]): Permission[] => domains.flatMap<Permission>((domain) => [`${domain}:read`, `${domain}:write`])
-const collaboration = write("mail", "chat", "calendar", "tasks", "projects", "files", "notes")
+const collaboration: Permission[] = [...write("mail", "chat", "calendar", "tasks", "projects", "files", "notes"), "feed:write"]
 export const roles: Role[] = [
   { id: "owner", name: "Owner", description: "Full access to Larkspur and its workspace settings.", permissions: [...PERMISSIONS], builtIn: true },
   { id: "admin", name: "Administrator", description: "Manages workspace operations, access and billing.", permissions: [...PERMISSIONS], builtIn: true },
   { id: "sales", name: "Sales", description: "Manages the pipeline and works across shared apps.", permissions: [...read("dashboard", "billing", "team", "settings"), ...write("crm"), ...collaboration], builtIn: true },
   { id: "support", name: "Support", description: "Manages support conversations and sees customer records.", permissions: [...read("dashboard", "crm", "team", "settings"), ...write("support"), ...collaboration], builtIn: true },
   { id: "member", name: "Member", description: "Works in the team's shared apps and project spaces.", permissions: [...read("dashboard", "team", "settings"), ...collaboration], builtIn: true },
-  { id: "viewer", name: "Viewer", description: "Reads shared work and sales reports.", permissions: read("dashboard", "calendar", "tasks", "projects", "files", "notes", "crm", "team", "settings"), builtIn: true },
+  { id: "viewer", name: "Viewer", description: "Reads shared work and sales reports.", permissions: [...read("dashboard", "calendar", "tasks", "projects", "files", "notes", "crm", "team", "settings"), "feed:write"], builtIn: true },
 ]
 
 export const settings: WorkspaceSettings = {
