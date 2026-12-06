@@ -18,6 +18,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { cn } from "@/lib/utils"
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from "@/components/ui/slider"
 
+import { localeForLanguage } from "./format"
 import { translate, useT, type Message } from "./i18n"
 import { useShellState } from "./shell-state"
 import { type Appearance, DEFAULT_APPEARANCE, useStore } from "./store"
@@ -370,6 +371,7 @@ export function AppearanceSections({ className, group }: { className?: string; g
               max={2}
               step={0.25}
               onValueChange={(v) => set({ speed: Array.isArray(v) ? v[0] : (v as number) })}
+              locale={localeForLanguage(a.language)}
               format={{ maximumFractionDigits: 2 }}
               className="flex flex-col gap-2.5"
             >

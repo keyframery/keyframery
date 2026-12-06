@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 
 import type { Member } from "./data"
 import { count, initials } from "./format"
-import { useLanguage } from "./i18n"
+import { useLanguage, useListAnnouncement } from "./i18n"
 import { linkProps, useRouter } from "./router"
 
 export const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
@@ -113,8 +113,9 @@ export function Choice({
   disabled?: boolean
   placeholder?: string
 }) {
+  const announcement = useListAnnouncement()
   return (
-    <Select items={options} value={value} disabled={disabled} onValueChange={(next) => typeof next === "string" && onChange(next)}>
+    <Select announcement={announcement} items={options} value={value} disabled={disabled} onValueChange={(next) => typeof next === "string" && onChange(next)}>
       <SelectTrigger aria-label={label} className={cn("w-full", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

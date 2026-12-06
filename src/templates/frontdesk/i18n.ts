@@ -1,5 +1,6 @@
 "use client"
 
+import type { ListAnnouncement } from "@ui-sdk/react/command"
 import { createContext, useContext, useMemo } from "react"
 
 import { askStrings } from "./ask-strings"
@@ -9,6 +10,7 @@ import { crmStrings } from "./crm-strings"
 import { dashboardStrings } from "./dashboard-strings"
 import { mailStrings } from "./mail-strings"
 import { notesStrings } from "./notes-strings"
+import { counted, fill } from "./format"
 import { frontStrings } from "./front-strings"
 import { pricingStrings } from "./pricing-strings"
 import { peopleTitles } from "./people-titles"
@@ -20,6 +22,20 @@ import { useStore } from "./store"
 export type Language = "en" | "es" | "ar"
 
 const shellStrings = {
+  "Loading": ["Cargando", "جارٍ التحميل"],
+  "{count} result": ["{count} resultado", "نتيجة واحدة"],
+  "{count} results": ["{count} resultados", "النتائج: {count}"],
+  "{label} removed": ["Se quitó {label}", "تمت إزالة {label}"],
+  "Search": ["Buscar", "بحث"],
+  "Clear search": ["Borrar búsqueda", "مسح البحث"],
+  "Select every row on this page": ["Seleccionar todas las filas de esta página", "تحديد كل صفوف هذه الصفحة"],
+  "Select {row}": ["Seleccionar {row}", "تحديد {row}"],
+  "Actions for {row}": ["Acciones para {row}", "إجراءات {row}"],
+  "Nothing matches “{query}”.": ["No hay coincidencias para «{query}».", "لا توجد نتائج تطابق «{query}»."],
+  "Clear filter": ["Borrar filtro", "مسح عامل التصفية"],
+  "Clear filters": ["Borrar filtros", "مسح عوامل التصفية"],
+  "Dismiss": ["Descartar", "إخفاء"],
+  "{count} selected": ["{count} seleccionados", "{count} محددة"],
   "Overview": ["Resumen", "نظرة عامة"],
   "Analytics": ["Analítica", "التحليلات"],
   "CRM / Sales": ["CRM / Ventas", "المبيعات وإدارة العملاء"],
@@ -87,11 +103,11 @@ const shellStrings = {
   "Maintenance": ["Mantenimiento", "الصيانة"],
   "Terms": ["Condiciones", "الشروط"],
   "Timeline": ["Cronología", "الجدول الزمني"],
-  "Error 401": ["Error 401", "خطأ 401"],
-  "Error 403": ["Error 403", "خطأ 403"],
-  "Error 404": ["Error 404", "خطأ 404"],
-  "Error 500": ["Error 500", "خطأ 500"],
-  "Error 503": ["Error 503", "خطأ 503"],
+  "Error 401": ["Error 401", "خطأ ٤٠١"],
+  "Error 403": ["Error 403", "خطأ ٤٠٣"],
+  "Error 404": ["Error 404", "خطأ ٤٠٤"],
+  "Error 500": ["Error 500", "خطأ ٥٠٠"],
+  "Error 503": ["Error 503", "خطأ ٥٠٣"],
   "Page not found": ["Página no encontrada", "الصفحة غير موجودة"],
   "Sign in": ["Iniciar sesión", "تسجيل الدخول"],
   "Sign up": ["Crear cuenta", "إنشاء حساب"],
@@ -277,4 +293,15 @@ export function useLanguage(): Language {
 export function useT() {
   const language = useLanguage()
   return useMemo(() => Object.assign((key: Message) => t(language, key), { language }), [language])
+}
+
+
+export function useListAnnouncement() {
+  const translate = useT()
+  return useMemo(() => translate.language === "en" ? undefined : (change: ListAnnouncement) => {
+    if (change.type === "removed") return fill(translate("{label} removed"), { label: change.label })
+    if (change.loading) return translate("Loading")
+    if (!change.count) return translate("No results")
+    return counted(translate, change.count, "{count} result", "{count} results")
+  }, [translate])
 }
