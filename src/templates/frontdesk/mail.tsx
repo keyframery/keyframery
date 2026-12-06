@@ -21,7 +21,7 @@ import { ErrorPage } from "./errors"
 import { type Message, translate, useLanguage, useT } from "./i18n"
 import { Choice, icon, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { type ComposeMail, escapeMailText, MailCompose, mailText } from "./mail-compose"
-import { inMailbox } from "./mail-data"
+import { counterpart, inMailbox, mailboxFolder, sentBy, visibleAddresses } from "./mail-data"
 import { linkProps, type RouteDef, useRouter } from "./router"
 import { can, me, useStore } from "./store"
 
@@ -43,12 +43,10 @@ function mailPath(folder: MailFolderId, label?: string, id?: string) {
 }
 
 function inFolder(thread: MailThread, folder: MailFolderId, email: string | undefined) {
-  if (folder === "starred") return thread.starred && thread.folder !== "trash" && thread.folder !== "spam"
-  if (folder === "sent") return thread.folder === "sent" || (
-    thread.folder !== "drafts" && thread.folder !== "trash" && thread.folder !== "spam"
-    && thread.messages.some((message) => message.from === email)
-  )
-  return thread.folder === folder
+  const shown = mailboxFolder(thread, email)
+  if (folder === "starred") return thread.starred && shown !== "trash" && shown !== "spam"
+  if (folder === "sent") return sentBy(thread, email) && shown !== "drafts" && shown !== "trash" && shown !== "spam"
+  return shown === folder
 }
 
 function useMailPeople() {
@@ -79,7 +77,7 @@ function MailPage({ id }: { id?: string }) {
   const mailbox = state.mailThreads.filter((thread) => inMailbox(thread, email))
   const active = mailbox.find((thread) => thread.id === id)
   const label = state.mailLabels.find((row) => row.id === router.query.get("label"))
-  const folder = state.mailFolders.find((row) => row.id === router.query.get("folder"))?.id ?? active?.folder ?? "inbox"
+  const folder = state.mailFolders.find((row) => row.id === router.query.get("folder"))?.id ?? (active ? mailboxFolder(active, email) : "inbox")
   const back = mailPath(folder, label?.id)
   const [search, setSearch] = React.useState("")
   const [selected, setSelected] = React.useState<string[]>([])
@@ -101,14 +99,18 @@ function MailPage({ id }: { id?: string }) {
   const scopes = mailbox.filter((thread) => label
     ? thread.labelIds.includes(label.id) && thread.folder !== "trash" && thread.folder !== "spam"
     : inFolder(thread, folder, email))
+  // Search what this person can see: Bcc addresses only on messages they sent.
   const list = scopes.filter((thread) => !query || [
-    thread.subject, ...thread.participants, ...thread.participants.map((participant) => who(participant).name),
-    ...thread.messages.flatMap((entry) => [mailText(entry.body), ...entry.attachments.map((file) => file.name)]),
+    thread.subject,
+    ...thread.messages.flatMap((entry) => [
+      ...visibleAddresses(entry, email).flatMap((address) => [address, who(address).name]),
+      mailText(entry.body), ...entry.attachments.map((file) => file.name),
+    ]),
   ].some((text) => text.toLocaleLowerCase(language).includes(query)))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const visibleSelected = list.filter((thread) => selected.includes(thread.id)).map((thread) => thread.id)
   const everythingSelected = list.length > 0 && visibleSelected.length === list.length
-  const unread = mailbox.filter((thread) => thread.folder === "inbox" && thread.unread).length
+  const unread = mailbox.filter((thread) => mailboxFolder(thread, email) === "inbox" && thread.unread).length
   const options = [
     ...state.mailFolders.map((row) => ({ value: row.id, label: t(folderNames[row.id]) })),
     ...state.mailLabels.map((row) => ({ value: row.id, label: translate(language, row.name) })),
@@ -229,7 +231,7 @@ function MailPage({ id }: { id?: string }) {
                 <TableBody>
                   {list.map((thread) => {
                     const last = thread.messages.at(-1)
-                    const sender = who(thread.participants.find((p) => p !== email) ?? last?.from)
+                    const sender = who(counterpart(thread, email) ?? last?.from)
                     const checked = visibleSelected.includes(thread.id)
                     const tags = state.mailLabels.filter((row) => thread.labelIds.includes(row.id))
                     return (
@@ -412,14 +414,14 @@ function MailThreadView({ thread, onCompose, onMove, onDelete }: MailOperations 
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {tags.map((row) => <MailLabelBadge key={row.id} label={row} />)}
-          {!tags.length && <span className="text-xs text-muted-foreground">{t(folderNames[thread.folder])}</span>}
+          {!tags.length && <span className="text-xs text-muted-foreground">{t(folderNames[mailboxFolder(thread, email)])}</span>}
         </div>
         <div className="flex items-center gap-1.5">
           {writable && <StarMail thread={thread} />}
           <Button size="icon" variant="ghost" aria-label={t(thread.unread ? "Mark as read" : "Mark as unread")} aria-pressed={thread.unread} onClick={() => actions.markMailRead(thread.id, thread.unread)}>
             <MailOpen {...icon} />
           </Button>
-          {writable && <MailActions ids={[thread.id]} folder={thread.folder} onMove={onMove} onDelete={onDelete} />}
+          {writable && <MailActions ids={[thread.id]} folder={mailboxFolder(thread, email)} onMove={onMove} onDelete={onDelete} />}
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">

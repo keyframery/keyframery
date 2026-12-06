@@ -193,9 +193,18 @@ function useTypingPresence(conversation: Conversation) {
   const actor = me(state)?.id
   const [typist, setTypist] = React.useState<string | null>(null)
   const timers = React.useRef<number[]>([])
-  React.useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), [])
+  // send() awaits the attachment read before it nudges, so the composer may be gone by then.
+  const mounted = React.useRef(false)
+  React.useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      timers.current.forEach((timer) => window.clearTimeout(timer))
+    }
+  }, [])
   const others = conversation.memberIds.filter((id) => id !== actor)
   const nudge = React.useCallback(() => {
+    if (!mounted.current) return
     const id = others[conversation.messages.length % Math.max(others.length, 1)]
     const name = state.team.find((person) => person.id === id)?.name
     if (!name) return

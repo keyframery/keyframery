@@ -59,6 +59,7 @@ export const mailStrings = {
   "From": ["De", "من"],
   "Add files": ["Añadir archivos", "إضافة ملفات"],
   "Drop files here or browse": ["Suelta los archivos aquí o explora", "أفلت الملفات هنا أو تصفّح"],
-  "Choose up to 5 files, 10 MB each.": ["Elige hasta 5 archivos de 10 MB cada uno.", "اختر حتى ٥ ملفات بحجم ١٠ م.ب لكل ملف."],
+  "Choose up to 5 files, 2 MB each.": ["Elige hasta 5 archivos de 2 MB cada uno.", "اختر حتى ٥ ملفات بحجم ٢ م.ب لكل ملف."],
+  "This conversation isn’t in your mailbox.": ["Esta conversación no está en tu buzón.", "هذه المحادثة ليست في صندوق بريدك."],
   "Download file": ["Descargar archivo", "تنزيل الملف"],
 } as const

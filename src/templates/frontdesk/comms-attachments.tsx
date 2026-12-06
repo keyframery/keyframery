@@ -10,6 +10,7 @@ import type { Attachment } from "./data"
 import { useT } from "./i18n"
 import { icon } from "./kit"
 
+/** Files live in the demo store as data URLs (and Forward copies them), so each one stays small. */
 export function AttachmentInput({ files, onChange, compact = false, maxFiles = 5 }: {
   files: File[]
   onChange: (files: File[]) => void
@@ -17,7 +18,7 @@ export function AttachmentInput({ files, onChange, compact = false, maxFiles = 5
   maxFiles?: number
 }) {
   const t = useT()
-  const [add, drop, remove, invalid] = [t("Add files"), t("Drop files here or browse"), t("Remove file"), t("Choose up to 5 files, 10 MB each.")]
+  const [add, drop, remove, invalid] = [t("Add files"), t("Drop files here or browse"), t("Remove file"), t("Choose up to 5 files, 2 MB each.")]
   const [error, setError] = React.useState(false)
   return (
     <FileInput
@@ -25,7 +26,7 @@ export function AttachmentInput({ files, onChange, compact = false, maxFiles = 5
       multiple
       value={files}
       maxFiles={maxFiles}
-      maxSize={10 * 1024 * 1024}
+      maxSize={2 * 1024 * 1024}
       onValueChange={(next) => { onChange(next); setError(false) }}
       onReject={() => setError(true)}
       className="min-w-0 min-h-0 gap-2"

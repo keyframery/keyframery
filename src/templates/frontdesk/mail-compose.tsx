@@ -12,6 +12,7 @@ import { AttachmentInput, attachmentFromFile } from "./comms-attachments"
 import type { Attachment } from "./data"
 import { useLanguage, useT } from "./i18n"
 import { icon, LabelledField } from "./kit"
+import { mailText } from "./mail-data"
 import { useStore } from "./store"
 
 export type ComposeMail = {
@@ -28,11 +29,7 @@ export type ComposeMail = {
 const addresses = (text: string) => [...new Set(text.split(/[,;\s]+/).filter(Boolean).map((email) => email.toLowerCase()))]
 const validAddress = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#39": "'" }
-
-export function mailText(html: string) {
-  return html.replace(/<[^>]*>/g, " ").replace(/&([a-z]+|#39);/gi, (match, name: string) => entities[name.toLowerCase()] ?? match).replace(/\s+/g, " ").trim()
-}
+export { mailText }
 
 export function escapeMailText(text: string) {
   return text.replace(/[&<>]/g, (character) => character === "&" ? "&amp;" : character === "<" ? "&lt;" : "&gt;")

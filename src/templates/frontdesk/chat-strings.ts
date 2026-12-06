@@ -31,4 +31,7 @@ export const chatStrings = {
   "Heart": ["Corazón", "قلب"],
   "The message couldn’t be sent. Try again.": ["No se pudo enviar el mensaje. Inténtalo de nuevo.", "تعذّر إرسال الرسالة. حاول مرة أخرى."],
   "You can read this conversation but not post in it.": ["Puedes leer esta conversación, pero no publicar en ella.", "يمكنك قراءة هذه المحادثة دون النشر فيها."],
+  "You aren’t a member of this conversation.": ["No eres miembro de esta conversación.", "لست عضوًا في هذه المحادثة."],
+  "Choose a teammate other than yourself.": ["Elige a un compañero que no seas tú.", "اختر زميلًا غيرك."],
+  "This teammate can’t receive messages.": ["Esta persona no puede recibir mensajes.", "لا يمكن لهذا الزميل استلام الرسائل."],
 } as const

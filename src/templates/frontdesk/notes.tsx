@@ -18,6 +18,7 @@ import { iso, NOW, type Language, type Note } from "./data"
 import { ErrorPage } from "./errors"
 import { translate, useLanguage, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
+import { mailText as plainText } from "./mail-data"
 import { noteEditorLabels } from "./notes-strings"
 import { useRouter, type RouteDef } from "./router"
 import { can, me, useStore } from "./store"
@@ -33,15 +34,6 @@ export const notesRoutes: RouteDef[] = [
 
 const notePath = (id: string) => `/notes/${encodeURIComponent(id)}`
 
-// Previews stay plain text and render on the server with the rest of the list.
-const htmlEntities: Record<string, string> = { amp: "&", lt: "<", gt: ">", nbsp: " ", quot: '"', "#39": "'" }
-function plainText(body: string) {
-  return body
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&([a-z]+|#39);/g, (entity, name) => Object.hasOwn(htmlEntities, name) ? htmlEntities[name] : entity)
-    .replace(/\s+/g, " ")
-    .trim()
-}
 const timestamp = (value: string, language: Language) =>
   new Intl.DateTimeFormat(language, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value))
 
@@ -204,12 +196,31 @@ function NoteEditor({ note, writable }: { note: Note; writable: boolean }) {
     }
   }
 
-  React.useEffect(() => () => {
-    clearTimeout(timer.current)
-    // A route change can unmount the editor before the debounce finishes.
-    const body = pending.current
-    if (body !== null) {
-      try { actions.updateNote(id, { body }) } catch { /* A removed document or a revoked permission cannot be saved. */ }
+  React.useEffect(() => {
+    // A route change or closing the tab can come before the debounce finishes: save what is pending.
+    const flush = () => {
+      clearTimeout(timer.current)
+      const body = pending.current
+      if (body === null) return true
+      try {
+        actions.updateNote(id, { body })
+        pending.current = null
+        return true
+      } catch {
+        return false // A removed document or a revoked permission cannot be saved.
+      }
+    }
+    // The page can come back from the back/forward cache, so its footer has to say Saved.
+    const hide = () => {
+      if (pending.current === null) return
+      if (!flush()) return setSaveState("error")
+      setDraft(null)
+      setSaveState("saved")
+    }
+    window.addEventListener("pagehide", hide)
+    return () => {
+      window.removeEventListener("pagehide", hide)
+      flush()
     }
   }, [actions, id])
 

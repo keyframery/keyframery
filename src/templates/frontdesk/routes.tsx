@@ -17,7 +17,7 @@ import {
 import { Dashboard } from "./dashboard"
 import { ErrorPage, errorCodes } from "./errors"
 import type { Message } from "./i18n"
-import { inMailbox } from "./mail-data"
+import { inMailbox, mailboxFolder } from "./mail-data"
 import { NotificationsPage } from "./notifications"
 import type { RouteDef } from "./router"
 import { SettingsPage } from "./settings"
@@ -105,7 +105,7 @@ export const nav: NavGroup[] = [
     { to: "/dashboards/files", label: "Files dashboard", icon: Files },
   ] },
   { label: "Apps", icon: Blocks, items: [
-    { to: "/mail", label: "Mail", icon: Mail, badge: (s) => s.mailThreads.filter((thread) => thread.folder === "inbox" && thread.unread && inMailbox(thread, me(s)?.email)).length },
+    { to: "/mail", label: "Mail", icon: Mail, badge: (s) => s.mailThreads.filter((thread) => thread.unread && inMailbox(thread, me(s)?.email) && mailboxFolder(thread, me(s)?.email) === "inbox").length },
     { to: "/chat", label: "Chat", icon: MessageCircle, badge: (s) => [...s.channels, ...s.directMessages].reduce((sum, row) => sum + (canViewConversation(row, me(s)?.id) ? row.unread : 0), 0) },
     { to: "/calendar", label: "Calendar", icon: CalendarDays },
     { to: "/tasks", label: "Tasks", icon: ListChecks },

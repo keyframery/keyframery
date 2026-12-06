@@ -1,6 +1,6 @@
 import { canViewConversation } from "./chat-data"
 import type { Message } from "./i18n"
-import { inMailbox } from "./mail-data"
+import { inMailbox, visibleAddresses } from "./mail-data"
 import type { State } from "./store"
 
 export type SearchRecord = {
@@ -34,7 +34,7 @@ export function searchRecords(state: State) {
     ...records("Invoices", "/billing/invoices", state.invoices, (row) => `${row.number} · ${company(row.companyId)}`, (row) => [row.status, ...row.lineItems.map((line) => line.name)]),
     ...records("Subscriptions", "/billing/subscriptions", state.subscriptions, (row) => `${company(row.companyId)} · ${plan(row.planId)}`, (row) => [row.status, row.interval]),
     ...records("Tickets", "/support/tickets", state.tickets, (row) => `#${row.number} · ${row.subject}`, (row) => [row.status, ...row.messages.map((message) => message.body)]),
-    ...records("Mail", "/mail", state.mailThreads.filter((row) => inMailbox(row, email)), (row) => row.subject, (row) => [...row.participants, ...row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])]),
+    ...records("Mail", "/mail", state.mailThreads.filter((row) => inMailbox(row, email)), (row) => row.subject, (row) => row.messages.flatMap((message) => [...visibleAddresses(message, email), message.body, ...message.attachments.map((file) => file.name)])),
     ...records("Mail", "/mail", state.mailFolders, (row) => row.name, undefined, (row) => `/mail?folder=${encodeURIComponent(row.id)}`),
     ...records("Mail", "/mail", state.mailLabels, (row) => row.name, undefined, (row) => `/mail?label=${encodeURIComponent(row.id)}`),
     ...records("Chat", "/chat/channels", state.channels.filter(visibleChat), (row) => `#${row.name}`, (row) => [row.description, ...chatKeywords(row)]),
