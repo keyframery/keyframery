@@ -7,6 +7,7 @@ import { dashboardSupportRoutes } from "./dashboard-support"
 import { helpCenterRoutes } from "./help-center"
 import { faqRoutes } from "./faq"
 import { pricingRoutes } from "./pricing"
+import { checkoutRoutes } from "./checkout"
 import { filesRoutes } from "./files"
 import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
@@ -52,9 +53,6 @@ const blogRoutes: RouteDef[] = [
   placeholder(`${blogPath}/:id`, "Post", { permission: "blog:read", crumbs: () => [{ label: "Blog", to: blogPath }, { label: "Post" }] }),
 ]
 const feedRoutes = records("/team/feed", "Feed", "Feed entry", "team:read")
-const checkoutRoutes: RouteDef[] = [
-  placeholder("/checkout", "Checkout", { permission: "billing:write" }),
-]
 const wizardsRoutes: RouteDef[] = [
   placeholder("/wizards/deal", "Create deal", { permission: "crm:write", crumbs: () => [{ label: "Deals", to: "/crm/deals" }, { label: "Create deal" }] }),
   placeholder("/wizards/onboarding", "Onboarding", { permission: "settings:write" }),
