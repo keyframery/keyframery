@@ -1599,7 +1599,10 @@ export function useActions(apply: Apply, get: () => State) {
         toaster.success("Workspace plan changed")
       },
       checkoutPlan(planId: string, interval: Subscription["interval"]) {
-        const id = newId("receipt")
+        /* Receipts read like the seeded ones: LK-<year>-<number>, one past the highest number that year. */
+        const year = nowIso().slice(2, 4)
+        const taken = get().billingHistory.map((row) => row.id.match(new RegExp(`^LK-${year}-(\\d+)$`))?.[1]).filter(Boolean).map(Number)
+        const id = `LK-${year}-${String(Math.max(0, ...taken) + 1).padStart(2, "0")}`
         let receipt!: seed.BillingReceipt
         apply({ type: "billing/checkout", id, collection: "billingHistory" }, (state) => {
           const plan = requireRow(state.plans, planId, "Plan")

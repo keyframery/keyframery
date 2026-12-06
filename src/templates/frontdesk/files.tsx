@@ -160,7 +160,7 @@ function FileBrowser({ folderId }: { folderId?: string }) {
           <CardContent>
             <Progress value={Math.min(used, quota)} max={quota} className="[--progress-fill:var(--chart-1)]">
               <ProgressLabel>{f("Storage")}</ProgressLabel>
-              <ProgressValue><bdi>{Math.floor(used / quota * 100)}%</bdi></ProgressValue>
+              <ProgressValue><bdi>{used > 0 && used < quota / 100 ? "<1" : Math.floor(used / quota * 100)}%</bdi></ProgressValue>
               <ProgressTrack><ProgressIndicator /></ProgressTrack>
             </Progress>
             <p className="mt-2.5 text-xs text-muted-foreground">{f("{used} of {total} used").split(/(\{used\}|\{total\})/).map((part, index) =>
