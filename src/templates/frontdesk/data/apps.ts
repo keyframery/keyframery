@@ -61,6 +61,18 @@ export const mailThreads: MailThread[] = Array.from({ length: 36 }, (_, i) => {
   }
 })
 
+// Another teammate's mailbox. Each person sees only their own mail, so this never shows for the demo account.
+mailThreads.push(...[0, 1].map((i): MailThread => {
+  const owner = team[3]
+  const sender = contacts[(i * 7 + 2) % contacts.length]
+  const at = onDay(-i, 10)
+  return {
+    id: `mail-other-${i + 1}`, subject: i ? "Contract questions for Birchline" : "Training slots for next week", participants: [sender.email, owner.email],
+    folder: "inbox", labelIds: [], starred: false, unread: true, updatedAt: at,
+    messages: [{ id: `mail-other-${i + 1}-message-1`, from: sender.email, to: [owner.email], cc: [], bcc: [], at, body: `<p>Hi ${owner.name.split(" ")[0]},</p><p>Could you send the times that still work for our team?</p>`, attachments: [] }],
+  }
+}))
+
 export type ChatReaction = { emoji: string; memberIds: string[] }
 export type ChatMessage = {
   id: string
@@ -85,7 +97,11 @@ export type Channel = Conversation & { description: string; private: boolean; cr
 export type DirectMessage = Conversation
 
 const channelRows: [string, string, string[]][] = [
-  ["general", "Workspace news and coordination", ["December team notes are in the shared folder.", "I added the notes from Friday’s planning session.", "Thanks. The clinics with holiday hours are listed in the second tab."]],
+  ["general", "Workspace news and coordination", [
+    "December team notes are in the shared folder. Please flag any clinic closures before we send the schedule.",
+    "Cedarview and Northgate confirmed their holiday hours this morning.",
+    "I’ve attached the current hours. I’ll share the final version with Support after tomorrow’s check-in.",
+  ]],
   ["clinic-success", "Rollouts, onboarding and clinic questions", ["Cedarview started the intake pilot this morning.", "Can we check their confirmation email before we share the link?", "I’ve put that on today’s rollout checklist."]],
   ["product", "Product decisions and release updates", ["The booking form is ready for the accessibility pass.", "I’ll check the focus order on mobile today.", "The screen reader labels are in the current draft."]],
   ["sales", "Pipeline and account handoffs", ["Havenridge confirmed the December renewal meeting.", "Great. I’ll send the revised rollout summary before lunch.", "Please add a note on the deal after the call."]],
@@ -104,19 +120,40 @@ function conversationMessages(key: string, memberIds: string[], lines: string[])
 export const channels: Channel[] = channelRows.map(([name, description, lines], i) => {
   const id = recordId("channel", i)
   const memberIds = i === 0 ? team.slice(0, 22).map((person) => person.id) : [demoMember.id, memberId(i + 1), memberId(i + 4), memberId(i + 9)]
-  return { id, name, description, memberIds, messages: conversationMessages(id, memberIds, lines), unread: i < 3 ? i + 1 : 0, private: i === 3, createdAt: onDay(-210 + i) }
+  const messages = conversationMessages(id, memberIds, lines)
+  if (name === "general") {
+    const csv = "Clinic,Holiday hours\nCedarview,9 am to noon\nNorthgate,Closed"
+    messages[2].attachments = [{ id: "chat-hours", name: "Holiday hours.csv", type: "text/csv", size: csv.length, url: `data:text/csv,${encodeURIComponent(csv)}` }]
+    messages.push(
+      { id: "general-reply-1", authorId: memberId(3), body: "Birchline will confirm with their front desk tomorrow.", at: onDay(0, 11, 45), attachments: [], reactions: [], replyToId: messages[0].id },
+      { id: "general-reply-2", authorId: demoMember.id, body: "Thanks. Let’s give them until noon before we send the schedule.", at: onDay(0, 12, 10), attachments: [], reactions: [], replyToId: messages[0].id },
+    )
+  }
+  return { id, name, description, memberIds, messages, unread: i < 3 ? i + 1 : 0, private: i === 3, createdAt: onDay(-210 + i) }
 })
+
+// A private channel the demo account is not in: only its members ever see it.
+channels.push({
+  id: "channel-leadership", name: "leadership", description: "Planning and hiring decisions", private: true, createdAt: onDay(-120), unread: 2,
+  memberIds: [memberId(1), memberId(2), memberId(5)],
+  messages: conversationMessages("channel-leadership", [memberId(1), memberId(2), memberId(5)], ["The Q1 hiring plan is ready for review.", "I’ll add the support headcount before Friday.", "Thanks. Let’s settle it at Monday’s planning meeting."]),
+})
+
+const directMessageLines = [
+  ["Do you have a few minutes to check the Havenridge renewal notes?", "Yes. I’ll take a look after the clinic call.", "Thanks. Their questions about adding a second site are on the last page."],
+  ["Northgate asked us to run the training on Wednesday.", "I’m free after the intake pilot check-in.", "Wednesday at 11:30 works for their front desk. I’ll update the invite."],
+  ["I posted the mobile calendar designs for review.", "I’ll check the empty state and how the date picker wraps.", "The Arabic sample is on the last frame."],
+  ["The week view fix is ready for the next pilot.", "Can it go to Birchline first?", "Yes. I’ll keep it limited to their workspace until they confirm."],
+  ["The Cedarview handoff is ready.", "I’ll add the clinic manager to tomorrow’s check-in.", "Thank you. Their reception team has already tested the booking link."],
+  ["Birchline confirmed that the timezone fix worked.", "Can you add those steps to the help article?", "I’ll write them up with the screenshots they sent."],
+  ["I’ve moved the reminder copy review to Thursday.", "That gives us time to hear back from Cedarview.", "Agreed. I’ll bring their feedback to the review."],
+]
 
 export const directMessages: DirectMessage[] = [2, 3, 4, 5, 7, 11, 17].map((personIndex, i) => {
   const person = team[personIndex]
   const id = recordId("dm", i)
   const memberIds = [person.id, demoMember.id]
-  const lines = [
-    "Do you have a few minutes to check the rollout notes?",
-    "Yes. I’ll take a look after the clinic call.",
-    "Thanks. The questions on the last page are the ones I’d like to settle today.",
-  ]
-  return { id, name: person.name, memberIds, messages: conversationMessages(id, memberIds, lines), unread: i === 0 ? 1 : 0 }
+  return { id, name: person.name, memberIds, messages: conversationMessages(id, memberIds, directMessageLines[i]), unread: i === 0 ? 1 : 0 }
 })
 
 export type Calendar = { id: string; name: string; color: string; ownerId?: string; visible: boolean }

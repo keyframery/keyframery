@@ -4,7 +4,10 @@ import { useCallback } from "react"
 
 import { askStrings } from "./ask-strings"
 import { authStrings } from "./auth-strings"
+import { chatStrings } from "./chat-strings"
 import { dashboardStrings } from "./dashboard-strings"
+import { mailStrings } from "./mail-strings"
+import { notesStrings } from "./notes-strings"
 import { settingsStrings } from "./settings-strings"
 import { storeStrings } from "./store-strings"
 import { useStore } from "./store"
@@ -226,7 +229,7 @@ const shellStrings = {
   "Play preview": ["Reproducir vista previa", "تشغيل المعاينة"],
 } as const
 
-const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...storeStrings, ...askStrings }
+const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...storeStrings, ...askStrings, ...mailStrings, ...chatStrings, ...notesStrings }
 
 export type Message = keyof typeof strings
 

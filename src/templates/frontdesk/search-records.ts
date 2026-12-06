@@ -1,5 +1,6 @@
 import { translate, type Message } from "./i18n"
-import type { State } from "./store"
+import { visibleAddresses } from "./mail-data"
+import { me, type State } from "./store"
 import { viewerConversations, viewerMail } from "./viewer-records"
 
 export type SearchRecord = {
@@ -22,9 +23,11 @@ export function searchRecords(state: State) {
   const company = (id?: string) => state.companies.find((entry) => entry.id === id)?.name ?? id ?? ""
   const planName = (name: string) => translate(state.appearance.language, name)
   const plan = (id: string) => planName(state.plans.find((entry) => entry.id === id)?.name ?? id)
+  const email = me(state)?.email
   const mailbox = viewerMail(state)
   const channels = viewerConversations(state, state.channels)
   const directMessages = viewerConversations(state, state.directMessages)
+  const chatKeywords = (row: (typeof channels)[number] | (typeof directMessages)[number]) => row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])
   const labels = new Set(mailbox.flatMap((thread) => thread.labelIds))
   const conversations = new Set([
     ...mailbox.map(({ id }) => `/mail/${encodeURIComponent(id)}`),
@@ -47,11 +50,11 @@ export function searchRecords(state: State) {
     ...records("Invoices", "/billing/invoices", state.invoices, (row) => `${row.number} · ${company(row.companyId)}`, (row) => [row.status, ...row.lineItems.map((line) => line.name)]),
     ...records("Subscriptions", "/billing/subscriptions", state.subscriptions, (row) => `${company(row.companyId)} · ${plan(row.planId)}`, (row) => [row.status, row.interval]),
     ...records("Tickets", "/support/tickets", state.tickets, (row) => `#${row.number} · ${row.subject}`, (row) => [row.status, ...row.messages.map((message) => message.body)]),
-    ...records("Mail", "/mail", mailbox, (row) => row.subject, (row) => [...row.participants, ...row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])]),
+    ...records("Mail", "/mail", mailbox, (row) => row.subject, (row) => row.messages.flatMap((message) => [...visibleAddresses(message, email), message.body, ...message.attachments.map((file) => file.name)])),
     ...records("Mail", "/mail", state.mailFolders, (row) => row.name, undefined, (row) => `/mail?folder=${encodeURIComponent(row.id)}`),
     ...records("Mail", "/mail", state.mailLabels.filter(({ id }) => labels.has(id)), (row) => row.name, undefined, (row) => `/mail?label=${encodeURIComponent(row.id)}`),
-    ...records("Chat", "/chat/channels", channels, (row) => `#${row.name}`, (row) => [row.description, ...row.messages.map((m) => m.body)]),
-    ...records("Chat", "/chat/dm", directMessages, (row) => row.name, (row) => row.messages.map((m) => m.body)),
+    ...records("Chat", "/chat/channels", channels, (row) => `#${row.name}`, (row) => [row.description, ...chatKeywords(row)]),
+    ...records("Chat", "/chat/dm", directMessages, (row) => row.name, chatKeywords),
     ...records("Calendar", "/calendar", state.events, (row) => row.title),
     ...records("Calendar", "/calendar/calendars", state.calendars, (row) => row.name),
     ...records("Projects", "/projects", state.projects, (row) => row.name),

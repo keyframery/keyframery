@@ -16,6 +16,7 @@ import { ErrorPage, PageErrorBoundary } from "./errors"
 import { translate } from "./i18n"
 import { PageEffects, RouterProvider, titleOf, useRouter, type RouteDef } from "./router"
 import { routes } from "./routes"
+import { frontdeskSeoTitle } from "./seo"
 import { Shell } from "./shell"
 import { can, me, StoreProvider, toaster, useStore } from "./store"
 
@@ -57,6 +58,7 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   const denied = route?.permission && !can(state, route.permission)
   const publicError = !me(state) && (router.path === "/errors/403" ? "403" : router.path === "/errors/404" ? "404" : null)
   const title = translate(language, signedOut ? "Signed out" : locked ? "Lock screen" : denied ? "Error 403" : route ? titleOf(route, ctx) : "Page not found")
+  const seoTitle = !signedOut && !locked && !denied ? frontdeskSeoTitle(router.path, language) : undefined
   const crumbs = (route?.crumbs?.(ctx) ?? [{ label: title }]).map((crumb) => ({ ...crumb, label: translate(language, crumb.label) }))
 
   let page: React.ReactNode
@@ -73,9 +75,9 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   )
 
   return (
-    <Direction dir={dir} onDirChange={(next) => actions.setAppearance({ dir: next })} data-frontdesk="" className="min-h-svh bg-background [font-family:var(--font-sans,ui-sans-serif,system-ui,sans-serif)] text-foreground antialiased">
+    <Direction dir={dir} onDirChange={(next) => actions.setAppearance({ dir: next })} data-frontdesk="" lang={language} className="min-h-svh bg-background [font-family:var(--font-sans,ui-sans-serif,system-ui,sans-serif)] text-foreground antialiased">
       <style href="fd-appearance" precedence="default">{appearanceStyles}</style>
-      <PageEffects title={title} workspaceName={state.settings.name} />
+      <PageEffects title={title} workspaceName={state.settings.name} documentTitle={seoTitle} />
       <AskSlot endpoint={askEndpoint}>
         <PageErrorBoundary resetKey={router.path}>{page}</PageErrorBoundary>
       </AskSlot>

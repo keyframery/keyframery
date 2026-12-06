@@ -18,6 +18,7 @@ import type {
 } from "./data"
 import { count } from "./format"
 import { t, translate, type Message } from "./i18n"
+import { inMailbox } from "./mail-data"
 
 export type Theme = "light" | "dark" | "system"
 export type SidebarStyle = "inset" | "floating" | "plain"
@@ -170,6 +171,24 @@ function findRequiredRow<T extends { id: string }>(rows: T[], id: string, label:
   const row = rows.find((entry) => entry.id === id)
   if (!row) throw new Error(recordMessage(language, "{record} could not be found.", label))
   return row
+}
+
+/** Scope errors read in the person's language; Ask and every other caller hit the same checks. */
+function scopeError(state: State, key: Message) {
+  return new Error(t(state.appearance.language, key))
+}
+
+/** Mail verbs only reach threads in the active member's own mailbox. */
+function requireMailbox(state: State, ids: Iterable<string>) {
+  const email = activeMember(state).email
+  for (const id of ids) {
+    if (!inMailbox(findRequiredRow(state.mailThreads, id, "Conversation", state.appearance.language), email)) throw scopeError(state, "This conversation isn’t in your mailbox.")
+  }
+}
+
+/** Chat verbs only reach conversations the active member belongs to. */
+function requireMembership(state: State, conversation: { memberIds: string[] }) {
+  if (!conversation.memberIds.includes(activeMember(state).id)) throw scopeError(state, "You aren’t a member of this conversation.")
 }
 
 function withRow<K extends Collection>(state: State, key: K, row: Row<K>) {
@@ -523,8 +542,10 @@ function useActions(apply: Apply, get: () => State) {
         apply({ type: draft.draft ? "mail/draft" : "mail/send", id, collection: "mailThreads" }, (state) => {
           const thread = state.mailThreads.find((row) => row.id === id)
           if (draft.threadId && !thread) throw new Error("This conversation no longer exists.")
+          if (thread) requireMailbox(state, [id])
+          const previousParticipants = thread?.folder === "drafts" ? [] : thread?.participants ?? []
           const row: MailThread = {
-            id, subject: draft.subject, participants: [...new Set([...participants, ...(thread?.participants ?? [])])],
+            id, subject: draft.subject, participants: [...new Set([...participants, ...previousParticipants])],
             folder: draft.draft ? "drafts" : thread && thread.folder !== "drafts" ? thread.folder : "sent",
             labelIds: draft.labelIds ?? thread?.labelIds ?? [], starred: thread?.starred ?? false, unread: false,
             updatedAt: message.at,
@@ -537,31 +558,45 @@ function useActions(apply: Apply, get: () => State) {
       },
       moveMail(ids: string | string[], folder: Exclude<MailFolderId, "starred">) {
         const selected = new Set(Array.isArray(ids) ? ids : [ids])
-        apply({ type: "mail/move", collection: "mailThreads" }, (state) => ({
-          ...state, mailThreads: state.mailThreads.map((row) => selected.has(row.id) ? { ...row, folder } : row),
-        }), "mail:write")
+        apply({ type: "mail/move", collection: "mailThreads" }, (state) => {
+          requireMailbox(state, selected)
+          return { ...state, mailThreads: state.mailThreads.map((row) => selected.has(row.id) ? { ...row, folder } : row) }
+        }, "mail:write")
         toaster.success(folder === "trash" ? "Moved to trash" : "Mail moved")
       },
       markMailRead(ids: string | string[], read = true) {
         const selected = new Set(Array.isArray(ids) ? ids : [ids])
-        apply({ type: "mail/read", collection: "mailThreads" }, (state) => ({
-          ...state, mailThreads: state.mailThreads.map((row) => selected.has(row.id) && row.unread === read ? { ...row, unread: !read } : row),
-        }), "mail:read")
+        apply({ type: "mail/read", collection: "mailThreads" }, (state) => {
+          requireMailbox(state, selected)
+          return { ...state, mailThreads: state.mailThreads.map((row) => selected.has(row.id) && row.unread === read ? { ...row, unread: !read } : row) }
+        }, "mail:read")
       },
       starMail(id: string, starred: boolean) {
-        return mail.save("star", id, (row) => ({ ...row, starred }))
+        return mail.save("star", id, (row, state) => {
+          requireMailbox(state, [id])
+          return { ...row, starred }
+        })
       },
-      labelMail(ids: string | string[], labelIds: string[]) {
+      labelMail(ids: string | string[], labelIds: string[], mode: "replace" | "add" | "remove" = "replace") {
         const selected = new Set(Array.isArray(ids) ? ids : [ids])
         apply({ type: "mail/label", collection: "mailThreads" }, (state) => {
+          requireMailbox(state, selected)
           for (const id of labelIds) requireRow(state.mailLabels, id, "Label")
-          return { ...state, mailThreads: state.mailThreads.map((row) => selected.has(row.id) ? { ...row, labelIds: [...new Set(labelIds)] } : row) }
+          const labels = new Set(labelIds)
+          return { ...state, mailThreads: state.mailThreads.map((row) => {
+            if (!selected.has(row.id)) return row
+            if (mode === "remove") return { ...row, labelIds: row.labelIds.filter((id) => !labels.has(id)) }
+            return { ...row, labelIds: mode === "add" ? [...new Set([...row.labelIds, ...labels])] : [...labels] }
+          }) }
         }, "mail:write")
         toaster.success("Labels saved")
       },
       deleteMail(ids: string | string[]) {
         const selected = new Set(Array.isArray(ids) ? ids : [ids])
-        apply({ type: "mail/delete", collection: "mailThreads" }, (state) => ({ ...state, mailThreads: state.mailThreads.filter((item) => !selected.has(item.id)) }), "mail:write")
+        apply({ type: "mail/delete", collection: "mailThreads" }, (state) => {
+          requireMailbox(state, selected)
+          return { ...state, mailThreads: state.mailThreads.filter((item) => !selected.has(item.id)) }
+        }, "mail:write")
         toaster.success("Mail deleted")
       },
       createChannel: channel.create, updateChannel: channel.update, deleteChannel: channel.remove,
@@ -570,6 +605,8 @@ function useActions(apply: Apply, get: () => State) {
         const state = get()
         const member = requireRow(state.team, otherId, "Member")
         const actor = activeMember(state)
+        if (member.id === actor.id) throw scopeError(state, "Choose a teammate other than yourself.")
+        if (member.status !== "active") throw scopeError(state, "This teammate can’t receive messages.")
         const existing = state.directMessages.find((row) => row.memberIds.length === 2 && row.memberIds.includes(otherId) && row.memberIds.includes(actor.id))
         return (existing ?? dm.create({ name: member.name, memberIds: [actor.id, otherId], messages: [], unread: 0 })).id
       },
@@ -612,9 +649,15 @@ function useActions(apply: Apply, get: () => State) {
           const row = requireRow(state[key], conversationId, "Conversation")
           if (!row.memberIds.includes(memberId)) throw new Error("Join this conversation to react.")
           const message = requireRow(row.messages, messageId, "Message")
-          const members = message.reactions.find((reaction) => reaction.emoji === emoji)?.memberIds ?? []
-          const next = members.includes(memberId) ? members.filter((id) => id !== memberId) : [...members, memberId]
-          const reactions = [...message.reactions.filter((reaction) => reaction.emoji !== emoji), ...(next.length ? [{ emoji, memberIds: next }] : [])]
+          // Chips keep their place; a new emoji goes at the end and an emptied one drops out.
+          const existing = message.reactions.some((reaction) => reaction.emoji === emoji)
+          const reactions = existing
+            ? message.reactions.flatMap((reaction) => {
+              if (reaction.emoji !== emoji) return [reaction]
+              const next = reaction.memberIds.includes(memberId) ? reaction.memberIds.filter((id) => id !== memberId) : [...reaction.memberIds, memberId]
+              return next.length ? [{ ...reaction, memberIds: next }] : []
+            })
+            : [...message.reactions, { emoji, memberIds: [memberId] }]
           return withRow(state, key, { ...row, messages: row.messages.map((item) => item.id === messageId ? { ...item, reactions } : item) })
         }, "chat:write")
       },
@@ -622,6 +665,7 @@ function useActions(apply: Apply, get: () => State) {
         const key = get().channels.some((row) => row.id === id) ? "channels" : "directMessages"
         apply({ type: "chat/read", id, collection: key }, (state) => {
           const row = requireRow(state[key], id, "Conversation")
+          requireMembership(state, row)
           return row.unread ? withRow(state, key, { ...row, unread: 0, lastReadAt: nowIso() }) : state
         }, "chat:read")
       },
