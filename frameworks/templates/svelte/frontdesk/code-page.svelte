@@ -2,6 +2,7 @@
   /* The two-step code after a password, and the code that verifies a new email. */
   import { ArrowLeft } from "@lucide/svelte"
   import { withSource } from "@ui-sdk/svelte/observe"
+  import { untrack } from "svelte"
 
   import { Button } from "$lib/components/keyframery/button"
   import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "$lib/components/keyframery/otp-input"
@@ -24,13 +25,26 @@
   const router = useRouter()
   let challenge = $derived(router.query.get("challenge") ?? "")
   let preview = $derived(!challenge && store.state.session?.memberId === demoMember.id && !store.state.session.locked)
-  let member = $derived(preview ? demoMember : auth.challengeMember(store.state, challenge, kind))
+  let challengeRevision = $state(0)
+  let member = $derived.by(() => {
+    void challengeRevision
+    return preview ? demoMember : auth.challengeMember(store.state, challenge, kind)
+  })
   let emailCode = $derived(kind === "verify-email")
   let code = $state("")
   let error = $state<string | null>(null)
   let busy = $state(false)
   let resendIn = $state(30)
   let resending = $state(false)
+
+  $effect(() => {
+    code = ""
+    error = null
+    busy = false
+    resending = false
+    resendIn = 30
+    if (challenge) return auth.watchChallenge(challenge, () => { challengeRevision = untrack(() => challengeRevision) + 1 })
+  })
 
   $effect(() => {
     if (resendIn <= 0) return
@@ -48,7 +62,9 @@
     }
     busy = true
     const source = currentAgentSource()
-    const result = await auth.verifyCode(store.state, challenge, value, kind)
+    const token = challenge
+    const result = await auth.verifyCode(store.state, token, value, kind)
+    if (token !== challenge) return
     busy = false
     if (!result.ok) {
       error = t(result.error)
@@ -62,7 +78,9 @@
   async function resend() {
     if (!preview) {
       resending = true
-      const result = await auth.resendCode(store.state, challenge, kind)
+      const token = challenge
+      const result = await auth.resendCode(store.state, token, kind)
+      if (token !== challenge) return
       resending = false
       if (!result.ok) {
         error = t(result.error)

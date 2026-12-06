@@ -79,6 +79,7 @@ export interface AuthService {
   register(state: State, email: string): Promise<Result>
   issueVerification(memberId: string): string
   challengeMember(state: State, token: string, kind: ChallengeKind): Member | undefined
+  watchChallenge(token: string, onChange: () => void): () => void
   verifyCode(state: State, token: string, code: string, kind: "two-step" | "verify-email"): Promise<Result<{ memberId: string }>>
   resendCode(state: State, token: string, kind: "two-step" | "verify-email"): Promise<Result>
   requestReset(state: State, email: string): Promise<Result<{ token?: string }>>
@@ -91,10 +92,15 @@ const challengeLifetime: Record<ChallengeKind, number> = { "two-step": 5, "verif
 
 export function createMockAuthService(): AuthService {
   const challenges = new Map<string, Challenge>()
+  const changes = new EventTarget()
+  function revoke(token: string) {
+    challenges.delete(token)
+    changes.dispatchEvent(new Event(token))
+  }
   function issue(memberId: string, kind: ChallengeKind) {
     const now = Date.now()
     for (const [token, challenge] of challenges) {
-      if (challenge.expiresAt <= now || (challenge.memberId === memberId && challenge.kind === kind)) challenges.delete(token)
+      if (challenge.expiresAt <= now || (challenge.memberId === memberId && challenge.kind === kind)) revoke(token)
     }
     const token = globalThis.crypto.randomUUID()
     challenges.set(token, { memberId, kind, expiresAt: now + challengeLifetime[kind] * 60_000, misses: 0 })
@@ -126,6 +132,21 @@ export function createMockAuthService(): AuthService {
     },
     issueVerification: (memberId) => issue(memberId, "verify-email"),
     challengeMember,
+    watchChallenge(token, onChange) {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      function refresh() {
+        clearTimeout(timer)
+        const remaining = (challenges.get(token)?.expiresAt ?? 0) - Date.now()
+        if (remaining > 0) timer = setTimeout(refresh, remaining)
+        onChange()
+      }
+      changes.addEventListener(token, refresh)
+      refresh()
+      return () => {
+        clearTimeout(timer)
+        changes.removeEventListener(token, refresh)
+      }
+    },
     async verifyCode(state, token, code, kind) {
       await wait()
       const member = challengeMember(state, token, kind)
@@ -136,12 +157,12 @@ export function createMockAuthService(): AuthService {
         const challenge = challenges.get(token)!
         challenge.misses += 1
         if (challenge.misses === 5) {
-          challenges.delete(token)
+          revoke(token)
           return { ok: false, error: "Too many tries. Request a new code." }
         }
         return { ok: false, error: "That code isn't right. Check it and try again." }
       }
-      challenges.delete(token)
+      revoke(token)
       return { ok: true, memberId: member.id }
     },
     async resendCode(state, token, kind) {
@@ -149,6 +170,7 @@ export function createMockAuthService(): AuthService {
       if (!challengeMember(state, token, kind)) return { ok: false, error: "This request has expired. Sign in again to get a new code." }
       const challenge = challenges.get(token)!
       challenges.set(token, { ...challenge, expiresAt: Date.now() + challengeLifetime[kind] * 60_000 })
+      changes.dispatchEvent(new Event(token))
       return { ok: true }
     },
     async requestReset(state, email) {
@@ -160,7 +182,7 @@ export function createMockAuthService(): AuthService {
       await wait()
       const member = challengeMember(state, token, "reset")
       if (!member) return { ok: false, error: "This link has expired. Ask for a new one." }
-      challenges.delete(token)
+      revoke(token)
       return { ok: true, email: member.email }
     },
     async unlock(state, password) {
