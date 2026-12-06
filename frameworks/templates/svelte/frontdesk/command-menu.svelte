@@ -54,7 +54,9 @@
     const tr = (label: string) => translate(language(), label)
     const go = (to: string) => () => router.navigate(to)
     const items = nav.flatMap(({ items }) => items)
-    const pages: Row[] = router.routes.filter((route) => route.pattern !== "/verify" && !route.pattern.includes(":") && router.canOpen(route.pattern)).map((route) => {
+    const pages: Row[] = router.routes.filter(({ pattern, deferred }) =>
+      !deferred && pattern !== "/verify" && !pattern.includes(":") && router.canOpen(pattern),
+    ).map((route) => {
       const item = items.find(({ to }) => to === route.pattern)
       const title = titleOf(route, { params: {}, query: new URLSearchParams() })
       return { value: `page:${route.pattern}`, label: tr(title), keywords: [title, route.pattern], icon: item?.icon, run: go(route.pattern) }
