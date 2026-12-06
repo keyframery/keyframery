@@ -1592,7 +1592,13 @@ export function createActions(apply: Apply, get: () => State) {
       toaster.success("Workspace plan changed")
     },
     checkoutPlan(planId: string, interval: Subscription["interval"]) {
-      const id = newId("receipt")
+      const year = nowIso().slice(2, 4)
+      const receiptNumber = new RegExp(`^LK-${year}-(\\d+)$`)
+      const taken = get().billingHistory.flatMap(({ id }) => {
+        const match = receiptNumber.exec(id)
+        return match ? [Number(match[1])] : []
+      })
+      const id = `LK-${year}-${String(Math.max(0, ...taken) + 1).padStart(2, "0")}`
       let receipt!: seed.BillingReceipt
       apply({ type: "billing/checkout", id, collection: "billingHistory" }, (state) => {
         const plan = requireRow(state.plans, planId, "Plan")
