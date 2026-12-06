@@ -1,6 +1,8 @@
 <script lang="ts" module>
   import type { Component } from "svelte"
 
+  import AnalyticsDashboard from "./dashboard-analytics.svelte"
+  import { analyticsReport } from "./dashboard-analytics"
   import DashboardPending from "./dashboard-pending.svelte"
   import OverviewDashboard from "./dashboard-overview.svelte"
   import { overviewReport } from "./dashboard-overview"
@@ -20,7 +22,7 @@
   /* Each view and its CSV report. Analytics, Sales and Revenue are phase (b) of the port. */
   const VIEWS: Record<DashboardView, { component: Component<any>; report: (state: State, period: Period, months: RevenuePeriod) => ReportRow[] }> = {
     overview: { component: OverviewDashboard, report: (state, period) => overviewReport(state, period) },
-    analytics: { component: DashboardPending, report: () => [] },
+    analytics: { component: AnalyticsDashboard, report: analyticsReport },
     sales: { component: DashboardPending, report: () => [] },
     revenue: { component: DashboardPending, report: () => [] },
   }
