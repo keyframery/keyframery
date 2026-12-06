@@ -5,6 +5,7 @@ export { default as LabelledField } from "./labelled-field.svelte"
 export { default as Choice } from "./choice.svelte"
 export { default as WorkspaceMark } from "./workspace-mark.svelte"
 export { default as PersonAvatar } from "./person-avatar.svelte"
+export { default as PeopleStack } from "./people-stack.svelte"
 export { default as InlineLink } from "./inline-link.svelte"
 
 export const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
