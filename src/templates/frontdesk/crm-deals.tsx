@@ -94,6 +94,7 @@ function useBoardHeight() {
     const board = ref.current
     const main = board?.closest("main")
     if (!board || !main) return
+    const scroller = main.closest<HTMLElement>("[data-fd-scroll]")
     let frame = 0
     const fit = () => {
       cancelAnimationFrame(frame)
@@ -102,12 +103,12 @@ function useBoardHeight() {
         const viewport = board.querySelector("[data-slot=kanban-viewport]")
         if (!body || !viewport) return
         const box = body.getBoundingClientRect()
-        const mainBox = main.getBoundingClientRect()
         // Everything under the column list: the column and board padding, the page's bottom padding and the shell's margin.
         const below = viewport.getBoundingClientRect().bottom - box.bottom
           + parseFloat(getComputedStyle(main).paddingBottom)
-          + document.documentElement.scrollHeight - (mainBox.bottom + window.scrollY)
-        const height = Math.max(288, Math.floor(window.innerHeight - (box.top + window.scrollY) - below))
+        const top = box.top + (scroller?.scrollTop ?? window.scrollY)
+        const bottom = scroller?.getBoundingClientRect().bottom ?? window.innerHeight
+        const height = Math.max(288, Math.floor(bottom - top - below))
         board.style.setProperty("--kanban-list-height", `${height}px`)
       })
     }

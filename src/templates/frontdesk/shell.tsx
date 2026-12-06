@@ -40,6 +40,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils"
 
 import { HeaderAccount, ShortcutsDialog, SidebarAccount, SignOutDialog, WorkspaceSwitcher } from "./account"
+import { useAsk } from "./ask"
 import { AppearanceDrawer } from "./appearance"
 import { CommandMenu } from "./command-menu"
 import { count as formatCount } from "./format"
@@ -57,6 +58,10 @@ const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
 export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.ReactNode }) {
   const { state } = useStore()
   const a = state.appearance
+  const { enabled: dockAsk } = useAsk()
+  const { path } = useRouter()
+  const scroller = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [path])
   /* A rail by default between tablet and laptop widths; a column above. Nothing is remembered. */
   const [collapsed, setCollapsed] = React.useState(a.layout === "compact")
   React.useEffect(() => {
@@ -78,7 +83,7 @@ export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.R
         data-skin={a.skin}
         data-cards={a.cards}
         data-density={a.density}
-        style={densityVars(a)}
+        style={{ ...densityVars(a), "--fd-ask-dock": dockAsk ? "calc(3.75rem + env(safe-area-inset-bottom, 0px))" : "0px" } as React.CSSProperties}
         className={cn(
           "group/shell min-h-svh w-full text-foreground",
           /* Inset: the sidebar sits on the shell's tone and the page is a raised sheet. */
@@ -89,15 +94,20 @@ export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.R
         <AppSidebar />
         <SidebarInset
           render={<div />}
+          ref={scroller}
+          data-fd-scroll={dockAsk ? "" : undefined}
           className={cn(
             "flex min-h-svh min-w-0 flex-col",
+            /* Keep the page above the launcher, including while it scrolls. */
+            dockAsk && "h-[calc(100dvh-var(--fd-ask-dock))] min-h-0! overflow-y-auto overscroll-contain scroll-pt-16 scroll-pb-4 md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:h-[calc(100dvh-var(--fd-ask-dock)-0.5rem)]",
+
             "md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:my-2 md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:me-2 md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:min-h-[calc(100svh-1rem)]",
             "md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:rounded-[14px] md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] md:dark:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:shadow-[0_0_0_1px_rgb(255_255_255/0.07)]",
           )}
         >
           <Header crumbs={crumbs} />
           <div className="flex min-w-0 flex-1">
-            <main id="content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[var(--fd-content-width)] flex-1 px-[var(--fd-page-x)] pt-[var(--fd-page-top)] pb-16 outline-none">
+            <main id="content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[var(--fd-content-width)] flex-1 px-[var(--fd-page-x)] pt-[var(--fd-page-top)] pb-16 outline-none group-has-[[data-fd-scroll]]/shell:pb-5">
               <Replay>{children}</Replay>
             </main>
           </div>
@@ -221,6 +231,7 @@ function AppSidebar() {
       aria-label={t("Main navigation")}
       className={cn(
         "sticky top-0 h-svh max-md:not-data-mobile:hidden data-mobile:fixed data-mobile:h-svh",
+        "rtl:h-[calc(100dvh-var(--fd-ask-dock))] rtl:data-mobile:h-[calc(100dvh-var(--fd-ask-dock))] rtl:group-data-[sidebar-style=floating]/shell:not-data-mobile:h-[calc(100dvh-var(--fd-ask-dock)-0.5rem)]",
         "rtl:data-mobile:right-0 rtl:data-mobile:left-auto rtl:data-mobile:translate-x-[calc(100%+48px)] rtl:data-mobile:data-open:translate-x-0",
         "rtl:not-data-mobile:shadow-[inset_1px_0_0_rgb(0_0_0/0.07)] dark:rtl:not-data-mobile:shadow-[inset_1px_0_0_rgb(255_255_255/0.07)]",
         "group-data-[sidebar-style=inset]/shell:not-data-mobile:bg-transparent group-data-[sidebar-style=inset]/shell:not-data-mobile:shadow-none",
@@ -365,16 +376,20 @@ function Header({ crumbs }: { crumbs: Crumb[] }) {
   const sidebar = useSidebar()
   const t = useT()
   const horizontal = state.appearance.layout === "horizontal" && !sidebar.isMobile
+  const { enabled: dockAsk } = useAsk()
+  const header = React.useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = React.useState(false)
   React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10)
+    const scroller = header.current?.closest("[data-fd-scroll]")
+    const target = scroller ?? window
+    const onScroll = () => setScrolled((scroller?.scrollTop ?? window.scrollY) > 10)
     onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
+    target.addEventListener("scroll", onScroll, { passive: true })
+    return () => target.removeEventListener("scroll", onScroll)
+  }, [dockAsk])
 
   return (
-    <div className="sticky top-0 z-20">
+    <div ref={header} className="sticky top-0 z-20">
       <header
         data-scrolled={scrolled ? "" : undefined}
         className={cn(
