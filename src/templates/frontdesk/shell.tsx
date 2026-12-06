@@ -217,13 +217,22 @@ function AppSidebar() {
   const t = useT()
   const groups = useNavigation()
   const activeGroup = groups.find((group) => group.items.some(({ to }) => isActive(router.path, to))) ?? groups[0]
-  const [chosen, setChosen] = React.useState<NavGroup["label"]>()
-  React.useEffect(() => setChosen(undefined), [router.path])
-
-  const group = groups.find(({ label }) => label === chosen) ?? activeGroup
+  const [selection, setSelection] = React.useState<{ path: string; label?: NavGroup["label"] }>()
+  const groupLabel = selection?.path === router.path ? selection.label : activeGroup?.label
+  const group = groups.find(({ label }) => label === groupLabel)
+  const choose = (label?: NavGroup["label"]) => setSelection({ path: router.path, label })
+  const navRef = React.useRef<HTMLDivElement>(null)
   const isRail = sidebar.collapsed && !sidebar.isMobile
   const isTwoColumn = state.appearance.layout === "two-column" && !sidebar.isMobile && !isRail
   const hidden = state.appearance.layout === "horizontal" && !sidebar.isMobile
+  React.useLayoutEffect(() => {
+    if (hidden || isRail || (sidebar.isMobile && !sidebar.openMobile)) return
+    const frame = requestAnimationFrame(() => {
+      const active = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+      active?.scrollIntoView({ block: "nearest", inline: "nearest" })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [router.path, groupLabel, hidden, isRail, sidebar.isMobile, sidebar.openMobile])
   if (hidden) return null
 
   return (
@@ -243,27 +252,27 @@ function AppSidebar() {
       <SidebarHeader className="h-auto px-2 pt-2 pb-1">
         <WorkspaceSwitcher />
       </SidebarHeader>
-      {isTwoColumn && group ? (
+      {isTwoColumn && (group ?? activeGroup) ? (
         <div className="flex min-h-0 flex-1 border-t border-border">
           <div className="flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-e border-border py-2">
             {groups.map((entry) => (
               <Tooltip key={entry.label}>
-                <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label={t(entry.label)} aria-pressed={entry.label === group.label} className="aria-pressed:bg-foreground/10" onClick={() => setChosen(entry.label)} />}>
+                <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label={t(entry.label)} aria-pressed={entry.label === (group ?? activeGroup)?.label} className="aria-pressed:bg-foreground/10" onClick={() => choose(entry.label)} />}>
                   <entry.icon {...icon} />
                 </TooltipTrigger>
                 <TooltipContent side={state.appearance.dir === "rtl" ? "left" : "right"}>{t(entry.label)}</TooltipContent>
               </Tooltip>
             ))}
           </div>
-          <SidebarContent className="pt-2">
+          <SidebarContent ref={navRef} className="min-h-0 scroll-py-2 pt-2">
             <SidebarGroup>
-              <SidebarGroupLabel>{t(group.label)}</SidebarGroupLabel>
-              <SidebarMenu>{group.items.map((item) => <NavEntry key={item.to} item={item} />)}</SidebarMenu>
+              <SidebarGroupLabel>{t((group ?? activeGroup).label)}</SidebarGroupLabel>
+              <SidebarMenu>{(group ?? activeGroup).items.map((item) => <NavEntry key={item.to} item={item} />)}</SidebarMenu>
             </SidebarGroup>
           </SidebarContent>
         </div>
       ) : (
-        <SidebarContent className={cn("pt-2", isRail && "gap-1")}>
+        <SidebarContent ref={navRef} className={cn("min-h-0 gap-2 scroll-py-2 pt-2", isRail && "gap-1")}>
           {isRail ? (
             <SidebarMenu>
               {groups.map((group) => (
@@ -271,7 +280,7 @@ function AppSidebar() {
               ))}
             </SidebarMenu>
           ) : groups.map((group) => (
-            <NavigationGroup key={group.label} group={group} active={group === activeGroup} />
+            <NavigationGroup key={group.label} group={group} open={group.label === groupLabel} onOpenChange={(open) => choose(open ? group.label : undefined)} />
           ))}
         </SidebarContent>
       )}
@@ -282,12 +291,10 @@ function AppSidebar() {
   )
 }
 
-function NavigationGroup({ group, active }: { group: NavGroup; active: boolean }) {
+function NavigationGroup({ group, open, onOpenChange }: { group: NavGroup; open: boolean; onOpenChange(open: boolean): void }) {
   const t = useT()
-  const [open, setOpen] = React.useState(active || group.label === "Dashboards" || group.label === "Apps")
-  React.useEffect(() => { if (active) setOpen(true) }, [active])
   return (
-    <SidebarGroup collapsible open={open} onOpenChange={setOpen}>
+    <SidebarGroup collapsible open={open} onOpenChange={onOpenChange}>
       <SidebarGroupLabel>{t(group.label)}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>{group.items.map((item) => <NavEntry key={item.to} item={item} />)}</SidebarMenu>
