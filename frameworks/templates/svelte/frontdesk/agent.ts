@@ -218,15 +218,27 @@ function createBridge() {
     modelContext?: { registerTool(tool: WebTool, options: { signal: AbortSignal }): Promise<void> }
   }).modelContext
   for (const tool of sdk.tools) {
+    const description = tool.name === "query"
+      ? "Finds components on the current page by text, list name or kind. List items can be paged with from."
+      : tool.name === "snapshot"
+        ? "Lists the components on the current page, their labels, values, actions and confirmation requirements."
+        : tool.description
     context?.registerTool({
       ...tool,
+      description,
       annotations: {
         readOnlyHint: tool.name === "snapshot", untrustedContentHint: true, consequentialHint: tool.name === "act",
       },
       async execute(input, { signal } = {}) {
         try {
           if (tool.name === "act") return await act(input as ActInput, signal)
-          if (tool.name === "query") return await query(input as QueryInput, signal)
+          if (tool.name === "query") {
+            if (signal?.aborted || lifetimeSignal.aborted) return cancelledQuery
+            // The public SDK query has no signal for restoring sections during traversal.
+            const request = input as QueryInput
+            if (request?.closed) return { error: "Frontdesk WebMCP queries can read the current view. Use snapshot to list its controls." }
+            return await query(request, signal)
+          }
           return signal?.aborted || lifetimeSignal.aborted ? cancelledQuery : agent.snapshot()
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)
