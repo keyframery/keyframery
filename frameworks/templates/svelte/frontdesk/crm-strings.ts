@@ -1,17 +1,7 @@
 /* The CRM pages' and the create-deal wizard's words, in Spanish and Arabic ([es, ar]). Sample records stay as they are.
    `{name}` marks a value `fill` puts in. */
 
-import { count } from "./format"
-import type { Message } from "./i18n"
-
-export type Translate = (key: Message) => string
-
-/** Puts values into a translated sentence: fill(t("Deactivate {name}?"), { name }). */
-export const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match))
-
-/** "1 contact" or "12 contacts", from a key for one and a key for many, each holding `{count}`. */
-export const counted = (t: Translate, n: number, one: Message, many: Message) => fill(t(n === 1 ? one : many), { count: count(n) })
+export { counted, fill, type Translate } from "./format"
 
 export const crmStrings = {
   "No contacts match these filters": ["Ningún contacto coincide con estos filtros", "لا توجد جهات اتصال تطابق هذه الفلاتر"],
@@ -73,6 +63,18 @@ export const crmStrings = {
   "Save changes": ["Guardar cambios", "حفظ التغييرات"],
   "Specialty": ["Especialidad", "التخصص"],
   "Location": ["Ubicación", "الموقع"],
+  "All notes": ["Todas las notas", "كل الملاحظات"],
+  "Last contact": ["Último contacto", "آخر تواصل"],
+  "Lifetime value": ["Valor de por vida", "القيمة مدى الحياة"],
+  "Renewal": ["Renovación", "تجديد"],
+  "Physician owner": ["Médico propietario", "طبيب مالك"],
+  "Clinical lead": ["Responsable clínico", "مسؤول الشؤون السريرية"],
+  "Training": ["Capacitación", "تدريب"],
+  "Operations director": ["Director de operaciones", "مدير العمليات"],
+  "Multi-site": ["Varias sedes", "متعدد الفروع"],
+  "Scheduling coordinator": ["Coordinador de citas", "منسق المواعيد"],
+  "Billing manager": ["Responsable de facturación", "مسؤول الفوترة"],
+  "Front desk lead": ["Responsable de recepción", "مسؤول الاستقبال"],
   "Open deals": ["Negocios abiertos", "الصفقات المفتوحة"],
   "The company could not be deleted.": ["No se pudo eliminar la empresa.", "تعذّر حذف الشركة."],
   "Add company": ["Añadir empresa", "إضافة شركة"],

@@ -9,7 +9,7 @@
   import { cn } from "$lib/utils"
 
   import type { Member } from "./data"
-  import { date } from "./format"
+  import { count, date } from "./format"
   import { translate, useT } from "./i18n"
   import { icon, PersonAvatar } from "./kit"
   import ImportDialog from "./settings-import-dialog.svelte"
@@ -36,8 +36,8 @@
   <CardHeader class="max-sm:has-data-[slot=card-action]:grid-cols-1">
     <CardTitle>{t("Members")}</CardTitle>
     <CardDescription>
-      {t("{count} members").replace("{count}", String(fd.team.length))}
-      {#if Number.isFinite(seats)} · {t("{count} seats available").replace("{count}", String(seats))}{/if}
+      {t("{count} members").replace("{count}", count(fd.team.length, language))}
+      {#if Number.isFinite(seats)} · {t("{count} seats available").replace("{count}", count(seats, language))}{/if}
     </CardDescription>
     {#if writable}
       <CardAction class="flex flex-wrap gap-2 max-sm:col-start-1 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-self-start">

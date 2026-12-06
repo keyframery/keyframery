@@ -1,4 +1,5 @@
-import { useLanguage } from "./i18n"
+import { localeForLanguage } from "./format"
+import { useLanguage, type Language } from "./i18n"
 
 const strings = {
   "Browse, organize and share workspace files.": ["Explora, organiza y comparte archivos del espacio de trabajo.", "تصفّح ملفات مساحة العمل ونظّمها وشاركها."],
@@ -74,14 +75,14 @@ export function useFilesText() {
 const sizeUnits = ["byte", "kilobyte", "megabyte", "gigabyte"] as const
 
 /** 1.9 kB, 39 MB, in the chosen language's digits and unit names. */
-export function formatSize(language: string, bytes: number) {
+export function formatSize(language: Language, bytes: number) {
   let value = Math.max(0, bytes)
   let unit = 0
   while (value >= 1000 && unit < sizeUnits.length - 1) {
     value /= 1000
     unit += 1
   }
-  return new Intl.NumberFormat(language, { style: "unit", unit: sizeUnits[unit], unitDisplay: unit ? "short" : "long", maximumFractionDigits: value < 10 && unit ? 1 : 0 }).format(value)
+  return new Intl.NumberFormat(localeForLanguage(language), { style: "unit", unit: sizeUnits[unit], unitDisplay: unit ? "short" : "long", maximumFractionDigits: value < 10 && unit ? 1 : 0 }).format(value)
 }
 
 export function useFileSize() {
