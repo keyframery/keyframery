@@ -12,13 +12,14 @@ import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
 import { dealWizardRoutes } from "./deal-wizard-routes"
 import { faqRoutes } from "./faq-routes"
+import { feedRoutes } from "./feed-routes"
 import { filesRoutes } from "./files-routes"
 import { helpCenterRoutes } from "./help-center-routes"
 import { hiringRoutes } from "./hiring-routes"
 import { invoicesRoutes } from "./invoices-routes"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
-import { placeholder, records } from "./placeholder"
+import { placeholder } from "./placeholder"
 import { projectsRoutes } from "./projects-routes"
 import { rolesRoutes } from "./roles-routes"
 import { page, type RouteDef } from "./router.svelte"
@@ -27,7 +28,6 @@ import { tasksRoutes } from "./tasks-routes"
 import { ticketsRoutes } from "./tickets-routes"
 import { usersRoutes } from "./users-routes"
 
-export const feedRoutes: RouteDef[] = records("/team/feed", "Feed", "Feed entry", "team:read")
 export const pricingRoutes: RouteDef[] = [
   placeholder("/pricing", "Pricing"),
   placeholder("/checkout", "Checkout", { permission: "billing:write" }),
