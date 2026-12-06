@@ -3,6 +3,8 @@
 import { type Cents, type Iso, type Language, NOW } from "./data"
 
 const locales = { en: "en-US", es: "es-ES", ar: "ar-u-nu-arab" } satisfies Record<Language, string>
+export const localeForLanguage = (language: Language) => locales[language]
+
 const currency = { style: "currency", currency: "USD" } as const
 
 function makeFormats(language: Language) {

@@ -1,5 +1,7 @@
 "use client"
 
+import { localeForLanguage } from "./format"
+
 import { withSource } from "@ui-sdk/react/observe"
 import { FileText, Pencil, Pin, Plus, Search } from "lucide-react"
 import * as React from "react"
@@ -35,7 +37,7 @@ export const notesRoutes: RouteDef[] = [
 const notePath = (id: string) => `/notes/${encodeURIComponent(id)}`
 
 const timestamp = (value: string, language: Language) =>
-  new Intl.DateTimeFormat(language, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value))
+  new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(value))
 
 function NotesPage() {
   const { state, actions } = useStore()

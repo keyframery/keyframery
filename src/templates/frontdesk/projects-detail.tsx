@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 
 import type { Project, Task, WorkspaceFile } from "./data"
 import { ErrorPage } from "./errors"
+import { localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PeopleStack, PersonAvatar } from "./kit"
 import { ProjectDate, projectPath, ProjectProgress, ProjectStatus } from "./projects-kit"
@@ -158,7 +159,7 @@ function ProjectFiles({ files, folderId }: { files: WorkspaceFile[]; folderId?: 
   const ui = useT()
   const router = useRouter()
   const language = useLanguage()
-  const size = new Intl.NumberFormat(language, { style: "unit", unit: "kilobyte", maximumFractionDigits: 1 })
+  const size = new Intl.NumberFormat(localeForLanguage(language), { style: "unit", unit: "kilobyte", maximumFractionDigits: 1 })
   const folderPath = folderId && `/files/folders/${encodeURIComponent(folderId)}`
   return (
     <Card className="min-w-0 gap-3">

@@ -13,6 +13,7 @@ import { EventCalendar, type CalendarEvent, type CalendarChange, type View } fro
 
 import { iso, NOW, type Calendar, type CalendarEvent as EventRecord } from "./data"
 import { ErrorPage } from "./errors"
+import { localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -138,9 +139,9 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
   const calendarChoices = calendars.map(({ id, name, color }) => ({ id, label: name, color }))
   const upcoming = events.filter((item) => Date.parse(item.end) > NOW)
     .sort((left, right) => Date.parse(left.start) - Date.parse(right.start)).slice(0, 3)
-  const when = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: zone })
-  const time = new Intl.DateTimeFormat(language, { timeStyle: "short", timeZone: zone })
-  const allDayDate = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" })
+  const when = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: zone })
+  const time = new Intl.DateTimeFormat(localeForLanguage(language), { timeStyle: "short", timeZone: zone })
+  const allDayDate = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: "UTC" })
 
   function saveEvent(_: readonly CalendarEvent[], details: CalendarChange) {
     const { mutation } = details
@@ -197,7 +198,7 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
               events={events} calendars={calendarChoices} onEventsChange={saveEvent}
               defaultVisibleCalendarIds={calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id)}
               defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false} eventLimit={2}
-              locale={language} timeZone={zone} initialScrollTime="08:00"
+              locale={localeForLanguage(language)} timeZone={zone} initialScrollTime="08:00"
               density={state.appearance.density} editable={can(state, "calendar:write") && calendars.length > 0}
               getEventId={() => `event-${crypto.randomUUID()}`}
               className="rounded-lg [--event-calendar-accent:var(--fd-swatch,var(--primary))] [--event-calendar-surface:var(--card)] dark:[--event-calendar-accent:var(--fd-accent,var(--primary))]"
@@ -259,8 +260,8 @@ function EventPage({ id }: { id: string }) {
   const record = asCalendarEvent(event, new Map())
   const date = eventCivilRange(record, zone).start
   const attendees = state.team.filter((person) => event.attendeeIds.includes(person.id))
-  const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: "full", timeZone: event.allDay ? "UTC" : zone })
-  const dateTime = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: zone })
+  const dateFormat = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "full", timeZone: event.allDay ? "UTC" : zone })
+  const dateTime = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "medium", timeStyle: "short", timeZone: zone })
   const eventStart = new Date(event.start)
   const eventEnd = new Date(Date.parse(event.end) - (event.allDay ? 1 : 0))
   const dateLabel = event.allDay ? dateFormat.formatRange(eventStart, eventEnd) : dateTime.formatRange(eventStart, eventEnd)

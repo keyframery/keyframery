@@ -19,6 +19,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 
 import { boardColumns, TODAY, type Board, type Task } from "./data"
 import { ErrorPage } from "./errors"
+import { localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, linkLook, PageHeader, pageStack, PeopleStack } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -41,7 +42,7 @@ function TaskDate({ task }: { task: Task }) {
   const language = useLanguage()
   if (!task.dueAt) return <span className="text-muted-foreground">—</span>
   const overdue = task.status !== "done" && Date.parse(task.dueAt.slice(0, 10)) < TODAY
-  const label = new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(task.dueAt))
+  const label = new Intl.DateTimeFormat(localeForLanguage(language), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(task.dueAt))
   return <time dateTime={task.dueAt} className={overdue ? "text-destructive" : "text-muted-foreground"}>{label}</time>
 }
 

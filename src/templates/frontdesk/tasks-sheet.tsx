@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea"
 
 import type { Attachment, Board, Task, TaskStatus } from "./data"
 import { useFileSize } from "./files-strings"
+import { localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PersonAvatar } from "./kit"
 import { ATTACHMENT_SIZE_LIMIT, ATTACHMENTS_PER_TASK, can, localUrl, toaster, useStore } from "./store"
@@ -31,7 +32,7 @@ const priorityOptions = [
 ] as const
 function LocalDate({ value, className }: { value: string; className?: string }) {
   const language = useLanguage()
-  const label = new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value))
+  const label = new Intl.DateTimeFormat(localeForLanguage(language), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value))
   return <time dateTime={value} className={className}>{label}</time>
 }
 

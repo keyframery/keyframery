@@ -1,9 +1,11 @@
 "use client"
 
+import { usePart } from "@ui-sdk/react/primitive"
 import { Activity, BanknoteArrowUp, CalendarDays, ChartNoAxesCombined, FileText, Phone, Trophy } from "lucide-react"
 
-import { ChartBar } from "@/components/primitives/chart"
-import { ChartCursor, ChartGrid, ChartMarks, ChartPlot, ChartTooltip, ChartXAxis, ChartYAxis } from "@/components/ui/chart"
+import { chart } from "@/components/core/chart"
+import { ChartBar, ChartTick } from "@/components/primitives/chart"
+import { ChartCursor, ChartGrid, ChartMarks, ChartPlot, ChartTooltip, ChartXAxis } from "@/components/ui/chart"
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 
 import { TODAY } from "./data"
@@ -94,6 +96,8 @@ export function SalesDashboard({ period }: { period: Period }) {
     { label: t("Weighted forecast"), value: data.weightedForecast, format: format.money, comparison: t("Through the next two months"), icon: Activity },
   ]
 
+  const stageLabelGutter = state.appearance.language === "ar" ? "mr-20 sm:mr-24" : "mr-12 sm:mr-16"
+
   return (
     <section aria-label={t("CRM / Sales")} className={dashboardStack}>
       <Metrics label={t("Sales metrics")} items={stats} />
@@ -112,10 +116,10 @@ export function SalesDashboard({ period }: { period: Period }) {
               const stage = data.stages[index]
               return stage ? `${label} · ${format.number(stage.deals)}` : label
             }}
-            formatTick={format.compactMoney}
+            formatTick={state.appearance.language === "ar" ? (cents) => format.compact(cents / 100) : format.compactMoney}
           >
-            <ChartYAxis />
-            <ChartPlot className="me-12 sm:me-16">
+            <StageAxis />
+            <ChartPlot className={stageLabelGutter}>
               <ChartGrid />
               <ChartCursor />
               <ChartMarks>
@@ -125,7 +129,7 @@ export function SalesDashboard({ period }: { period: Period }) {
                   return (
                     <ChartBar key={key} value={key} className="bg-[color:var(--fd-stage-color)]!"
                       style={{ "--fd-stage-color": `color-mix(in oklab, var(--chart-1) ${55 + index * 15}%, var(--card))` } as React.CSSProperties}>
-                      <bdi aria-hidden className="absolute start-full top-1/2 ms-2 -translate-y-1/2 whitespace-nowrap text-xs font-medium tabular-nums">
+                      <bdi aria-hidden className="absolute left-full top-1/2 ml-2 -translate-y-1/2 whitespace-nowrap text-xs font-medium tabular-nums">
                         {format.compactMoney(stage.total)}
                       </bdi>
                     </ChartBar>
@@ -134,7 +138,7 @@ export function SalesDashboard({ period }: { period: Period }) {
               </ChartMarks>
               <ChartTooltip />
             </ChartPlot>
-            <ChartXAxis className="me-12 sm:me-16" />
+            <ChartXAxis className={stageLabelGutter} />
           </SeriesChart>
         </Panel>
         <Panel title={t("Sales leaderboard")} description={t("Booked revenue by owner in this period")}>
@@ -190,4 +194,16 @@ export function SalesDashboard({ period }: { period: Period }) {
       </div>
     </section>
   )
+}
+
+/** Stage names stay in one text run so Arabic letters join and the deal count reads in order. */
+function StageAxis() {
+  return usePart(chart, "y-axis", {}, {
+    className: "relative grid min-h-0 min-w-0 [grid-area:y] pr-3 text-end",
+    children: ({ ticks }) => ticks.map(({ key, label }) => (
+      <ChartTick key={key} axis="y" value={key} className="justify-self-end text-[11px] leading-[1.3] text-muted-foreground tabular-nums">
+        <bdi>{label}</bdi>
+      </ChartTick>
+    )),
+  }, "div")
 }

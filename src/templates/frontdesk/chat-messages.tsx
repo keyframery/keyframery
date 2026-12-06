@@ -1,5 +1,7 @@
 "use client"
 
+import { localeForLanguage } from "./format"
+
 import { ArrowUp, MessageSquare, SmilePlus } from "lucide-react"
 import * as React from "react"
 
@@ -42,7 +44,7 @@ export function ChatMessages({ conversation, root, target, unread = 0, canPost }
     ? [root, ...conversation.messages.filter((message) => message.replyToId === root.id)]
     : conversation.messages.filter((message) => !message.replyToId)
   const [firstUnreadId] = React.useState(() => unread > 0 ? messages[Math.max(0, messages.length - unread)]?.id : undefined)
-  const day = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" })
+  const day = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "medium", timeZone: "UTC" })
 
   React.useEffect(() => {
     if (!target) return
@@ -101,7 +103,7 @@ function TimelineDivider({ children, unread = false }: { children: React.ReactNo
 function replyCount(t: (key: Message) => string, language: ReturnType<typeof useLanguage>, count: number) {
   return count === 1
     ? t("1 reply")
-    : t("{count} replies").replace("{count}", new Intl.NumberFormat(language).format(count))
+    : t("{count} replies").replace("{count}", new Intl.NumberFormat(localeForLanguage(language)).format(count))
 }
 
 function MessageRow({ conversation, message, replies, canPost, inThread }: {
@@ -117,7 +119,7 @@ function MessageRow({ conversation, message, replies, canPost, inThread }: {
   const t = useT()
   const author = state.team.find((person) => person.id === message.authorId)
   const actor = me(state)?.id
-  const time = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(message.at))
+  const time = new Intl.DateTimeFormat(localeForLanguage(language), { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(message.at))
   const threadHref = `${conversationPath(conversation)}?thread=${encodeURIComponent(message.id)}`
   const canOpenThread = !inThread && (canPost || replies.length > 0)
   const react = (emoji: string) => actions.reactToMessage(conversation.id, message.id, emoji)
@@ -144,12 +146,12 @@ function MessageRow({ conversation, message, replies, canPost, inThread }: {
                   variant={selected ? "default" : "ghost"}
                   className={cn("h-7 gap-1.5 rounded-full bg-accent/55 px-2 text-[12px]", selected && "text-[var(--chart-1)] ring-1 ring-inset ring-[var(--chart-1)]")}
                   aria-pressed={selected}
-                  aria-label={`${label ? t(label) : reaction.emoji} · ${new Intl.NumberFormat(language).format(reaction.memberIds.length)}`}
+                  aria-label={`${label ? t(label) : reaction.emoji} · ${new Intl.NumberFormat(localeForLanguage(language)).format(reaction.memberIds.length)}`}
                   disabled={!canPost}
                   onClick={() => react(reaction.emoji)}
                 >
                   <span aria-hidden>{reaction.emoji}</span>
-                  <bdi aria-hidden>{new Intl.NumberFormat(language).format(reaction.memberIds.length)}</bdi>
+                  <bdi aria-hidden>{new Intl.NumberFormat(localeForLanguage(language)).format(reaction.memberIds.length)}</bdi>
                 </Button>
               )
             })}
