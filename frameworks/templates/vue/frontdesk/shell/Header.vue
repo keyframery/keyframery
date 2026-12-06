@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PanelTop, Search, SlidersHorizontal } from "@lucide/vue"
+import { Button as ButtonPart } from "@ui-sdk/vue/button"
 import { computed, ref, watch } from "vue"
 
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/keyframery/breadcrumb"
@@ -55,7 +56,11 @@ const headerClass = cn(
       <Button v-if="horizontal" variant="ghost" size="icon" :aria-label="t('Toggle the sidebar')" :aria-expanded="!sidebar.collapsed.value" @click="sidebar.toggle()">
         <PanelTop v-bind="icon" />
       </Button>
-      <SidebarTrigger v-else :aria-label="t('Toggle the sidebar')" class="rtl:[&_svg]:-scale-x-100" />
+      <SidebarTrigger v-else :aria-label="t('Toggle the sidebar')" class="rtl:[&_svg]:-scale-x-100">
+          <template #render="{ props, children }">
+            <ButtonPart v-bind="props"><component :is="children" /></ButtonPart>
+          </template>
+        </SidebarTrigger>
       <Separator orientation="vertical" class="mx-1 h-4 self-center" />
       <Breadcrumb class="min-w-0 flex-1">
         <BreadcrumbList class="flex-nowrap">
