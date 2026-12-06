@@ -1,8 +1,277 @@
 "use client"
 
-import { placeholder, records } from "./placeholder"
+import { isISODate } from "@ui-sdk/core/date"
+import { CalendarDays, Clock3, MapPin, UsersRound } from "lucide-react"
+import * as React from "react"
 
-export const calendarRoutes = [
-  ...records("/calendar", "Calendar", "Event", "calendar:read"),
-  placeholder("/calendar/calendars/:id", "Calendar", { permission: "calendar:read" }),
+import { civilAt, isTimeZone } from "@/components/core/event-calendar-date"
+import { eventCivilRange } from "@/components/core/event-calendar-layout"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { EventCalendar, type CalendarEvent, type CalendarChange, type View } from "@/components/ui/event-calendar"
+
+import { iso, NOW, type Calendar, type CalendarEvent as EventRecord } from "./data"
+import { ErrorPage } from "./errors"
+import { useLanguage, useT } from "./i18n"
+import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
+import { linkProps, useRouter, type RouteDef } from "./router"
+import { can, me, useStore } from "./store"
+
+const calendarStrings = {
+  "Schedule clinic calls and team events.": ["Programa llamadas con clínicas y eventos del equipo.", "جدول مكالمات العيادات وفعاليات الفريق."],
+  "Calendars": ["Calendarios", "التقاويم"],
+  "All calendars": ["Todos los calendarios", "جميع التقاويم"],
+  "Upcoming": ["Próximos eventos", "الفعاليات القادمة"],
+  "No upcoming events.": ["No hay próximos eventos.", "لا توجد فعاليات قادمة."],
+  "Show in calendar": ["Ver en el calendario", "عرض في التقويم"],
+  "Details": ["Detalles", "التفاصيل"],
+  "All day": ["Todo el día", "طوال اليوم"],
+  "Attendees": ["Asistentes", "الحاضرون"],
+  "No attendees.": ["No hay asistentes.", "لا يوجد حاضرون."],
+} as const
+
+function useCalendarCopy() {
+  const language = useLanguage()
+  return (key: keyof typeof calendarStrings) => language === "en" ? key : calendarStrings[key][language === "es" ? 0 : 1]
+}
+
+const views: readonly View[] = ["month", "week", "day", "agenda"]
+
+function calendarZone(zone: string) {
+  return isTimeZone(zone) ? zone : "UTC"
+}
+
+function asCalendarEvent(event: EventRecord, people: Map<string, string>): CalendarEvent {
+  const fields = {
+    id: event.id, title: event.title, calendarId: event.calendarId, location: event.location,
+    description: event.description, guests: event.attendeeIds.map((id) => ({ id, label: people.get(id) ?? id })),
+  }
+  return event.allDay
+    ? { ...fields, allDay: true, start: event.start.slice(0, 10), end: event.end.slice(0, 10) }
+    : { ...fields, allDay: false, start: event.start, end: event.end }
+}
+
+/* The calendar's card palette follows categories. Frontdesk uses one color per calendar,
+   so set the same card variables without adding a second calendar choice to the editor. */
+function eventColorStyles(calendars: Calendar[], events: readonly CalendarEvent[]) {
+  return calendars.map(({ id, color }) => {
+    if (!/^var\(--chart-[1-5]\)$/.test(color)) return ""
+    const keys = events.filter((event) => event.calendarId === id && /^[\w-]+$/.test(event.id))
+      .map((event) => `[data-slot="event-calendar-event"][data-event-id="${event.id}"]`)
+    if (!keys.length) return ""
+    return `[data-fd-schedule] :is(${keys.join(",")}) {
+      --ec-color: ${color};
+      --ec-fill: color-mix(in oklab, var(--event-calendar-surface,var(--background)), var(--ec-color) var(--ec-mix));
+    }`
+  }).join("\n")
+}
+
+/* The bundled editor also renders fields that have no matching Frontdesk record fields. */
+const calendarEditorStyles = `
+body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
+  :is(div:has(> [aria-label="Category"]), label:has(> input[name="url"])) { display: none }
+body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
+  div:has(> [aria-label="Calendar"]) { grid-column: 1 / -1 }
+`
+
+function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSearchParams }) {
+  const { state, actions } = useStore()
+  const router = useRouter()
+  const t = useT()
+  const copy = useCalendarCopy()
+  const language = useLanguage()
+  const calendar = state.calendars.find((item) => item.id === calendarId)
+  const calendars = calendar ? [calendar] : state.calendars
+  const zone = calendarZone(state.settings.timezone)
+  const date = query.get("date") ?? ""
+  const view = views.find((item) => item === query.get("view")) ?? "month"
+  const anchor = isISODate(date) ? date : civilAt(NOW, zone)
+  const member = me(state)
+  const people = React.useMemo(() => new Map(state.team.map(({ id, name }) => [id, name])), [state.team])
+  const events = React.useMemo(() => state.events
+    .filter((item) => !calendarId || item.calendarId === calendarId)
+    .map((item) => asCalendarEvent(item, people)), [calendarId, people, state.events])
+  const removed = React.useRef<EventRecord>(undefined)
+  const calendarChoices = calendars.map(({ id, name, color }) => ({ id, label: name, color }))
+  const upcoming = events.filter((item) => Date.parse(item.end) > NOW)
+    .sort((left, right) => Date.parse(left.start) - Date.parse(right.start)).slice(0, 3)
+  const when = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: zone })
+  const time = new Intl.DateTimeFormat(language, { timeStyle: "short", timeZone: zone })
+  const allDayDate = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" })
+
+  function saveEvent(_: readonly CalendarEvent[], details: CalendarChange) {
+    const { mutation } = details
+    try {
+      if (mutation.kind === "remove") {
+        const before = state.events.find((event) => event.id === mutation.id)
+        actions.deleteEvent(mutation.id)
+        removed.current = before
+        return
+      }
+      const { id, after } = mutation
+      const calendarId = after.calendarId || calendars[0]?.id
+      if (!calendarId || !calendars.some((item) => item.id === calendarId)) throw new Error("Choose a calendar.")
+      if ((mutation.kind === "move" || mutation.kind === "resize") && after.allDay === mutation.before.allDay) {
+        actions.moveEvent(id, after.start, after.end, calendarId)
+        return
+      }
+      const changes = {
+        title: after.title, start: after.start, end: after.end, allDay: after.allDay,
+        description: after.description ?? "", location: after.location, calendarId,
+      }
+      if (mutation.kind === "create") {
+        const restored = removed.current?.id === id ? removed.current : undefined
+        actions.createEvent({ createdBy: member?.id ?? "", attendeeIds: member ? [member.id] : [], ...restored, ...changes, id })
+        if (restored) removed.current = undefined
+      } else {
+        actions.updateEvent(id, changes)
+      }
+    } catch {
+      details.cancel()
+    }
+  }
+
+  if (calendarId && !calendar) return <ErrorPage code="404" />
+  return (
+    <div className={pageStack}>
+      <PageHeader title={calendar ? <bdi>{calendar.name}</bdi> : t("Calendar")}
+        description={calendar ? undefined : copy("Schedule clinic calls and team events.")}
+        back={calendar ? { to: "/calendar", label: t("Calendar") } : undefined} />
+      <div className="grid min-w-0 items-start gap-[var(--fd-section)] xl:grid-cols-[minmax(0,1fr)_13rem]">
+        <Card className="min-w-0 [--card-padding:0.875rem] sm:[--card-padding:1rem]">
+          <CardContent className="min-w-0" data-fd-schedule="">
+            <style>{calendarEditorStyles + eventColorStyles(calendars, events)}</style>
+            <EventCalendar
+              key={`${calendarId ?? "all"}/${anchor}/${view}`}
+              events={events} calendars={calendarChoices} onEventsChange={saveEvent}
+              defaultVisibleCalendarIds={calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id)}
+              defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false}
+              locale={language} timeZone={zone} initialScrollTime="08:00"
+              density={state.appearance.density} editable={can(state, "calendar:write") && calendars.length > 0}
+              getEventId={() => `event-${crypto.randomUUID()}`}
+              className="rounded-lg [--event-calendar-accent:var(--fd-swatch,var(--primary))] [--event-calendar-surface:var(--card)] dark:[--event-calendar-accent:var(--fd-accent,var(--primary))]"
+            />
+          </CardContent>
+        </Card>
+        <aside className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-1" aria-label={copy("Calendars")}>
+          <Card className="[--card-gap:0.625rem] [--card-padding:0.875rem]">
+            <CardHeader><CardTitle render={<h2 />}>{copy("Calendars")}</CardTitle></CardHeader>
+            <CardContent>
+              <nav aria-label={copy("Calendars")} className="flex flex-col gap-0.5">
+                {[{ id: "", name: copy("All calendars"), color: "" }, ...state.calendars].map((item) => {
+                  const active = (calendarId ?? "") === item.id
+                  const to = item.id ? `/calendar/calendars/${item.id}` : "/calendar"
+                  return <Button key={item.id} variant={active ? "default" : "ghost"} size="sm"
+                    className={active ? "justify-start" : "justify-start bg-none! shadow-none! dark:bg-none! dark:shadow-none!"}
+                    render={<a {...linkProps(router, to)} aria-current={active ? "page" : undefined} />}>
+                    <span className="grid size-4 shrink-0 place-items-center">
+                      {item.color ? <span aria-hidden className="size-2 rounded-full" style={{ background: item.color }} />
+                        : <CalendarDays {...icon} />}
+                    </span>
+                    <bdi className="truncate">{item.name}</bdi>
+                  </Button>
+                })}
+              </nav>
+            </CardContent>
+          </Card>
+          <Card className="[--card-gap:0.375rem] [--card-padding:0.875rem]">
+            <CardHeader><CardTitle render={<h2 />}>{copy("Upcoming")}</CardTitle></CardHeader>
+            <CardContent>
+              {upcoming.length ? <ul className="divide-y divide-border">
+                {upcoming.map((item) => <li key={item.id} className="grid min-w-0 py-2 first:pt-1 last:pb-0">
+                  <InlineLink to={`/calendar/${item.id}`} className="block w-fit max-w-full whitespace-normal text-start">
+                    <bdi>{item.title}</bdi>
+                  </InlineLink>
+                  <span className="text-xs text-muted-foreground" dir="auto">
+                    {item.allDay ? allDayDate.format(new Date(item.start)) : `${when.format(new Date(item.start))}, ${time.format(new Date(item.start))}`}
+                  </span>
+                </li>)}
+              </ul> : <p className="text-xs text-muted-foreground">{copy("No upcoming events.")}</p>}
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function EventPage({ id }: { id: string }) {
+  const { state } = useStore()
+  const router = useRouter()
+  const t = useT()
+  const copy = useCalendarCopy()
+  const language = useLanguage()
+  const event = state.events.find((item) => item.id === id)
+  if (!event) return <ErrorPage code="404" />
+  const calendar = state.calendars.find((item) => item.id === event.calendarId)
+  const zone = calendarZone(state.settings.timezone)
+  const record = asCalendarEvent(event, new Map())
+  const date = eventCivilRange(record, zone).start
+  const attendees = state.team.filter((person) => event.attendeeIds.includes(person.id))
+  const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: "full", timeZone: event.allDay ? "UTC" : zone })
+  const dateTime = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: zone })
+  const eventStart = new Date(event.start)
+  const eventEnd = new Date(Date.parse(event.end) - (event.allDay ? 1 : 0))
+  const dateLabel = event.allDay ? dateFormat.formatRange(eventStart, eventEnd) : dateTime.formatRange(eventStart, eventEnd)
+  const schedule = `/calendar?view=day&date=${date}`
+  return (
+    <div className={pageStack}>
+      <PageHeader title={<bdi>{event.title}</bdi>} back={{ to: "/calendar", label: t("Calendar") }}
+        actions={<Button render={<a {...linkProps(router, schedule)} />}><CalendarDays {...icon} />{copy("Show in calendar")}</Button>} />
+      <div className="grid min-w-0 items-start gap-[var(--fd-section)] lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.52fr)]">
+        <Card>
+          <CardHeader><CardTitle render={<h2 />}>{copy("Details")}</CardTitle></CardHeader>
+          <CardContent className="grid min-w-0 gap-4 text-[13px]">
+            <div className="flex items-start gap-2.5">
+              <Clock3 {...icon} className="mt-0.5 shrink-0 text-muted-foreground" />
+              <div className="grid gap-0.5">
+                <span className="font-medium" dir="auto">{dateLabel}</span>
+                <span className="text-xs text-muted-foreground" dir="auto">{event.allDay ? copy("All day") : zone.replaceAll("_", " ")}</span>
+              </div>
+            </div>
+            {calendar && <div className="flex items-center gap-2.5">
+              <CalendarDays {...icon} className="shrink-0 text-muted-foreground" />
+              <InlineLink to={`/calendar/calendars/${calendar.id}`}><CalendarName calendar={calendar} /></InlineLink>
+            </div>}
+            {event.location && <div className="flex items-start gap-2.5">
+              <MapPin {...icon} className="mt-0.5 shrink-0 text-muted-foreground" /><bdi>{event.location}</bdi>
+            </div>}
+            {event.description && <p className="wrap-anywhere whitespace-pre-wrap border-t border-border pt-4 text-muted-foreground" dir="auto">{event.description}</p>}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle render={<h2 />} className="flex items-center gap-2">
+            <UsersRound {...icon} className="text-muted-foreground" />{copy("Attendees")}
+          </CardTitle></CardHeader>
+          <CardContent>
+            {attendees.length > 0 ? <ul className="grid gap-3">
+              {attendees.map((person) => <li key={person.id} className="flex min-w-0 items-center gap-2.5">
+                <PersonAvatar person={person} />
+                <div className="grid min-w-0">
+                  <bdi className="truncate text-[13px] font-medium">{person.name}</bdi>
+                  <bdi className="truncate text-xs text-muted-foreground">{person.title}</bdi>
+                </div>
+              </li>)}
+            </ul> : <p className="text-[13px] text-muted-foreground">{copy("No attendees.")}</p>}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+function CalendarName({ calendar }: { calendar: Calendar }) {
+  return <Badge variant="secondary" className="gap-1.5">
+    <span aria-hidden className="size-1.5 rounded-full" style={{ background: calendar.color }} /><bdi>{calendar.name}</bdi>
+  </Badge>
+}
+
+const calendarCrumb = { label: "Calendar", to: "/calendar" }
+export const calendarRoutes: RouteDef[] = [
+  { pattern: "/calendar", title: "Calendar", permission: "calendar:read", render: ({ query }) => <CalendarPage query={query} /> },
+  { pattern: "/calendar/calendars/:id", title: "Calendar", permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Calendar" }],
+    render: ({ params, query }) => <CalendarPage calendarId={params.id} query={query} /> },
+  { pattern: "/calendar/:id", title: "Event", permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Event" }],
+    render: ({ params }) => <EventPage id={params.id} /> },
 ]

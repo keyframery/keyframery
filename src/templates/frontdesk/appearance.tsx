@@ -227,10 +227,15 @@ function AppearanceChoice<K extends ChoiceField>({ field, title, hint, options }
 
 const STORAGE_KEY = "keyframery:frontdesk:appearance"
 
-export function useRememberAppearance() {
+/** Restores and saves the appearance. `visitLanguage` (a page's `?lang=`) applies for this visit only:
+    the saved preference keeps the language the person chose, unless they change it during the visit. */
+export function useRememberAppearance(visitLanguage: Appearance["language"] | null = null) {
   const { state, actions } = useStore()
   const { value: motion } = usePreference(frontdeskMotion)
   const [ready, setReady] = React.useState(false)
+  const current = React.useRef(state.appearance)
+  current.current = state.appearance
+  const visit = React.useRef<{ forced: Pick<Appearance, "language" | "dir">; saved: Pick<Appearance, "language" | "dir"> } | null>(null)
 
   React.useEffect(() => {
     try {
@@ -265,8 +270,23 @@ export function useRememberAppearance() {
   }, [actions])
 
   React.useEffect(() => {
+    if (!ready || !visitLanguage) return
+    const { language, dir } = current.current
+    if (language === visitLanguage) return
+    visit.current = { forced: { language: visitLanguage, dir: visitLanguage === "ar" ? "rtl" : "ltr" }, saved: visit.current?.saved ?? { language, dir } }
+    actions.setAppearance({ language: visitLanguage })
+  }, [ready, visitLanguage, actions])
+
+  React.useEffect(() => {
     if (!ready) return
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ appearance: state.appearance, motion })) } catch { /* Storage is optional. */ }
+    let appearance = state.appearance
+    const override = visit.current
+    if (override) {
+      const same = (side: Pick<Appearance, "language" | "dir">) => appearance.language === side.language && appearance.dir === side.dir
+      if (same(override.forced)) appearance = { ...appearance, ...override.saved }
+      else if (!same(override.saved)) visit.current = null
+    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ appearance, motion })) } catch { /* Storage is optional. */ }
   }, [ready, state.appearance, motion])
 }
 

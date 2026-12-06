@@ -239,6 +239,49 @@ function checkFeedEdit(row: FeedEntry, state: State) {
   throw new Error("You can only manage your own feed posts.")
 }
 
+/** Workspace storage rules. The store enforces them so every caller (a page, Ask, a script) gets the same answer. */
+export const STORAGE_QUOTA = 1_000_000_000
+export const FILE_SIZE_LIMIT = 25_000_000
+export const ATTACHMENT_SIZE_LIMIT = 10_000_000
+export const ATTACHMENTS_PER_TASK = 12
+
+/** Uploaded bytes live in the browser: only blob: and data: URLs are accepted or rendered. */
+export const localUrl = (url?: string) => url && /^(blob:|data:)/.test(url) ? url : undefined
+
+/** Every stored byte counts once: workspace files plus task attachments that aren't links to a file. */
+export function storedItems(state: State) {
+  return [
+    ...state.files.map(({ type, size }) => ({ type, size })),
+    ...state.tasks.flatMap((task) => task.attachments.filter((item) => !item.fileId).map(({ type, size }) => ({ type, size }))),
+  ]
+}
+export const storageUsed = (state: State) => storedItems(state).reduce((total, item) => total + item.size, 0)
+
+function checkStoredBytes(state: State, items: { name: string; size: number; url?: string }[], limit: number) {
+  for (const item of items) {
+    if (!(item.size >= 0)) throw new Error(`${item.name} has no size.`)
+    if (item.size > limit) throw new Error(`${item.name} is larger than ${limit / 1_000_000} MB.`)
+    if (item.url !== undefined && !localUrl(item.url)) throw new Error(`${item.name} must be uploaded from this browser.`)
+  }
+  const added = items.reduce((total, item) => total + item.size, 0)
+  if (storageUsed(state) + added > STORAGE_QUOTA) throw new Error("There is not enough workspace storage for this upload.")
+}
+
+/**
+ * Deleted uploads keep their blob: URL alive, because Ask's per-task Undo can bring the record back and its bytes must
+ * still open. The demo keeps uploads in memory for the visit only; the browser frees every blob when the page closes.
+ * With a real API, delete the stored object here (or after your undo window) instead.
+ */
+function releaseUrls(_state: State, _urls: (string | undefined)[]) {}
+
+/** A board's finished stage is the column named "done", else its last column; reopening uses the first other column. */
+export function completionStages(board: { columns: { id: TaskStatus }[] }) {
+  const done = board.columns.find((column) => column.id === "done") ?? board.columns.at(-1)
+  const open = board.columns.find((column) => column.id !== done?.id)
+  if (!done || !open) throw new Error("This board needs a finished stage and an open stage.")
+  return { done: done.id, open: open.id }
+}
+
 function useActions(apply: Apply, get: () => State) {
   return React.useMemo(() => {
     const language = () => get().appearance.language
@@ -688,15 +731,63 @@ function useActions(apply: Apply, get: () => State) {
           return { ...row, start, end, calendarId: calendarId ?? row.calendarId }
         })
       },
-      createProject: project.create, updateProject: project.update,
+      createProject(draft: Draft<seed.Project>, verb = "create") {
+        const id = draft.id ?? newId("project")
+        const row = { ...draft, id }
+        const boardId = `board-${id}`
+        const folderId = `folder-${id}`
+        apply({ type: `project/${verb}`, id, collection: "projects" }, (state) => {
+          if (state.projects.some((item) => item.id === id) ||
+            state.boards.some((item) => item.id === boardId) ||
+            state.folders.some((item) => item.id === folderId)) {
+            throw new Error("Project already exists.")
+          }
+          return {
+            ...state,
+            projects: [row, ...state.projects],
+            boards: [{ id: boardId, title: row.name, projectId: id, columns: seed.boardColumns, createdAt: row.createdAt }, ...state.boards],
+            folders: [{ id: folderId, name: row.name, projectId: id, ownerId: row.leadId, createdAt: row.createdAt }, ...state.folders],
+          }
+        }, "projects:write")
+        toaster.success("Project created")
+        return row
+      },
+      /* A rename carries to the project's board and root folder while they still share its name. */
+      updateProject(id: string, patch: Patch<seed.Project>) {
+        let result!: seed.Project
+        apply({ type: "project/update", id, collection: "projects" }, (state) => {
+          const before = requireRow(state.projects, id, "Project")
+          result = { ...before, ...patch, id }
+          const name = result.name
+          const renamed = name !== before.name
+          return {
+            ...state,
+            projects: state.projects.map((row) => row.id === id ? result : row),
+            boards: renamed ? state.boards.map((row) => row.projectId === id && row.title === before.name ? { ...row, title: name } : row) : state.boards,
+            folders: renamed ? state.folders.map((row) => row.projectId === id && !row.parentId && row.name === before.name ? { ...row, name } : row) : state.folders,
+          }
+        }, "projects:write")
+        toaster.success("Project saved")
+        return result
+      },
+      /* The project's own board and root folder go with it, so they must be empty first. */
       deleteProject(id: string) {
         apply({ type: "project/delete", id, collection: "projects" }, (state) => {
           requireRow(state.projects, id, "Project")
-          const removeProject = <T extends { projectId?: string }>(rows: T[]) => rows.map((row) => row.projectId === id ? { ...row, projectId: undefined } : row)
+          const boards = state.boards.filter((row) => row.projectId === id)
+          const roots = state.folders.filter((row) => row.projectId === id && !row.parentId)
+          if (boards.some((board) => state.tasks.some((row) => row.boardId === board.id))) {
+            throw new Error("Move or delete this project’s tasks before deleting it.")
+          }
+          if (roots.some((folder) => state.files.some((row) => row.folderId === folder.id) || state.folders.some((row) => row.parentId === folder.id))) {
+            throw new Error("Empty this project’s folder before deleting it.")
+          }
+          const gone = new Set([...boards, ...roots].map((row) => row.id))
+          const unlink = <T extends { projectId?: string }>(rows: T[]) => rows.map((row) => row.projectId === id ? { ...row, projectId: undefined } : row)
           return {
             ...state, projects: state.projects.filter((row) => row.id !== id),
-            boards: removeProject(state.boards), tasks: removeProject(state.tasks), files: removeProject(state.files),
-            folders: removeProject(state.folders), notes: removeProject(state.notes),
+            boards: state.boards.filter((row) => !gone.has(row.id)), folders: unlink(state.folders.filter((row) => !gone.has(row.id))),
+            tasks: unlink(state.tasks), files: unlink(state.files), notes: unlink(state.notes),
           }
         }, "projects:write")
         toaster.success("Project deleted")
@@ -706,7 +797,33 @@ function useActions(apply: Apply, get: () => State) {
         if (get().tasks.some((row) => row.boardId === id)) throw new Error(localize("Move this board’s tasks before deleting it."))
         board.remove(id)
       },
-      createTask: task.create, updateTask: task.update, deleteTask: task.remove,
+      createTask(draft: Draft<seed.Task>, verb?: string) {
+        checkStoredBytes(get(), draft.attachments.filter((item) => !item.fileId), ATTACHMENT_SIZE_LIMIT)
+        return task.create(draft, verb)
+      },
+      updateTask(id: string, patch: Patch<seed.Task>) {
+        const before = requireRow(get().tasks, id, "Task")
+        if (patch.attachments) {
+          const added = patch.attachments.filter((item) => !item.fileId && !before.attachments.some((old) => old.id === item.id))
+          if (patch.attachments.length > ATTACHMENTS_PER_TASK) throw new Error(`A task can hold up to ${ATTACHMENTS_PER_TASK} attachments.`)
+          checkStoredBytes(get(), added, ATTACHMENT_SIZE_LIMIT)
+        }
+        const result = task.update(id, patch)
+        if (patch.attachments) releaseUrls(get(), before.attachments.map((item) => item.url))
+        return result
+      },
+      removeTaskAttachment(id: string, attachmentId: string) {
+        const before = requireRow(get().tasks, id, "Task")
+        const attachment = requireRow(before.attachments, attachmentId, "Attachment")
+        const result = task.save("detach", id, (row) => ({ ...row, attachments: row.attachments.filter((item) => item.id !== attachmentId) }), "Attachment removed")
+        releaseUrls(get(), [attachment.url])
+        return result
+      },
+      deleteTask(id: string) {
+        const before = requireRow(get().tasks, id, "Task")
+        task.remove(id)
+        releaseUrls(get(), before.attachments.map((item) => item.url))
+      },
       moveTask(id: string, status: TaskStatus, position?: number, boardId?: string) {
         return task.save("move", id, (row, state) => {
           const board = requireRow(state.boards, boardId ?? row.boardId, "Board")
@@ -718,7 +835,11 @@ function useActions(apply: Apply, get: () => State) {
         })
       },
       setTaskCompleted(id: string, done: boolean) {
-        return task.save("complete", id, (row) => ({ ...row, status: done ? "done" : "todo", completedAt: done ? row.completedAt ?? nowIso() : undefined }), done ? "Task completed" : "Task reopened")
+        return task.save("complete", id, (row, state) => {
+          const stages = completionStages(requireRow(state.boards, row.boardId, "Board"))
+          if (done ? row.status === stages.done : row.status !== stages.done) return row
+          return { ...row, status: done ? stages.done : stages.open, completedAt: done ? row.completedAt ?? nowIso() : undefined }
+        }, done ? "Task completed" : "Task reopened")
       },
       setTaskChecklistItem(id: string, itemId: string, done: boolean) {
         return task.save("checklist", id, (row) => ({ ...row, checklist: row.checklist.map((item) => item.id === itemId ? { ...item, done } : item) }))
@@ -732,8 +853,10 @@ function useActions(apply: Apply, get: () => State) {
         if (get().folders.some((row) => row.parentId === id) || get().files.some((row) => row.folderId === id)) throw new Error(localize("Empty this folder before deleting it."))
         folder.remove(id)
       },
+      /* A folder takes its new parent's project, and so does everything inside it. */
       moveFolder(id: string, parentId?: string) {
-        return folder.save("move", id, (row, state) => {
+        apply({ type: "folder/move", id, collection: "folders" }, (state) => {
+          requireRow(state.folders, id, "Folder")
           let ancestor = parentId
           const visited = new Set([id])
           while (ancestor) {
@@ -741,21 +864,41 @@ function useActions(apply: Apply, get: () => State) {
             visited.add(ancestor)
             ancestor = requireRow(state.folders, ancestor, "Folder").parentId
           }
-          return { ...row, parentId }
-        }, "Folder moved")
+          const projectId = parentId ? requireRow(state.folders, parentId, "Folder").projectId : undefined
+          const inside = new Set([id])
+          for (let grew = true; grew;) {
+            grew = false
+            for (const row of state.folders) if (row.parentId && inside.has(row.parentId) && !inside.has(row.id)) { inside.add(row.id); grew = true }
+          }
+          return {
+            ...state,
+            folders: state.folders.map((row) => row.id === id ? { ...row, parentId, projectId } : inside.has(row.id) ? { ...row, projectId } : row),
+            files: state.files.map((row) => row.folderId && inside.has(row.folderId) ? { ...row, projectId } : row),
+          }
+        }, "files:write")
+        toaster.success("Folder moved")
+        return requireRow(get().folders, id, "Folder")
       },
       uploadFile(draft: Pick<WorkspaceFile, "name" | "type" | "size" | "folderId" | "projectId" | "url">) {
+        const state = get()
+        checkStoredBytes(state, [draft], FILE_SIZE_LIMIT)
+        const folder = draft.folderId ? requireRow(state.folders, draft.folderId, "Folder") : undefined
         const at = nowIso()
-        return file.create({ ...draft, type: draft.type || "application/octet-stream", createdAt: at, updatedAt: at, ownerId: authorId(), sharedWith: [] }, "upload")
+        return file.create({ ...draft, projectId: folder ? folder.projectId : undefined, type: draft.type || "application/octet-stream", createdAt: at, updatedAt: at, ownerId: authorId(), sharedWith: [] }, "upload")
       },
-      updateFile: file.update, deleteFile: file.remove,
+      updateFile: file.update,
+      deleteFile(id: string) {
+        const before = requireRow(get().files, id, "File")
+        file.remove(id)
+        releaseUrls(get(), [before.url])
+      },
       renameFile(id: string, name: string) {
         return file.save("rename", id, (row) => ({ ...row, name, updatedAt: nowIso() }), "File renamed")
       },
       moveFile(id: string, folderId?: string) {
         return file.save("move", id, (row, state) => {
           const folder = folderId ? requireRow(state.folders, folderId, "Folder") : undefined
-          return { ...row, folderId, projectId: folder?.projectId ?? row.projectId, updatedAt: nowIso() }
+          return { ...row, folderId, projectId: folder ? folder.projectId : undefined, updatedAt: nowIso() }
         }, "File moved")
       },
       shareFile(id: string, sharedWith: WorkspaceFile["sharedWith"]) {

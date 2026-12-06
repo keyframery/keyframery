@@ -51,8 +51,11 @@ function App({ askEndpoint, siteUrl }: { askEndpoint: string | null; siteUrl?: s
   const publicPage = router.path === "/front" || router.path.startsWith("/front/")
   const language = publicPage ? frontdeskLanguage(router.query.get("lang")) : state.appearance.language
   const dir = publicPage ? language === "ar" ? "rtl" : "ltr" : state.appearance.dir
+  // An app page opened with ?lang= shows that language for this visit only; the saved preference is left alone.
+  const queryLanguage = router.query.get("lang")
+  const visitLanguage = !publicPage && (queryLanguage === "en" || queryLanguage === "es" || queryLanguage === "ar") && frontdeskPageTitle(router.path) ? queryLanguage : null
   useApplyAppearance({ ...state.appearance, language, dir })
-  useRememberAppearance()
+  useRememberAppearance(visitLanguage)
   const ctx = { params: router.match?.params ?? {}, query: router.query }
   const bare = route?.layout === "bare"
   const needsAuth = route ? route.auth ?? !bare : true
