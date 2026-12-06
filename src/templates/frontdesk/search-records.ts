@@ -1,4 +1,5 @@
 import type { Message } from "./i18n"
+import { inMailbox } from "./mail-data"
 import type { State } from "./store"
 
 export type SearchRecord = {
@@ -20,6 +21,7 @@ function records<T extends { id: string }>(group: Message, path: string, rows: T
 export function searchRecords(state: State) {
   const company = (id?: string) => state.companies.find((entry) => entry.id === id)?.name ?? id ?? ""
   const plan = (id: string) => state.plans.find((entry) => entry.id === id)?.name ?? id
+  const email = state.team.find((member) => member.id === state.session?.memberId)?.email
   return [
     ...records("Contacts", "/crm/contacts", state.contacts, (row) => row.name, (row) => [row.email, row.title, company(row.companyId)]),
     ...records("Companies", "/crm/companies", state.companies, (row) => row.name, (row) => [row.domain, row.industry]),
@@ -29,7 +31,7 @@ export function searchRecords(state: State) {
     ...records("Invoices", "/billing/invoices", state.invoices, (row) => `${row.number} · ${company(row.companyId)}`, (row) => [row.status, ...row.lineItems.map((line) => line.name)]),
     ...records("Subscriptions", "/billing/subscriptions", state.subscriptions, (row) => `${company(row.companyId)} · ${plan(row.planId)}`, (row) => [row.status, row.interval]),
     ...records("Tickets", "/support/tickets", state.tickets, (row) => `#${row.number} · ${row.subject}`, (row) => [row.status, ...row.messages.map((message) => message.body)]),
-    ...records("Mail", "/mail", state.mailThreads, (row) => row.subject, (row) => [...row.participants, ...row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])]),
+    ...records("Mail", "/mail", state.mailThreads.filter((row) => inMailbox(row, email)), (row) => row.subject, (row) => [...row.participants, ...row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])]),
     ...records("Mail", "/mail", state.mailFolders, (row) => row.name, undefined, (row) => `/mail?folder=${encodeURIComponent(row.id)}`),
     ...records("Mail", "/mail", state.mailLabels, (row) => row.name, undefined, (row) => `/mail?label=${encodeURIComponent(row.id)}`),
     ...records("Chat", "/chat/channels", state.channels, (row) => `#${row.name}`, (row) => [row.description, ...row.messages.map((m) => m.body)]),

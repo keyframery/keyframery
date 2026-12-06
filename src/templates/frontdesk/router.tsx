@@ -247,15 +247,15 @@ export function linkProps(router: Router, to: string, onNavigate?: () => void) {
 
 /** Sets the document title, and on each new page moves focus to its heading, or to the field marked
     `data-page-autofocus` on a page whose point is typing (sign in, the two-step code). Render it once inside the page area. */
-export function PageEffects({ title, storeName }: { title: string; storeName: string }) {
+export function PageEffects({ title, storeName, documentTitle }: { title: string; storeName: string; documentTitle?: string }) {
   const { path, visits } = useRouter()
   React.useEffect(() => {
     const before = document.title
-    document.title = `${title} · ${storeName}`
+    document.title = documentTitle ?? `${title} · ${storeName}`
     return () => {
       document.title = before
     }
-  }, [title, storeName])
+  }, [title, storeName, documentTitle])
   React.useEffect(() => {
     if (visits === 0) return
     const marked = document.querySelector<HTMLElement>("[data-page-autofocus]")

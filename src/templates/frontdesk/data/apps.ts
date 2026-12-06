@@ -61,6 +61,18 @@ export const mailThreads: MailThread[] = Array.from({ length: 36 }, (_, i) => {
   }
 })
 
+// Another teammate's mailbox. Each person sees only their own mail, so this never shows for the demo account.
+mailThreads.push(...[0, 1].map((i): MailThread => {
+  const owner = team[3]
+  const sender = contacts[(i * 7 + 2) % contacts.length]
+  const at = onDay(-i, 10)
+  return {
+    id: `mail-other-${i + 1}`, subject: i ? "Contract questions for Birchline" : "Training slots for next week", participants: [sender.email, owner.email],
+    folder: "inbox", labelIds: [], starred: false, unread: true, updatedAt: at,
+    messages: [{ id: `mail-other-${i + 1}-message-1`, from: sender.email, to: [owner.email], cc: [], bcc: [], at, body: `<p>Hi ${owner.name.split(" ")[0]},</p><p>Could you send the times that still work for our team?</p>`, attachments: [] }],
+  }
+}))
+
 export type ChatReaction = { emoji: string; memberIds: string[] }
 export type ChatMessage = {
   id: string

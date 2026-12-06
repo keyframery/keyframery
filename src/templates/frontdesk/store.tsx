@@ -488,8 +488,9 @@ function useActions(apply: Apply, get: () => State) {
         apply({ type: draft.draft ? "mail/draft" : "mail/send", id, collection: "mailThreads" }, (state) => {
           const thread = state.mailThreads.find((row) => row.id === id)
           if (draft.threadId && !thread) throw new Error("This conversation no longer exists.")
+          const previousParticipants = thread?.folder === "drafts" ? [] : thread?.participants ?? []
           const row: MailThread = {
-            id, subject: draft.subject, participants: [...new Set([...participants, ...(thread?.participants ?? [])])],
+            id, subject: draft.subject, participants: [...new Set([...participants, ...previousParticipants])],
             folder: draft.draft ? "drafts" : thread && thread.folder !== "drafts" ? thread.folder : "sent",
             labelIds: draft.labelIds ?? thread?.labelIds ?? [], starred: thread?.starred ?? false, unread: false,
             updatedAt: message.at,
@@ -516,11 +517,16 @@ function useActions(apply: Apply, get: () => State) {
       starMail(id: string, starred: boolean) {
         return mail.save("star", id, (row) => ({ ...row, starred }))
       },
-      labelMail(ids: string | string[], labelIds: string[]) {
+      labelMail(ids: string | string[], labelIds: string[], mode: "replace" | "add" | "remove" = "replace") {
         const selected = new Set(Array.isArray(ids) ? ids : [ids])
         apply({ type: "mail/label", collection: "mailThreads" }, (state) => {
           for (const id of labelIds) requireRow(state.mailLabels, id, "Label")
-          return { ...state, mailThreads: state.mailThreads.map((row) => selected.has(row.id) ? { ...row, labelIds: [...new Set(labelIds)] } : row) }
+          const labels = new Set(labelIds)
+          return { ...state, mailThreads: state.mailThreads.map((row) => {
+            if (!selected.has(row.id)) return row
+            if (mode === "remove") return { ...row, labelIds: row.labelIds.filter((id) => !labels.has(id)) }
+            return { ...row, labelIds: mode === "add" ? [...new Set([...row.labelIds, ...labels])] : [...labels] }
+          }) }
         }, "mail:write")
         toaster.success("Labels saved")
       },
