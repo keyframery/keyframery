@@ -155,14 +155,20 @@ export function PricingPage({ publicPage = false }: { publicPage?: boolean }) {
       {plans.length > 0 && <PlanComparison plans={plans} />}
       {publicPage && (
         <section aria-labelledby="fd-pricing-questions" className="grid gap-4 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-12">
-          <h2 id="fd-pricing-questions" className="text-lg font-semibold tracking-tight">{t("Billing questions")}</h2>
+          <div className="flex flex-col items-start gap-2">
+            <h2 id="fd-pricing-questions" className="text-lg font-semibold tracking-tight">{t("Billing questions")}</h2>
+            <p className="max-w-xs text-[13px] leading-relaxed text-muted-foreground">{t("What clinics ask before they choose a plan. Anything else is answered in the help center.")}</p>
+            <InlineLink to="/front/help-center" className="text-[13px]">{t("Browse the help center")}</InlineLink>
+          </div>
           <FaqAnswers questions={state.faqs.filter(({ categoryId }) => categoryId === "account-billing")} />
         </section>
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-border px-4 py-3 text-[13px] sm:px-5">
-        <span className="text-muted-foreground">{t("Have a question about your plan?")}</span>
-        <InlineLink to={publicPage ? "/front/help-center" : "/faq"}>{t(publicPage ? "Help center" : "FAQ")}</InlineLink>
-      </div>
+      {!publicPage && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-border px-4 py-3 text-[13px] sm:px-5">
+          <span className="text-muted-foreground">{t("Have a question about your plan?")}</span>
+          <InlineLink to="/faq">{t("FAQ")}</InlineLink>
+        </div>
+      )}
     </div>
   )
 }
