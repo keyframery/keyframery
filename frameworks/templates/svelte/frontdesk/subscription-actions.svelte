@@ -71,10 +71,10 @@
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogClose>{t("Go back")}</AlertDialogClose>
-      <Button variant={pending === "resume" ? "primary" : "destructive"}
+      <AlertDialogClose variant={pending === "resume" ? "primary" : "destructive"}
         data-agent-confirm={choice ? choice.label + " the subscription for " + customer : undefined} onclick={submit}>
         {choice && t(choice.action)}
-      </Button>
+      </AlertDialogClose>
     </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>
