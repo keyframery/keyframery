@@ -83,7 +83,7 @@ const awaiting = computed(() => data.value.awaiting.slice(0, 5).map((ticket) => 
         <StatIcon class="hidden sm:grid"><component :is="Icon" aria-hidden="true" /></StatIcon>
         <StatValue v-slot="{ state: point }" class="text-[24px] sm:text-[28px]">
           <bdi v-if="words" dir="rtl">{{ point.text }}</bdi>
-          <bdi v-else-if="language === 'ar'" dir="ltr" class="tabular-nums">{{ point.text }}</bdi>
+          <bdi v-else-if="language === 'ar'" dir="ltr" class="tabular-nums [unicode-bidi:isolate-override]">{{ point.text }}</bdi>
           <bdi v-else dir="ltr"><Roll :text="point.text" /></bdi>
         </StatValue>
         <StatComparison>{{ detail }}</StatComparison>

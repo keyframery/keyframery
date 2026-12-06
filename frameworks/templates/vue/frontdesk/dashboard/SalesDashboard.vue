@@ -2,7 +2,7 @@
 import { Activity, BanknoteArrowUp, CalendarDays, ChartNoAxesCombined, FileText, Phone, Trophy } from "@lucide/vue"
 import { computed } from "vue"
 
-import { ChartBar, ChartCursor, ChartGrid, ChartMarks, ChartPlot, ChartTick, ChartTooltip, ChartXAxis, ChartYAxis } from "@/components/keyframery/chart"
+import { ChartBar, ChartCursor, ChartGrid, ChartMarks, ChartPlot, ChartTooltip, ChartXAxis } from "@/components/keyframery/chart"
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/keyframery/item"
 
 import { salesData } from "../dashboard-sales"
@@ -10,6 +10,7 @@ import { change, dashboardGrid, dashboardStack, Metrics, NoRecords, Panel, Panel
 import { translate, useLanguage, useT } from "../i18n"
 import { icon, PersonAvatar } from "../kit"
 import { type Period, useStore } from "../store"
+import StageAxis from "./StageAxis.vue"
 
 const ACTIVITY = {
   call: { label: "Call", icon: Phone },
@@ -63,12 +64,7 @@ const recent = computed(() => data.value.activities.slice(0, 5).map((entry) => (
           :format-category="stageCategory"
           :format-tick="stageTick"
         >
-          <ChartYAxis v-slot="{ state: axis }" class="text-end">
-            <!-- Keep each stage name and count in one bidi text run. -->
-            <ChartTick v-for="{ key, label } in axis.ticks" :key="key" axis="y" :value="key">
-              <bdi>{{ label }}</bdi>
-            </ChartTick>
-          </ChartYAxis>
+          <StageAxis />
           <ChartPlot :class="stageLabelGutter">
             <ChartGrid />
             <ChartCursor />
