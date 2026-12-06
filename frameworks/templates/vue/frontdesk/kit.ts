@@ -4,6 +4,7 @@ export { default as Choice } from "./kit/Choice.vue"
 export { default as InlineLink } from "./kit/InlineLink.vue"
 export { default as LabelledField } from "./kit/LabelledField.vue"
 export { default as PageHeader } from "./kit/PageHeader.vue"
+export { default as PeopleStack } from "./kit/PeopleStack.vue"
 export { default as PersonAvatar } from "./kit/PersonAvatar.vue"
 export { default as WorkspaceMark } from "./kit/WorkspaceMark.vue"
 
