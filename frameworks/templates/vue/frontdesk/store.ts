@@ -141,13 +141,17 @@ export function sameRestoreScope(before: State, current: State) {
 }
 type Apply = (action: Action, update: (state: State) => State, permission?: Permission) => void
 
+// Associate feedback with immutable snapshots without adding the visit language to persisted state.
+const feedbackLanguages = new WeakMap<State, () => Language>()
+const feedbackLanguage = (state: State) => feedbackLanguages.get(state)?.() ?? state.appearance.language
+
 const nowIso = () => seed.iso(Math.max(Date.now(), seed.NOW))
 /** A new record id, like `deal-line-3f2a…`. Pages use it for rows they build before a write (a deal's line items). */
 export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 const emailAddress = (email: string) => email.trim().toLowerCase()
 const activeMember = (state: State) => {
   const member = me(state)
-  if (!member || state.session?.locked) throw new Error(t(state.appearance.language, "Sign in to make this change."))
+  if (!member || state.session?.locked) throw new Error(t(feedbackLanguage(state), "Sign in to make this change."))
   return member
 }
 
@@ -186,14 +190,14 @@ function findRequiredRow<T extends { id: string }>(rows: T[], id: string, label:
 
 /** Scope errors read in the person's language; Ask and every other caller hit the same checks. */
 function scopeError(state: State, key: Message) {
-  return new Error(t(state.appearance.language, key))
+  return new Error(t(feedbackLanguage(state), key))
 }
 
 /** Mail verbs only reach threads in the active member's own mailbox. */
 function requireMailbox(state: State, ids: Iterable<string>) {
   const email = activeMember(state).email
   for (const id of ids) {
-    if (!inMailbox(findRequiredRow(state.mailThreads, id, "Conversation", state.appearance.language), email)) throw scopeError(state, "This conversation isn’t in your mailbox.")
+    if (!inMailbox(findRequiredRow(state.mailThreads, id, "Conversation", feedbackLanguage(state)), email)) throw scopeError(state, "This conversation isn’t in your mailbox.")
   }
 }
 
@@ -203,7 +207,7 @@ function requireMembership(state: State, conversation: { memberIds: string[] }) 
 }
 
 /** An error in the workspace language. */
-const fail = (state: State, key: StoreMessage, vars?: Record<string, string | number>) => new Error(storeText(state.appearance.language, key, vars))
+const fail = (state: State, key: StoreMessage, vars?: Record<string, string | number>) => new Error(storeText(feedbackLanguage(state), key, vars))
 
 /** Copies only the listed keys that the caller actually passed. Agents can send any object. */
 function pick<T extends object, K extends keyof T>(patch: Partial<T>, keys: readonly K[]): Partial<Pick<T, K>> {
@@ -260,9 +264,9 @@ function memberDraft(state: State, candidate: { email: string; role: RoleId; nam
   const email = emailAddress(candidate.email)
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.")
   if (state.team.some((member) => member.email === email)) {
-    throw new Error(t(state.appearance.language, "{email} already belongs to a workspace member.").replace("{email}", () => email))
+    throw new Error(t(feedbackLanguage(state), "{email} already belongs to a workspace member.").replace("{email}", () => email))
   }
-  findRequiredRow(state.roles, candidate.role, "Role", state.appearance.language)
+  findRequiredRow(state.roles, candidate.role, "Role", feedbackLanguage(state))
   return { id: newId("user"), email, name: candidate.name?.trim() || email.split("@")[0], role: candidate.role, status, title: "", lastActive: nowIso() }
 }
 
@@ -270,7 +274,7 @@ type Invite = { email: string; role: RoleId; name?: string }
 
 function checkAssignableRole(state: State, roleId: RoleId) {
   if (roleId === "owner") throw new Error("The owner role can’t be assigned.")
-  const role = findRequiredRow(state.roles, roleId, "Role", state.appearance.language)
+  const role = findRequiredRow(state.roles, roleId, "Role", feedbackLanguage(state))
   if (role.permissions.some((permission) => !can(state, permission))) throw new Error("You can only assign access you have.")
 }
 
@@ -282,13 +286,13 @@ function checkMemberAccess(state: State, member: Member) {
 export class SeatLimitError extends Error {}
 
 function checkSeats(state: State, seatsAdded: number) {
-  const plan = findRequiredRow(state.plans, state.workspacePlanId, "Workspace plan", state.appearance.language)
-  if (state.team.length + seatsAdded > plan.seats) throw new SeatLimitError(translate(state.appearance.language, "The workspace has reached its plan’s seat limit."))
+  const plan = findRequiredRow(state.plans, state.workspacePlanId, "Workspace plan", feedbackLanguage(state))
+  if (state.team.length + seatsAdded > plan.seats) throw new SeatLimitError(translate(feedbackLanguage(state), "The workspace has reached its plan’s seat limit."))
 }
 
 /** A store error in the reader's language, so Ask, agents and the page all show the same text. */
 const teamFail = (state: State, key: TeamStoreMessage, vars: Record<string, string | number> = {}) =>
-  new Error(translate(state.appearance.language, key).replace(/\{(\w+)\}/g, (match, name: string) => name in vars ? String(vars[name]) : match))
+  new Error(translate(feedbackLanguage(state), key).replace(/\{(\w+)\}/g, (match, name: string) => name in vars ? String(vars[name]) : match))
 
 const isEmailAddress = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 const isFuture = (at: string) => Number.isFinite(Date.parse(at)) && Date.parse(at) > Math.max(Date.now(), seed.NOW)
@@ -430,7 +434,7 @@ export function completionStages(board: { columns: { id: TaskStatus }[] }) {
 /** Exported for the store tests; pages use `useStore().actions`. */
 export function createActions(apply: Apply, get: () => State) {
   return (() => {
-    const language = () => get().appearance.language
+    const language = () => feedbackLanguage(get())
     const localize = (key: Message) => t(language(), key)
     const requireRow = <T extends { id: string }>(rows: T[], id: string, label: string) =>
       findRequiredRow(rows, id, label, language())
@@ -522,7 +526,7 @@ export function createActions(apply: Apply, get: () => State) {
     }
     /** A refusal in the person's language. */
     const refuse = (state: State, message: Message, values?: Record<string, string>) =>
-      new Error(fill(translated(state.appearance.language, message), values ?? {}))
+      new Error(fill(translated(feedbackLanguage(state), message), values ?? {}))
     const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
     const checkCompany = (state: State, row: Pick<Company, "id" | "name" | "domain">) => {
       if (!row.name.trim()) throw refuse(state, "Enter the company's name.")
@@ -745,7 +749,7 @@ export function createActions(apply: Apply, get: () => State) {
           checkInvoice(state, next)
           const status = row.status === "draft" ? row.status : next.dueAt.slice(0, 10) < seed.iso(seed.NOW).slice(0, 10) ? "overdue" : "sent"
           return { ...next, status, ...seed.invoiceTotals(next.lineItems, next.taxRate, next.discount) }
-        }, storeText(get().appearance.language, "Invoice saved"))
+        }, storeText(feedbackLanguage(get()), "Invoice saved"))
       },
       deleteInvoice(id: string) {
         const state = get()
@@ -807,7 +811,7 @@ export function createActions(apply: Apply, get: () => State) {
           const plan = requireRow(state.plans, next.planId, "Plan")
           if (!(Number.isInteger(next.seats) && next.seats >= 1 && next.seats <= plan.seats)) throw fail(state, "Enter between 1 and {seats} seats.", { seats: plan.seats })
           return next
-        }, storeText(get().appearance.language, "Subscription saved"))
+        }, storeText(feedbackLanguage(get()), "Subscription saved"))
       },
       deleteSubscription: subscription.remove,
       changeSubscriptionPlan(id: string, planId: string, interval?: Subscription["interval"]) {
@@ -850,7 +854,7 @@ export function createActions(apply: Apply, get: () => State) {
         return ticket.save("update", id, (row, state) => {
           checkTicketOpen(state, row)
           return { ...row, ...pick<Ticket, (typeof TICKET_FIELDS)[number]>(patch, TICKET_FIELDS), updatedAt: seed.iso(ticketNow()) }
-        }, storeText(get().appearance.language, "Ticket saved"))
+        }, storeText(feedbackLanguage(get()), "Ticket saved"))
       },
       assignTicket(id: string, assigneeId?: string) {
         return ticket.save("assign", id, (row, state) => {
@@ -1485,7 +1489,7 @@ export function createActions(apply: Apply, get: () => State) {
             ["Files", "files", owns(state.folders) || owns(state.files)],
             ["Calendar", "calendar", owns(state.calendars)],
           ]
-          const missing = takeover.filter(([, domain, needed]) => needed && !can(state, `${domain}:write`)).map(([area]) => storeText(state.appearance.language, area))
+          const missing = takeover.filter(([, domain, needed]) => needed && !can(state, `${domain}:write`)).map(([area]) => storeText(feedbackLanguage(state), area))
           if (missing.length) throw fail(state, "You can’t take over their {areas} records. Ask someone who can edit {areas} to remove {name}.", { areas: missing.join(", "), name: member.name })
           const swap = (value: string) => value === id ? to : value
           const swapAll = (ids: string[]) => [...new Set(ids.map(swap))]
@@ -1515,7 +1519,7 @@ export function createActions(apply: Apply, get: () => State) {
             calendars: state.calendars.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
           }
         }, "team:write")
-        toaster.success(storeText(get().appearance.language, "Member removed. Their records moved to you."))
+        toaster.success(storeText(feedbackLanguage(get()), "Member removed. Their records moved to you."))
       },
       createRole(draft: Omit<Draft<seed.Role>, "builtIn">) {
         const state = get()
@@ -1752,6 +1756,7 @@ type Store = {
   restore(checkpoint: StoreCheckpoint, expected?: StoreCheckpoint): void
   editedSince(checkpoint: StoreCheckpoint): boolean
   subscribeAskWrites(listener: (write: StoreWrite) => void): () => void
+  setFeedbackLanguage(read: () => Language): void
 }
 
 const storeKey: InjectionKey<Store> = Symbol("frontdesk-store")
@@ -1759,12 +1764,15 @@ const storeKey: InjectionKey<Store> = Symbol("frontdesk-store")
 /** The store's logic without a framework: one immutable state, one transition per write. */
 export function createStore(): Omit<Store, "state"> & { get(): State; onChange(listener: (state: State) => void): void } {
   let latest = { state: initialState(), edits: 0 }
+  let readFeedbackLanguage = () => latest.state.appearance.language
+  const readLanguage = () => readFeedbackLanguage()
+  feedbackLanguages.set(latest.state, readLanguage)
   const listeners = new Set<(write: StoreWrite) => void>()
   let changed: (state: State) => void = () => {}
   const get = () => latest.state
   const apply: Apply = (action, update, permission) => {
     const before = latest
-    const language = before.state.appearance.language
+    const language = feedbackLanguage(before.state)
     if (permission && !can(before.state, permission)) throw new Error(t(language, "Your role does not have permission to make this change."))
     let origin: ReturnType<typeof checkStoreWrite>
     let next: State
@@ -1776,6 +1784,7 @@ export function createStore(): Omit<Store, "state"> & { get(): State; onChange(l
       throw error
     }
     if (next === before.state) return
+    feedbackLanguages.set(next, readLanguage)
     latest = { state: next, edits: before.edits + (origin.ask ? 0 : 1) }
     changed(next)
     if (origin.ask && action.type !== "period/set") {
@@ -1787,7 +1796,7 @@ export function createStore(): Omit<Store, "state"> & { get(): State; onChange(l
   const editedSince = (checkpoint: StoreCheckpoint) => checkpoint.edits !== latest.edits
   const restore = (checkpoint: StoreCheckpoint, expected = checkpoint) => {
     if (editedSince(expected) || !sameRestoreScope(checkpoint.state, get())) {
-      throw new Error(t(get().appearance.language, "The workspace changed after this task."))
+      throw new Error(t(feedbackLanguage(get()), "The workspace changed after this task."))
     }
     apply({ type: "store/restore" }, (state) => ({
       ...checkpoint.state, appearance: state.appearance, session: state.session, lastMemberId: state.lastMemberId,
@@ -1798,7 +1807,11 @@ export function createStore(): Omit<Store, "state"> & { get(): State; onChange(l
     listeners.add(listener)
     return () => { listeners.delete(listener) }
   }
-  return { get, actions, checkpoint, restore, editedSince, subscribeAskWrites, onChange: (listener) => { changed = listener } }
+  return {
+    get, actions, checkpoint, restore, editedSince, subscribeAskWrites,
+    onChange: (listener) => { changed = listener },
+    setFeedbackLanguage: (read) => { readFeedbackLanguage = read },
+  }
 }
 
 /** One store per mounted Frontdesk. `state` is reactive at the top level; each write replaces the keys it changed. */
@@ -1810,7 +1823,7 @@ export function provideStore() {
       if (state[key] !== next[key]) (state as Record<keyof State, unknown>)[key] = next[key]
     }
   })
-  const value: Store = { state, actions: store.actions, checkpoint: store.checkpoint, restore: store.restore, editedSince: store.editedSince, subscribeAskWrites: store.subscribeAskWrites }
+  const value: Store = { state, actions: store.actions, checkpoint: store.checkpoint, restore: store.restore, editedSince: store.editedSince, subscribeAskWrites: store.subscribeAskWrites, setFeedbackLanguage: store.setFeedbackLanguage }
   provide(storeKey, value)
   return value
 }
@@ -1821,9 +1834,10 @@ export function useStore() {
   return store
 }
 
-/** Route appearance is a view of the saved preferences. Store actions and persistence keep the original state. */
+/** Route appearance supplies presentation and feedback while the store keeps the saved preferences. */
 export function provideStoreAppearance(appearance: () => Appearance) {
   const store = useStore()
+  store.setFeedbackLanguage(() => appearance().language)
   const state = new Proxy(store.state, {
     get(target, key, receiver) {
       return key === "appearance" ? appearance() : Reflect.get(target, key, receiver)
