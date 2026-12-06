@@ -1,6 +1,6 @@
 /* One UI SDK bridge and approval policy for Frontdesk and WebMCP. */
 import { dispatch, type ChangeSource } from "@ui-sdk/core"
-import { createAgent, registerTools, type AgentAction } from "@ui-sdk/svelte/agent"
+import { createAgent, type AgentAction } from "@ui-sdk/svelte/agent"
 import { elementOf } from "@ui-sdk/svelte/observe"
 
 import { createAgentPointer } from "$lib/components/keyframery/agent-pointer"
@@ -41,7 +41,6 @@ export function currentAgentSource(): ChangeSource {
 let storeVersion = 0
 let askSignal: AbortSignal | undefined
 let askPermission: AskPermission | undefined
-const grantedWithoutCard = new WeakSet<AgentAction>()
 let permission: { signal: AbortSignal; mark: Element | undefined; text: string; version: number } | undefined
 
 const unmarkedWrites = new Set(["period/set", "appearance/set", "notifications/read", "article/vote"])
@@ -105,10 +104,7 @@ const wrapped = pointer.wrapAllow({
     ...approvals,
     allow(step, context) {
       if (askPermission && (askPermission.all || askPermission.mode === "never" ||
-        (askPermission.mode === "risky" && !isRiskyChange(step)))) {
-        if (step.confirm !== undefined) grantedWithoutCard.add(step)
-        return true
-      }
+        (askPermission.mode === "risky" && !isRiskyChange(step)))) return true
       return approvals.allow(step, context)
     },
   },
@@ -118,13 +114,14 @@ const wrapped = pointer.wrapAllow({
 })
 
 const allow: NonNullable<NonNullable<Parameters<typeof createAgent>[0]>["allow"]> = async (step, context) => {
+  if (context.signal.aborted) return false
   permission = undefined
   const version = storeVersion
   const anchor = anchorFor(step)
   const confirm = step.confirm
   const candidate = anchor?.closest("[data-agent-confirm]")
   const mark = candidate?.getAttribute("data-agent-confirm") === confirm ? candidate : undefined
-  if (!await wrapped(step, context)) return false
+  if (!await wrapped(step, context) || context.signal.aborted) return false
   if (confirm !== undefined) {
     if (version !== storeVersion || (mark && (!mark.isConnected || mark.getAttribute("data-agent-confirm") !== confirm))) return false
     permission = { signal: context.signal, mark: mark ?? undefined, text: confirm, version }
@@ -133,6 +130,12 @@ const allow: NonNullable<NonNullable<Parameters<typeof createAgent>[0]>["allow"]
 }
 
 type Agent = ReturnType<typeof createAgent>
+type ActInput = Parameters<Agent["act"]>[0]
+type QueryInput = Parameters<Agent["query"]>[0]
+type WebTool = Agent["tools"][number] & {
+  annotations: { readOnlyHint: boolean; untrustedContentHint: boolean; consequentialHint: boolean }
+  execute(input: unknown, context?: { signal?: AbortSignal }): Promise<unknown>
+}
 
 declare global {
   interface Window {
@@ -140,34 +143,129 @@ declare global {
   }
 }
 
-let agent: Agent | null = null
-let unregister: (() => void) | null = null
+const cancelledQuery = { error: "The Frontdesk call was cancelled." }
+const cancelledAct = { ok: false, steps: [], appeared: [], values: {}, error: { step: 0, message: cancelledQuery.error } }
+
+function createBridge() {
+  const lifetime = new AbortController()
+  const lifetimeSignal = lifetime.signal
+  const withLifetime = (caller?: AbortSignal) => caller ? AbortSignal.any([lifetimeSignal, caller]) : lifetimeSignal
+  let runningSignal: AbortSignal | undefined
+  let queue: Promise<void> = Promise.resolve()
+  const sdk = createAgent({
+    allow(step, { signal }) {
+      return allow(step, { signal: AbortSignal.any([signal, runningSignal ?? lifetimeSignal]) })
+    },
+  })
+
+  // Only the active Ask call supplies an Ask grant. Waiting calls can cancel
+  // without entering the SDK queue or observing the next Frontdesk mount.
+  function inTurn<T>(signal: AbortSignal, cancelled: T, run: () => Promise<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const stop = () => resolve(cancelled)
+      if (signal.aborted) return stop()
+      signal.addEventListener("abort", stop, { once: true })
+      queue = queue.then(async () => {
+        signal.removeEventListener("abort", stop)
+        if (signal.aborted) return
+        runningSignal = signal
+        try {
+          resolve(await run())
+        } finally {
+          runningSignal = undefined
+        }
+      }).catch(reject)
+    })
+  }
+
+  function act(input: ActInput, caller?: AbortSignal, grant?: AskPermission): ReturnType<Agent["act"]> {
+    const signal = withLifetime(caller)
+    return inTurn(signal, cancelledAct, async () => {
+      if (grant) {
+        askSignal = signal
+        askPermission = grant
+      }
+      try {
+        const result = await sdk.act(input, { signal })
+        return lifetimeSignal.aborted ? cancelledAct : result
+      } finally {
+        if (askSignal === signal) {
+          askSignal = undefined
+          askPermission = undefined
+        }
+      }
+    })
+  }
+
+  function query(input: QueryInput, caller?: AbortSignal): ReturnType<Agent["query"]> {
+    const signal = withLifetime(caller)
+    return inTurn(signal, cancelledQuery, async () => {
+      const result = await sdk.query(input)
+      return signal.aborted ? cancelledQuery : result
+    })
+  }
+
+  const agent: Agent = {
+    ...sdk,
+    act: (input, options) => act(input, options?.signal),
+    query,
+    snapshot: () => lifetimeSignal.aborted ? [] : sdk.snapshot(),
+  }
+
+  // UI SDK's WebMCP registration signal only unregisters tools. Reuse the SDK
+  // tool definitions and attach the mount signal to each invocation as well.
+  const context = (document as Document & {
+    modelContext?: { registerTool(tool: WebTool, options: { signal: AbortSignal }): Promise<void> }
+  }).modelContext
+  for (const tool of sdk.tools) {
+    context?.registerTool({
+      ...tool,
+      annotations: {
+        readOnlyHint: tool.name === "snapshot", untrustedContentHint: true, consequentialHint: tool.name === "act",
+      },
+      async execute(input, { signal } = {}) {
+        try {
+          if (tool.name === "act") return await act(input as ActInput, signal)
+          if (tool.name === "query") return await query(input as QueryInput, signal)
+          return signal?.aborted || lifetimeSignal.aborted ? cancelledQuery : agent.snapshot()
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          return tool.name === "act" ? { ok: false, error: { step: 0, message } } : { error: message }
+        }
+      },
+    }, { signal: lifetimeSignal }).catch(() => undefined)
+  }
+  return { agent, act, lifetime }
+}
+
+let bridge: ReturnType<typeof createBridge> | null = null
 let mounts = 0
 
 /** Start before the first render so the bridge hears components as they are created. */
 export function startAgent(): Agent | null {
   if (typeof window === "undefined") return null
   mounts += 1
-  agent ??= createAgent({ allow })
-  window.__kfAgent = agent
-  // WebMCP applies its caller filter after the bridge policy. A grant made
-  // during a concurrent Ask act must never authorize a WebMCP step.
-  unregister ??= registerTools(agent, { allow: (step) => askSignal === undefined && !grantedWithoutCard.has(step) })
-  return agent
+  bridge ??= createBridge()
+  window.__kfAgent = bridge.agent
+  return bridge.agent
 }
 
 /** Ask shares the mounted bridge without registering another Frontdesk mount. */
 export function getAgent(): Agent | null {
-  return mounts > 0 ? agent : null
+  return bridge?.agent ?? null
 }
 
 /** The last Frontdesk to unmount takes its WebMCP tools away again. */
 export function stopAgent() {
   if (mounts === 0 || --mounts > 0) return
+  const stopped = bridge
+  bridge = null
+  stopped?.lifetime.abort()
+  permission = undefined
+  askSignal = undefined
+  askPermission = undefined
   for (const request of approvals.pending()) request.deny()
-  unregister?.()
-  unregister = null
-  if (window.__kfAgent === agent) delete window.__kfAgent
+  if (window.__kfAgent === stopped?.agent) delete window.__kfAgent
 }
 
 /** Keep the starting horizontal position across all tool calls in one turn. */
@@ -179,26 +277,19 @@ export async function runAskPointerTask(work: () => Promise<void>) {
   try {
     await pointer.session(work)
   } finally {
-    askScroll = undefined
+    if (askScroll === scroll) askScroll = undefined
     scroll.restore()
   }
 }
 
 /** The installed pointer forwards its own signal to act. Combine it with Stop's turn signal. */
-export function runAskSteps(bridge: Agent, input: Parameters<Agent["act"]>[0], signal: AbortSignal, grant: AskPermission) {
+export function runAskSteps(agent: Agent, input: ActInput, signal: AbortSignal, grant: AskPermission) {
   return pointer.run({
-    snapshot: bridge.snapshot,
-    subscribe: bridge.subscribe,
-    async act(steps, options) {
-      const linked = AbortSignal.any(options?.signal ? [signal, options.signal] : [signal])
-      askSignal = linked
-      askPermission = grant
-      try {
-        return await bridge.act(steps, { signal: linked })
-      } finally {
-        askSignal = undefined
-        askPermission = undefined
-      }
+    snapshot: agent.snapshot,
+    subscribe: agent.subscribe,
+    act(steps, options) {
+      const linked = options?.signal ? AbortSignal.any([signal, options.signal]) : signal
+      return bridge?.agent === agent ? bridge.act(steps, linked, grant) : agent.act(steps, { signal: linked })
     },
   }, input)
 }
