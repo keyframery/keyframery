@@ -38,7 +38,7 @@
         <span class="text-xs text-muted-foreground">{ago(n.at, language())}</span>
         {#if !n.read}<span role="img" aria-label={t("Unread")} class="size-2 shrink-0 rounded-full bg-[var(--chart-1)]"></span>{/if}
       {/snippet}
-      {#if n.to}
+      {#if n.to && router.isReady(n.to)}
         {@const link = linkProps(router, n.to, () => store.actions.markNotificationsRead([n.id]))}
         <Item id={n.id} class="rounded-none px-4 hover:bg-muted/50" onclick={link.onclick}>
           {#snippet render({ props })}

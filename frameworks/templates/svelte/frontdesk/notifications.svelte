@@ -74,7 +74,7 @@
                   {#if !n.read}<span role="img" aria-label={t("Unread")} class="mt-1.5 size-2 shrink-0 self-start rounded-full bg-[var(--chart-1)]"></span>{/if}
                 {/snippet}
                 <li>
-                  {#if n.to && router.canOpen(n.to)}
+                  {#if n.to && router.isReady(n.to)}
                     {@const link = linkProps(router, n.to, () => {
                       if (!n.read) store.actions.markNotificationsRead([n.id])
                       open = false

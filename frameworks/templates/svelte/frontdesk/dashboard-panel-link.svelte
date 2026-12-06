@@ -8,6 +8,6 @@
   const router = useRouter()
 </script>
 
-{#if router.canOpen(to)}
+{#if router.canOpen(to) && router.isReady(to)}
   <LinkButton size="sm" link={linkProps(router, to)}>{@render children()}</LinkButton>
 {/if}

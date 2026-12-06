@@ -6,7 +6,7 @@ export { PlaceholderPage }
 
 export function placeholder(pattern: string, title: string, options: Pick<RouteDef, "permission" | "layout" | "auth" | "crumbs"> = {}): RouteDef {
   return {
-    pattern, title, ...options,
+    pattern, title, ...options, deferred: true,
     render: page(PlaceholderPage, () => ({ title, bare: options.layout === "bare" }), () => pattern),
   }
 }

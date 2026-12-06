@@ -63,7 +63,7 @@
     const byType = new Map<Message, Row[]>()
     const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
     for (const row of words.length ? searchRecords(state) : []) {
-      if (!router.canOpen(row.to)) continue
+      if (!router.canOpen(row.to) || !router.isReady(row.to)) continue
       const haystack = [row.label, ...(row.keywords ?? [])].join(" ").toLocaleLowerCase()
       if (!words.every((word) => haystack.includes(word))) continue
       if ((byType.get(row.group)?.length ?? 0) >= RECORDS_PER_GROUP) continue

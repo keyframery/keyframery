@@ -66,7 +66,7 @@
   let title = $derived(translate(language, signedOut ? "Signed out" : locked ? "Lock screen" : denied ? "Error 403" : route ? titleOf(route, ctx) : "Page not found"))
   let crumbs = $derived((route?.crumbs?.(ctx) ?? [{ label: title }]).map((crumb) => ({ ...crumb, label: translate(language, crumb.label) })))
   let seoPath = $derived(signedOut ? "/signed-out" : locked ? "/lock-screen" : denied ? "/errors/403" : router.path)
-  let seo = $derived(siteUrl ? frontdeskSeo(seoPath, { siteUrl, basePath: router.basePath, lang: language }) : null)
+  let seo = $derived(siteUrl && !route?.deferred ? frontdeskSeo(seoPath, { siteUrl, basePath: router.basePath, lang: language }) : null)
   let documentTitle = $derived(frontdeskPageTitle(seoPath, language))
   let view = $derived(route?.render(ctx))
   let jsonLd = $derived(seo?.jsonLd.map((block) => `<script type="application/ld+json">${serializeFrontdeskJsonLd(block)}</${"script"}>`).join("") ?? "")
