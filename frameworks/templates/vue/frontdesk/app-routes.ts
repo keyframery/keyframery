@@ -10,6 +10,7 @@ import { pricingRoutes } from "./pricing"
 import { checkoutRoutes } from "./checkout"
 import { frontPagesRoutes } from "./front-pages"
 import { invoicesRoutes } from "./invoices"
+import { subscriptionsRoutes } from "./subscriptions"
 import { filesRoutes } from "./files"
 import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
@@ -23,7 +24,6 @@ const crmCompaniesRoutes = records("/crm/companies", "Companies", "Company", "cr
 const crmDealsRoutes = records("/crm/deals", "Deals", "Deal", "crm:read")
 const crmLeadsRoutes = records("/crm/leads", "Leads", "Lead", "crm:read")
 const crmActivitiesRoutes = records("/crm/activities", "Activities", "Activity", "crm:read")
-const subscriptionsRoutes = records("/billing/subscriptions", "Subscriptions", "Subscription", "billing:read")
 const ticketsRoutes = records("/support/tickets", "Tickets", "Ticket", "support:read")
 const usersPath = "/team/users"
 const usersRoutes: RouteDef[] = [
