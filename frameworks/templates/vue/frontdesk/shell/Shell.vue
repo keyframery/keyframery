@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* The signed-in frame. See shell.ts. */
-import { computed, onMounted, onScopeDispose, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, onScopeDispose, ref, watch } from "vue"
 
 import { SidebarInset, SidebarProvider } from "@/components/keyframery/sidebar"
 import { cn } from "@/lib/utils"
@@ -33,6 +33,9 @@ const scroller = ref<HTMLDivElement | null>(null)
 watch([scroller, () => ask.enabled], ([el, enabled]) => {
   pageScroller.value = enabled ? el : null
 }, { flush: "post" })
+onBeforeUnmount(() => {
+  if (pageScroller.value === scroller.value) pageScroller.value = null
+})
 const a = computed(() => state.appearance)
 /* A rail by default between tablet and laptop widths; a column above. Nothing is remembered. */
 const collapsed = ref(a.value.layout === "compact")

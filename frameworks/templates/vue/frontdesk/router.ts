@@ -160,7 +160,7 @@ export function provideRouter({ basePath, routes, initialPath, allowRoute }: {
   }
   const onLocation = (restore: boolean) => {
     const el = pageScroller.value
-    if (el) positions.set(entry, { top: el.scrollTop, left: el.scrollLeft })
+    if (el?.isConnected) positions.set(entry, { top: el.scrollTop, left: el.scrollLeft })
     entry = scrollEntry()
     const nextPath = window.location.pathname
     pendingScroll = restore ? positions.get(entry) ?? scrollOrigin
@@ -169,8 +169,10 @@ export function provideRouter({ basePath, routes, initialPath, allowRoute }: {
     sync()
   }
   const onNavigate = () => onLocation(false)
-  watch([full, visits], () => {
-    if (pendingScroll) pageScroller.value?.scrollTo(pendingScroll)
+  watch([full, visits, pageScroller], () => {
+    const scroller = pageScroller.value
+    if (!pendingScroll || !scroller?.isConnected) return
+    scroller.scrollTo(pendingScroll)
     pendingScroll = undefined
   }, { flush: "post" })
   /* Back and forward count as navigations for the progress line too. */
