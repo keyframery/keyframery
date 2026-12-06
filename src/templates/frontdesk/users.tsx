@@ -8,7 +8,8 @@ import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent,
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, DataTableContent, DataTableEmpty, DataTableFilters, DataTableFooter, DataTableReset, DataTableSearch, DataTableToolbar, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTableEmpty, DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent, DataTableFooter, DataTableToolbar } from "./table"
 import { Input } from "@/components/ui/input"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "@/components/ui/tabs"
@@ -35,6 +36,7 @@ function MemberStatus({ member }: { member: Member }) {
 type UserRow = Member & { roleName: string }
 
 function UsersPage() {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const router = useRouter()
   const t = usePeopleT()
@@ -95,7 +97,7 @@ function UsersPage() {
 
   return (
     <div className={pageStack}>
-      <PageHeader title={t("Users")} description={<bdi>{`${t(countKey(rows.length, "1 member", "{count} members"), { count: count(rows.length) })} · ${t("{count} active in {workspace}", { count: rows.filter((row) => row.status === "active").length, workspace: state.settings.name })}`}</bdi>}
+      <PageHeader title={t("Users")} description={<bdi>{`${t(countKey(rows.length, "1 member", "{count} members"), { count: count(rows.length, readerLanguage) })} · ${t("{count} active in {workspace}", { count: rows.filter((row) => row.status === "active").length, workspace: state.settings.name })}`}</bdi>}
         actions={router.canOpen(`${usersPath}/new`) && (
           <Button variant="primary" render={<a {...linkProps(router, `${usersPath}/new`)} />}>
             <UserPlus {...icon} />{t("Create user")}
@@ -124,7 +126,7 @@ function UsersPage() {
             ) : <div className="rounded-[14px] border border-border"><DataTableEmpty title={t("No users match")} /></div>}
           </TableRows>
         ) : <DataTableContent emptyTitle={t("No users match")} emptyDescription={t("Try another name or clear the filters.")} />}
-        <DataTableFooter label={t("users")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+        <DataTableFooter label={t("users")} />
       </DataTable>
     </div>
   )
@@ -154,6 +156,7 @@ function UserCard({ user }: { user: UserRow }) {
 const profileTabs = ["overview", "security", "activity", "permissions"] as const
 
 function UserPage({ id }: { id: string }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const router = useRouter()
   const t = usePeopleT()
@@ -212,18 +215,18 @@ function UserPage({ id }: { id: string }) {
               <ProfileSection title={t("Workspace access")} items={[
                 [t("Role"), roleLink],
                 [t("Department"), member.department],
-                [t("Last active"), member.status !== "invited" && <bdi key="last-active">{when(member.lastActive)}</bdi>],
+                [t("Last active"), member.status !== "invited" && <bdi key="last-active">{when(member.lastActive, readerLanguage)}</bdi>],
               ]} />
             </div>
           </TabsPanel>
           <TabsPanel value="security">
             <div className="grid gap-[var(--fd-gap)] lg:grid-cols-2">
               <ProfileSection title={t("Account security")} items={[
-                [t("Email verification"), member.emailVerifiedAt ? t("Verified {date}", { date: date(member.emailVerifiedAt) }) : t("Pending verification")],
+                [t("Email verification"), member.emailVerifiedAt ? t("Verified {date}", { date: date(member.emailVerifiedAt, readerLanguage) }) : t("Pending verification")],
                 [t("Two-step verification"), account ? account.twoStep ? t("Enabled") : t("Off") : undefined],
               ]} />
               {account && <ProfileSection title={t("Active sessions")} items={account.sessions.map((session) => [
-                session.device, <span key={session.id}><bdi>{session.browser}</bdi> · <bdi>{session.current ? t("This session") : when(session.lastActive)}</bdi></span>,
+                session.device, <span key={session.id}><bdi>{session.browser}</bdi> · <bdi>{session.current ? t("This session") : when(session.lastActive, readerLanguage)}</bdi></span>,
               ])} empty={t("No active sessions.")} />}
             </div>
           </TabsPanel>
@@ -239,7 +242,7 @@ function UserPage({ id }: { id: string }) {
                           {event.to ? <InlineLink to={event.to}>{event.title}</InlineLink> : <p className="text-[13px] font-medium">{event.title}</p>}
                           <p className="text-xs/5 text-muted-foreground">{event.detail}</p>
                         </div>
-                        <bdi><time dateTime={event.at} className="text-xs text-muted-foreground">{when(event.at)}</time></bdi>
+                        <bdi><time dateTime={event.at} className="text-xs text-muted-foreground">{when(event.at, readerLanguage)}</time></bdi>
                       </li>
                     ))}
                   </ul>

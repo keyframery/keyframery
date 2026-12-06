@@ -6,7 +6,8 @@ import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
+import { type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable } from "./table"
 import {
   DescriptionList, DescriptionListDetails, DescriptionListItem, DescriptionListTerm, DescriptionListValue,
 } from "@/components/ui/description-list"
@@ -19,7 +20,7 @@ import { useTableQuery } from "./crm-table-query"
 import type { Activity, Company } from "./data"
 import { ErrorPage } from "./errors"
 import { date, money } from "./format"
-import { useT, type Message } from "./i18n"
+import { useLanguage, useT, type Message } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useLink, useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore, type State } from "./store"
@@ -164,6 +165,7 @@ function CompaniesPage() {
 }
 
 function CompanyPage({ id }: { id: string }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const t = useT()
   const router = useRouter()
@@ -192,7 +194,7 @@ function CompanyPage({ id }: { id: string }) {
     [t("Owner"), owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : t("Unassigned")],
     [t("Team size"), company.size > 0 ? counted(t, company.size, "{count} person", "{count} people") : t("Not recorded")],
     [t("Location"), address.length ? address.map((line) => <span key={line} className="block">{line}</span>) : t("Not recorded")],
-    [t("Added"), date(company.createdAt)],
+    [t("Added"), date(company.createdAt, readerLanguage)],
   ] as const
 
   return (
@@ -253,7 +255,7 @@ function CompanyPage({ id }: { id: string }) {
                           <InlineLink to={`/crm/deals/${encodeURIComponent(deal.id)}`} className="whitespace-normal text-start">{deal.name}</InlineLink>
                           {stage && <Badge variant={stage.kind === "won" ? "success" : "secondary"}>{stage.name}</Badge>}
                         </div>
-                        <span className="shrink-0 pt-0.5 font-medium tabular-nums"><bdi>{money(deal.value)}</bdi></span>
+                        <span className="shrink-0 pt-0.5 font-medium tabular-nums"><bdi>{money(deal.value, readerLanguage)}</bdi></span>
                       </li>
                     )
                   })}
@@ -275,7 +277,7 @@ function CompanyPage({ id }: { id: string }) {
                         <InlineLink to={`/crm/activities/${encodeURIComponent(activity.id)}`} className="whitespace-normal text-start">{activity.title}</InlineLink>
                         <span className="text-[12px] text-muted-foreground">{t(activityLabels[activity.type])}</span>
                       </div>
-                      <time dateTime={activity.createdAt} className="shrink-0 pt-0.5 text-[12px] text-muted-foreground">{date(activity.createdAt)}</time>
+                      <time dateTime={activity.createdAt} className="shrink-0 pt-0.5 text-[12px] text-muted-foreground">{date(activity.createdAt, readerLanguage)}</time>
                     </li>
                   ))}
                 </ul>

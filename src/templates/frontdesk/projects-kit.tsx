@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Progress, ProgressIndicator, ProgressTrack } from "@/components/ui/progress"
 
 import type { Project, Task } from "./data"
+import { localeForLanguage } from "./format"
 import { useLanguage } from "./i18n"
 import { useProjectsT } from "./projects-strings"
 
@@ -26,7 +27,7 @@ export function ProjectStatus({ status }: { status: Project["status"] }) {
 
 export function ProjectDate({ value }: { value: string }) {
   const language = useLanguage()
-  return <time dateTime={value}>{new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value))}</time>
+  return <time dateTime={value}>{new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value))}</time>
 }
 
 export function ProjectProgress({ tasks }: { tasks: Task[] }) {
@@ -34,7 +35,7 @@ export function ProjectProgress({ tasks }: { tasks: Task[] }) {
   const language = useLanguage()
   const done = tasks.filter((task) => task.status === "done").length
   const value = tasks.length ? done / tasks.length : 0
-  const percent = new Intl.NumberFormat(language, { style: "percent" }).format(value)
+  const percent = new Intl.NumberFormat(localeForLanguage(language), { style: "percent" }).format(value)
   return (
     <div className="flex items-center gap-3">
       <Progress

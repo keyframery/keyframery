@@ -123,6 +123,7 @@ function ArticleLink({ article, publicPage, showSummary = false }: { article: He
 }
 
 export function HelpArticlePage({ id, publicPage = false }: { id: string; publicPage?: boolean }) {
+  const readerLanguage = useLanguage()
   const { state, actions } = useStore()
   const router = useRouter()
   const t = useT()
@@ -157,7 +158,7 @@ export function HelpArticlePage({ id, publicPage = false }: { id: string; public
             {category && <p className="mb-2 text-[13px] font-medium text-muted-foreground">{translate(language, category.name)}</p>}
             <h1 data-page-heading tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none">{article.title}</h1>
             <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">{article.summary}</p>
-            <time dateTime={article.updatedAt} className="mt-3 block text-xs text-muted-foreground"><bdi>{date(article.updatedAt)}</bdi></time>
+            <time dateTime={article.updatedAt} className="mt-3 block text-xs text-muted-foreground"><bdi>{date(article.updatedAt, readerLanguage)}</bdi></time>
           </header>
           <ArticleBody body={article.body} />
           <footer className="mt-7 border-t border-border pt-5">

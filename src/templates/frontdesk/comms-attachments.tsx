@@ -4,9 +4,10 @@ import { Download, Paperclip } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
-import { FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger, formatFileSize } from "@/components/ui/file-input"
+import { FileInput, FileInputDropzone, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from "@/components/ui/file-input"
 
 import type { Attachment } from "./data"
+import { useFileSize } from "./files-strings"
 import { useT } from "./i18n"
 import { icon } from "./kit"
 
@@ -18,6 +19,7 @@ export function AttachmentInput({ files, onChange, compact = false, maxFiles = 5
   maxFiles?: number
 }) {
   const t = useT()
+  const formatFileSize = useFileSize()
   const [add, drop, remove, invalid] = [t("Add files"), t("Drop files here or browse"), t("Remove file"), t("Choose up to 5 files, 2 MB each.")]
   const [error, setError] = React.useState(false)
   return (
@@ -66,6 +68,7 @@ export function attachmentFromFile(file: File): Promise<Attachment> {
 
 export function AttachmentLinks({ files }: { files: Attachment[] }) {
   const download = useT()("Download file")
+  const formatFileSize = useFileSize()
   if (!files.length) return null
   return (
     <ul className="flex flex-wrap gap-2">

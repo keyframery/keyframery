@@ -5,6 +5,7 @@
 
 import { useCallback } from "react"
 
+import { count } from "./format"
 import { t as sharedT, translate, useLanguage, type Language, type Message } from "./i18n"
 import { isolate } from "./store-messages"
 
@@ -434,9 +435,11 @@ export function usePeopleLabel() {
 export type PeopleT = ReturnType<typeof usePeopleT>
 
 /** "1h 15m", or "45m". */
-export function duration(minutes: number, t: PeopleT) {
+export function duration(minutes: number, t: PeopleT, language: Language) {
   const rounded = Math.max(0, Math.round(minutes))
-  return rounded >= 60 ? t("{h}h {m}m", { h: Math.floor(rounded / 60), m: rounded % 60 }) : t("{m}m", { m: rounded })
+  return rounded >= 60
+    ? t("{h}h {m}m", { h: count(Math.floor(rounded / 60), language), m: count(rounded % 60, language) })
+    : t("{m}m", { m: count(rounded, language) })
 }
 
 /** Picks the singular or plural key by count. */

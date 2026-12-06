@@ -14,7 +14,7 @@ import {
   type ReportRow, SeriesChart, share, useDashboardFormat,
 } from "./dashboard-widgets"
 import { useT, type Message } from "./i18n"
-import { csvCell, downloadText, icon, PageHeader, pageStack, PersonAvatar } from "./kit"
+import { csvCell, downloadText, icon, PageHeader, pageStack, PeopleStack } from "./kit"
 import { useRouter, type RouteDef } from "./router"
 import { can, inRange, range, toaster, useStore, type Period, type State } from "./store"
 import { counted, fill } from "./team-strings"
@@ -196,7 +196,7 @@ function ProjectsDashboard() {
                       <RecordLink to={`/tasks?task=${encodeURIComponent(task.id)}`}>{task.title}</RecordLink>
                       <p className="truncate text-[12px] text-muted-foreground">{project?.name ?? t("No project")} · {t(STATUS.find((status) => status.id === task.status)!.label)}</p>
                     </div>
-                    <span className="flex shrink-0 -space-x-1.5 rtl:space-x-reverse">{people.slice(0, 3).map((member) => <span key={member.id} className="rounded-full ring-2 ring-card"><PersonAvatar person={member} /></span>)}</span>
+                    <PeopleStack people={people} />
                   </li>
                 )
               })}

@@ -17,6 +17,7 @@ import { Choice, icon, LabelledField, pageStack, PageHeader } from "./kit"
 import { summaryLabel, usePeopleT } from "./people-strings"
 import { linkProps, useRouter } from "./router"
 import { useStore } from "./store"
+import { useLanguage } from "./i18n"
 
 const listPath = "/billing/invoices"
 const newLine = (id: string) => ({ id, name: "", description: "", quantity: "1", price: "" })
@@ -24,6 +25,7 @@ const decimal = (value: string) => /^\d+(?:[.,]\d{1,2})?$/.test(value.trim()) ? 
 const cents = (value: string) => Math.round(decimal(value) * 100)
 
 export function InvoiceTotals({ invoice }: { invoice: Pick<Invoice, "subtotal" | "discount" | "taxRate" | "tax" | "total"> }) {
+  const readerLanguage = useLanguage()
   const t = usePeopleT()
   const amounts = invoiceSummary(invoice)
   return (
@@ -31,7 +33,7 @@ export function InvoiceTotals({ invoice }: { invoice: Pick<Invoice, "subtotal" |
       {amounts.map(({ id, value }, index) => (
         <div key={id} className={index === amounts.length - 1 ? "mt-1 flex justify-between gap-3 border-t pt-3 font-semibold" : "flex justify-between gap-3"}>
           <dt className={index === amounts.length - 1 ? undefined : "text-muted-foreground"}><bdi>{summaryLabel(t, id, invoice.taxRate)}</bdi></dt>
-          <dd><bdi dir="ltr">{money(value)}</bdi></dd>
+          <dd><bdi dir="ltr">{money(value, readerLanguage)}</bdi></dd>
         </div>
       ))}
     </dl>
@@ -59,6 +61,7 @@ export function InvoiceEditorPage({ id }: { id?: string }) {
 }
 
 function InvoiceEditor({ invoice }: { invoice?: Invoice }) {
+  const readerLanguage = useLanguage()
   const { state, actions } = useStore()
   const router = useRouter()
   const t = usePeopleT()
@@ -224,7 +227,7 @@ function InvoiceEditor({ invoice }: { invoice?: Invoice }) {
             <div className="border-t pt-4"><InvoiceTotals invoice={amount} /></div>
             <div className="flex flex-wrap justify-end gap-2">
               <Button render={<a {...linkProps(router, back)} />}>{t("Cancel")}</Button>
-              <Button type="submit" variant="primary" data-agent-confirm={invoice && invoice.status !== "draft" ? `Changes issued invoice ${invoice.number} to ${money(amount.total)}` : undefined}>
+              <Button type="submit" variant="primary" data-agent-confirm={invoice && invoice.status !== "draft" ? `Changes issued invoice ${invoice.number} to ${money(amount.total, readerLanguage)}` : undefined}>
                 {invoice ? t("Save changes") : t("Create draft")}
               </Button>
             </div>

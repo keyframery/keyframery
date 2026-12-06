@@ -111,8 +111,11 @@ export const invoices: Invoice[] = Array.from({ length: 56 }, (_, i) => {
   const companyIndex = i < 2 ? i : (i * 7) % 24
   const company = companies[companyIndex]
   const plan = plans[(i * 5 + 1) % 3]
-  const issuedAt = onDay(i < 2 ? -12 + i : -i * 3)
-  const status = i < 2 ? "sent" : i === 2 ? "overdue" : i % 17 === 0 ? "draft" : i % 23 === 0 ? "void" : "paid"
+  const issueDay = -10 - i * 3
+  const dueDay = issueDay + 14
+  const issuedAt = onDay(issueDay)
+  const status = i > 0 && i % 17 === 0 ? "draft" : i > 0 && i % 23 === 0 ? "void"
+    : i < 3 || i % 13 === 0 ? (dueDay < 0 ? "overdue" : "sent") : "paid"
   const lineItems: InvoiceLine[] = [
     { id: `invoice-line-${i + 1}-1`, name: `${plan.name} subscription`, description: "Scheduling workspace", quantity: 1, price: i % 4 === 0 ? plan.yearlyPrice : plan.price },
     ...(i % 4 === 0 ? [{ id: `invoice-line-${i + 1}-2`, name: "Rollout support", quantity: 2, price: 18_000 }] : []),
@@ -121,9 +124,9 @@ export const invoices: Invoice[] = Array.from({ length: 56 }, (_, i) => {
   const discount = i % 5 === 0 ? 1_500 : 0
   return {
     id: recordId("invoice", i), number: `INV-${String(1089 - i)}`, companyId: company.id, contactId: contacts[companyIndex * 2].id,
-    issuedAt, dueAt: onDay(i === 0 ? 3 : i === 1 ? 1 : i === 2 ? -2 : 14 - i * 3), status,
-    sentAt: status === "draft" ? undefined : issuedAt, paidAt: status === "paid" ? onDay(2 - i * 3) : undefined,
-    voidedAt: status === "void" ? onDay(1 - i * 3) : undefined, lineItems,
+    issuedAt, dueAt: onDay(dueDay), status,
+    sentAt: status === "draft" ? undefined : issuedAt, paidAt: status === "paid" ? onDay(Math.min(0, issueDay + 4 + i % 15)) : undefined,
+    voidedAt: status === "void" ? onDay(issueDay + 2) : undefined, lineItems,
     taxRate, discount, ...invoiceTotals(lineItems, taxRate, discount), currency: "USD",
     notes: "Thank you for using Larkspur. Please include the invoice number with bank transfers.",
   }

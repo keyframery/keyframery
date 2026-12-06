@@ -14,7 +14,7 @@ import { fill } from "./crm-strings"
 import type { Deal, DealStage } from "./data"
 import { ErrorPage } from "./errors"
 import { date, money } from "./format"
-import { useT } from "./i18n"
+import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { can, useStore } from "./store"
@@ -26,6 +26,7 @@ export function DealDetail({ id }: { id: string }) {
 }
 
 function DealRecord({ deal }: { deal: Deal }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const router = useRouter()
   const t = useT()
@@ -93,7 +94,7 @@ function DealRecord({ deal }: { deal: Deal }) {
             </Stepper>
             {deal.closedAt && (
               <div className="border-t border-border pt-3">
-                <div className="text-xs tabular-nums text-muted-foreground">{fill(t("Closed {date}"), { date: date(deal.closedAt) })}</div>
+                <div className="text-xs tabular-nums text-muted-foreground">{fill(t("Closed {date}"), { date: date(deal.closedAt, readerLanguage) })}</div>
                 {reason && <p className="mt-1 whitespace-pre-wrap wrap-anywhere">{reason}</p>}
               </div>
             )}
@@ -123,16 +124,16 @@ function DealRecord({ deal }: { deal: Deal }) {
           <Card>
             <CardHeader><CardTitle render={<h2 />}>{t("Deal value")}</CardTitle></CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold tracking-tight tabular-nums">{money(deal.value)}</div>
+              <div className="text-2xl font-semibold tracking-tight tabular-nums">{money(deal.value, readerLanguage)}</div>
               <dl className="mt-3 space-y-2 border-t border-border pt-3">
                 <div className="flex flex-wrap justify-between gap-x-3">
                   <dt className="text-muted-foreground">{t("Probability")}</dt><dd className="tabular-nums">{deal.probability}%</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-3">
-                  <dt className="text-muted-foreground">{t("Expected close")}</dt><dd className="tabular-nums">{date(deal.expectedCloseAt)}</dd>
+                  <dt className="text-muted-foreground">{t("Expected close")}</dt><dd className="tabular-nums">{date(deal.expectedCloseAt, readerLanguage)}</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-3">
-                  <dt className="text-muted-foreground">{t("Created")}</dt><dd className="tabular-nums">{date(deal.createdAt)}</dd>
+                  <dt className="text-muted-foreground">{t("Created")}</dt><dd className="tabular-nums">{date(deal.createdAt, readerLanguage)}</dd>
                 </div>
               </dl>
               {deal.notes && <p className="mt-3 border-t border-border pt-3 text-muted-foreground whitespace-pre-wrap wrap-anywhere">{deal.notes}</p>}
@@ -181,6 +182,7 @@ function DealRecord({ deal }: { deal: Deal }) {
 const stageOption = (stage: DealStage) => ({ value: stage.id, label: stage.name })
 
 function DealProducts({ deal }: { deal: Deal }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const t = useT()
   const productsTotal = deal.lineItems.reduce((total, item) => total + item.price * item.quantity, 0)
@@ -207,8 +209,8 @@ function DealProducts({ deal }: { deal: Deal }) {
                     {item.planId && <div className="text-xs text-muted-foreground">{state.plans.find((plan) => plan.id === item.planId)?.name}</div>}
                   </TableCell>
                   <TableCell className="text-end tabular-nums">{item.quantity}</TableCell>
-                  <TableCell className="hidden text-end tabular-nums text-muted-foreground sm:table-cell">{money(item.price)}</TableCell>
-                  <TableCell className="pe-0 text-end tabular-nums">{money(item.price * item.quantity)}</TableCell>
+                  <TableCell className="hidden text-end tabular-nums text-muted-foreground sm:table-cell">{money(item.price, readerLanguage)}</TableCell>
+                  <TableCell className="pe-0 text-end tabular-nums">{money(item.price * item.quantity, readerLanguage)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -217,7 +219,7 @@ function DealProducts({ deal }: { deal: Deal }) {
                 <TableCell className="ps-0 font-medium">{t("Products total")}</TableCell>
                 <TableCell />
                 <TableCell className="hidden sm:table-cell" />
-                <TableCell className="pe-0 text-end font-semibold tabular-nums">{money(productsTotal)}</TableCell>
+                <TableCell className="pe-0 text-end font-semibold tabular-nums">{money(productsTotal, readerLanguage)}</TableCell>
               </TableRow>
             </TableFooter>
           </Table>

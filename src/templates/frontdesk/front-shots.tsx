@@ -7,17 +7,18 @@
 import { Bell, CalendarCheck, Check, ChevronDown, CircleCheck, ClipboardCheck, Clock3, Globe, MapPin, Plus } from "lucide-react"
 import type { CSSProperties, ReactNode } from "react"
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
-import { useT, type Message } from "./i18n"
+import { time } from "./format"
+import { useLanguage, useT, type Language, type Message } from "./i18n"
+import { PersonAvatar } from "./kit"
 
 const glyph = { size: 14, strokeWidth: 1.75, "aria-hidden": true } as const
 
 /** The accent's teal, with a fallback for the first server render (before the accent attribute lands). */
 const brandColor = "var(--fd-swatch, oklch(.56 .11 177))"
-const grid = "grid grid-cols-[2.75rem_repeat(2,minmax(0,1fr))] sm:grid-cols-[3.5rem_repeat(3,minmax(0,1fr))]"
+const grid = "grid grid-cols-[2.75rem_repeat(2,minmax(0,1fr))] @min-[32rem]/shot:grid-cols-[3rem_repeat(3,minmax(0,1fr))]"
 
 export function Shot({ caption, className, children }: { caption: string; className?: string; children: ReactNode }) {
   return (
@@ -31,21 +32,21 @@ export function Shot({ caption, className, children }: { caption: string; classN
 /* ------------------------------------------------------------------ the day view (hero) */
 
 type Visit = { start: number; minutes: number; patient: string; kind: Message; status?: "in" | "confirmed" | "reminded" | "online" }
-type Column = { name: string; role: Message; initials: string; tint: string; visits: Visit[] }
+type Column = { name: string; role: Message; tint: string; visits: Visit[] }
 
 const columns: Column[] = [
-  { name: "Dr. Ana Ruiz", role: "Family medicine", initials: "AR", tint: "oklch(.62 .1 177)", visits: [
+  { name: "Dr. Ana Ruiz", role: "Family medicine", tint: "oklch(.62 .1 177)", visits: [
     { start: 8 * 60, minutes: 30, patient: "Lena Moreau", kind: "Annual check-up", status: "in" },
     { start: 9 * 60, minutes: 45, patient: "Tomás Vidal", kind: "New patient consult", status: "online" },
     { start: 10 * 60 + 15, minutes: 30, patient: "Hana Sato", kind: "Follow-up", status: "confirmed" },
     { start: 11 * 60, minutes: 30, patient: "Ruth Adler", kind: "Follow-up" },
   ] },
-  { name: "Dr. Omar Haddad", role: "Pediatrics", initials: "OH", tint: "oklch(.62 .12 250)", visits: [
+  { name: "Dr. Omar Haddad", role: "Pediatrics", tint: "oklch(.62 .12 250)", visits: [
     { start: 8 * 60 + 30, minutes: 30, patient: "Noor Aziz", kind: "Vaccination", status: "in" },
     { start: 9 * 60 + 30, minutes: 45, patient: "Eli Park", kind: "Well-child visit", status: "reminded" },
     { start: 10 * 60 + 45, minutes: 30, patient: "Maya Brooks", kind: "Follow-up", status: "confirmed" },
   ] },
-  { name: "Priya Nair", role: "Physiotherapy", initials: "PN", tint: "oklch(.7 .12 70)", visits: [
+  { name: "Priya Nair", role: "Physiotherapy", tint: "oklch(.7 .12 70)", visits: [
     { start: 8 * 60, minutes: 60, patient: "Sam Okafor", kind: "Physio session", status: "in" },
     { start: 9 * 60 + 15, minutes: 60, patient: "Grace Liu", kind: "Physio session", status: "confirmed" },
     { start: 11 * 60, minutes: 60, patient: "Daniel Roy", kind: "Physio session", status: "reminded" },
@@ -56,7 +57,7 @@ const first = 8 * 60
 const hours = [8, 9, 10, 11]
 const hourHeight = 76
 const now = 9 * 60 + 20
-const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`
+const clock = (minutes: number, language: Language) => time(Date.UTC(2026, 11, 8, 0, minutes), language)
 
 const statusLabel: Record<NonNullable<Visit["status"]>, Message> = {
   in: "Checked in", confirmed: "Confirmed", reminded: "Reminder sent", online: "Booked online",
@@ -64,29 +65,30 @@ const statusLabel: Record<NonNullable<Visit["status"]>, Message> = {
 
 export function DayViewShot() {
   const t = useT()
+  const language = useLanguage()
   return (
-    <Shot caption={t("Larkspur's day view: three clinicians' appointments for Tuesday morning, with check-ins, confirmations and an online booking.")}>
+    <Shot className="@container/shot" caption={t("Larkspur's day view: three clinicians' appointments for Tuesday morning, with check-ins, confirmations and an online booking.")}>
       <div className="relative">
-        <div className="overflow-hidden rounded-[16px] border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-24px_rgb(0_0_0/0.22)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.04),0_24px_48px_-24px_rgb(0_0_0/0.8)] [mask-image:linear-gradient(to_bottom,black_72%,transparent)]">
+        <div className="overflow-hidden rounded-[16px] border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-24px_rgb(0_0_0/0.22)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.04),0_24px_48px_-24px_rgb(0_0_0/0.8)]">
           <div className="flex items-center gap-2 border-b border-border px-3 py-2.5 sm:gap-3 sm:px-4">
-            <span className="hidden h-8 items-center gap-1.5 rounded-[9px] border border-border bg-background px-2.5 text-[13px] font-medium sm:inline-flex">
+            <span className="hidden h-8 shrink-0 items-center gap-1.5 rounded-[9px] border border-border bg-background px-2.5 text-[12px] font-medium @min-[32rem]/shot:inline-flex">
               <MapPin {...glyph} className="text-muted-foreground" />{t("Northside Clinic")}<ChevronDown {...glyph} className="text-muted-foreground" />
             </span>
-            <span className="text-[13px] font-semibold tracking-tight">{t("Tuesday, December 8")}</span>
-            <span className="ms-auto hidden h-8 items-center rounded-[9px] bg-muted p-0.5 text-[12px] font-medium md:inline-flex">
+            <span className="min-w-0 truncate text-[13px] font-semibold tracking-tight">{t("Tuesday, December 8")}</span>
+            <span className="ms-auto hidden h-8 items-center rounded-[9px] bg-muted p-0.5 text-[12px] font-medium @min-[42rem]/shot:inline-flex">
               <span className="rounded-[7px] bg-background px-2.5 py-1 shadow-[0_1px_2px_rgb(0_0_0/0.1)]">{t("Day")}</span>
               <span className="px-2.5 py-1 text-muted-foreground">{t("Week")}</span>
               <span className="px-2.5 py-1 text-muted-foreground">{t("Month")}</span>
             </span>
-            <span className="ms-auto inline-flex h-8 items-center gap-1.5 rounded-[9px] bg-primary px-2.5 text-[12px] font-medium text-primary-foreground md:ms-0 sm:px-3 sm:text-[13px]">
+            <span className="ms-auto inline-flex h-8 items-center gap-1.5 rounded-[9px] bg-primary px-2.5 text-[12px] shrink-0 font-medium text-primary-foreground @min-[42rem]/shot:ms-0 sm:px-3 sm:text-[13px]">
               <Plus {...glyph} />{t("New appointment")}
             </span>
           </div>
           <div className={grid}>
             <div className="border-b border-border" />
             {columns.map((column, index) => (
-              <div key={column.name} className={cn("flex min-w-0 items-center gap-2 border-s border-b border-border px-2.5 py-2.5 sm:px-3", index === 2 && "hidden sm:flex")}>
-                <Avatar size="sm" className="shrink-0"><AvatarFallback>{column.initials}</AvatarFallback></Avatar>
+              <div key={column.name} className={cn("flex min-w-0 items-center gap-2 border-s border-b border-border px-2.5 py-2.5 sm:px-3", index === 2 && "hidden @min-[32rem]/shot:flex")}>
+                <PersonAvatar person={{ name: column.name.replace(/^Dr\. /, "") }} />
                 <span className="min-w-0">
                   <span className="block truncate text-[12px] font-semibold sm:text-[13px]">{column.name}</span>
                   <span className="block truncate text-[11px] text-muted-foreground sm:text-[12px]">{t(column.role)}</span>
@@ -94,20 +96,20 @@ export function DayViewShot() {
               </div>
             ))}
           </div>
-          <div className={cn(grid, "relative")} style={{ height: hours.length * hourHeight }}>
+          <div className={cn(grid, "relative h-[228px] @min-[32rem]/shot:h-[304px]")}>
             <div className="relative">
               {hours.map((hour, index) => (
-                <span key={hour} className="absolute end-2 text-[11px] text-muted-foreground tabular-nums" style={{ top: index * hourHeight + 6 }} dir="ltr">{hour}:00</span>
+                <span key={hour} className={cn("absolute end-2 text-[11px] text-muted-foreground tabular-nums", index === hours.length - 1 && "@max-[32rem]/shot:hidden")} style={{ top: index * hourHeight + 6 }} dir="ltr">{clock(hour * 60, language)}</span>
               ))}
             </div>
             {columns.map((column, index) => (
-              <div key={column.name} className={cn("relative border-s border-border", index === 2 && "hidden sm:block")}
+              <div key={column.name} className={cn("relative border-s border-border", index === 2 && "hidden @min-[32rem]/shot:block")}
                 style={{ backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${hourHeight - 1}px, var(--border) ${hourHeight - 1}px ${hourHeight}px)` }}>
                 {column.visits.map((visit) => <VisitBlock key={visit.patient} visit={visit} tint={column.tint} />)}
               </div>
             ))}
             <div className="pointer-events-none absolute inset-x-0 z-[1] flex items-center" style={{ top: ((now - first) / 60) * hourHeight - 4 }}>
-              <span className="ms-[2.5rem] size-2 shrink-0 rounded-full sm:ms-[3.25rem]" style={{ background: brandColor }} />
+              <span className="ms-[2.5rem] size-2 shrink-0 rounded-full @min-[32rem]/shot:ms-[2.75rem]" style={{ background: brandColor }} />
               <span className="h-px flex-1" style={{ background: brandColor }} />
             </div>
           </div>
@@ -120,18 +122,20 @@ export function DayViewShot() {
 
 function VisitBlock({ visit, tint }: { visit: Visit; tint: string }) {
   const t = useT()
+  const language = useLanguage()
   const top = ((visit.start - first) / 60) * hourHeight + 3
   const height = (visit.minutes / 60) * hourHeight - 6
   const style = { top, height, "--tint": tint } as CSSProperties
   return (
-    <div className="absolute inset-x-1.5 z-[2] flex flex-col gap-0.5 overflow-hidden rounded-[8px] border-s-[3px] border-[color:var(--tint)] bg-[color-mix(in_oklab,var(--tint)_11%,var(--card))] px-2 py-1.5 sm:inset-x-2" style={style}>
+    <div className={cn("absolute inset-x-1.5 z-[2] flex flex-col gap-0.5 overflow-hidden rounded-[8px] border-s-[3px] border-[color:var(--tint)] bg-[color-mix(in_oklab,var(--tint)_11%,var(--card))] px-2 py-1.5 sm:inset-x-2",
+      visit.start + visit.minutes > 11 * 60 && "@max-[32rem]/shot:hidden")} style={style}>
       <span className="flex min-w-0 items-center gap-1.5">
         <span className="truncate text-[12px] leading-4 font-semibold">{visit.patient}</span>
         {visit.status === "in" && <CircleCheck size={12} strokeWidth={2} aria-hidden className="shrink-0 text-[color:var(--tint)]" />}
       </span>
       {height > 30 && (
         <span className="truncate text-[11px] leading-4 text-muted-foreground">
-          <bdi dir="ltr">{clock(visit.start)}</bdi> · {t(visit.kind)}
+          <bdi dir="ltr">{clock(visit.start, language)}</bdi> · {t(visit.kind)}
         </span>
       )}
       {height > 54 && visit.status && visit.status !== "in" && (
@@ -144,7 +148,7 @@ function VisitBlock({ visit, tint }: { visit: Visit; tint: string }) {
 function BookingToast() {
   const t = useT()
   return (
-    <div className="absolute end-6 -bottom-3 z-[3] hidden w-[19rem] rounded-[14px] border border-border bg-popover p-3.5 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.28)] lg:block dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_16px_40px_-12px_rgb(0_0_0/0.8)]">
+    <div className="absolute end-4 -bottom-5 z-[3] hidden w-[16rem] rounded-[14px] border border-border bg-popover p-3.5 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.28)] @min-[32rem]/shot:block dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_16px_40px_-12px_rgb(0_0_0/0.8)]">
       <div className="flex items-start gap-3">
         <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-[color-mix(in_oklab,var(--fd-swatch,oklch(.56_.11_177))_14%,transparent)] text-[color:var(--fd-swatch,oklch(.56_.11_177))]">
           <Globe {...glyph} />

@@ -6,7 +6,8 @@ import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
+import { type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable } from "./table"
 import {
   DescriptionList, DescriptionListDetails, DescriptionListItem, DescriptionListTerm, DescriptionListValue,
 } from "@/components/ui/description-list"
@@ -24,7 +25,7 @@ import { addDays, amountMessages, closeDateAt, parseUsd, today } from "./crm-val
 import type { Lead } from "./data"
 import { ErrorPage } from "./errors"
 import { date } from "./format"
-import { useT } from "./i18n"
+import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore, type State } from "./store"
@@ -56,6 +57,7 @@ function useQualify() {
 }
 
 function LeadsPage() {
+  const readerLanguage = useLanguage()
   const { state, actions } = useStore()
   const router = useRouter()
   const t = useT()
@@ -104,8 +106,8 @@ function LeadsPage() {
       id: "owner", header: t("Owner"), hideBelow: "lg", accessor: (row) => row.owner?.name ?? "",
       cell: ({ owner }) => owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : "—",
     },
-    { id: "createdAt", header: t("Added"), hideBelow: "sm", cell: (row) => <time dateTime={row.createdAt}>{date(row.createdAt)}</time> },
-  ], [t])
+    { id: "createdAt", header: t("Added"), hideBelow: "sm", cell: (row) => <time dateTime={row.createdAt}>{date(row.createdAt, readerLanguage)}</time> },
+  ], [readerLanguage, t])
   const tableQuery = useTableQuery(columns, { filterKeys, defaultSort: { id: "createdAt", direction: "descending" } })
 
   const remove = (lead: Lead) => {
@@ -166,6 +168,7 @@ function LeadsPage() {
 }
 
 function LeadPage({ id }: { id: string }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const t = useT()
   const qualify = useQualify()
@@ -183,7 +186,7 @@ function LeadPage({ id }: { id: string }) {
     [t("Company"), company ? <InlineLink to={`/crm/companies/${encodeURIComponent(company.id)}`} className="whitespace-normal text-start">{company.name}</InlineLink> : lead.company],
     [t("Source"), t(leadSources[lead.source])],
     [t("Owner"), owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : t("Unassigned")],
-    [t("Added"), <time dateTime={lead.createdAt}>{date(lead.createdAt)}</time>],
+    [t("Added"), <time dateTime={lead.createdAt}>{date(lead.createdAt, readerLanguage)}</time>],
   ] as const
 
   return (

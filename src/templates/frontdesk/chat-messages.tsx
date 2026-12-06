@@ -1,5 +1,7 @@
 "use client"
 
+import { localeForLanguage } from "./format"
+
 import { ArrowUp, MessageSquare, SmilePlus } from "lucide-react"
 import * as React from "react"
 
@@ -11,6 +13,7 @@ import { MessageScroller, MessageScrollerButton, MessageScrollerContent, Message
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
+import { useAskViewport } from "./ask-viewport"
 import { conversationPath } from "./chat-data"
 import { AttachmentInput, AttachmentLinks, attachmentFromFile } from "./comms-attachments"
 import type { ChatMessage, Conversation } from "./data"
@@ -42,7 +45,7 @@ export function ChatMessages({ conversation, root, target, unread = 0, canPost }
     ? [root, ...conversation.messages.filter((message) => message.replyToId === root.id)]
     : conversation.messages.filter((message) => !message.replyToId)
   const [firstUnreadId] = React.useState(() => unread > 0 ? messages[Math.max(0, messages.length - unread)]?.id : undefined)
-  const day = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" })
+  const day = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "medium", timeZone: "UTC" })
 
   React.useEffect(() => {
     if (!target) return
@@ -101,7 +104,7 @@ function TimelineDivider({ children, unread = false }: { children: React.ReactNo
 function replyCount(t: (key: Message) => string, language: ReturnType<typeof useLanguage>, count: number) {
   return count === 1
     ? t("1 reply")
-    : t("{count} replies").replace("{count}", new Intl.NumberFormat(language).format(count))
+    : t("{count} replies").replace("{count}", new Intl.NumberFormat(localeForLanguage(language)).format(count))
 }
 
 function MessageRow({ conversation, message, replies, canPost, inThread }: {
@@ -117,7 +120,7 @@ function MessageRow({ conversation, message, replies, canPost, inThread }: {
   const t = useT()
   const author = state.team.find((person) => person.id === message.authorId)
   const actor = me(state)?.id
-  const time = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(message.at))
+  const time = new Intl.DateTimeFormat(localeForLanguage(language), { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(message.at))
   const threadHref = `${conversationPath(conversation)}?thread=${encodeURIComponent(message.id)}`
   const canOpenThread = !inThread && (canPost || replies.length > 0)
   const react = (emoji: string) => actions.reactToMessage(conversation.id, message.id, emoji)
@@ -144,12 +147,12 @@ function MessageRow({ conversation, message, replies, canPost, inThread }: {
                   variant={selected ? "default" : "ghost"}
                   className={cn("h-7 gap-1.5 rounded-full bg-accent/55 px-2 text-[12px]", selected && "text-[var(--chart-1)] ring-1 ring-inset ring-[var(--chart-1)]")}
                   aria-pressed={selected}
-                  aria-label={`${label ? t(label) : reaction.emoji} · ${new Intl.NumberFormat(language).format(reaction.memberIds.length)}`}
+                  aria-label={`${label ? t(label) : reaction.emoji} · ${new Intl.NumberFormat(localeForLanguage(language)).format(reaction.memberIds.length)}`}
                   disabled={!canPost}
                   onClick={() => react(reaction.emoji)}
                 >
                   <span aria-hidden>{reaction.emoji}</span>
-                  <bdi aria-hidden>{new Intl.NumberFormat(language).format(reaction.memberIds.length)}</bdi>
+                  <bdi aria-hidden>{new Intl.NumberFormat(localeForLanguage(language)).format(reaction.memberIds.length)}</bdi>
                 </Button>
               )
             })}
@@ -227,6 +230,21 @@ export function MessageComposer({ conversation, label, replyToId }: { conversati
   const [error, setError] = React.useState(false)
   const text = body.trim()
   const prompt = t(replyToId ? "Write a reply" : "Write a message")
+  const composer = React.useRef<HTMLFormElement>(null)
+  const { width, height } = useAskViewport()
+  const previousViewport = React.useRef({ width, height })
+  React.useLayoutEffect(() => {
+    const previous = previousViewport.current
+    previousViewport.current = { width, height }
+    if (width !== previous.width || height >= previous.height) return
+    const form = composer.current
+    const scroller = form?.closest<HTMLElement>("[data-fd-scroll]")
+    if (!form || !scroller || !form.contains(document.activeElement)) return
+    // A keyboard can shrink the dock after the browser has already revealed the focused field.
+    const padding = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
+    const below = form.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom + padding
+    if (below > 0) scroller.scrollBy({ top: below })
+  }, [width, height])
 
   async function send() {
     if ((!text && !files.length) || sending) return
@@ -246,7 +264,7 @@ export function MessageComposer({ conversation, label, replyToId }: { conversati
   }
 
   return (
-    <form className="flex shrink-0 flex-col gap-2 border-t border-border p-3 sm:px-4" onSubmit={(event) => { event.preventDefault(); void send() }}>
+    <form ref={composer} className="flex shrink-0 flex-col gap-2 border-t border-border p-3 sm:px-4" onSubmit={(event) => { event.preventDefault(); void send() }}>
       <Textarea
         aria-label={prompt}
         placeholder={prompt}

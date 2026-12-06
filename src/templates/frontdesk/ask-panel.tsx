@@ -19,6 +19,7 @@ import { askConfig, askPermissionModes, type AskPermissionMode } from "./ask-con
 import { ASK_MAX_MESSAGE_LENGTH } from "./ask-contract"
 import { placeAsk } from "./ask-placement"
 import { AskDecision, AskRunControls, useAskPointer } from "./ask-pointer"
+import { askSafeBottom, askSafeRight, useAskViewport } from "./ask-viewport"
 import { translate, useT } from "./i18n"
 import { useStore } from "./store"
 
@@ -26,29 +27,12 @@ const panelId = "frontdesk-ask-panel"
 const launcherSize = 44
 const panelGap = 8
 
-function subscribeViewport(listener: () => void) {
-  const visual = window.visualViewport
-  visual?.addEventListener("resize", listener)
-  visual?.addEventListener("scroll", listener)
-  window.addEventListener("resize", listener)
-  return () => {
-    visual?.removeEventListener("resize", listener)
-    visual?.removeEventListener("scroll", listener)
-    window.removeEventListener("resize", listener)
-  }
-}
-
-function viewportKey() {
-  const view = window.visualViewport
-  return [view?.offsetLeft ?? 0, view?.offsetTop ?? 0, view?.width ?? window.innerWidth, view?.height ?? window.innerHeight].join(",")
-}
-
 export function AskWidget() {
   const ask = useAsk()
   const pointer = useAskPointer()
   const t = useT()
-  const rtl = useStore().state.appearance.dir === "rtl"
-  const [left, top, width, height] = React.useSyncExternalStore(subscribeViewport, viewportKey, () => "0,0,0,0").split(",").map(Number)
+  const viewport = useAskViewport()
+  const { width, height } = viewport
   const [draft, setDraft] = React.useState("")
   const launcher = React.useRef<HTMLButtonElement>(null)
 
@@ -65,22 +49,21 @@ export function AskWidget() {
   useShortcut(ask.open && !ask.undoWarning && !pointer.scope && !pointer.request ? "escape" : null, close, { allowInInput: true })
 
   if (!ask.enabled) return null
-  const viewport = { left, top, width, height }
   const decision = pointer.request && !pointer.scope
   const frame = ask.working || decision ? pointer.frame : null
   const panelWidth = width <= 640 ? Math.min(390, width - 24) : 366
   const panelHeight = Math.min(ask.turns.length ? 432 : 354, height * 0.7, height - launcherSize - 32)
   const extra = launcherSize + panelGap
-  const full = ask.open && placeAsk(viewport, frame, rtl, {
+  const full = ask.open && placeAsk(viewport, frame, false, {
     width: panelWidth, height: panelHeight + extra, minWidth: 294, minHeight: 265 + extra,
   })
-  const compact = ask.open && !full && placeAsk(viewport, frame, rtl, {
+  const compact = ask.open && !full && placeAsk(viewport, frame, false, {
     width: panelWidth, height: (decision ? 172 : 98) + extra, minWidth: 270, minHeight: (decision ? 120 : 94) + extra,
   })
   const status = decision ? t("Approval needed") : ask.working ? t("Working…") : ask.unread ? t("New reply") : ""
   const label = status ? `${t("Ask Larkspur")}, ${status}` : t("Ask Larkspur")
   const launcherWidth = decision ? 168 : ask.unread || ask.working ? 132 : 76
-  const fit = full || compact || (width > 24 && height > 24 && placeAsk(viewport, frame, rtl, {
+  const fit = full || compact || (width > 24 && height > 24 && placeAsk(viewport, frame, false, {
     width: launcherWidth, height: launcherSize, minWidth: launcherWidth, minHeight: launcherSize,
   }))
   const showPanel = !!(full || compact)
@@ -97,9 +80,11 @@ export function AskWidget() {
     <>
       <style href="fd-ask" precedence="default">{styles}</style>
       <div data-agent-hidden="" data-fd-ask="" data-ask-positioned={frame ? "" : undefined}
-        className="pointer-events-none fixed z-[65] flex flex-col items-end justify-end gap-2"
-        style={fit ? { left: fit.left, top: fit.top, width: fit.width, height: fit.height }
-          : width ? { visibility: "hidden" } : { insetInlineEnd: 12, bottom: 12 }}
+        className="pointer-events-none fixed z-[65] flex flex-col items-end justify-end gap-2 rtl:items-start"
+        style={fit ? {
+          left: `calc(${fit.left}px - ${askSafeRight})`, top: `calc(${fit.top}px - ${askSafeBottom})`,
+          width: fit.width, height: fit.height,
+        } : width ? { visibility: "hidden" } : { right: `calc(12px + ${askSafeRight})`, bottom: `calc(12px + ${askSafeBottom})` }}
       >
         {showPanel && (
           <aside id={panelId} aria-label={t("Ask Larkspur")} data-ask-panel="" data-ask-compact={compact ? "" : undefined}
@@ -150,7 +135,6 @@ export function AskWidget() {
 const styles = `
 [data-fd-ask]:not([data-ask-positioned]) { translate: 0 calc(-1 * env(safe-area-inset-bottom, 0px)); }
 [data-ask-panel] { transform-origin: right bottom; }
-[dir="rtl"] [data-ask-panel] { transform-origin: left bottom; }
 @media (prefers-reduced-motion: no-preference) {
   [data-fd-ask]:not([data-ask-positioned]) [data-ask-panel] {
     transition: opacity, transform, filter;

@@ -198,6 +198,7 @@ function Cells({ item, state, month, hour, ghost, anchor, weekendDay, bandStart 
 }) {
   const { value, row, col, date, instant, unavailable } = item
   const cell = { value, row, col, date, instant, unavailable }
+  const more = month && item.more.length ? state.options.monthOverflow?.format(item.more.length, date) : undefined
   const color = ghost ? ghostColor(state, ghost) : undefined
   return (
     <EventCalendarCell
@@ -231,7 +232,10 @@ function Cells({ item, state, month, hour, ghost, anchor, weekendDay, bandStart 
           month ? "inset-s-1 bottom-1" : "inset-e-1 bottom-0 border border-border bg-background shadow-xs",
           month && "@max-[660px]:leading-3", eventCalendarPress,
         )}
-      >+{item.more.length}<span className="max-sm:sr-only"> more</span></EventCalendarMore>}
+      >
+        {more ? <bdi dir="ltr">{more.count}</bdi> : `+${item.more.length}`}
+        <span className="max-sm:sr-only"> {more?.more ?? "more"}</span>
+      </EventCalendarMore>}
       {item.ghost && <span aria-hidden data-slot="event-calendar-ghost" data-invalid={ghost?.message ? "true" : "false"}
         className={cn(
           "pointer-events-none absolute inset-s-[2px] z-[15] w-[calc(100%-8px)] rounded-[var(--event-calendar-event-radius,6px)] border-[1.5px] border-dashed",
@@ -288,7 +292,7 @@ function ScheduleGrid({ state, model }: { state: EventCalendarState; model: Mode
           "--ec-step": `calc(var(--event-calendar-hour-height,${state.options.density === "compact" ? 48 : 60}px) * ${model.snapMinutes / 60})`,
           "--ec-band-top": month ? "2rem" : "0.25rem",
           /* Room for every visible lane and the "+N more" under it. */
-          "--ec-month-lanes": Math.max(2, state.options.eventLimit ?? 3),
+          "--ec-month-lanes": Math.max(2, state.options.monthEventLimit ?? state.options.eventLimit ?? 3),
           "--ec-all-day-height": `${Math.max(34, 8 + model.laneCount * 22)}px`,
         })}
       >

@@ -19,7 +19,7 @@ import DataTableRow from "./DataTableRow.vue"
 import { Ellipsis } from "./icons"
 import { columnClass, stickyCell } from "./layout"
 import { dataTableBodyMotion, dataTableCellMotion, onElement, useColumnPresence, useDataTable } from "./parts"
-import type { DataTableColumnDef } from "./types"
+import type { DataTableColumnDef, DataTableColumnLabels } from "./types"
 
 type ContentState = {
   loading: boolean
@@ -37,7 +37,7 @@ type ContentState = {
   label: string
 }
 
-const props = defineProps<{ state: ContentState; rowActions?: (row: any) => VNodeChild; emptyTitle: string; emptyDescription?: string }>()
+const props = defineProps<{ state: ContentState; rowActions?: (row: any) => VNodeChild; emptyTitle: string; emptyDescription?: string; columnLabels?: DataTableColumnLabels }>()
 const api = useDataTable()
 const presence = useColumnPresence(
   () => props.state.allColumns as DataTableColumnDef<any>[],
@@ -95,6 +95,7 @@ const tableRef = (el: unknown) => {
                   :sortable="column.sortable ?? true"
                   :hideable="column.hideable ?? true"
                   :align="column.align"
+                  :labels="props.columnLabels"
                 />
               </div>
             </TableHead>

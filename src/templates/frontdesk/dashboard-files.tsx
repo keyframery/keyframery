@@ -14,7 +14,7 @@ import {
 import type { Language, WorkspaceFile } from "./data"
 import { ago } from "./format"
 import { useLanguage, useT, type Message } from "./i18n"
-import { icon, pageStack, PersonAvatar } from "./kit"
+import { icon, pageStack, PeopleStack } from "./kit"
 import type { RouteDef } from "./router"
 import { can, inRange, range, useStore, type Period, type State } from "./store"
 import { counted, fill } from "./team-strings"
@@ -189,7 +189,7 @@ function FileList({ files, detail, people }: {
               <p className="truncate text-[12px] text-muted-foreground">{detail(file)}</p>
             </div>
             {avatars.length > 0 ? (
-              <span className="flex shrink-0 -space-x-1.5 rtl:space-x-reverse">{avatars.slice(0, 3).map((member) => <span key={member.id} className="rounded-full ring-2 ring-card"><PersonAvatar person={member} /></span>)}</span>
+              <PeopleStack people={avatars} />
             ) : <bdi className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{bytes(language, file.size)}</bdi>}
           </li>
         )

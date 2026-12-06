@@ -80,7 +80,7 @@ export function ErrorPage({ code, standalone = false, onRetry }: { code: ErrorCo
       </h1>
       <p className="mt-2.5 text-[14px] leading-relaxed text-pretty text-muted-foreground">{t(body)}</p>
       {actionsRow}
-      <p className="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {code} · <bdi className="break-all">{router.basePath}{router.path === "/" ? "" : router.path}</bdi></p>
+      <p className="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {code}</p>
     </section>
   )
 

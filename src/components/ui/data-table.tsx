@@ -79,6 +79,19 @@ type DataTableColumnDef<Row = never> = DataTableColumn<Row, (row: Row, value: un
   className?: string
 }
 
+type DataTableColumnLabels = {
+  trigger?: (column: string, sort: "ascending" | "descending" | "none") => string
+  ascending?: string
+  descending?: string
+  hide?: string
+}
+
+type DataTableBulkLabels = {
+  toolbar?: string
+  clear?: string
+  selected?: (count: number) => string
+}
+
 type DataTableProps<Row> = Omit<DataTableOptions, "data" | "columns" | "getRowId"> &
   SpeedProps &
   Omit<React.ComponentProps<typeof DataTableRoot>, keyof DataTableOptions | "children"> & {
@@ -289,7 +302,7 @@ function DataTableView({ className, label = "View" }: { className?: string; labe
 /* ---------------------------------------------------------------- the table */
 
 /** A header that sorts and hides from a small menu: Asc, Desc, Hide. A column that doesn't sort shows its label. */
-function DataTableColumnHeader({ id, label, sort, sortable, hideable, align }: { id: string; label: string; sort: "ascending" | "descending" | "none"; sortable: boolean; hideable: boolean; align?: "start" | "center" | "end" }) {
+function DataTableColumnHeader({ id, label, sort, sortable, hideable, align, labels }: { id: string; label: string; sort: "ascending" | "descending" | "none"; sortable: boolean; hideable: boolean; align?: "start" | "center" | "end"; labels?: DataTableColumnLabels }) {
   const api = useDataTable()
   if (!sortable && !hideable) return <span className="px-0.5">{label}</span>
   const SortIcon = sort === "ascending" ? ArrowUp : sort === "descending" ? ArrowDown : ChevronsUpDown
@@ -314,7 +327,7 @@ function DataTableColumnHeader({ id, label, sort, sortable, hideable, align }: {
     >
       <MenuTrigger
         data-data-table-sort={id}
-        aria-label={`${label}, ${sort === "none" ? "not sorted" : `sorted ${sort}`}. Sort or hide`}
+        aria-label={labels?.trigger?.(label, sort) ?? `${label}, ${sort === "none" ? "not sorted" : `sorted ${sort}`}. Sort or hide`}
         render={<Button variant="ghost" size="sm" />}
         className={cn(
           "-mx-1.5 h-7 gap-1 bg-none px-1.5 text-[12px] font-medium text-[color:inherit] shadow-none dark:bg-none dark:shadow-none data-open:bg-accent",
@@ -339,13 +352,13 @@ function DataTableColumnHeader({ id, label, sort, sortable, hideable, align }: {
               <MenuItemIcon>
                 <ArrowUp {...icon} />
               </MenuItemIcon>
-              Asc
+              {labels?.ascending ?? "Asc"}
             </MenuItem>
             <MenuItem value="desc" data-value="desc">
               <MenuItemIcon>
                 <ArrowDown {...icon} />
               </MenuItemIcon>
-              Desc
+              {labels?.descending ?? "Desc"}
             </MenuItem>
           </>
         ) : null}
@@ -355,7 +368,7 @@ function DataTableColumnHeader({ id, label, sort, sortable, hideable, align }: {
             <MenuItemIcon>
               <EyeOff {...icon} />
             </MenuItemIcon>
-            Hide
+            {labels?.hide ?? "Hide"}
           </MenuItem>
         ) : null}
       </MenuContent>
@@ -372,11 +385,13 @@ function DataTableContent({
   emptyTitle = "No results",
   emptyDescription,
   className,
+  columnLabels,
 }: {
   rowActions?: (row: never) => React.ReactNode
   emptyTitle?: string
   emptyDescription?: string
   className?: string
+  columnLabels?: DataTableColumnLabels
 }) {
   return (
     <DataTableContentPrimitive
@@ -389,7 +404,7 @@ function DataTableContent({
         className,
       )}
     >
-      {(state) => <ContentTable state={state} rowActions={rowActions as ((row: unknown) => React.ReactNode) | undefined} emptyTitle={emptyTitle} emptyDescription={emptyDescription} />}
+      {(state) => <ContentTable state={state} rowActions={rowActions as ((row: unknown) => React.ReactNode) | undefined} emptyTitle={emptyTitle} emptyDescription={emptyDescription} columnLabels={columnLabels} />}
     </DataTableContentPrimitive>
   )
 }
@@ -401,11 +416,13 @@ function ContentTable({
   rowActions,
   emptyTitle,
   emptyDescription,
+  columnLabels,
 }: {
   state: ContentState
   rowActions?: (row: unknown) => React.ReactNode
   emptyTitle: string
   emptyDescription?: string
+  columnLabels?: DataTableColumnLabels
 }) {
   const api = useDataTable()
   const all = state.allColumns as DataTableColumnDef<never>[]
@@ -443,7 +460,7 @@ function ContentTable({
                 className={cn(dataTableCellMotion, edge, columnClass(column, state.selectable))}
               >
                 <div data-data-table-cell="" className={cn("flex items-center", column.align === "end" && "justify-end", column.align === "center" && "justify-center")}>
-                  <DataTableColumnHeader id={column.id} label={column.header} sort={sort} sortable={sortable} hideable={hideable} align={column.align} />
+                  <DataTableColumnHeader id={column.id} label={column.header} sort={sort} sortable={sortable} hideable={hideable} align={column.align} labels={columnLabels} />
                 </div>
               </DataTableHeadPrimitive>
             )
@@ -642,7 +659,7 @@ function DataTableFooter({ className, label = "rows" }: { className?: string; la
 
 /** Rises from the bottom centre while rows are selected: clear (or Escape), "N selected", then your actions.
     Place it right after `DataTableContent`: it opens a room of its own there while rows are selected. */
-function DataTableBulkBar({ className, children }: { className?: string; children?: React.ReactNode | ((selected: string[]) => React.ReactNode) }) {
+function DataTableBulkBar({ className, children, labels }: { className?: string; children?: React.ReactNode | ((selected: string[]) => React.ReactNode); labels?: DataTableBulkLabels }) {
   const api = useDataTable()
   /* While it sinks away the count keeps its last number instead of rolling to 0. */
   const last = React.useRef({ count: 0, selected: [] as string[] })
@@ -653,15 +670,15 @@ function DataTableBulkBar({ className, children }: { className?: string; childre
         const { count, selected } = last.current
         return (
           <Toolbar
-            aria-label="Selected rows"
+            aria-label={labels?.toolbar ?? "Selected rows"}
             data-data-table-bulk=""
             className="gap-1 rounded-[14px] bg-[var(--data-table-bar,var(--popover))] p-1.5 whitespace-nowrap"
           >
-            <ToolbarButton aria-label="Clear selection (Escape)" data-data-table-bulk-clear="" onClick={(event) => api.clearSelection(event.nativeEvent)}>
+            <ToolbarButton aria-label={labels?.clear ?? "Clear selection (Escape)"} data-data-table-bulk-clear="" onClick={(event) => api.clearSelection(event.nativeEvent)}>
               <X {...icon} />
             </ToolbarButton>
             <span className="px-1.5 text-[13px] font-medium text-foreground tabular-nums" aria-live="off">
-              <Roll text={String(count)} /> selected
+              {labels?.selected ? <bdi>{labels.selected(count)}</bdi> : <><Roll text={String(count)} /> selected</>}
             </span>
             {children ? <ToolbarSeparator /> : null}
             {typeof children === "function" ? children(selected) : children}
@@ -707,8 +724,10 @@ export {
   DataTable,
   DataTableBulkAction,
   DataTableBulkBar,
+  type DataTableBulkLabels,
   DataTableColumnHeader,
   type DataTableColumnDef,
+  type DataTableColumnLabels,
   DataTableContent,
   DataTableEmpty,
   DataTableFilters,
