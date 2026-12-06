@@ -60,11 +60,13 @@ export function StandaloneDashboardHeader({ title, period, report, name }: { tit
   )
 }
 
-/** Day buckets for a week, week buckets for longer periods; the last bucket ends today. */
+/** Day buckets for a week, week buckets for longer periods. Every bucket is whole and the last one ends today,
+    so the first week can start a few days before the period does. */
 export function buckets(period: Period): [number, number][] {
   const [start, end] = range(period)
   const size = period === 7 ? DAY : 7 * DAY
-  return Array.from({ length: Math.ceil((end - start) / size) }, (_, i) => [start + i * size, Math.min(end, start + (i + 1) * size)])
+  const count = Math.ceil((end - start) / size)
+  return Array.from({ length: count }, (_, i) => [end - (count - i) * size, end - (count - i - 1) * size])
 }
 
 const STATUS: { id: Task["status"]; label: Message }[] = [

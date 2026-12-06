@@ -23,7 +23,8 @@ export const dashboardFilesRoutes: RouteDef[] = [
   { pattern: "/dashboards/files", title: "Files dashboard", permission: "files:read", render: () => <FilesDashboard /> },
 ]
 
-const GB = 1024 ** 3
+/* Decimal units everywhere (1 GB = 1,000,000,000 bytes), so sizes, plan storage and labels agree. */
+const GB = 1e9
 
 type Kind = "documents" | "spreadsheets" | "images" | "videos" | "archives"
 const KINDS: { id: Kind; label: Message; icon: LucideIcon }[] = [
@@ -37,16 +38,16 @@ function kindOf(file: WorkspaceFile): Kind {
   if (file.type.startsWith("video/")) return "videos"
   if (file.type.startsWith("image/")) return "images"
   if (file.type.includes("zip")) return "archives"
-  if (file.type.includes("csv") || file.type.includes("sheet")) return "spreadsheets"
+  if (file.type.includes("csv") || file.type.includes("sheet") || file.type === "application/vnd.ms-excel" || /\.(xlsx?|csv|ods)$/i.test(file.name)) return "spreadsheets"
   return "documents"
 }
 
 /** Sizes in the reader's language, never below kilobytes: "0.3 kB", "39.2 MB". */
 export function bytes(language: Language, value: number) {
   const units = ["kilobyte", "megabyte", "gigabyte", "terabyte"] as const
-  let n = value / 1024
+  let n = value / 1000
   let unit = 0
-  while (n >= 1024 && unit < units.length - 1) { n /= 1024; unit++ }
+  while (n >= 1000 && unit < units.length - 1) { n /= 1000; unit++ }
   const locale = language === "ar" ? "ar" : language === "es" ? "es-ES" : "en-US"
   return new Intl.NumberFormat(locale, { style: "unit", unit: units[unit], unitDisplay: "short", maximumFractionDigits: n < 10 || unit >= 2 ? 1 : 0 }).format(n)
 }
@@ -64,9 +65,10 @@ function filesData(state: State, period: Period) {
     const files = state.files.filter((file) => kindOf(file) === kind.id)
     return { ...kind, files: files.length, size: sum(files, (file) => file.size) }
   })
-  const byProject = state.projects.map((project) => ({ label: project.name, value: sum(state.files.filter((file) => file.projectId === project.id), (file) => file.size) }))
-    .concat([{ label: "No project", value: sum(state.files.filter((file) => !file.projectId), (file) => file.size) }])
-    .filter((row) => row.value > 0).sort((a, b) => b.value - a.value)
+  const byProject: { projectId: string | null; name: string; value: number }[] = [
+    ...state.projects.map((project) => ({ projectId: project.id, name: project.name, value: sum(state.files.filter((file) => file.projectId === project.id), (file) => file.size) })),
+    { projectId: null, name: "", value: sum(state.files.filter((file) => !file.projectId || !state.projects.some((project) => project.id === file.projectId)), (file) => file.size) },
+  ].filter((row) => row.value > 0).sort((a, b) => b.value - a.value)
   const series = buckets(period).map(([from, to]) => {
     const files = state.files.filter((file) => inRange(file.createdAt, [from, to]))
     return { from, files: files.length, size: sum(files, (file) => file.size) }
@@ -85,7 +87,7 @@ export function filesReport(state: State, period: Period): ReportRow[] {
     ["File metrics", "Files added", "", data.added.length, "files"],
     ["File metrics", "Shared files", "", data.shared.length, "files"],
     ...data.byKind.flatMap((kind): ReportRow[] => [["Storage by type", "Files", kind.label, kind.files, "files"], ["Storage by type", "Size", kind.label, kind.size, "bytes"]]),
-    ...data.byProject.map((row): ReportRow => ["Storage by project", "Size", row.label, row.value, "bytes"]),
+    ...data.byProject.map((row): ReportRow => ["Storage by project", "Size", row.projectId ? row.name : "No project", row.value, "bytes"]),
     ...data.series.map((row): ReportRow => ["Uploads", "Files added", new Date(row.from).toISOString().slice(0, 10), row.files, "files"]),
   ]
 }
@@ -146,7 +148,7 @@ function FilesDashboard() {
             />
           </Panel>
           <Panel title={t("Storage by project")} description={t("Largest projects first")} action={<PanelLink to="/projects">{t("All projects")}</PanelLink>}>
-            <RankedList items={data.byProject.map((row) => ({ label: row.label === "No project" ? t("No project") : row.label, value: row.value }))} total={data.used} format={size} />
+            <RankedList items={data.byProject.map((row) => ({ label: row.projectId ? row.name : t("No project"), value: row.value }))} total={data.used} format={size} />
           </Panel>
         </div>
         <div className="grid gap-[var(--fd-gap)] lg:grid-cols-2">
