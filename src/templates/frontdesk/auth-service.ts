@@ -16,16 +16,45 @@
  * Keep permissions authoritative on the server in any connected deployment.
  */
 
+import type { AuthMessage } from "./auth-strings"
 import type { Member } from "./data"
 import type { State } from "./store"
 
 export const DEMO_PASSWORD = "tideline-2026"
 export const DEMO_CODE = "246810"
+/** Public fixture shared by the demo QR and both authenticator form checks. */
+export const DEMO_TOTP_SECRET = "JBSWY3DPEHPK3PXP"
+
+function demoSecret() {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+  const bits = Array.from(DEMO_TOTP_SECRET, (symbol) => alphabet.indexOf(symbol).toString(2).padStart(5, "0")).join("")
+  const bytes = new Uint8Array(bits.length / 8)
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2)
+  return bytes
+}
+
+export async function checkSecondFactor(code: string): Promise<boolean> {
+  if (code === DEMO_CODE) return true
+  if (!/^\d{6}$/.test(code) || !globalThis.crypto?.subtle) return false
+
+  const key = await crypto.subtle.importKey("raw", demoSecret(), { name: "HMAC", hash: "SHA-1" }, false, ["sign"])
+  const step = Math.floor(Date.now() / 30_000)
+  // A code stays usable across the boundary between two 30-second windows.
+  for (const delta of [0, -1, 1]) {
+    const counter = new DataView(new ArrayBuffer(8))
+    counter.setBigUint64(0, BigInt(step + delta))
+    const hmac = new DataView(await crypto.subtle.sign("HMAC", key, counter))
+    const offset = hmac.getUint8(hmac.byteLength - 1) & 0x0f
+    const value = (hmac.getUint32(offset) & 0x7fffffff) % 1_000_000
+    if (String(value).padStart(6, "0") === code) return true
+  }
+  return false
+}
 
 export const passwordRules = [
   { label: "8 characters", test: (password: string) => password.length >= 8 },
   { label: "A number", test: (password: string) => /\d/.test(password) },
-  { label: "A symbol", test: (password: string) => /[^\w\s]/.test(password) },
+  { label: "A symbol", test: (password: string) => /[\p{P}\p{S}]/u.test(password) },
 ] as const
 
 export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
@@ -33,7 +62,7 @@ export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
 /** Used by the mock adapter and Settings › Security. */
 export const checkPassword = (state: State, email: string, password: string) => password === (state.passwords[email.trim().toLowerCase()] ?? DEMO_PASSWORD)
 
-type Failure = { ok: false; field?: string; error: string }
+type Failure = { ok: false; field?: "email" | "password"; error: AuthMessage }
 type Result<T = object> = ({ ok: true } & T) | Failure
 type ChallengeKind = "two-step" | "verify-email" | "reset"
 type Challenge = { memberId: string; kind: ChallengeKind; expiresAt: number }
@@ -78,7 +107,7 @@ export function createMockAuthService(): AuthService {
       if (!member || !checkPassword(state, member.email, password)) return { ok: false, error: "That email and password don't match. Check both, or reset your password." }
       if (member.status === "invited") return { ok: false, field: "email", error: "This invitation hasn't been accepted yet." }
       if (member.status === "unverified") return { ok: true, memberId: member.id, verification: issue(member.id, "verify-email") }
-      const needsCode = state.account.twoStep && (state.session?.memberId ?? state.lastMemberId) === member.id
+      const needsCode = state.accounts[member.id]?.twoStep ?? false
       return { ok: true, memberId: member.id, challenge: needsCode ? issue(member.id, "two-step") : undefined }
     },
     async register(state, email) {
@@ -94,7 +123,8 @@ export function createMockAuthService(): AuthService {
       await wait()
       const member = challengeMember(state, token, kind)
       if (!member) return { ok: false, error: "This code has expired. Request a new one." }
-      if (code !== DEMO_CODE) return { ok: false, error: "That code isn't right. Check it and try again." }
+      if (!(kind === "two-step" ? await checkSecondFactor(code) : code === DEMO_CODE)) return { ok: false, error: "That code isn't right. Check it and try again." }
+      if (!challengeMember(state, token, kind)) return { ok: false, error: "This code has expired. Request a new one." }
       challenges.delete(token)
       return { ok: true, memberId: member.id }
     },
