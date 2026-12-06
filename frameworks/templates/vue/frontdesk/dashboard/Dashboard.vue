@@ -9,6 +9,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/keyframery/
 import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "@/components/keyframery/tabs"
 
 import { DASHBOARDS, type DashboardView } from "../dashboard"
+import { analyticsReport } from "../dashboard-analytics"
 import { overviewReport } from "../dashboard-overview"
 import { type ReportRow, useDashboardFormat } from "../dashboard-widgets"
 import { useT } from "../i18n"
@@ -16,6 +17,7 @@ import { csvCell, downloadText, icon, PageHeader, pageStack } from "../kit"
 import PlaceholderBody from "../placeholder/PlaceholderBody.vue"
 import { linkProps, useRouter } from "../router"
 import { can, type Period, range, toaster, useStore } from "../store"
+import AnalyticsDashboard from "./AnalyticsDashboard.vue"
 import OverviewDashboard from "./OverviewDashboard.vue"
 
 type RevenuePeriod = 3 | 12 | 24
@@ -41,6 +43,7 @@ const views = computed(() => DASHBOARDS.filter(({ path }) => router.canOpen(path
 
 const reports: Partial<Record<DashboardView, () => ReportRow[]>> = {
   overview: () => overviewReport(state, period.value),
+  analytics: () => analyticsReport(state, period.value),
 }
 
 function exportCsv() {
@@ -99,6 +102,7 @@ const choose = (next: unknown) => {
       <TabsPanels class="mt-0">
         <TabsPanel :value="view">
           <OverviewDashboard v-if="view === 'overview'" :period="period" />
+          <AnalyticsDashboard v-else-if="view === 'analytics'" :period="period" />
           <PlaceholderBody v-else :title="current.label" />
         </TabsPanel>
       </TabsPanels>
