@@ -4,6 +4,7 @@ import { chatRoutes } from "./chat-routes"
 import FilesDashboard from "./dashboard-files.svelte"
 import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
+import { filesRoutes } from "./files-routes"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
 import { placeholder, records } from "./placeholder"
@@ -21,11 +22,6 @@ export const tasksRoutes: RouteDef[] = [
   placeholder("/tasks/todo", "Todo", { permission: "tasks:read" }),
   placeholder("/tasks/boards/:id", "Board", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Board" }] }),
   placeholder("/tasks/:id", "Task", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Task" }] }),
-]
-export const filesRoutes: RouteDef[] = [
-  placeholder("/files", "Files", { permission: "files:read" }),
-  placeholder("/files/folders/:id", "Folder", { permission: "files:read", crumbs: () => [{ label: "Files", to: "/files" }, { label: "Folder" }] }),
-  placeholder("/files/:id", "File", { permission: "files:read", crumbs: () => [{ label: "Files", to: "/files" }, { label: "File" }] }),
 ]
 export const crmContactsRoutes: RouteDef[] = records("/crm/contacts", "Contacts", "Contact", "crm:read")
 export const crmCompaniesRoutes: RouteDef[] = records("/crm/companies", "Companies", "Company", "crm:read")
