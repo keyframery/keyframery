@@ -262,6 +262,14 @@ function useActions(apply: Apply, get: () => State) {
     const workspace = crud("workspaces", "settings", "Workspace", "workspace")
 
     const authorId = () => activeMember(get()).id
+    const contactEmail = (state: State, value: string, id?: string) => {
+      const email = emailAddress(value)
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.")
+      if (state.contacts.some((row) => row.id !== id && emailAddress(row.email) === email)) {
+        throw new Error("A contact with this email already exists.")
+      }
+      return email
+    }
     const appendComment = (body: string): Comment => ({ id: newId("comment"), at: nowIso(), authorId: authorId(), body })
     const nextInvoiceNumber = () => `INV-${Math.max(1089, ...get().invoices.map((row) => Number(row.number.replace("INV-", "")) || 0)) + 1}`
     const setTwoStep = (enabled: boolean) => {
@@ -288,7 +296,27 @@ function useActions(apply: Apply, get: () => State) {
     }
 
     return {
-      createContact: contact.create, updateContact: contact.update, deleteContact: contact.remove,
+      createContact(draft: Draft<Contact>) {
+        return contact.create({ ...draft, email: contactEmail(get(), draft.email) })
+      },
+      updateContact(id: string, patch: Patch<Contact>) {
+        return contact.save("update", id, (row, state) => ({
+          ...row, ...patch, email: patch.email === undefined ? row.email : contactEmail(state, patch.email, id),
+        }), "Contact saved")
+      },
+      deleteContact: contact.remove,
+      setContactsStatus(ids: string[], status: Contact["status"]) {
+        const selected = new Set(ids)
+        if (!selected.size) return
+        apply({ type: "contact/bulk-status", collection: "contacts" }, (state) => {
+          const contacts = state.contacts.map((row) => selected.has(row.id) ? { ...row, status } : row)
+          if (state.contacts.filter((row) => selected.has(row.id)).length !== selected.size) {
+            throw new Error("One or more contacts could not be found.")
+          }
+          return { ...state, contacts }
+        }, "crm:write")
+        toaster.success(status === "active" ? "Contacts activated" : "Contacts deactivated")
+      },
       createCompany: company.create, updateCompany: company.update, deleteCompany(id: string) {
         apply({ type: "company/delete", id, collection: "companies" }, (state) => {
           requireRow(state.companies, id, "Company")
@@ -305,9 +333,19 @@ function useActions(apply: Apply, get: () => State) {
       },
       createDeal: deal.create, updateDeal: deal.update, deleteDeal: deal.remove,
       moveDeal(id: string, stageId: string, options?: { reason?: string }) {
+        const current = requireRow(get().deals, id, "Deal")
+        if (current.stageId === stageId) return current
         return deal.save("move", id, (row, state) => {
           const stage = requireRow(state.dealStages, stageId, "Stage")
-          return { ...row, stageId, probability: stage.probability, closedAt: stage.kind === "open" ? undefined : row.closedAt ?? nowIso(), lossReason: stage.kind === "lost" ? options?.reason : undefined }
+          const previous = state.dealStages.find((entry) => entry.id === row.stageId)
+          const reason = options?.reason?.trim() || (stage.kind === previous?.kind ? (stage.kind === "won" ? row.winReason : row.lossReason) : undefined)
+          if (stage.kind !== "open" && !reason) throw new Error("Enter a reason for closing this deal.")
+          return {
+            ...row, stageId, probability: stage.probability,
+            closedAt: stage.kind === "open" ? undefined : (stage.kind === previous?.kind ? row.closedAt : undefined) ?? nowIso(),
+            winReason: stage.kind === "won" ? reason : undefined,
+            lossReason: stage.kind === "lost" ? reason : undefined,
+          }
         }, "Deal moved")
       },
       createDealStage: stage.create, updateDealStage: stage.update,
@@ -317,13 +355,19 @@ function useActions(apply: Apply, get: () => State) {
       },
       createLead: lead.create, updateLead: lead.update, deleteLead: lead.remove,
       qualifyLead(id: string) {
-        return lead.save("qualify", id, (row) => ({ ...row, status: "qualified" }), "Lead qualified")
+        return lead.save("qualify", id, (row) => {
+          if (row.status === "converted") throw new Error("This lead has already been converted.")
+          return { ...row, status: "qualified" }
+        }, "Lead qualified")
       },
       convertLead(id: string, input: { dealName?: string; value: number; expectedCloseAt: Iso }) {
         let result!: { contactId: string; dealId: string }
         apply({ type: "lead/convert", id, collection: "leads" }, (state) => {
           const row = requireRow(state.leads, id, "Lead")
           if (row.status === "converted") throw new Error("This lead has already been converted.")
+          if (row.status !== "qualified") throw new Error("Qualify this lead before converting it.")
+          if (!Number.isSafeInteger(input.value) || input.value < 0) throw new Error("Enter a valid deal value.")
+          if (!Number.isFinite(Date.parse(input.expectedCloseAt))) throw new Error("Enter a valid expected close date.")
           const stage = state.dealStages.find((stage) => stage.id === "qualified") ?? state.dealStages.find((stage) => stage.kind === "open")
           if (!stage) throw new Error("Create an open deal stage first.")
           const at = nowIso()

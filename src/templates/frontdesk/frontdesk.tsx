@@ -16,6 +16,7 @@ import { ErrorPage, PageErrorBoundary } from "./errors"
 import { translate } from "./i18n"
 import { PageEffects, RouterProvider, titleOf, useRouter, type RouteDef } from "./router"
 import { routes } from "./routes"
+import { frontdeskPageTitle } from "./seo"
 import { Shell } from "./shell"
 import { can, me, StoreProvider, toaster, useStore } from "./store"
 
@@ -71,9 +72,9 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   )
 
   return (
-    <Direction dir={dir} onDirChange={(next) => actions.setAppearance({ dir: next })} data-frontdesk="" className="min-h-svh bg-background [font-family:var(--font-sans,ui-sans-serif,system-ui,sans-serif)] text-foreground antialiased">
+    <Direction lang={language} dir={dir} onDirChange={(next) => actions.setAppearance({ dir: next })} data-frontdesk="" className="min-h-svh bg-background [font-family:var(--font-sans,ui-sans-serif,system-ui,sans-serif)] text-foreground antialiased">
       <style href="fd-appearance" precedence="default">{appearanceStyles}</style>
-      <PageEffects title={title} storeName={state.settings.name} />
+      <PageEffects title={title} storeName={state.settings.name} seoTitle={signedOut || locked || denied ? undefined : frontdeskPageTitle(router.path, language)} />
       <AskSlot endpoint={askEndpoint}>
         <PageErrorBoundary resetKey={router.path}>{page}</PageErrorBoundary>
       </AskSlot>

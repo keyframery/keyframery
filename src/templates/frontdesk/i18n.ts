@@ -217,6 +217,9 @@ const shellStrings = {
   "Slower": ["Más lento", "أبطأ"],
   "Paid": ["Pagada", "مدفوعة"],
   "Play preview": ["Reproducir vista previa", "تشغيل المعاينة"],
+  "Add contact": ["Añadir contacto", "إضافة جهة اتصال"],
+  "Edit contact": ["Editar contacto", "تعديل جهة الاتصال"],
+  "Log activity": ["Registrar actividad", "تسجيل نشاط"],
 } as const
 
 const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings }

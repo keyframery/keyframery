@@ -185,7 +185,7 @@ export function RouterProvider({
         }
       },
       setQuery: (next, options) => {
-        const params = new URLSearchParams(query)
+        const params = new URLSearchParams(window.location.search)
         for (const [key, v] of Object.entries(next)) {
           if (v === null || v === "") params.delete(key)
           else params.set(key, v)
@@ -247,15 +247,15 @@ export function linkProps(router: Router, to: string, onNavigate?: () => void) {
 
 /** Sets the document title, and on each new page moves focus to its heading, or to the field marked
     `data-page-autofocus` on a page whose point is typing (sign in, the two-step code). Render it once inside the page area. */
-export function PageEffects({ title, storeName }: { title: string; storeName: string }) {
+export function PageEffects({ title, storeName, seoTitle }: { title: string; storeName: string; seoTitle?: string }) {
   const { path, visits } = useRouter()
   React.useEffect(() => {
     const before = document.title
-    document.title = `${title} · ${storeName}`
+    document.title = seoTitle ?? `${title} · ${storeName}`
     return () => {
       document.title = before
     }
-  }, [title, storeName])
+  }, [title, storeName, seoTitle])
   React.useEffect(() => {
     if (visits === 0) return
     const marked = document.querySelector<HTMLElement>("[data-page-autofocus]")

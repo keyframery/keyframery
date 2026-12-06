@@ -1,0 +1,244 @@
+"use client"
+
+import { Pencil, Plus } from "lucide-react"
+import * as React from "react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  DescriptionList,
+  DescriptionListDetails,
+  DescriptionListItem,
+  DescriptionListTerm,
+  DescriptionListValue,
+} from "@/components/ui/description-list"
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
+
+import { CrmActivityTimeline } from "./crm-activities"
+import { ContactSheet } from "./crm-contact-sheet"
+import type { Contact, Task } from "./data"
+import { ErrorPage } from "./errors"
+import { date, money, plural } from "./format"
+import { useT } from "./i18n"
+import { icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
+import { linkProps, useRouter } from "./router"
+import { can, useStore } from "./store"
+
+const taskStatus: Record<Task["status"], string> = {
+  backlog: "Backlog",
+  todo: "To do",
+  "in-progress": "In progress",
+  review: "In review",
+  done: "Done",
+}
+
+type RelatedRow = {
+  id: string
+  title: string
+  to: string
+  description?: string
+  detail?: React.ReactNode
+}
+
+function RelatedRecords({ rows, empty }: { rows: RelatedRow[]; empty: string }) {
+  if (!rows.length) return (
+    <Empty className="min-h-24 py-6">
+      <EmptyHeader><EmptyTitle>{empty}</EmptyTitle></EmptyHeader>
+    </Empty>
+  )
+  return (
+    <ul role="list" className="divide-y divide-border text-[13px]">
+      {rows.map((row) => (
+        <li key={row.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+          <div className="min-w-0">
+            <InlineLink to={row.to} className="max-w-full whitespace-normal text-start [overflow-wrap:anywhere]">{row.title}</InlineLink>
+            {row.description && <p className="mt-0.5 text-[12px] text-muted-foreground">{row.description}</p>}
+          </div>
+          {row.detail && <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{row.detail}</span>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function DetailField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <DescriptionListItem>
+      <DescriptionListTerm>{label}</DescriptionListTerm>
+      <DescriptionListDetails><DescriptionListValue>{children}</DescriptionListValue></DescriptionListDetails>
+    </DescriptionListItem>
+  )
+}
+
+export function ContactBadge({ status }: { status: Contact["status"] }) {
+  return <Badge variant={status === "active" ? "success" : "secondary"}>{status === "active" ? "Active" : "Inactive"}</Badge>
+}
+
+export function ContactDetailPage({ id }: { id: string }) {
+  const { state } = useStore()
+  const router = useRouter()
+  const t = useT()
+  const [editing, setEditing] = React.useState(false)
+  const contact = state.contacts.find((row) => row.id === id)
+  if (!contact) return <ErrorPage code="404" />
+
+  const company = state.companies.find((row) => row.id === contact.companyId)
+  const owner = state.team.find((member) => member.id === contact.ownerId)
+  const activities = state.activities.filter((row) => row.contactId === id)
+  const deals = state.deals.filter((row) => row.contactId === id)
+  const canReadNotes = can(state, "notes:read")
+  const canReadTasks = can(state, "tasks:read")
+  const canReadMail = can(state, "mail:read")
+  const notes = canReadNotes ? state.notes.filter((row) => row.contactId === id) : []
+  const tasks = canReadTasks ? state.tasks.filter((row) => row.contactId === id) : []
+  const emails = canReadMail
+    ? state.mailThreads.filter((row) => row.participants.some((email) => email.toLowerCase() === contact.email.toLowerCase()))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    : []
+  const canEdit = can(state, "crm:write")
+  const tabs = [
+    { id: "timeline", label: "Timeline" },
+    { id: "deals", label: t("Deals") },
+    { id: "notes", label: t("Notes") },
+    ...(canReadTasks ? [{ id: "tasks", label: t("Tasks") }] : []),
+    ...(canReadMail ? [{ id: "emails", label: "Emails" }] : []),
+  ]
+  const tab = tabs.find((item) => item.id === router.query.get("tab"))?.id ?? "timeline"
+  const activityPath = `/crm/activities?log=1&contact=${encodeURIComponent(id)}`
+
+  return (
+    <div className={pageStack}>
+      <PageHeader
+        title={contact.name}
+        back={{ to: "/crm/contacts", label: t("Contacts") }}
+        description={contact.title || company?.name}
+        lead={<PersonAvatar person={contact} size="lg" />}
+        badges={<ContactBadge status={contact.status} />}
+        actions={canEdit && <Button onClick={() => setEditing(true)}><Pencil {...icon} />{t("Edit contact")}</Button>}
+      />
+
+      <div className="grid min-w-0 items-start gap-[var(--fd-gap)] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.44fr)]">
+        <Tabs
+          value={tab}
+          onValueChange={(next) => router.setQuery({ tab: next === "timeline" ? null : next })}
+          className="min-w-0"
+        >
+          <div className="max-w-full overflow-x-auto p-0.5">
+            <TabsList aria-label={t("Contact")}>
+              {tabs.map(({ id: value, label }) => <TabsTab key={value} value={value}>{label}</TabsTab>)}
+            </TabsList>
+          </div>
+          <TabsPanel value="timeline" className="mt-3">
+            <Card>
+              <CardHeader>
+                <CardTitle render={<h2 />}>Timeline</CardTitle>
+                {canEdit && <CardAction><Button size="sm" render={<a {...linkProps(router, activityPath)} />}><Plus {...icon} />Log activity</Button></CardAction>}
+              </CardHeader>
+              <CardContent>
+                {activities.length ? <CrmActivityTimeline rows={activities} /> : (
+                  <Empty className="min-h-24 py-6">
+                    <EmptyHeader>
+                      <EmptyTitle>No activity yet</EmptyTitle>
+                      <EmptyDescription>Calls, meetings and notes for this contact will appear here.</EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                )}
+              </CardContent>
+            </Card>
+          </TabsPanel>
+          <TabsPanel value="deals" className="mt-3">
+            <Card>
+              <CardHeader><CardTitle render={<h2 />}>{t("Deals")}</CardTitle></CardHeader>
+              <CardContent>
+                <RelatedRecords empty="No deals for this contact" rows={deals.map((row) => ({
+                  id: row.id,
+                  title: row.name,
+                  to: `/crm/deals/${encodeURIComponent(row.id)}`,
+                  description: state.dealStages.find((stage) => stage.id === row.stageId)?.name,
+                  detail: <bdi>{money(row.value)}</bdi>,
+                }))} />
+              </CardContent>
+            </Card>
+          </TabsPanel>
+          <TabsPanel value="notes" className="mt-3">
+            <Card>
+              <CardHeader><CardTitle render={<h2 />}>{t("Notes")}</CardTitle></CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                {contact.notes && <p className="text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{contact.notes}</p>}
+                {(notes.length > 0 || !contact.notes) && (
+                  <RelatedRecords empty="No notes for this contact" rows={notes.map((row) => ({
+                    id: row.id, title: row.title, to: `/notes/${encodeURIComponent(row.id)}`, detail: date(row.updatedAt),
+                  }))} />
+                )}
+              </CardContent>
+            </Card>
+          </TabsPanel>
+          {canReadTasks && (
+            <TabsPanel value="tasks" className="mt-3">
+              <Card>
+                <CardHeader><CardTitle render={<h2 />}>{t("Tasks")}</CardTitle></CardHeader>
+                <CardContent>
+                  <RelatedRecords empty="No tasks for this contact" rows={tasks.map((row) => ({
+                    id: row.id,
+                    title: row.title,
+                    to: `/tasks/${encodeURIComponent(row.id)}`,
+                    description: row.dueAt ? `Due ${date(row.dueAt)}` : undefined,
+                    detail: <Badge variant={row.status === "done" ? "success" : "secondary"}>{taskStatus[row.status]}</Badge>,
+                  }))} />
+                </CardContent>
+              </Card>
+            </TabsPanel>
+          )}
+          {canReadMail && (
+            <TabsPanel value="emails" className="mt-3">
+              <Card>
+                <CardHeader><CardTitle render={<h2 />}>Emails</CardTitle></CardHeader>
+                <CardContent>
+                  <RelatedRecords empty="No emails with this contact" rows={emails.map((row) => ({
+                    id: row.id,
+                    title: row.subject,
+                    to: `/mail/${encodeURIComponent(row.id)}`,
+                    description: plural(row.messages.length, "message"),
+                    detail: date(row.updatedAt),
+                  }))} />
+                </CardContent>
+              </Card>
+            </TabsPanel>
+          )}
+        </Tabs>
+
+        <aside aria-label={t("Contact")}>
+          <Card>
+            <CardHeader><CardTitle render={<h2 />}>Contact details</CardTitle></CardHeader>
+            <CardContent>
+              <DescriptionList layout="stacked" className="[--description-list-gap:0.5rem] [&>div:first-child]:pt-0">
+                <DetailField label="Email">
+                  <Button variant="ghost" size="sm" className={`${linkLook} max-w-full whitespace-normal text-start font-medium [overflow-wrap:anywhere]`}
+                    render={<a href={`mailto:${encodeURIComponent(contact.email).replace("%40", "@")}`} />}>
+                    <bdi>{contact.email}</bdi>
+                  </Button>
+                </DetailField>
+                {contact.phone && <DetailField label="Phone"><bdi>{contact.phone}</bdi></DetailField>}
+                {company && <DetailField label={t("Company")}><InlineLink to={`/crm/companies/${encodeURIComponent(company.id)}`}>{company.name}</InlineLink></DetailField>}
+                {owner && (
+                  <DetailField label={t("Owner")}>
+                    <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span>
+                  </DetailField>
+                )}
+                {contact.tags.length > 0 && (
+                  <DetailField label="Tags">
+                    <span className="flex flex-wrap gap-1">{contact.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</span>
+                  </DetailField>
+                )}
+                <DetailField label="Added"><time dateTime={contact.createdAt}>{date(contact.createdAt)}</time></DetailField>
+              </DescriptionList>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+      {canEdit && <ContactSheet contact={contact} open={editing} onClose={() => setEditing(false)} />}
+    </div>
+  )
+}
