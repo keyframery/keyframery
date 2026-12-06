@@ -132,7 +132,7 @@ const allow: NonNullable<NonNullable<Parameters<typeof createAgent>[0]>["allow"]
   return true
 }
 
-type Agent = ReturnType<typeof createAgent>
+export type Agent = ReturnType<typeof createAgent>
 
 declare global {
   interface Window {
@@ -142,16 +142,27 @@ declare global {
 
 let agent: Agent | null = null
 let unregister: (() => void) | null = null
+let mounts = 0
+
+export const getAgent = () => mounts > 0 ? agent : null
 
 /** Start before the first render so the bridge hears components as they are created. */
-export function startAgent(): Agent | null {
-  if (typeof window === "undefined") return null
+export function startAgent() {
   agent ??= createAgent({ allow })
+  mounts++
   window.__kfAgent = agent
   // WebMCP applies its caller filter after the bridge policy. A grant made
   // during a concurrent Ask act must never authorize a WebMCP step.
   unregister ??= registerTools(agent, { allow: (step) => askSignal === undefined && !grantedWithoutCard.has(step) })
-  return agent
+}
+
+export function stopAgent() {
+  if (--mounts > 0) return
+  unregister?.()
+  unregister = null
+  permission = undefined
+  for (const request of approvals.pending()) request.deny()
+  if (window.__kfAgent === agent) delete window.__kfAgent
 }
 
 /** Keep the starting horizontal position across all tool calls in one turn. */

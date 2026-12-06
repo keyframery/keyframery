@@ -5,7 +5,7 @@ import { useChat } from "@ai-sdk/vue"
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai"
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch, type InjectionKey, type VNode } from "vue"
 
-import { isAskAgentChange, isFrontdeskRef, pointer, runAskPointerTask, runAskSteps, startAgent, type AskPermission } from "./agent"
+import { getAgent, isAskAgentChange, isFrontdeskRef, pointer, runAskPointerTask, runAskSteps, type AskPermission } from "./agent"
 import { frontdeskMotion } from "./appearance"
 import { unavailableMessage, useAskAccess } from "./ask-access"
 import { askConfig, type AskPermissionMode, type AskSuggestion } from "./ask-config"
@@ -144,7 +144,7 @@ export function provideAsk(endpoint: () => string | null) {
 
     watch(enabled, (on, _, onCleanup) => {
       if (!on) return
-      const unsubscribe = startAgent()?.subscribe((change) => {
+      const unsubscribe = getAgent()?.subscribe((change) => {
         if (!isFrontdeskRef(change.ref) || active.value || change.source === "agent" || !change.label || change.value === "[redacted]") return
         const value = change.value
         if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") return
@@ -192,7 +192,7 @@ export function provideAsk(endpoint: () => string | null) {
     },
     async onToolCall({ toolCall }) {
       const task = active.value
-      const bridge = startAgent()
+      const bridge = getAgent()
       if (!task || !bridge) return
       const { signal } = task.controller
       const { toolName, input, toolCallId } = toolCall
@@ -246,7 +246,7 @@ export function provideAsk(endpoint: () => string | null) {
   async function runTask(request: string, work: (task: Task) => Promise<void>) {
     if (active.value) return
     const before = checkpoint()
-    const nav = startAgent()?.snapshot().filter(({ ref, label, component, section, offPage }) =>
+    const nav = getAgent()?.snapshot().filter(({ ref, label, component, section, offPage }) =>
       isFrontdeskRef(ref) && !offPage && !section && (component === "sidebar" || component === "button" && /^(?:Toggle the sidebar|Overview|Analytics|CRM \/ Sales|Revenue|Settings|Billing & plans)$/.test(label ?? "")))
     const context = [
       `Page: ${router.path}`,
@@ -366,7 +366,7 @@ export function provideAsk(endpoint: () => string | null) {
     return example ? {
       label: example.label,
       run() {
-        const bridge = startAgent()
+        const bridge = getAgent()
         if (!bridge) return
         void runTask(example.request, async (task) => {
           const answer = await example.run(bridge, router.path, task.controller.signal, task.permission)

@@ -1,6 +1,6 @@
 import { computed, h, ref, watch, type ComputedRef, type VNode } from "vue"
 
-import type { AskPermission, startAgent } from "./agent"
+import type { Agent, AskPermission } from "./agent"
 import type { AskError, AskMetadata } from "./ask-contract"
 import { playExample } from "./ask-example"
 import { askConfig } from "./ask-config"
@@ -18,7 +18,7 @@ export type AskAccess = {
   example?: {
     label: string
     request: string
-    run(bridge: NonNullable<ReturnType<typeof startAgent>>, path: string, signal: AbortSignal, permission: AskPermission): Promise<string>
+    run(bridge: Agent, path: string, signal: AbortSignal, permission: AskPermission): Promise<string>
   }
 }
 
