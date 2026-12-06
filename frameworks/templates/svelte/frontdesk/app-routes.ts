@@ -1,4 +1,5 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
+import { blogRoutes } from "./blog-routes"
 import { calendarRoutes } from "./calendar-routes"
 import { chatRoutes } from "./chat-routes"
 import { crmActivitiesRoutes } from "./crm-activities-routes"
@@ -26,15 +27,6 @@ import { tasksRoutes } from "./tasks-routes"
 import { ticketsRoutes } from "./tickets-routes"
 import { usersRoutes } from "./users-routes"
 
-const blogPath = "/team/blog"
-const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
-
-export const blogRoutes: RouteDef[] = [
-  placeholder(blogPath, "Blog", { permission: "blog:read" }),
-  placeholder(`${blogPath}/new`, "Create post", { permission: "blog:write", crumbs: () => [{ label: "Blog", to: blogPath }, { label: "Create post" }] }),
-  placeholder(`${blogPath}/:id/edit`, "Edit post", { permission: "blog:write", crumbs: ({ params }) => [{ label: "Blog", to: blogPath }, { label: "Post", to: postPath(params.id) }, { label: "Edit post" }] }),
-  placeholder(`${blogPath}/:id`, "Post", { permission: "blog:read", crumbs: () => [{ label: "Blog", to: blogPath }, { label: "Post" }] }),
-]
 export const feedRoutes: RouteDef[] = records("/team/feed", "Feed", "Feed entry", "team:read")
 export const pricingRoutes: RouteDef[] = [
   placeholder("/pricing", "Pricing"),
