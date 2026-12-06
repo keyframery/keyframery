@@ -4,7 +4,7 @@
   import { setContext } from "svelte"
 
   import { ApprovalDescription, ApprovalTitle, type ApprovalRequest } from "$lib/components/keyframery/approval"
-  import { approval } from "$lib/components/keyframery/core/approval-core"
+  import { approval, type ApprovalOptions } from "$lib/components/keyframery/core/approval-core"
 
   import { approveAskTask, isRiskyChange, taskCanApproveAll } from "./agent"
   import DecisionActions from "./ask-decision-actions.svelte"
@@ -15,7 +15,7 @@
   const t = useT()
   const id = $props.id()
   let destructive = $derived(isRiskyChange(request.step) || /^Archives\b/.test(request.title))
-  const handle = usePrimitive(approval, () => ({
+  const handle = usePrimitive(approval, (): ApprovalOptions & { id: string } => ({
     id,
     status: request.status,
     risk: destructive ? "high" : "medium",
