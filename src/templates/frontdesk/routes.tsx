@@ -128,7 +128,7 @@ export const nav: NavGroup[] = [
   ] },
   { label: "Team", icon: Users, items: [
     { to: "/team/users", label: "Users", icon: Users },
-    { to: "/team/roles", label: "Roles", icon: Shield },
+    { to: "/team/roles", label: "Roles & permissions", icon: Shield },
     { to: "/team/hiring", label: "Hiring", icon: BriefcaseBusiness },
     { to: "/team/blog", label: "Blog", icon: Newspaper },
     { to: "/team/feed", label: "Feed", icon: Activity },
