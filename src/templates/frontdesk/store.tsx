@@ -375,11 +375,16 @@ function useActions(apply: Apply, get: () => State) {
       },
       updateInvoice(id: string, patch: Patch<Invoice>) {
         return invoice.save("update", id, (row) => {
+          if (row.status === "paid" || row.status === "void") throw new Error("Paid and void invoices can’t be edited. Void an unpaid invoice to cancel it.")
           const next = { ...row, ...patch }
           return { ...next, ...seed.invoiceTotals(next.lineItems, next.taxRate, next.discount) }
         }, "Invoice saved")
       },
-      deleteInvoice: invoice.remove,
+      deleteInvoice(id: string) {
+        const row = requireRow(get().invoices, id, "Invoice")
+        if (row.status === "paid" || row.status === "void") throw new Error("Paid and void invoices are kept for the record and can’t be deleted.")
+        invoice.remove(id)
+      },
       duplicateInvoice(id: string) {
         const original = requireRow(get().invoices, id, "Invoice")
         const issuedAt = nowIso()
@@ -425,12 +430,14 @@ function useActions(apply: Apply, get: () => State) {
       },
       pauseSubscription(id: string) {
         return subscription.save("pause", id, (row) => {
+          if (row.status === "canceled") throw new Error("Canceled subscriptions can’t be paused.")
           if (row.status !== "active") throw new Error("Only active subscriptions can be paused.")
           return { ...row, status: "paused" }
         }, "Subscription paused")
       },
       resumeSubscription(id: string) {
         return subscription.save("resume", id, (row) => {
+          if (row.status === "canceled") throw new Error("Canceled subscriptions can’t be resumed. Start a new subscription instead.")
           if (row.status !== "paused") throw new Error("Only paused subscriptions can be resumed.")
           return { ...row, status: "active", endedAt: undefined }
         }, "Subscription resumed")
@@ -803,9 +810,28 @@ function useActions(apply: Apply, get: () => State) {
           delete accounts[member.id]
           const passwords = { ...state.passwords }
           delete passwords[member.email]
-          return { ...state, team: state.team.filter((row) => row.id !== id), accounts, passwords }
+          // Owned records move to the person who removed the member; authored history keeps its author id.
+          const to = activeMember(state).id
+          const swap = (value: string) => value === id ? to : value
+          const swapAll = (ids: string[]) => [...new Set(ids.map(swap))]
+          return {
+            ...state, accounts, passwords,
+            team: state.team.filter((row) => row.id !== id),
+            contacts: state.contacts.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+            companies: state.companies.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+            deals: state.deals.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+            leads: state.leads.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+            activities: state.activities.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+            tickets: state.tickets.map((row) => row.assigneeId === id ? { ...row, assigneeId: to } : row),
+            jobs: state.jobs.map((row) => row.hiringManagerId === id ? { ...row, hiringManagerId: to } : row),
+            projects: state.projects.map((row) => row.leadId === id || row.memberIds.includes(id) ? { ...row, leadId: swap(row.leadId), memberIds: swapAll(row.memberIds) } : row),
+            tasks: state.tasks.map((row) => row.assigneeIds.includes(id) ? { ...row, assigneeIds: swapAll(row.assigneeIds) } : row),
+            folders: state.folders.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+            files: state.files.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+            calendars: state.calendars.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+          }
         }, "team:write")
-        toaster.success("Member removed")
+        toaster.success("Member removed. Their records are now yours.")
       },
       createRole(draft: Omit<Draft<seed.Role>, "builtIn">) {
         if (draft.permissions.some((permission) => !can(get(), permission))) throw new Error("You can only grant access you have.")
