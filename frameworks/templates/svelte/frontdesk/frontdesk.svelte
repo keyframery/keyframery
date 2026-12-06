@@ -31,21 +31,27 @@
     readAgentEntry?: () => boolean
   } = $props()
 
+  const isPublic = (path: string) => path === "/front" || path.startsWith("/front/")
+  function addressLanguage(path: string, query: URLSearchParams): Appearance["language"] | null {
+    const locale = query.get("lang")
+    return !isPublic(path) && (locale === "en" || locale === "es" || locale === "ar") && frontdeskPageTitle(path) ? locale : null
+  }
+
   if (startAgent()) onDestroy(stopAgent)
-  const store = provideStore()
+  const store = untrack(() => {
+    const [path, query] = (initialPath ?? "").split("?", 2)
+    return provideStore(addressLanguage(path || "/", new URLSearchParams(query)))
+  })
   const allowRoute = (route: RouteDef) => !route.permission || can(store.state, route.permission)
   // A mount owns its base address and initial server URL for its lifetime.
   const router = untrack(() => provideRouter(basePath, routes, initialPath, allowRoute, writeHistory, readAgentEntry))
 
   let route = $derived(router.match?.route)
-  let publicPage = $derived(router.path === "/front" || router.path.startsWith("/front/"))
+  let publicPage = $derived(isPublic(router.path))
   let language = $derived(publicPage ? frontdeskLanguage(router.query.get("lang")) : store.state.appearance.language)
   let dir = $derived<Appearance["dir"]>(publicPage ? language === "ar" ? "rtl" : "ltr" : store.state.appearance.dir)
   // An app page opened with ?lang= shows that language for this visit only; the saved preference is left alone.
-  let visitLanguage = $derived.by((): Appearance["language"] | null => {
-    const query = router.query.get("lang")
-    return !publicPage && (query === "en" || query === "es" || query === "ar") && frontdeskPageTitle(router.path) ? query : null
-  })
+  let visitLanguage = $derived(addressLanguage(router.path, router.query))
   useApplyAppearance(() => ({ ...store.state.appearance, language, dir }))
   useRememberAppearance(() => visitLanguage)
   provideLanguageOverride(() => publicPage ? language : null)

@@ -8,7 +8,7 @@ import { checkStoreWrite, currentAgentSource } from "./agent"
 import { t, translate } from "./i18n"
 import {
   can, createActions, initialState, sameRestoreScope,
-  type Actions, type Apply, type State, type StoreCheckpoint, type StoreWrite,
+  type Actions, type Appearance, type Apply, type State, type StoreCheckpoint, type StoreWrite,
 } from "./store"
 
 export * from "./store"
@@ -24,9 +24,11 @@ export type Store = {
 
 const storeKey = Symbol("frontdesk-store")
 
-export function provideStore(): Store {
+export function provideStore(language: Appearance["language"] | null = null): Store {
   // Writes replace state immutably. A raw signal keeps the seed objects as they are.
-  let latest: StoreCheckpoint = { state: initialState(), edits: 0 }
+  const seeded = initialState()
+  if (language) seeded.appearance = { ...seeded.appearance, language, dir: language === "ar" ? "rtl" : "ltr" }
+  let latest: StoreCheckpoint = { state: seeded, edits: 0 }
   let state = $state.raw(latest.state)
   const listeners = new Set<(write: StoreWrite) => void>()
   const get = () => latest.state
