@@ -1,0 +1,5 @@
+export { default as HeaderAccount } from "./account/HeaderAccount.vue"
+export { default as ShortcutsDialog } from "./account/ShortcutsDialog.vue"
+export { default as SidebarAccount } from "./account/SidebarAccount.vue"
+export { default as SignOutDialog } from "./account/SignOutDialog.vue"
+export { default as WorkspaceSwitcher } from "./account/WorkspaceSwitcher.vue"
