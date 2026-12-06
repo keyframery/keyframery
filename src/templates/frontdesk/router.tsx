@@ -89,7 +89,7 @@ const scrollOrigin = { top: 0, left: 0 }
 function scrollEntry() {
   const current = window.history.state?.[SCROLL_ENTRY] as string | undefined
   if (current) return current
-  const id = crypto.randomUUID()
+  const id = crypto.getRandomValues(new Uint32Array(4)).join("-")
   window.history.replaceState({ ...window.history.state, [SCROLL_ENTRY]: id }, "")
   return id
 }
