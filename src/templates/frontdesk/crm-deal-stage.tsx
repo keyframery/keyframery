@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 
 import { fill } from "./crm-strings"
 import type { Deal, DealStage } from "./data"
-import { useT } from "./i18n"
+import { translate, useT } from "./i18n"
 import { LabelledField } from "./kit"
 import { can, toaster, useStore } from "./store"
 
@@ -22,7 +22,7 @@ export function DealStageBadge({ stage }: { stage?: DealStage }) {
   return (
     <Badge variant="outline" className="whitespace-nowrap">
       <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: stage.color }} />
-      {stage.name}
+      {translate(t.language, stage.name)}
     </Badge>
   )
 }
@@ -67,7 +67,7 @@ export function DealStageMenuItems({
   const t = useT()
   return stages.filter((stage) => stage.id !== deal.stageId).map((stage) => (
     <MenuItem key={stage.id} value={stage.id} destructive={stage.kind === "lost"} onClick={() => move(deal, stage)}>
-      {stage.kind === "won" ? t("Mark won") : stage.kind === "lost" ? t("Mark lost") : fill(t("Move to {stage}"), { stage: stage.name })}
+      {stage.kind === "won" ? t("Mark won") : stage.kind === "lost" ? t("Mark lost") : fill(t("Move to {stage}"), { stage: translate(t.language, stage.name) })}
     </MenuItem>
   ))
 }

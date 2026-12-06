@@ -14,6 +14,7 @@ import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValu
 
 import { iso, NOW, type FileShare, type Folder, type WorkspaceFile } from "./data"
 import { useFileSize, useFilesText } from "./files-strings"
+import { localeForLanguage } from "./format"
 import { useT } from "./i18n"
 import { Choice, icon, LabelledField, PersonAvatar } from "./kit"
 import { RemovalDialog } from "./settings-kit"
@@ -119,7 +120,7 @@ export function UploadDialog({ folder, available, onClose }: { folder?: Folder; 
     } catch (error) {
       if (!open.current) return
       const message = error instanceof Error ? error.message : ""
-      setError(message === "There is not enough workspace storage for this upload." ? f(message) : message || f("Could not read the file. Try again."))
+      setError(message === "There is not enough workspace storage for this upload." ? f(message) : f("Could not read the file. Try again."))
     } finally {
       if (open.current) setProgress(null)
     }
@@ -146,7 +147,7 @@ export function UploadDialog({ folder, available, onClose }: { folder?: Folder; 
           )}</FileInputItem>
         </FileInputList>
       </FileInput>
-      {pending && <Progress value={progress} className="[--progress-fill:var(--chart-1)]">
+      {pending && <Progress value={progress} locale={localeForLanguage(t.language)} className="[--progress-fill:var(--chart-1)]">
         <ProgressLabel>{f("Uploading")}</ProgressLabel><ProgressValue /><ProgressTrack><ProgressIndicator /></ProgressTrack>
       </Progress>}
       {(tooLarge || error) && <p role="alert" className="text-sm text-destructive">{tooLarge ? f("There is not enough workspace storage for this upload.") : error}</p>}

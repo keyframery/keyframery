@@ -5,18 +5,19 @@ import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { Stepper, StepperList } from "@/components/ui/stepper"
+import { Stepper } from "@/components/ui/stepper"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 import { CrmActivityTimeline } from "./crm-activities"
 import { DealStageBadge, useDealStageMove } from "./crm-deal-stage"
-import { fill } from "./crm-strings"
+import { dealLineName, fill } from "./crm-strings"
 import type { Deal, DealStage } from "./data"
 import { ErrorPage } from "./errors"
-import { date, money } from "./format"
-import { useLanguage, useT } from "./i18n"
+import { count, date, money } from "./format"
+import { translate, useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
+import { StepperList } from "./stepper-list"
 import { can, useStore } from "./store"
 
 export function DealDetail({ id }: { id: string }) {
@@ -39,7 +40,8 @@ function DealRecord({ deal }: { deal: Deal }) {
   const lost = state.dealStages.find((row) => row.kind === "lost")
   const openStages = state.dealStages.filter((row) => row.kind === "open")
   const terminal = stage?.kind === "open" ? won ?? lost : stage
-  const steps = (terminal ? [...openStages, terminal] : openStages).map((row) => ({ value: row.id, label: row.name }))
+  const stageOption = (row: DealStage) => ({ value: row.id, label: translate(readerLanguage, row.name) })
+  const steps = (terminal ? [...openStages, terminal] : openStages).map(stageOption)
   const currentIndex = steps.findIndex((step) => step.value === deal.stageId)
   const activityLink = `/crm/activities?log=1&deal=${encodeURIComponent(deal.id)}`
   const editable = can(state, "crm:write")
@@ -72,7 +74,7 @@ function DealRecord({ deal }: { deal: Deal }) {
                   className="w-44"
                   options={
                     stage && stage.kind !== "open"
-                      ? [{ value: stage.id, label: stage.name, disabled: true }, ...openStages.map(stageOption)]
+                      ? [{ ...stageOption(stage), disabled: true }, ...openStages.map(stageOption)]
                       : openStages.map(stageOption)
                   }
                   onChange={(id) => {
@@ -127,7 +129,7 @@ function DealRecord({ deal }: { deal: Deal }) {
               <div className="text-2xl font-semibold tracking-tight tabular-nums">{money(deal.value, readerLanguage)}</div>
               <dl className="mt-3 space-y-2 border-t border-border pt-3">
                 <div className="flex flex-wrap justify-between gap-x-3">
-                  <dt className="text-muted-foreground">{t("Probability")}</dt><dd className="tabular-nums">{deal.probability}%</dd>
+                  <dt className="text-muted-foreground">{t("Probability")}</dt><dd className="tabular-nums">{fill(t("{number}%"), { number: count(deal.probability, readerLanguage) })}</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-3">
                   <dt className="text-muted-foreground">{t("Expected close")}</dt><dd className="tabular-nums">{date(deal.expectedCloseAt, readerLanguage)}</dd>
@@ -179,8 +181,6 @@ function DealRecord({ deal }: { deal: Deal }) {
   )
 }
 
-const stageOption = (stage: DealStage) => ({ value: stage.id, label: stage.name })
-
 function DealProducts({ deal }: { deal: Deal }) {
   const readerLanguage = useLanguage()
   const { state } = useStore()
@@ -205,10 +205,10 @@ function DealProducts({ deal }: { deal: Deal }) {
               {deal.lineItems.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell className="ps-0 whitespace-normal">
-                    <div className="font-medium wrap-anywhere">{item.name}</div>
+                    <div className="font-medium wrap-anywhere">{dealLineName(item, state.plans.find((plan) => plan.id === item.planId)?.name, t)}</div>
                     {item.planId && <div className="text-xs text-muted-foreground">{state.plans.find((plan) => plan.id === item.planId)?.name}</div>}
                   </TableCell>
-                  <TableCell className="text-end tabular-nums">{item.quantity}</TableCell>
+                  <TableCell className="text-end tabular-nums">{count(item.quantity, readerLanguage)}</TableCell>
                   <TableCell className="hidden text-end tabular-nums text-muted-foreground sm:table-cell">{money(item.price, readerLanguage)}</TableCell>
                   <TableCell className="pe-0 text-end tabular-nums">{money(item.price * item.quantity, readerLanguage)}</TableCell>
                 </TableRow>

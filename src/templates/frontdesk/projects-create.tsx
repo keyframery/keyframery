@@ -3,13 +3,13 @@
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
-import { CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious, DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger } from "@/components/ui/date-picker"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
 import { iso, NOW, onDay, type Project } from "./data"
-import { useLanguage, useT } from "./i18n"
+import { FrontdeskDatePicker } from "./date-picker"
+import { useT } from "./i18n"
 import { Choice, LabelledField } from "./kit"
 import { projectPath, projectStatuses } from "./projects-kit"
 import { useProjectsT } from "./projects-strings"
@@ -17,31 +17,6 @@ import { useRouter } from "./router"
 import { me, useStore } from "./store"
 
 type ProjectField = "name" | "leadId" | "startAt" | "dueAt"
-
-function ProjectDateField({ label, value, onChange }: {
-  label: string
-  value: string | null
-  onChange: (value: string | null) => void
-}) {
-  const language = useLanguage()
-  const t = useProjectsT()
-  return (
-    <DatePicker locale={language} value={value} onValueChange={(next) => onChange(typeof next === "string" ? next : null)}>
-      <DatePickerField>
-        <DatePickerInput aria-label={label} />
-        <DatePickerTrigger aria-label={t("Open date picker")} />
-      </DatePickerField>
-      <DatePickerContent aria-label={label}>
-        <CalendarHeader>
-          <CalendarPrevious aria-label={t("Previous month")} />
-          <CalendarHeading />
-          <CalendarNext aria-label={t("Next month")} />
-        </CalendarHeader>
-        <CalendarGrid />
-      </DatePickerContent>
-    </DatePicker>
-  )
-}
 
 export function CreateProjectDialog({ onClose }: { onClose: () => void }) {
   const t = useProjectsT()
@@ -111,10 +86,10 @@ export function CreateProjectDialog({ onClose }: { onClose: () => void }) {
               />
             </LabelledField>
             <LabelledField label={t("Start date")} error={errors.startAt}>
-              <ProjectDateField label={t("Start date")} value={startAt} onChange={setStartAt} />
+              <FrontdeskDatePicker label={t("Start date")} value={startAt} onChange={setStartAt} />
             </LabelledField>
             <LabelledField label={ui("Due date")} error={errors.dueAt}>
-              <ProjectDateField label={ui("Due date")} value={dueAt} onChange={setDueAt} />
+              <FrontdeskDatePicker label={ui("Due date")} value={dueAt} onChange={setDueAt} />
             </LabelledField>
           </div>
           {submitError && <p role="alert" className="text-[13px] text-destructive">{t("The project could not be created.")}</p>}

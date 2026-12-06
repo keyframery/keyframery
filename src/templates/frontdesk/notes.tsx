@@ -17,11 +17,11 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 import { iso, NOW, type Language, type Note } from "./data"
+import { frontdeskEditorLabels } from "./editor-strings"
 import { ErrorPage } from "./errors"
 import { translate, useLanguage, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { mailText as plainText } from "./mail-data"
-import { noteEditorLabels } from "./notes-strings"
 import { useRouter, type RouteDef } from "./router"
 import { can, me, useStore } from "./store"
 
@@ -237,9 +237,9 @@ function NoteEditor({ note, writable }: { note: Note; writable: boolean }) {
       headingLevels={headingLevels}
       label={translate(language, "Note content")}
       placeholder={translate(language, "Start writing…")}
-      locale={language}
+      locale={localeForLanguage(language)}
       dir={dir}
-      labels={noteEditorLabels(language)}
+      labels={frontdeskEditorLabels(language, { emptyDocument: translate(language, "Start writing…") })}
       readOnly={!writable}
       value={draft ?? note.body}
       counts="words"

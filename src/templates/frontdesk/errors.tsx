@@ -10,6 +10,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 
 import type { AuthMessage } from "./auth-strings"
+import { count } from "./format"
 import { useT } from "./i18n"
 import { WorkspaceMark } from "./kit"
 import { useLink, useRouter } from "./router"
@@ -36,6 +37,7 @@ export function ErrorPage({ code, standalone = false, onRetry }: { code: ErrorCo
   const signIn = useLink("/sign-in")
   const signedIn = !!me(state) && !state.session?.locked
   const { title, body } = copy[code]
+  const displayCode = count(Number(code), t.language)
 
   const goBack = () => {
     /* Back only when there is somewhere to go back to inside the admin; otherwise home. */
@@ -73,14 +75,14 @@ export function ErrorPage({ code, standalone = false, onRetry }: { code: ErrorCo
   const content = (
     <section aria-labelledby="error-title" className="mx-auto flex max-w-[30rem] flex-col items-center text-center">
       <div aria-hidden className="text-[clamp(88px,18vw,148px)] leading-none font-semibold tracking-[-0.06em] text-foreground/[0.09] tabular-nums select-none dark:text-foreground/[0.12]">
-        {code}
+        {displayCode}
       </div>
       <h1 id="error-title" data-page-heading tabIndex={-1} className="-mt-3 text-[22px] leading-tight font-semibold tracking-tight outline-none text-balance">
         {t(title)}
       </h1>
       <p className="mt-2.5 text-[14px] leading-relaxed text-pretty text-muted-foreground">{t(body)}</p>
       {actionsRow}
-      <p className="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {code}</p>
+      <p className="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {displayCode}</p>
     </section>
   )
 

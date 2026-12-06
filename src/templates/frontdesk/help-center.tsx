@@ -112,7 +112,7 @@ function ArticleLink({ article, publicPage, showSummary = false }: { article: He
         className="h-auto min-h-10 w-full justify-between gap-3 rounded-md bg-none! px-1 py-2.5 text-start whitespace-normal shadow-none!"
         render={<a {...linkProps(router, articlePath(article, publicPage))} />}
       >
-        <span className="min-w-0">
+        <span className="min-w-0" lang="en" dir="auto">
           <span className="block break-words font-medium">{article.title}</span>
           {showSummary && <span className="mt-1 block text-[12px] leading-relaxed text-muted-foreground">{article.summary}</span>}
         </span>
@@ -153,11 +153,11 @@ export function HelpArticlePage({ id, publicPage = false }: { id: string; public
         </nav>
       )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
-        <article lang={language === "en" ? undefined : "en"} className="min-w-0 rounded-[16px] border border-border bg-card p-5 sm:p-8">
+        <article className="min-w-0 rounded-[16px] border border-border bg-card p-5 sm:p-8">
           <header className="border-b border-border pb-5">
             {category && <p className="mb-2 text-[13px] font-medium text-muted-foreground">{translate(language, category.name)}</p>}
-            <h1 data-page-heading tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none">{article.title}</h1>
-            <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">{article.summary}</p>
+            <h1 data-page-heading tabIndex={-1} lang="en" dir="auto" className="text-3xl font-semibold tracking-tight outline-none">{article.title}</h1>
+            <p lang="en" dir="auto" className="mt-3 text-[14px] leading-relaxed text-muted-foreground">{article.summary}</p>
             <time dateTime={article.updatedAt} className="mt-3 block text-xs text-muted-foreground"><bdi>{date(article.updatedAt, readerLanguage)}</bdi></time>
           </header>
           <ArticleBody body={article.body} />
@@ -200,7 +200,7 @@ function ArticleBody({ body }: { body: string }) {
   const blocks = Array.from(body.matchAll(/<(h2|p|ol)>([\s\S]*?)<\/\1>/gi))
   const text = (value: string) => value.replace(/<[^>]*>/g, "")
   return (
-    <div className="max-w-[70ch] space-y-3 pt-5 text-[14px] leading-relaxed">
+    <div lang="en" dir="auto" className="max-w-[70ch] space-y-3 pt-5 text-[14px] leading-relaxed">
       {blocks.length ? blocks.map(([, tag, value], index) => {
         const key = `${tag}-${index}`
         if (tag === "h2") return <h2 key={key} className="pt-1 text-[16px] font-semibold tracking-tight">{text(value)}</h2>

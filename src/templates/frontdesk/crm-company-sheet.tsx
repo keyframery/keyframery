@@ -15,8 +15,10 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
+import { asciiDigits } from "./crm-values"
 import { NOW, iso, type Company } from "./data"
-import { useT, type Message } from "./i18n"
+import { localeForLanguage } from "./format"
+import { translate, useT, type Language, type Message } from "./i18n"
 import { Choice, LabelledField } from "./kit"
 import { me, useStore } from "./store"
 
@@ -43,14 +45,14 @@ type CompanyFields = {
   description: string
 }
 
-function fieldsFor(company: Company | undefined, ownerId: string): CompanyFields {
+function fieldsFor(company: Company | undefined, ownerId: string, language: Language): CompanyFields {
   return {
     name: company?.name ?? "",
     domain: company?.domain ?? "",
     industry: company?.industry ?? "",
     newIndustry: "",
     status: company?.status ?? "prospect",
-    size: company && company.size > 0 ? String(company.size) : "",
+    size: company && company.size > 0 ? new Intl.NumberFormat(localeForLanguage(language), { useGrouping: false }).format(company.size) : "",
     ownerId: company?.ownerId ?? ownerId,
     line1: company?.address.line1 ?? "",
     city: company?.address.city ?? "",
@@ -73,15 +75,15 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
   const { state, actions } = useStore()
   const t = useT()
   const defaultOwner = me(state)?.id ?? ""
-  const [form, setForm] = React.useState(() => fieldsFor(company, defaultOwner))
+  const [form, setForm] = React.useState(() => fieldsFor(company, defaultOwner, t.language))
   const specialties = React.useMemo(() => [...new Set(state.companies.map((row) => row.industry).filter(Boolean))].sort(), [state.companies])
   const [errors, setErrors] = React.useState<Partial<Record<"name" | "domain" | "industry" | "size" | "ownerId" | "submit", string>>>({})
 
   React.useEffect(() => {
     if (!open) return
-    setForm(fieldsFor(company, defaultOwner))
+    setForm(fieldsFor(company, defaultOwner, t.language))
     setErrors({})
-  }, [open, company, defaultOwner])
+  }, [open, company, defaultOwner, t.language])
 
   const update = <K extends keyof CompanyFields>(key: K, value: CompanyFields[K]) => {
     setForm((previous) => ({ ...previous, [key]: value }))
@@ -92,7 +94,8 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
     event.preventDefault()
     const name = form.name.trim()
     const domain = domainOf(form.domain)
-    const size = form.size.trim() === "" ? 0 : Number(form.size.trim())
+    const sizeText = asciiDigits(form.size).trim()
+    const size = Number(sizeText)
     const industry = (form.industry === OTHER ? form.newIndustry : form.industry).trim()
     const next: typeof errors = {}
     if (!name) next.name = t("Enter the company's name.")
@@ -104,7 +107,7 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
       next.domain = t("Another company uses this domain.")
     }
     if (!industry) next.industry = t(form.industry === OTHER ? "Enter the new specialty." : "Choose a specialty.")
-    if (!/^\d*$/.test(form.size.trim()) || !Number.isSafeInteger(size)) next.size = t("Enter a whole number of people.")
+    if (!/^\d*$/.test(sizeText) || !Number.isSafeInteger(size)) next.size = t("Enter a whole number of people.")
     if (!state.team.some((member) => member.id === form.ownerId)) next.ownerId = t("Choose a company owner.")
     setErrors(next)
     if (Object.keys(next).length) return
@@ -163,7 +166,7 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
             <div className="grid gap-4 sm:grid-cols-2">
               <LabelledField label={t("Specialty")} error={form.industry === OTHER ? undefined : errors.industry}>
                 <Choice label={t("Specialty")} value={form.industry || null} placeholder={t("Choose a specialty")} onChange={(value) => update("industry", value)}
-                  options={[...specialties.map((value) => ({ value, label: value })), { value: OTHER, label: t("Other…") }]} />
+                  options={[...specialties.map((value) => ({ value, label: translate(t.language, value) })), { value: OTHER, label: t("Other…") }]} />
               </LabelledField>
               <LabelledField label={t("Status")}>
                 <Choice label={t("Status")} value={form.status} onChange={(value) => update("status", value as Company["status"])}

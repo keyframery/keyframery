@@ -4,6 +4,7 @@ export const authStrings = {
   "Split view": ["Vista dividida", "عرض مقسّم"],
   "Sample workspace": ["Espacio de ejemplo", "مساحة عمل تجريبية"],
   "Larkspur workspace preview": ["Vista previa del espacio de Larkspur", "معاينة مساحة عمل Larkspur"],
+  "© 2026 {company}": ["© 2026 {company}", "© ٢٠٢٦ {company}"],
   "Clinic onboarding": ["Incorporación de clínicas", "تهيئة العيادات"],
   "Monday, December 7": ["Lunes, 7 de diciembre", "الاثنين، ٧ ديسمبر"],
   "Confirmed": ["Confirmado", "مؤكد"],

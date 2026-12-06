@@ -25,8 +25,7 @@ import {
   CandidatePipeline, departments, hiringPath, JobStatusBadge, jobPath, jobStatusName, jobTypeName, sourceName,
   stageColor, stageName, stamp, useCandidateMove,
 } from "./hiring-kit"
-import type { Message } from "./i18n"
-import { useT } from "./i18n"
+import { translate, useT } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { can, me, toaster, useStore } from "./store"
@@ -64,7 +63,7 @@ export function JobPage({ id }: { id: string }) {
         back={{ to: hiringPath, label: t("Hiring") }}
         title={job.title}
         badges={<JobStatusBadge status={job.status} />}
-        description={<>{t(job.department as Message)} · <bdi>{job.location}</bdi> · {t(jobTypeName[job.type])}</>}
+        description={<>{translate(t.language, job.department)} · <bdi>{translate(t.language, job.location)}</bdi> · {t(jobTypeName[job.type])}</>}
         actions={editable && <>
           <Button render={<a {...linkProps(router, `${jobPath(job.id)}/edit`)} />}><Pencil {...icon} />{t("Edit")}</Button>
           {job.status === "open"
@@ -93,7 +92,7 @@ export function JobPage({ id }: { id: string }) {
                 const n = candidates.filter((candidate) => candidate.stage === stage.id).length
                 return (
                   <li key={stage.id}>
-                    <Meter value={n} max={Math.max(1, candidates.length)} aria-label={t(stageName(stage.id))} className="flex flex-col gap-2">
+                    <Meter value={n} max={Math.max(1, candidates.length)} aria-label={t(stageName(stage.id))} locale={format.locale} getValueLabel={() => format.number(n)} className="flex flex-col gap-2">
                       <MeterLabel className="text-[12px] text-muted-foreground">{t(stageName(stage.id))}</MeterLabel>
                       <span className="text-[20px] leading-none font-semibold tabular-nums">{format.number(n)}</span>
                       <MeterTrack style={{ "--meter-fill": stageColor[stage.id] } as React.CSSProperties}><MeterIndicator /></MeterTrack>
@@ -110,9 +109,9 @@ export function JobPage({ id }: { id: string }) {
             <Fact label={t("Hiring manager")}>
               {manager ? <span className="flex min-w-0 items-center gap-2"><PersonAvatar person={manager} /><InlineLink to={`/profiles/user/${encodeURIComponent(manager.id)}`}>{manager.name}</InlineLink></span> : t("Unassigned")}
             </Fact>
-            <Fact label={t("Department")}>{t(job.department as Message)}</Fact>
+            <Fact label={t("Department")}>{translate(t.language, job.department)}</Fact>
             <Fact label={t("Employment type")}>{t(jobTypeName[job.type])}</Fact>
-            <Fact label={t("Location")}><bdi>{job.location}</bdi></Fact>
+            <Fact label={t("Location")}><bdi>{translate(t.language, job.location)}</bdi></Fact>
             <Fact label={t("Posted")}><bdi>{format.date(job.createdAt)}</bdi></Fact>
             <Fact label={t("Updated")}><bdi>{format.date(job.updatedAt)}</bdi></Fact>
           </Facts>
@@ -219,7 +218,7 @@ function AddCandidateDialog({ job, close }: { job: Job; close: () => void }) {
           </LabelledField>
           <div className="grid gap-4 sm:grid-cols-2">
             <LabelledField label={t("Location")} name="location" hint={t("Leave empty to use the job’s location.")}>
-              <Input value={draft.location} onChange={(event) => set("location", event.target.value)} dir="auto" placeholder={job.location} />
+              <Input value={draft.location} onChange={(event) => set("location", event.target.value)} dir="auto" placeholder={translate(t.language, job.location)} />
             </LabelledField>
             <LabelledField label={t("Source")}>
               <Choice label={t("Source")} value={draft.source} onChange={(value) => set("source", value)}
@@ -321,7 +320,7 @@ export function JobFormPage({ id }: { id?: string }) {
               </LabelledField>
               <LabelledField label={t("Hiring manager")} error={errors.hiringManagerId} className="sm:col-span-2">
                 <Choice label={t("Hiring manager")} value={draft.hiringManagerId || null} onChange={(value) => set("hiringManagerId", value)} placeholder={t("Choose a hiring manager")}
-                  options={managers.map((member) => ({ value: member.id, label: `${member.name} · ${member.title}` }))} />
+                  options={managers.map((member) => ({ value: member.id, label: `${member.name} · ${translate(t.language, member.title)}` }))} />
               </LabelledField>
               <LabelledField label={t("Description")} name="description" error={errors.description} hint={t("What the person will do and who they’ll work with.")} className="sm:col-span-2">
                 <Textarea name="description" rows={7} value={draft.description} onChange={(event) => set("description", event.target.value)} dir="auto" />
@@ -346,7 +345,7 @@ export function JobFormPage({ id }: { id?: string }) {
               <Badge variant="outline">{t(jobTypeName[draft.type])}</Badge>
             </div>
             <p className="text-[15px] font-semibold tracking-tight" dir="auto">{draft.title.trim() || t("Job title")}</p>
-            <p className="text-[13px] text-muted-foreground">{t(draft.department as Message)} · <bdi>{draft.location.trim() || "—"}</bdi></p>
+            <p className="text-[13px] text-muted-foreground">{translate(t.language, draft.department)} · <bdi>{translate(t.language, draft.location.trim()) || "—"}</bdi></p>
             <p className="line-clamp-5 text-[13px] leading-relaxed text-muted-foreground" dir="auto">{draft.description.trim() || t("The description appears here as applicants will read it.")}</p>
           </CardContent>
         </Card>

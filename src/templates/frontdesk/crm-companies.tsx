@@ -19,8 +19,8 @@ import { counted } from "./crm-strings"
 import { useTableQuery } from "./crm-table-query"
 import type { Activity, Company } from "./data"
 import { ErrorPage } from "./errors"
-import { date, money } from "./format"
-import { useLanguage, useT, type Message } from "./i18n"
+import { count, date, money } from "./format"
+import { translate, useLanguage, useT, type Message } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useLink, useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore, type State } from "./store"
@@ -92,7 +92,11 @@ function CompaniesPage() {
     },
     {
       id: "industry", header: t("Specialty"), searchable: true, hideBelow: "md",
-      filter: { options: [...new Set(rows.map((row) => row.industry))].sort().map((value) => ({ value })) },
+      filter: { options: [...new Set(rows.map((row) => row.industry))].sort().map((value) => ({ value, label: translate(t.language, value) })) },
+      /* The stored specialty filters; search also matches the name the reader sees. */
+      accessor: (row) => [row.industry, translate(t.language, row.industry)],
+      sortValue: (row) => translate(t.language, row.industry),
+      cell: (row) => translate(t.language, row.industry),
     },
     {
       id: "location", header: t("Location"), hideBelow: "lg", searchable: true,
@@ -102,7 +106,7 @@ function CompaniesPage() {
       id: "owner", header: t("Owner"), hideBelow: "md", accessor: (row) => row.owner?.name ?? "",
       cell: ({ owner }) => owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : "—",
     },
-    { id: "openDeals", header: t("Open deals"), align: "end", hideBelow: "sm", className: "tabular-nums" },
+    { id: "openDeals", header: t("Open deals"), align: "end", hideBelow: "sm", className: "tabular-nums", cell: (row) => <bdi>{count(row.openDeals, t.language)}</bdi> },
   ], [rows, t])
   const tableQuery = useTableQuery(columns, { filterKeys, defaultSort: { id: "name", direction: "ascending" } })
 
@@ -204,7 +208,7 @@ function CompanyPage({ id }: { id: string }) {
         back={{ to: companyPath, label: t("Companies") }}
         lead={<CompanyIcon large />}
         badges={<CompanyStatus status={company.status} />}
-        description={<>{company.industry} <span aria-hidden>·</span> <bdi>{company.domain}</bdi></>}
+        description={<>{translate(readerLanguage, company.industry)} <span aria-hidden>·</span> <bdi>{company.domain}</bdi></>}
         actions={
           <>
             {can(state, "crm:write") && <Button onClick={() => setEditing(true)}><Pencil {...icon} />{t("Edit company")}</Button>}
@@ -231,7 +235,7 @@ function CompanyPage({ id }: { id: string }) {
                       <PersonAvatar person={contact} size="md" />
                       <span className="flex min-w-0 flex-col items-start">
                         <InlineLink to={`/crm/contacts/${encodeURIComponent(contact.id)}`}>{contact.name}</InlineLink>
-                        <span className="text-[12px] text-muted-foreground">{contact.title}</span>
+                        <span className="text-[12px] text-muted-foreground">{translate(readerLanguage, contact.title)}</span>
                       </span>
                     </li>
                   ))}
@@ -253,7 +257,7 @@ function CompanyPage({ id }: { id: string }) {
                       <li key={deal.id} className="flex items-start justify-between gap-3 py-2.5">
                         <div className="flex min-w-0 flex-col items-start gap-1">
                           <InlineLink to={`/crm/deals/${encodeURIComponent(deal.id)}`} className="whitespace-normal text-start">{deal.name}</InlineLink>
-                          {stage && <Badge variant={stage.kind === "won" ? "success" : "secondary"}>{stage.name}</Badge>}
+                          {stage && <Badge variant={stage.kind === "won" ? "success" : "secondary"}>{translate(readerLanguage, stage.name)}</Badge>}
                         </div>
                         <span className="shrink-0 pt-0.5 font-medium tabular-nums"><bdi>{money(deal.value, readerLanguage)}</bdi></span>
                       </li>

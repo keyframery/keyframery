@@ -15,7 +15,7 @@ import type { Folder, WorkspaceFile } from "./data"
 import { ErrorPage } from "./errors"
 import { FileDialogs, FileMenu, FilePreview, NewFolderDialog, UploadDialog, type FileOperation } from "./files-actions"
 import { useFileSize, useFilesText, type FilesMessage } from "./files-strings"
-import { date } from "./format"
+import { date, localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -83,6 +83,8 @@ function FileBrowser({ folderId }: { folderId?: string }) {
   const t = useT()
   const f = useFilesText()
   const formatFileSize = useFileSize()
+  const locale = localeForLanguage(t.language)
+  const percent = new Intl.NumberFormat(locale, { style: "percent" }).format
   const display = router.query.get("view") === "grid" ? "grid" : "list"
   const writable = can(state, "files:write")
   const folder = state.folders.find(({ id }) => id === folderId)
@@ -158,9 +160,9 @@ function FileBrowser({ folderId }: { folderId?: string }) {
         </div>
         <Card render={<aside />} className="gap-3 max-lg:row-start-1">
           <CardContent>
-            <Progress value={Math.min(used, quota)} max={quota} className="[--progress-fill:var(--chart-1)]">
+            <Progress value={Math.min(used, quota)} max={quota} locale={locale} className="[--progress-fill:var(--chart-1)]">
               <ProgressLabel>{f("Storage")}</ProgressLabel>
-              <ProgressValue><bdi>{used > 0 && used < quota / 100 ? "<1" : Math.floor(used / quota * 100)}%</bdi></ProgressValue>
+              <ProgressValue><bdi dir="ltr">{used > 0 && used < quota / 100 ? `<${percent(0.01)}` : percent(Math.floor(used / quota * 100) / 100)}</bdi></ProgressValue>
               <ProgressTrack><ProgressIndicator /></ProgressTrack>
             </Progress>
             <p className="mt-2.5 text-xs text-muted-foreground">{f("{used} of {total} used").split(/(\{used\}|\{total\})/).map((part, index) =>

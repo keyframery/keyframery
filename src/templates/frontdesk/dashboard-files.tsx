@@ -12,7 +12,7 @@ import {
   type ReportRow, SeriesChart, share, sum, useDashboardFormat,
 } from "./dashboard-widgets"
 import type { Language, WorkspaceFile } from "./data"
-import { ago } from "./format"
+import { ago, localeForLanguage } from "./format"
 import { useLanguage, useT, type Message } from "./i18n"
 import { icon, pageStack, PeopleStack } from "./kit"
 import type { RouteDef } from "./router"
@@ -48,7 +48,7 @@ export function bytes(language: Language, value: number) {
   let n = value / 1000
   let unit = 0
   while (n >= 1000 && unit < units.length - 1) { n /= 1000; unit++ }
-  const locale = language === "ar" ? "ar" : language === "es" ? "es-ES" : "en-US"
+  const locale = localeForLanguage(language)
   return new Intl.NumberFormat(locale, { style: "unit", unit: units[unit], unitDisplay: "short", maximumFractionDigits: n < 10 || unit >= 2 ? 1 : 0 }).format(n)
 }
 
@@ -115,7 +115,7 @@ function FilesDashboard() {
         <div className={dashboardGrid}>
           <Panel title={t("Storage by type")} description={t("What takes up your space")} className="lg:col-span-2">
             <div className="flex flex-col gap-5">
-              <Meter value={data.used} max={Math.max(1, data.quota)} aria-label={t("Storage used")} className="flex flex-col gap-2">
+              <Meter value={data.used} max={Math.max(1, data.quota)} aria-label={t("Storage used")} locale={format.locale} getValueLabel={() => `${size(data.used)} / ${size(data.quota)}`} className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-3 text-[13px]">
                   <span className="font-medium"><bdi>{size(data.used)}</bdi> <span className="font-normal text-muted-foreground">{fill(t("of {quota}"), { quota: size(data.quota) })}</span></span>
                   <span className="text-muted-foreground tabular-nums">{fill(t("{size} free"), { size: size(Math.max(0, data.quota - data.used)) })}</span>
