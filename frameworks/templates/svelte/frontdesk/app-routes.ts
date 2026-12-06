@@ -1,25 +1,25 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
-import { faqRoutes } from "./faq-routes"
-import { helpCenterRoutes } from "./help-center-routes"
-import { ticketsRoutes } from "./tickets-routes"
 import { calendarRoutes } from "./calendar-routes"
 import { chatRoutes } from "./chat-routes"
 import FilesDashboard from "./dashboard-files.svelte"
 import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
+import { faqRoutes } from "./faq-routes"
 import { filesRoutes } from "./files-routes"
+import { helpCenterRoutes } from "./help-center-routes"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
 import { placeholder, records } from "./placeholder"
 import { projectsRoutes } from "./projects-routes"
+import { rolesRoutes } from "./roles-routes"
 import { page, type RouteDef } from "./router.svelte"
 import { tasksRoutes } from "./tasks-routes"
+import { ticketsRoutes } from "./tickets-routes"
 
 const hiringPath = "/team/hiring"
 const jobPath = (id: string) => `${hiringPath}/${encodeURIComponent(id)}`
 const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
-const rolesTitle = "Roles & permissions"
 
 export const crmContactsRoutes: RouteDef[] = records("/crm/contacts", "Contacts", "Contact", "crm:read")
 export const crmCompaniesRoutes: RouteDef[] = records("/crm/companies", "Companies", "Company", "crm:read")
@@ -44,7 +44,6 @@ export const usersRoutes: RouteDef[] = [
   placeholder(usersPath, "Users", { permission: "team:read" }),
   placeholder(`${usersPath}/:id`, "User", { permission: "team:read", crumbs: () => [{ label: "Users", to: usersPath }, { label: "User" }] }),
 ]
-export const rolesRoutes: RouteDef[] = records("/team/roles", rolesTitle, "Role", "team:read")
 export const hiringRoutes: RouteDef[] = [
   placeholder(hiringPath, "Hiring", { permission: "hiring:read" }),
   placeholder(`${hiringPath}/new`, "Create job", { permission: "hiring:write", crumbs: () => [{ label: "Hiring", to: hiringPath }, { label: "Create job" }] }),
