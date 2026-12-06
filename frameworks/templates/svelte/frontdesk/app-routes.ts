@@ -1,4 +1,4 @@
-/* App and standalone dashboard routes, followed by the deferred business pages. */
+/* App and standalone dashboard routes. */
 import { blogRoutes } from "./blog-routes"
 import { calendarRoutes } from "./calendar-routes"
 import { chatRoutes } from "./chat-routes"
@@ -14,13 +14,13 @@ import { dealWizardRoutes } from "./deal-wizard-routes"
 import { faqRoutes } from "./faq-routes"
 import { feedRoutes } from "./feed-routes"
 import { filesRoutes } from "./files-routes"
+import { frontPagesRoutes } from "./front-pages-routes"
 import { helpCenterRoutes } from "./help-center-routes"
 import { hiringRoutes } from "./hiring-routes"
 import { invoicesRoutes } from "./invoices-routes"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
 import { onboardingRoutes } from "./onboarding-routes"
-import { placeholder } from "./placeholder"
 import { pricingRoutes } from "./pricing-routes"
 import { profilesRoutes } from "./profiles-routes"
 import { projectsRoutes } from "./projects-routes"
@@ -31,16 +31,9 @@ import { tasksRoutes } from "./tasks-routes"
 import { ticketsRoutes } from "./tickets-routes"
 import { usersRoutes } from "./users-routes"
 
-export const wizardsRoutes: RouteDef[] = [
+const wizardsRoutes: RouteDef[] = [
   ...dealWizardRoutes,
   ...onboardingRoutes,
-]
-export const frontPagesRoutes: RouteDef[] = [
-  placeholder("/front", "Larkspur", { layout: "bare" }),
-  placeholder("/front/pricing", "Pricing", { layout: "bare" }),
-  placeholder("/front/help-center", "Help center", { layout: "bare" }),
-  placeholder("/front/help-center/:id", "Article", { layout: "bare" }),
-  placeholder("/front/checkout", "Checkout", { layout: "bare" }),
 ]
 export const dashboardProjectsRoutes: RouteDef[] = [{ pattern: "/dashboards/projects", title: "Projects dashboard", permission: "projects:read", render: page(ProjectsDashboard) }]
 export const dashboardSupportRoutes: RouteDef[] = [{ pattern: "/dashboards/support", title: "Support dashboard", permission: "support:read", render: page(SupportDashboard) }]
