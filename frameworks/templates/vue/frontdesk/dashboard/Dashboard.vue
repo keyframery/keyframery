@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "@/components/key
 import { DASHBOARDS, type DashboardView } from "../dashboard"
 import { analyticsReport } from "../dashboard-analytics"
 import { overviewReport } from "../dashboard-overview"
+import { salesReport } from "../dashboard-sales"
 import { type ReportRow, useDashboardFormat } from "../dashboard-widgets"
 import { useT } from "../i18n"
 import { csvCell, downloadText, icon, PageHeader, pageStack } from "../kit"
@@ -19,6 +20,7 @@ import { linkProps, useRouter } from "../router"
 import { can, type Period, range, toaster, useStore } from "../store"
 import AnalyticsDashboard from "./AnalyticsDashboard.vue"
 import OverviewDashboard from "./OverviewDashboard.vue"
+import SalesDashboard from "./SalesDashboard.vue"
 
 type RevenuePeriod = 3 | 12 | 24
 
@@ -44,6 +46,7 @@ const views = computed(() => DASHBOARDS.filter(({ path }) => router.canOpen(path
 const reports: Partial<Record<DashboardView, () => ReportRow[]>> = {
   overview: () => overviewReport(state, period.value),
   analytics: () => analyticsReport(state, period.value),
+  sales: () => salesReport(state, period.value),
 }
 
 function exportCsv() {
@@ -103,6 +106,7 @@ const choose = (next: unknown) => {
         <TabsPanel :value="view">
           <OverviewDashboard v-if="view === 'overview'" :period="period" />
           <AnalyticsDashboard v-else-if="view === 'analytics'" :period="period" />
+          <SalesDashboard v-else-if="view === 'sales'" :period="period" />
           <PlaceholderBody v-else :title="current.label" />
         </TabsPanel>
       </TabsPanels>

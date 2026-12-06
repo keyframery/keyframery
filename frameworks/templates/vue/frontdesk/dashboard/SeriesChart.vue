@@ -30,5 +30,7 @@ const rest = computed(() => {
     :data="data"
     :format-tick="formatTick ?? compact"
     v-bind="rest"
-  />
+  >
+    <template v-if="$slots.default" #default><slot /></template>
+  </Chart>
 </template>
