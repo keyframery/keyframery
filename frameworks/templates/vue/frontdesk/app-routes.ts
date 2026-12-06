@@ -8,6 +8,7 @@ import { helpCenterRoutes } from "./help-center"
 import { faqRoutes } from "./faq"
 import { pricingRoutes } from "./pricing"
 import { checkoutRoutes } from "./checkout"
+import { frontPagesRoutes } from "./front-pages"
 import { filesRoutes } from "./files"
 import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
@@ -63,13 +64,6 @@ const profilesRoutes: RouteDef[] = [
   placeholder("/profiles/company", "Company profile", { permission: "team:read" }),
   placeholder("/profiles/company/:id", "Company profile", { permission: "crm:read", crumbs: () => [{ label: "Companies", to: "/crm/companies" }, { label: "Company profile" }] }),
   placeholder("/profiles/team", "Team profile", { permission: "team:read" }),
-]
-const frontPagesRoutes: RouteDef[] = [
-  placeholder("/front", "Larkspur", { layout: "bare" }),
-  placeholder("/front/pricing", "Pricing", { layout: "bare" }),
-  placeholder("/front/help-center", "Help center", { layout: "bare" }),
-  placeholder("/front/help-center/:id", "Article", { layout: "bare" }),
-  placeholder("/front/checkout", "Checkout", { layout: "bare" }),
 ]
 
 export const appRoutes = [
