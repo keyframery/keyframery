@@ -17,6 +17,8 @@ import { icon, InlineLink, PageHeader, pageStack } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { can, me, useStore } from "../store"
 
+import CalendarView from "./CalendarView.vue"
+
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ calendarId?: string }>()
 const { state, actions } = useStore()
@@ -117,11 +119,6 @@ function saveEvent(_: readonly CalendarEvent[], details: CalendarChange) {
 
 <style>
 
-body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
-  :is(div:has(> [aria-label="Category"]), label:has(> input[name="url"])) { display: none }
-body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
-  div:has(> [aria-label="Calendar"]) { grid-column: 1 / -1 }
-
 [data-fd-schedule] [data-view="month"] {
   [data-slot="event-calendar-cell"]:has(> [aria-current="date"]) {
     background: color-mix(in oklab, var(--ec-accent) 8%, var(--card));
@@ -162,8 +159,19 @@ body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
   }
 }
 
-/* Keep the Arabic Day heading and its action together at phone widths. */
 @container (max-width: 420px) {
+  /* Let the Arabic view picker share its row with the period and filter controls. */
+  [data-fd-schedule]:dir(rtl) [data-slot="event-calendar-view-trigger"] {
+    flex: 1 1 7rem;
+    min-width: 7rem;
+    max-width: 8rem;
+  }
+
+  [data-fd-schedule]:dir(rtl) [data-fd-compact-view] {
+    width: 100%;
+  }
+
+  /* Keep the Arabic Day heading and its action together at phone widths. */
   [data-fd-schedule]:dir(rtl) [data-slot="event-calendar"][data-view="day"]
     [data-slot="event-calendar-toolbar"] > div:first-child {
     flex-wrap: nowrap;
@@ -192,6 +200,7 @@ body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
             <component :is="'style'" v-html="colorStyles" />
             <EventCalendar
               :key="`${calendarId ?? 'all'}/${anchor}/${view}`"
+              :aria-label="copy('Event calendar')"
               :events="events" :calendars="calendarChoices" @events-change="saveEvent"
               :visible-calendar-ids="visibleCalendarIds" @visible-calendar-ids-change="calendarFilter = $event"
               :default-date="anchor" :default-view="view" :initial-now="iso(NOW)" :available-views="views" :fixed-weeks="false"
@@ -200,7 +209,9 @@ body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
               :density="state.appearance.density" :editable="can(state, 'calendar:write') && calendars.length > 0"
               :get-event-id="getEventId"
               class="rounded-lg [--event-calendar-accent:var(--fd-swatch,var(--primary))] [--event-calendar-surface:var(--card)] dark:[--event-calendar-accent:var(--fd-accent,var(--primary))]"
-            />
+            >
+              <template #default="{ state: schedule }"><CalendarView :state="schedule" /></template>
+            </EventCalendar>
           </div>
         </CardContent>
       </Card>

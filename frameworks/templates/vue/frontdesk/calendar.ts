@@ -3,31 +3,16 @@ import { h } from "vue"
 import { isTimeZone } from "@/components/keyframery/core/event-calendar-date-core"
 import type { CalendarEvent } from "@/components/keyframery/event-calendar"
 
+import { calendarText } from "./calendar-strings"
 import CalendarPage from "./calendar/CalendarPage.vue"
 import EventPage from "./calendar/EventPage.vue"
 import type { Calendar, CalendarEvent as EventRecord } from "./data"
 import { useLanguage } from "./i18n"
 import type { RouteDef } from "./router"
 
-const calendarStrings = {
-  "Schedule clinic calls and team events.": ["Programa llamadas con clínicas y eventos del equipo.", "جدول مكالمات العيادات وفعاليات الفريق."],
-  "Calendars": ["Calendarios", "التقاويم"],
-  "All calendars": ["Todos los calendarios", "جميع التقاويم"],
-  "more": ["más", "أخرى"],
-  "Open day view for {date}, {count} more event": ["Abrir la vista del {date}, {count} evento más", "عرض يوم {date}، فعالية أخرى ({count})"],
-  "Open day view for {date}, {count} more events": ["Abrir la vista del {date}, {count} eventos más", "عرض يوم {date}، فعاليات أخرى ({count})"],
-  "Upcoming": ["Próximos eventos", "الفعاليات القادمة"],
-  "No upcoming events.": ["No hay próximos eventos.", "لا توجد فعاليات قادمة."],
-  "Show in calendar": ["Ver en el calendario", "عرض في التقويم"],
-  "Details": ["Detalles", "التفاصيل"],
-  "All day": ["Todo el día", "طوال اليوم"],
-  "Attendees": ["Asistentes", "الحاضرون"],
-  "No attendees.": ["No hay asistentes.", "لا يوجد حاضرون."],
-} as const
-
 export function useCalendarCopy() {
   const language = useLanguage()
-  return (key: keyof typeof calendarStrings) => language.value === "en" ? key : calendarStrings[key][language.value === "es" ? 0 : 1]
+  return (key: string, values?: Readonly<Record<string, string | number>>) => calendarText(language.value, key, values)
 }
 
 export function calendarZone(zone: string) {
