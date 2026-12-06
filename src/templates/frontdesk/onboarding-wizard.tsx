@@ -199,7 +199,7 @@ export function OnboardingWizard() {
                 <StepperPanel value="team" className="flex flex-col gap-4">
                   <CardHeader>
                     <CardTitle render={<h2 ref={headingFor("team")} tabIndex={-1} className="outline-none" />}>{t("Invite your team")}</CardTitle>
-                    <CardDescription>{fill(t("They get an email to join. {count} seats left on your plan."), { count: Number.isFinite(seatsLeft(state)) ? seatsLeft(state) : "∞" })}</CardDescription>
+                    <CardDescription>{Number.isFinite(seatsLeft(state)) ? counted(t, seatsLeft(state), "They get an email to join. {count} seat left on your plan.", "They get an email to join. {count} seats left on your plan.") : t("They get an email to join.")}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-3">
                     {blocked.team ? <Blocked /> : <>

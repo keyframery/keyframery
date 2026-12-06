@@ -392,7 +392,7 @@ function TeamProfilePage() {
     <div className={pageStack}>
       <PageHeader
         title={t("Team profile")}
-        description={fill(t("{count} people across {departments} departments."), { count: state.team.length, departments: departments.length })}
+        description={fill(t("{people} across {departments}."), { people: counted(t, state.team.length, "{count} person", "{count} people"), departments: counted(t, departments.length, "{count} department", "{count} departments") })}
         actions={can(state, "team:write") && router.canOpen("/team/users/new") && (
           <Button variant="primary" render={<a {...linkProps(router, "/team/users/new")} />}>{t("Invite people")}</Button>
         )}

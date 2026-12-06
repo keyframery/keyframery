@@ -104,12 +104,12 @@ function FeedPage() {
           <Section title={t("This week")}>
             <dl className="grid grid-cols-3 gap-3 text-center">
               {([
-                ["Posts", week.length],
-                ["Comments", week.reduce((n, entry) => n + entry.comments.length, 0)],
-                ["Reactions", week.reduce((n, entry) => n + entry.reactions.reduce((m, reaction) => m + reaction.memberIds.length, 0), 0)],
-              ] as const).map(([label, n]) => (
-                <div key={label} className="flex flex-col-reverse gap-1">
-                  <dt className="text-[12px] text-muted-foreground">{t(label)}</dt>
+                ["Post", "Posts", week.length],
+                ["comment", "Comments", week.reduce((n, entry) => n + entry.comments.length, 0)],
+                ["reaction", "Reactions", week.reduce((n, entry) => n + entry.reactions.reduce((m, reaction) => m + reaction.memberIds.length, 0), 0)],
+              ] as const).map(([one, many, n]) => (
+                <div key={many} className="flex flex-col-reverse gap-1">
+                  <dt className="text-[12px] text-muted-foreground first-letter:uppercase">{t(n === 1 ? one : many)}</dt>
                   <dd className="text-[20px] leading-none font-semibold tabular-nums">{format.number(n)}</dd>
                 </div>
               ))}
