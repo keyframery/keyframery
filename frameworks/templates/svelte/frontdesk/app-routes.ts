@@ -1,5 +1,6 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
 import { calendarRoutes } from "./calendar-routes"
+import { chatRoutes } from "./chat-routes"
 import FilesDashboard from "./dashboard-files.svelte"
 import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
@@ -14,11 +15,6 @@ const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
 const rolesTitle = "Roles & permissions"
 
-export const chatRoutes: RouteDef[] = [
-  placeholder("/chat", "Chat", { permission: "chat:read" }),
-  placeholder("/chat/channels/:id", "Channel", { permission: "chat:read", crumbs: () => [{ label: "Chat", to: "/chat" }, { label: "Channel" }] }),
-  placeholder("/chat/dm/:id", "Direct message", { permission: "chat:read", crumbs: () => [{ label: "Chat", to: "/chat" }, { label: "Direct message" }] }),
-]
 export const tasksRoutes: RouteDef[] = [
   placeholder("/tasks", "Tasks", { permission: "tasks:read" }),
   placeholder("/tasks/todo", "Todo", { permission: "tasks:read" }),
