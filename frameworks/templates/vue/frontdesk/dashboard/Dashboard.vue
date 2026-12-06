@@ -44,7 +44,8 @@ const reports: Partial<Record<DashboardView, () => ReportRow[]>> = {
 }
 
 function exportCsv() {
-  const report = reports[props.view]?.() ?? []
+  const report = reports[props.view]?.()
+  if (!report) return
   const rows = [
     ["Section", "Metric", "Item", "Value", "Unit"],
     ...report,
@@ -79,7 +80,7 @@ const choose = (next: unknown) => {
         >
           <SegmentedControlItem v-for="value in choices" :key="value" :value="String(value)">{{ t(PERIOD_LABELS[value]) }}</SegmentedControlItem>
         </SegmentedControl>
-        <Button v-if="can(state, 'export:read')" :aria-label="t('Export dashboard as CSV')" @click="exportCsv">
+        <Button v-if="reports[view] && can(state, 'export:read')" :aria-label="t('Export dashboard as CSV')" @click="exportCsv">
           <Download v-bind="icon" />
           {{ t("Export") }}
         </Button>

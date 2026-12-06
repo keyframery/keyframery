@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { Button as ButtonPart } from "@ui-sdk/vue/button"
+import { computed, mergeProps } from "vue"
 
 import { SidebarLabel, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/keyframery/sidebar"
 
@@ -28,6 +29,14 @@ const link = computed(() => linkProps(router, props.item.to, () => {
 <template>
   <SidebarMenuItem>
     <SidebarMenuButton v-bind="link" :is-active="active" :aria-current="active ? 'page' : undefined" class="text-start">
+      <template #render="{ props: menu, children }">
+        <ButtonPart v-bind="menu">
+          <template #render="{ props: button, children: content }">
+            <a v-bind="mergeProps(button, { href: link.href })"><component :is="content" /></a>
+          </template>
+          <component :is="children" />
+        </ButtonPart>
+      </template>
       <component :is="item.icon" v-if="item.icon" v-bind="icon" />
       <SidebarLabel>{{ t(item.label) }}</SidebarLabel>
       <SidebarMenuBadge v-if="count > 0" role="img" :aria-label="badgeLabel(state, item, badge)">{{ badge }}</SidebarMenuBadge>

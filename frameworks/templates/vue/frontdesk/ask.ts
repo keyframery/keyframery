@@ -109,9 +109,9 @@ function reversible(type: string) {
 }
 
 /** Starts the Ask session for Frontdesk and shares it with the widget and the pointer. */
-export function provideAsk(endpoint: () => string | null) {
+export function provideAsk(endpoint: () => string | null, available: () => boolean) {
   const requested = ref(false)
-  const accessRef = useAskAccess(endpoint, () => requested.value)
+  const accessRef = useAskAccess(endpoint, () => requested.value, available)
   const { state, checkpoint, restore, editedSince, subscribeAskWrites } = useStore()
   const router = useRouter()
   const enabled = computed(() => accessRef.value.enabled)
@@ -163,76 +163,93 @@ export function provideAsk(endpoint: () => string | null) {
     try { window[permissionStorage].setItem(permissionKey, mode) } catch { /* Use the in-memory setting. */ }
   }
 
-  const transport = computed(() => new DefaultChatTransport<Message>({
-    api: endpoint() ?? undefined,
+  const makeTransport = (url: string | null) => new DefaultChatTransport<Message>({
+    api: url ?? undefined,
     prepareSendMessagesRequest({ messages }) {
       return { body: { template: "frontdesk", messages: compactHistory(messages), context: active.value?.context } }
     },
-  }))
+  })
+  const transport = shallowRef(makeTransport(endpoint()))
+  let session = 0
 
-  const { messages, sendMessage, addToolOutput, stop: stopChat } = useChat<Message>(() => ({
-    transport: transport.value,
-    sendAutomaticallyWhen: (chat) => !!active.value && !active.value.ended &&
-      !active.value.controller.signal.aborted && lastAssistantMessageIsCompleteWithToolCalls(chat),
-    onError(error) {
-      if (active.value?.controller.signal.aborted) return
-      let detail: { code?: string; reason?: string } | undefined
-      try { detail = JSON.parse(error.message) ?? undefined } catch { /* The model can fail while streaming. */ }
-      const described = accessRef.value.describeError?.(detail)
-      const message = described ?? (detail?.code === "limit"
-        ? "Ask reached this task’s limit. Changes so far are kept."
-        : unavailableMessage)
-      notice.value = { message, detail, fallback: !described || detail?.code === "limit" }
-      if (active.value) active.value.answer = ""
-    },
-    onFinish({ message, isError, isAbort }) {
-      if (!active.value || isError || isAbort) return
-      const answer = answerOf(message)
-      if (answer) active.value.answer = answer
-    },
-    async onToolCall({ toolCall }) {
-      const task = active.value
-      const bridge = getAgent()
-      if (!task || !bridge) return
-      const { signal } = task.controller
-      const { toolName, input, toolCallId } = toolCall
-      if (toolName !== "snapshot" && toolName !== "query" && toolName !== "act") return
-      let result: unknown = { error: "The person stopped this task." }
-      if (!signal.aborted && !task.ended) {
-        try {
-          if (toolName === "snapshot") result = compactObservation(bridge.snapshot())
-          if (toolName === "query") {
-            const matches = await bridge.query({ ...(input as Parameters<typeof bridge.query>[0]), closed: false })
-            result = Array.isArray(matches) ? compactObservation(matches, true) : matches
+  const { messages, sendMessage, addToolOutput, stop: stopChat } = useChat<Message>(() => {
+    const currentSession = session
+    return {
+      transport: transport.value,
+      sendAutomaticallyWhen: (chat) => !!active.value && !active.value.ended &&
+        !active.value.controller.signal.aborted && lastAssistantMessageIsCompleteWithToolCalls(chat),
+      onError(error) {
+        if (currentSession !== session || active.value?.controller.signal.aborted) return
+        let detail: { code?: string; reason?: string } | undefined
+        try { detail = JSON.parse(error.message) ?? undefined } catch { /* The model can fail while streaming. */ }
+        const described = accessRef.value.describeError?.(detail)
+        const message = described ?? (detail?.code === "limit"
+          ? "Ask reached this task’s limit. Changes so far are kept."
+          : unavailableMessage)
+        notice.value = { message, detail, fallback: !described || detail?.code === "limit" }
+        if (active.value) active.value.answer = ""
+      },
+      onFinish({ message, isError, isAbort }) {
+        if (currentSession !== session || !active.value || isError || isAbort) return
+        const answer = answerOf(message)
+        if (answer) active.value.answer = answer
+      },
+      async onToolCall({ toolCall }) {
+        const task = active.value
+        const bridge = getAgent()
+        if (currentSession !== session || !task || !bridge) return
+        const { signal } = task.controller
+        const { toolName, input, toolCallId } = toolCall
+        if (toolName !== "snapshot" && toolName !== "query" && toolName !== "act") return
+        let result: unknown = { error: "The person stopped this task." }
+        if (!signal.aborted && !task.ended) {
+          try {
+            if (toolName === "snapshot") result = compactObservation(bridge.snapshot())
+            if (toolName === "query") {
+              const matches = await bridge.query({ ...(input as Parameters<typeof bridge.query>[0]), closed: false })
+              result = Array.isArray(matches) ? compactObservation(matches, true) : matches
+            }
+            if (toolName === "act") {
+              const outcome = await runAskSteps(bridge, input as Parameters<typeof bridge.act>[0], signal, task.permission)
+              const observed = new Map([...outcome.appeared, ...outcome.open ?? []].map((entry) => [entry.ref, entry]))
+              for (const entry of bridge.snapshot()) {
+                if (observed.has(entry.ref) || entry.component === "data-table") observed.set(entry.ref, entry)
+              }
+              result = {
+                ok: outcome.ok,
+                error: outcome.error,
+                appeared: compactObservation([...observed.values()]),
+                steps: outcome.steps.map(({ step, ref, result, changes }) => ({
+                  step, ref, result,
+                  changes: changes?.filter(({ value }) => ["string", "number", "boolean"].includes(typeof value)),
+                })),
+              }
+              if (outcome.error?.message.includes("The person said no")) {
+                task.ended = true
+                task.answer = "You declined the change."
+              }
+            }
+          } catch {
+            result = { error: "The page could not complete that step." }
           }
-          if (toolName === "act") {
-            const outcome = await runAskSteps(bridge, input as Parameters<typeof bridge.act>[0], signal, task.permission)
-            const observed = new Map([...outcome.appeared, ...outcome.open ?? []].map((entry) => [entry.ref, entry]))
-            for (const entry of bridge.snapshot()) {
-              if (observed.has(entry.ref) || entry.component === "data-table") observed.set(entry.ref, entry)
-            }
-            result = {
-              ok: outcome.ok,
-              error: outcome.error,
-              appeared: compactObservation([...observed.values()]),
-              steps: outcome.steps.map(({ step, ref, result, changes }) => ({
-                step, ref, result,
-                changes: changes?.filter(({ value }) => ["string", "number", "boolean"].includes(typeof value)),
-              })),
-            }
-            if (outcome.error?.message.includes("The person said no")) {
-              task.ended = true
-              task.answer = "You declined the change."
-            }
-          }
-        } catch {
-          result = { error: "The page could not complete that step." }
         }
-      }
-      // The chat runs onToolCall inside its stream job. The output is queued without waiting on that job.
-      void addToolOutput({ tool: toolName, toolCallId, output: toolData(result) })
-    },
-  }))
+        // The chat runs onToolCall inside its stream job. The output is queued without waiting on that job.
+        if (currentSession === session) void addToolOutput({ tool: toolName, toolCallId, output: toolData(result) })
+      },
+    }
+  })
+
+  watch(endpoint, (url) => {
+    interrupt(false)
+    session++
+    transport.value = makeTransport(url)
+    turns.value = []
+    pending.value = undefined
+    notice.value = undefined
+    undoable.value = null
+    undoWarning.value = undefined
+    unread.value = false
+  }, { flush: "sync" })
 
   onBeforeUnmount(() => {
     active.value?.controller.abort()
@@ -244,7 +261,8 @@ export function provideAsk(endpoint: () => string | null) {
   }
 
   async function runTask(request: string, work: (task: Task) => Promise<void>) {
-    if (active.value) return
+    if (!enabled.value || active.value) return
+    const taskSession = session
     const before = checkpoint()
     const nav = getAgent()?.snapshot().filter(({ ref, label, component, section, offPage }) =>
       isFrontdeskRef(ref) && !offPage && !section && (component === "sidebar" || component === "button" && /^(?:Toggle the sidebar|Overview|Analytics|CRM \/ Sales|Revenue|Settings|Billing & plans)$/.test(label ?? "")))
@@ -292,13 +310,14 @@ export function provideAsk(endpoint: () => string | null) {
       unsubscribe()
       unsubscribeMotion()
       unsubscribeToasts()
+      active.value = null
+      working.value = false
+      if (taskSession !== session) return
       const after = checkpoint()
       const label = task.writes.some(reversible) && sameRestoreScope(before.state, after.state) ? "Undo changes" : undefined
       if (label) undoable.value = { id: task.id, before, after, editedDuring: editedSince(before), toastIds }
       const answer = task.answer ?? (task.writes.length ? "" : "Ask couldn't complete that request.")
       updateTurn(task.id, (turn) => ({ ...turn, answer, refused: isAskRefusal(answer), undoLabel: label }))
-      active.value = null
-      working.value = false
       if (!open.value) unread.value = true
     }
   }
@@ -389,7 +408,7 @@ export function provideAsk(endpoint: () => string | null) {
     suggestions,
     send,
     undo,
-    get canSend() { return !working.value && !pending.value && accessRef.value.status !== "unavailable" },
+    get canSend() { return enabled.value && !working.value && !pending.value && accessRef.value.status !== "unavailable" },
     get footer() { return accessRef.value.footer?.(messages.value.map(({ metadata }) => metadata), notice.value?.detail) },
     show: () => { if (enabled.value) setOpen(true) },
     close: () => {

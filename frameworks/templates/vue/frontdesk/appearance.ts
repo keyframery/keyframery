@@ -92,30 +92,21 @@ export function useApplyAppearance(appearance: () => Appearance) {
 
 const STORAGE_KEY = "keyframery:frontdesk:appearance"
 
-/** Restores and saves the appearance. `visitLanguage` (a page's `?lang=`) applies for this visit only:
-    the saved preference keeps the language the person chose, unless they change it during the visit. */
-export function useRememberAppearance(visitLanguage: () => Appearance["language"] | null) {
+/** Restores and saves the reader's appearance preferences. */
+export function useRememberAppearance() {
   const { state, actions } = useStore()
   const motion = usePreference(frontdeskMotion)
   const ready = ref(false)
-  let visit: { forced: Pick<Appearance, "language" | "dir">; saved: Pick<Appearance, "language" | "dir"> } | null = null
 
   onMounted(() => {
     try {
-      const requestedLanguage = visitLanguage()
       const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw || requestedLanguage) {
-        const saved = raw ? JSON.parse(raw) : {}
+      if (raw) {
+        const saved = JSON.parse(raw)
         const valid = <T extends string>(values: readonly T[], value: unknown): value is T => values.includes(value as T)
         const a = saved.appearance ?? {}
         const language = valid(languages.map(([v]) => v), a.language) ? a.language : "en"
         const dir = valid(["ltr", "rtl"] as const, a.dir) ? a.dir : language === "ar" ? "rtl" : "ltr"
-        if (requestedLanguage) {
-          const requestedDir = requestedLanguage === "ar" ? "rtl" : "ltr"
-          if (requestedLanguage !== language || requestedDir !== dir) {
-            visit = { forced: { language: requestedLanguage, dir: requestedDir }, saved: { language, dir } }
-          }
-        }
         actions.setAppearance({
           ...DEFAULT_APPEARANCE,
           theme: valid(["light", "dark", "system"] as const, a.theme) ? a.theme : DEFAULT_APPEARANCE.theme,
@@ -129,7 +120,6 @@ export function useRememberAppearance(visitLanguage: () => Appearance["language"
           width: valid(widths.map(([v]) => v), a.width) ? a.width : DEFAULT_APPEARANCE.width,
           accent: valid(accents.map(([v]) => v), a.accent) ? a.accent : DEFAULT_APPEARANCE.accent,
           language,
-          ...visit?.forced,
         })
         if (valid(frontdeskMotion.values, saved.motion)) frontdeskMotion.set(saved.motion)
       }
@@ -139,23 +129,8 @@ export function useRememberAppearance(visitLanguage: () => Appearance["language"
     ready.value = true
   })
 
-  watch([ready, visitLanguage], ([isReady, language]) => {
-    if (!isReady || !language) return
-    const current = state.appearance
-    if (current.language === language) return
-    visit = { forced: { language, dir: language === "ar" ? "rtl" : "ltr" }, saved: visit?.saved ?? { language: current.language, dir: current.dir } }
-    actions.setAppearance({ language })
-  }, { flush: "sync" })
-
-  watch([ready, () => state.appearance, () => motion.value.value], ([isReady, current, style]) => {
+  watch([ready, () => state.appearance, () => motion.value.value], ([isReady, appearance, style]) => {
     if (!isReady) return
-    let appearance = current
-    const override = visit
-    if (override) {
-      const same = (side: Pick<Appearance, "language" | "dir">) => appearance.language === side.language && appearance.dir === side.dir
-      if (same(override.forced)) appearance = { ...appearance, ...override.saved }
-      else if (!same(override.saved)) visit = null
-    }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ appearance, motion: style })) } catch { /* Storage is optional. */ }
   })
 }

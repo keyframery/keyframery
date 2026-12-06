@@ -68,7 +68,7 @@ export function loadTurnstile() {
 }
 
 /** Hosted verification is independent of the app's bridge and sample store. */
-export function useAskAccess(endpoint: () => string | null, open: () => boolean): ComputedRef<AskAccess> {
+export function useAskAccess(endpoint: () => string | null, open: () => boolean, available: () => boolean): ComputedRef<AskAccess> {
   const availability = ref<AskAvailability>()
   const attempt = ref(0)
   const refresh = () => {
@@ -79,8 +79,9 @@ export function useAskAccess(endpoint: () => string | null, open: () => boolean)
     if (availability.value) availability.value = { ...availability.value, available: verified, verified }
   }
 
-  watch(() => [endpoint(), open(), attempt.value] as const, ([url, isOpen], _, onCleanup) => {
-    if (!url || !isOpen || typeof window === "undefined") return
+  watch(endpoint, () => { availability.value = undefined }, { flush: "sync" })
+  watch(() => [endpoint(), open(), attempt.value, available()] as const, ([url, isOpen, , allowed], _, onCleanup) => {
+    if (!url || !isOpen || !allowed || typeof window === "undefined") return
     const controller = new AbortController()
     void fetch(url, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
       .then(async (response) => {
@@ -98,11 +99,11 @@ export function useAskAccess(endpoint: () => string | null, open: () => boolean)
     const url = endpoint()
     const info = availability.value
     const status = !url || info?.available === false ? "unavailable" : info?.verified || (info?.available && !info.siteKey) ? "ready" : "checking"
-    const controls = open() && url && status === "checking" && info?.siteKey
+    const controls = available() && open() && url && status === "checking" && info?.siteKey
       ? h(AskChallenge, { key: attempt.value, endpoint: url, siteKey: info.siteKey, onResult })
       : undefined
     return {
-      enabled: url !== null,
+      enabled: available() && url !== null,
       status,
       waitMessage: "Verifying access…",
       controls,

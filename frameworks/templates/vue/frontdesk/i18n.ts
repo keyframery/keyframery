@@ -1,4 +1,4 @@
-import { computed, inject, provide, type ComputedRef, type InjectionKey } from "vue"
+import { computed, type ComputedRef } from "vue"
 
 import { askStrings } from "./ask-strings"
 import { authStrings } from "./auth-strings"
@@ -235,17 +235,9 @@ export function translate(language: Language, text: string): string {
   return Object.hasOwn(strings, text) ? t(language, text as Message) : text
 }
 
-/** Public pages pass the reader's language down; app pages follow the saved appearance. */
-const languageOverrideKey: InjectionKey<() => Language | null> = Symbol("frontdesk-language")
-
-export function provideLanguageOverride(language: () => Language | null) {
-  provide(languageOverrideKey, language)
-}
-
 export function useLanguage(): ComputedRef<Language> {
-  const provided = inject(languageOverrideKey, () => null)
   const { state } = useStore()
-  return computed(() => provided() ?? state.appearance.language)
+  return computed(() => state.appearance.language)
 }
 
 export function useT() {

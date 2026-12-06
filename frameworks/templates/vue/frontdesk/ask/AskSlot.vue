@@ -5,8 +5,8 @@ import AskPointer from "./AskPointer.vue"
 import AskWidget from "./AskWidget.vue"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ endpoint: string | null }>()
-provideAsk(() => props.endpoint)
+const props = defineProps<{ endpoint: string | null; available: boolean }>()
+provideAsk(() => props.endpoint, () => props.available)
 </script>
 
 <template>

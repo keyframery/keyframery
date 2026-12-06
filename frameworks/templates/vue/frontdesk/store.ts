@@ -1820,3 +1820,14 @@ export function useStore() {
   if (!store) throw new Error("useStore must be used inside <Frontdesk>.")
   return store
 }
+
+/** Route appearance is a view of the saved preferences. Store actions and persistence keep the original state. */
+export function provideStoreAppearance(appearance: () => Appearance) {
+  const store = useStore()
+  const state = new Proxy(store.state, {
+    get(target, key, receiver) {
+      return key === "appearance" ? appearance() : Reflect.get(target, key, receiver)
+    },
+  })
+  provide(storeKey, { ...store, state })
+}

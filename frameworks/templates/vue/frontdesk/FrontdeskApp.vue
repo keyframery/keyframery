@@ -8,11 +8,11 @@ import { useApplyAppearance, useRememberAppearance } from "./appearance"
 import { AskSlot } from "./ask-slot"
 import { LockScreenPage, SignedOutPage } from "./auth"
 import { ErrorPage, PageErrorBoundary } from "./errors"
-import { provideLanguageOverride, translate } from "./i18n"
+import { translate } from "./i18n"
 import { titleOf, usePageEffects, useRouter } from "./router"
 import { frontdeskLanguage, frontdeskPageTitle, frontdeskSeo, serializeFrontdeskJsonLd } from "./seo"
 import { Shell } from "./shell"
-import { can, me, toaster, useStore, type Dir } from "./store"
+import { can, me, provideStoreAppearance, toaster, useStore, type Dir } from "./store"
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ askEndpoint: string | null; siteUrl?: string }>()
@@ -20,16 +20,17 @@ const { state, actions } = useStore()
 const router = useRouter()
 const route = computed(() => router.match?.route)
 const publicPage = computed(() => router.path === "/front" || router.path.startsWith("/front/"))
-const language = computed(() => publicPage.value ? frontdeskLanguage(router.query.get("lang")) : state.appearance.language)
-const dir = computed<Dir>(() => publicPage.value ? language.value === "ar" ? "rtl" : "ltr" : state.appearance.dir)
 // An app page opened with ?lang= shows that language for this visit only; the saved preference is left alone.
 const visitLanguage = computed(() => {
   const queryLanguage = router.query.get("lang")
   return !publicPage.value && (queryLanguage === "en" || queryLanguage === "es" || queryLanguage === "ar") && frontdeskPageTitle(router.path) ? queryLanguage : null
 })
-useApplyAppearance(() => ({ ...state.appearance, language: language.value, dir: dir.value }))
-useRememberAppearance(() => visitLanguage.value)
-provideLanguageOverride(() => publicPage.value ? language.value : null)
+const language = computed(() => publicPage.value ? frontdeskLanguage(router.query.get("lang")) : visitLanguage.value ?? state.appearance.language)
+const dir = computed<Dir>(() => publicPage.value || visitLanguage.value ? language.value === "ar" ? "rtl" : "ltr" : state.appearance.dir)
+const appearance = computed(() => ({ ...state.appearance, language: language.value, dir: dir.value }))
+useApplyAppearance(() => appearance.value)
+useRememberAppearance()
+provideStoreAppearance(() => appearance.value)
 
 const ctx = computed(() => ({ params: router.match?.params ?? {}, query: router.query }))
 const bare = computed(() => route.value?.layout === "bare")
@@ -66,7 +67,7 @@ const Page = () => page.value
     @dir-change="(next: Dir) => actions.setAppearance({ dir: next })"
   >
     <JsonLd />
-    <AskSlot :endpoint="publicPage ? null : askEndpoint">
+    <AskSlot :endpoint="askEndpoint" :available="!publicPage">
       <PageErrorBoundary :reset-key="router.path"><Page /></PageErrorBoundary>
     </AskSlot>
     <ToastRegion :toaster="toaster" side="bottom" class="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!" />

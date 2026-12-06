@@ -125,7 +125,7 @@ export function provideRouter({ basePath, routes, initialPath, allowRoute }: {
   const base = computed(() => basePath().replace(/\/+$/, ""))
   /* The server and the hydrating client render `initialPath`; the address takes over once mounted. */
   const start = initialPath ?? "/"
-  const full = ref(initialPath === undefined && typeof window !== "undefined" ? readLocation() : base.value + (start === "/" ? "" : start))
+  const full = ref(base.value + (start === "/" ? "" : start))
   const visits = ref(0)
   const historyState = ref<unknown>(null)
 
