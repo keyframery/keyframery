@@ -15,8 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { isEmail } from "./auth-service"
 import type { Member, RoleId } from "./data"
 import { date } from "./format"
-import { useT } from "./i18n"
-import { Choice, downloadText, icon, LabelledField, PersonAvatar } from "./kit"
+import { translate, useT } from "./i18n"
+import { Choice, csvCell, downloadText, icon, LabelledField, PersonAvatar } from "./kit"
 import { readMemberCsv } from "./settings-csv"
 import { RemovalDialog } from "./settings-kit"
 import { can, me, useStore, type State } from "./store"
@@ -24,7 +24,7 @@ import { can, me, useStore, type State } from "./store"
 function roleOptions(state: State) {
   return state.roles
     .filter(({ id, permissions }) => id !== "owner" && permissions.every((permission) => can(state, permission)))
-    .map(({ id, name }) => ({ value: id, label: name }))
+    .map(({ id, name, builtIn }) => ({ value: id, label: builtIn ? translate(state.appearance.language, name) : name }))
 }
 
 function availableSeats(state: State) {
@@ -35,6 +35,7 @@ function availableSeats(state: State) {
 export function TeamSettings() {
   const { state, actions } = useStore()
   const t = useT()
+  const language = state.appearance.language
   const person = me(state)
   const writable = can(state, "team:write")
   const seats = availableSeats(state)
@@ -89,8 +90,8 @@ export function TeamSettings() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="px-1.5 whitespace-normal text-muted-foreground">{role?.name ?? member.role}</TableCell>
-                    <TableCell className="hidden text-muted-foreground md:table-cell">{date(member.lastActive)}</TableCell>
+                    <TableCell className="px-1.5 whitespace-normal text-muted-foreground">{role?.builtIn ? translate(language, role.name) : role?.name ?? member.role}</TableCell>
+                    <TableCell className="hidden text-muted-foreground md:table-cell">{date(member.lastActive, language)}</TableCell>
                     {writable && (
                       <TableCell className="px-1 text-end">
                         {manageable && (
@@ -212,6 +213,11 @@ function RoleDialog({ member, onClose }: { member: Member; onClose: () => void }
 }
 
 type ImportMember = { email: string; role: RoleId; name?: string }
+const memberCsvTemplate = [
+  ["email", "name", "role"],
+  ["mira.dawn@example.com", "Mira Dawn", "member"],
+].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n"
+
 const rowIssues = {
   length: "The column count does not match the header.",
   email: "Enter a valid email address.",
@@ -219,8 +225,7 @@ const rowIssues = {
   role: "Use an existing role ID other than owner.",
 } as const
 
-function validateCsv(text: string, state: State) {
-  const result = readMemberCsv(text)
+function validateCsv(result: ReturnType<typeof readMemberCsv>, state: State) {
   const headerIndex = result.rows.findIndex((row) => row.some(Boolean))
   const headers = result.rows[headerIndex]?.map((head) => head.toLowerCase()) ?? []
   const emailAt = headers.indexOf("email")
@@ -252,7 +257,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   const { state, actions } = useStore()
   const t = useT()
   const [files, setFiles] = React.useState<File[]>([])
-  const [loaded, setLoaded] = React.useState<{ file: File; content: string | null } | null>(null)
+  const [loaded, setLoaded] = React.useState<{ file: File; parsed: ReturnType<typeof readMemberCsv> | null } | null>(null)
   const [fileError, setFileError] = React.useState("")
   const [actionError, setActionError] = React.useState("")
   const file = files[0]
@@ -260,16 +265,17 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
     if (!file) return
     let active = true
     file.text().then(
-      (content) => { if (active) setLoaded({ file, content }) },
-      () => { if (active) setLoaded({ file, content: null }) },
+      (content) => { if (active) setLoaded({ file, parsed: readMemberCsv(content) }) },
+      () => { if (active) setLoaded({ file, parsed: null }) },
     )
     return () => { active = false }
   }, [file])
 
-  const content = loaded?.file === file ? loaded?.content : undefined
-  const preview = React.useMemo(() => content === undefined || content === null ? null : validateCsv(content, state), [content, state])
+  const parsed = loaded?.file === file ? loaded?.parsed : undefined
+  const preview = React.useMemo(() => parsed ? validateCsv(parsed, state) : null, [parsed, state])
+  const options = roleOptions(state)
   const ready = !!preview?.validHeader && preview.malformedRow === undefined && preview.errors.length === 0 && preview.rows.length > 0 && preview.rows.length <= availableSeats(state)
-  const error = fileError || (content === null ? t("This file could not be read.")
+  const error = fileError || (parsed === null ? t("This file could not be read.")
     : preview?.malformedRow ? t("Row {row} has an invalid quoted field.").replace("{row}", String(preview.malformedRow))
     : preview && !preview.validHeader ? t("Include an email column and use unique column headers.")
     : preview && !preview.rows.length && !preview.errors.length ? t("Add at least one member below the header.")
@@ -297,12 +303,17 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
           </DialogHeader>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-muted-foreground">{t("Rows without a role are invited as members.")}</span>
-            <Button size="sm" variant="ghost" onClick={() => downloadText("larkspur-member-template.csv", "email,name,role\r\nmira.dawn@example.com,Mira Dawn,member\r\n")}><Download {...icon} />{t("Download template")}</Button>
+            <Button size="sm" variant="ghost" onClick={() => downloadText("larkspur-member-template.csv", memberCsvTemplate)}><Download {...icon} />{t("Download template")}</Button>
           </div>
           <FileInput
-            name="members-csv" accept={[".csv", "text/csv"]} value={files}
+            name="members-csv" accept={[".csv", "text/csv"]} maxSize={1_000_000} value={files}
             onValueChange={(newFiles) => { setFiles(newFiles); setFileError(""); setActionError("") }}
-            onReject={() => { setFiles([]); setFileError(t("Choose a CSV file.")) }}
+            onReject={(rejected) => {
+              setFiles([])
+              setFileError(rejected.some(({ reasons }) => reasons.includes("file-too-large"))
+                ? t("Choose a CSV file no larger than 1 MB.")
+                : t("Choose a CSV file."))
+            }}
           >
             <FileInputDropzone>
               <FileInputDropzoneIcon />
@@ -318,7 +329,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
               )}</FileInputItem>
             </FileInputList>
           </FileInput>
-          {file && content === undefined && <p role="status" className="text-xs text-muted-foreground">{t("Reading file…")}</p>}
+          {file && parsed === undefined && <p role="status" className="text-xs text-muted-foreground">{t("Reading file…")}</p>}
           {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
           {!!preview?.errors.length && (
             <div role="alert" className="rounded-[9px] border border-destructive/30 px-3 py-2 text-[13px]">
@@ -350,7 +361,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
                           <bdi className="break-all">{email}</bdi>
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">{name || "—"}</TableCell>
-                        <TableCell>{state.roles.find(({ id }) => id === role)?.name ?? role}</TableCell>
+                        <TableCell>{options.find(({ value }) => value === role)?.label ?? role}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

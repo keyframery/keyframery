@@ -125,11 +125,11 @@ export const integrations: Integration[] = [
 
 export const API_SCOPES = ["contacts:read", "contacts:write", "appointments:read", "appointments:write", "billing:read"] as const
 export type ApiScope = (typeof API_SCOPES)[number]
-export type ApiKey = { id: string; name: string; token: string; prefix: string; scopes: ApiScope[]; createdAt: Iso; lastUsedAt?: Iso; revokedAt?: Iso }
+export type ApiKey = { id: string; name: string; prefix: string; scopes: ApiScope[]; createdAt: Iso; lastUsedAt?: Iso; revokedAt?: Iso }
 
 export const apiKeys: ApiKey[] = [
-  { id: "key-001", name: "Clinic reporting", token: "lk_demo_7af59dc86b7e", prefix: "lk_demo_7af5", scopes: ["contacts:read", "appointments:read", "billing:read"], createdAt: onDay(-123), lastUsedAt: onDay(0, 8) },
-  { id: "key-002", name: "Availability sync", token: "lk_demo_c3b60a99752a", prefix: "lk_demo_c3b6", scopes: ["appointments:read", "appointments:write"], createdAt: onDay(-51), lastUsedAt: onDay(-2) },
+  { id: "key-001", name: "Clinic reporting", prefix: "lk_demo_7af5", scopes: ["contacts:read", "appointments:read", "billing:read"], createdAt: onDay(-123), lastUsedAt: onDay(0, 8) },
+  { id: "key-002", name: "Availability sync", prefix: "lk_demo_c3b6", scopes: ["appointments:read", "appointments:write"], createdAt: onDay(-51), lastUsedAt: onDay(-2) },
 ]
 
 export const notifications: Notification[] = [

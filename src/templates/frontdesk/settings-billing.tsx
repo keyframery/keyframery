@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { NOW, type BillingReceipt, type PaymentMethod } from "./data"
 import { date, money } from "./format"
-import { useT } from "./i18n"
+import { translate, useT } from "./i18n"
 import { csvCell, downloadText, icon, LabelledField } from "./kit"
 import { RemovalDialog } from "./settings-kit"
 import { can, useStore } from "./store"
@@ -22,6 +22,7 @@ import { can, useStore } from "./store"
 export function BillingSettings() {
   const { state, actions } = useStore()
   const t = useT()
+  const language = state.appearance.language
   const readable = can(state, "billing:read")
   const writable = can(state, "billing:write")
   const plan = state.plans.find(({ id }) => id === state.workspacePlanId)
@@ -34,9 +35,9 @@ export function BillingSettings() {
     const billPlan = state.plans.find(({ id }) => id === invoice.planId)
     const rows = [
       [t("Invoice"), invoice.id],
-      [t("Date"), date(invoice.date)],
+      [t("Date"), date(invoice.date, language)],
       [t("Billed to"), state.settings.legalName],
-      [t("Plan"), billPlan?.name ?? invoice.planId],
+      [t("Plan"), billPlan ? translate(language, billPlan.name) : invoice.planId],
       [t("Status"), invoice.status === "paid" ? t("Paid") : t("Due")],
       [t("Amount"), (invoice.amount / 100).toFixed(2)],
       [t("Currency"), state.settings.currency],
@@ -50,8 +51,8 @@ export function BillingSettings() {
       {plan && (
         <Card>
           <CardHeader>
-            <CardTitle>{t("{name} plan").replace("{name}", plan.name)}</CardTitle>
-            <CardDescription>{t("{amount} per month").replace("{amount}", money(plan.price))}</CardDescription>
+            <CardTitle>{t("{name} plan").replace("{name}", translate(language, plan.name))}</CardTitle>
+            <CardDescription>{t("{amount} per month").replace("{amount}", money(plan.price, language))}</CardDescription>
             <CardAction>
               <Button disabled={!writable} onClick={() => setChanging(true)}>{t("Change plan")}</Button>
             </CardAction>
@@ -130,13 +131,13 @@ export function BillingSettings() {
                 <TableRow key={invoice.id}>
                   <TableCell className="py-2 font-medium">
                     <bdi>{invoice.id}</bdi>
-                    <span className="block text-[11px] font-normal text-muted-foreground sm:hidden">{date(invoice.date)}</span>
+                    <span className="block text-[11px] font-normal text-muted-foreground sm:hidden">{date(invoice.date, language)}</span>
                   </TableCell>
-                  <TableCell className="hidden text-muted-foreground sm:table-cell">{date(invoice.date)}</TableCell>
+                  <TableCell className="hidden text-muted-foreground sm:table-cell">{date(invoice.date, language)}</TableCell>
                   <TableCell className="px-1.5">
                     <Badge variant={invoice.status === "paid" ? "secondary" : "outline"}>{invoice.status === "paid" ? t("Paid") : t("Due")}</Badge>
                   </TableCell>
-                  <TableCell className="px-1.5 text-end tabular-nums"><bdi>{money(invoice.amount)}</bdi></TableCell>
+                  <TableCell className="px-1.5 text-end tabular-nums"><bdi>{money(invoice.amount, language)}</bdi></TableCell>
                   <TableCell className="px-1 text-end">
                     <Button size="icon-sm" variant="ghost" aria-label={t("Download {invoice}").replace("{invoice}", invoice.id)} onClick={() => download(invoice)}><Download {...icon} /></Button>
                   </TableCell>
@@ -165,6 +166,7 @@ export function BillingSettings() {
 function PlanDialog({ onClose }: { onClose: () => void }) {
   const { state, actions } = useStore()
   const t = useT()
+  const language = state.appearance.language
   const [selected, setSelected] = React.useState(state.workspacePlanId)
   const plan = state.plans.find(({ id }) => id === selected)
   return (
@@ -183,10 +185,10 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
                 <label key={item.id} data-disabled={tooSmall ? "" : undefined} className="flex cursor-pointer items-start gap-3 rounded-[12px] p-3 text-[13px] shadow-[inset_0_0_0_1px_var(--border)] has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] data-disabled:cursor-not-allowed data-disabled:opacity-50">
                   <Radio value={item.id} disabled={tooSmall} className="mt-0.5" />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-medium">{item.name}</span>
+                    <span className="font-medium">{translate(language, item.name)}</span>
                     <span className="text-xs text-muted-foreground">{tooSmall ? t("Your team needs more seats.") : item.description}</span>
                   </span>
-                  <bdi className="shrink-0 font-medium tabular-nums">{money(item.price)}</bdi>
+                  <bdi className="shrink-0 font-medium tabular-nums">{money(item.price, language)}</bdi>
                 </label>
               )
             })}

@@ -895,15 +895,15 @@ function useActions(apply: Apply, get: () => State) {
         const name = draft.name.trim()
         if (!name || !draft.scopes.length || draft.scopes.some((scope) => !seed.API_SCOPES.includes(scope))) throw new Error("Enter a name and select at least one valid scope.")
         const token = `lk_demo_${crypto.randomUUID().replaceAll("-", "")}`
-        const row: seed.ApiKey = { id: newId("key"), name, token, prefix: token.slice(0, 12), scopes: [...new Set(draft.scopes)], createdAt: nowIso() }
+        const row: seed.ApiKey = { id: newId("key"), name, prefix: token.slice(0, 12), scopes: [...new Set(draft.scopes)], createdAt: nowIso() }
         apply({ type: "api-key/create", id: row.id, collection: "apiKeys" }, (state) => ({ ...state, apiKeys: [row, ...state.apiKeys] }), "settings:write")
         toaster.success("API key created")
-        return row
+        return { ...row, token }
       },
       revokeApiKey(id: string) {
         apply({ type: "api-key/revoke", id, collection: "apiKeys" }, (state) => {
           const row = requireRow(state.apiKeys, id, "API key")
-          return withRow(state, "apiKeys", { ...row, token: "", revokedAt: row.revokedAt ?? nowIso() })
+          return withRow(state, "apiKeys", { ...row, revokedAt: row.revokedAt ?? nowIso() })
         }, "settings:write")
         toaster.success("API key revoked")
       },
