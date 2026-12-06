@@ -68,6 +68,18 @@ const all: Template[] = [
     pages: true,
     registryTitle: "Backroom store admin",
   },
+  {
+    slug: "frontdesk",
+    name: "Frontdesk",
+    kind: "SaaS and CRM admin",
+    price: "Free",
+    description: "A workspace for Larkspur, a fictional scheduling service for clinics. Follow the sales pipeline, see how subscriptions are doing, and manage your account and team.",
+    sections: ["Dashboards", "Apps", "CRM", "Billing", "Support", "Team", "Settings", "Authentication"],
+    interactions: ["Search pages and records", "Preview role permissions", "Adjust appearance"],
+    facts: ["Free", "Light and dark", "Phone to desktop"],
+    pages: true,
+    draft: true,
+  },
 ]
 
 /** The published templates: the docs list, the cards and the sitemap. */

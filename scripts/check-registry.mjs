@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import { isDeepStrictEqual } from "node:util"
+import { template } from "../site/lib/templates.ts"
 import { buildSvelteItems } from "./frameworks/build-registry-svelte.mjs"
 
 const root = path.resolve(import.meta.dirname, "..")
@@ -64,7 +65,12 @@ assert.equal(slugs.filter((slug) => all.includes(`@keyframery/${slug}`)).length,
 
 /* Templates. An installed template runs in someone else's project, which has none of this site's
    files: a photo or logo left as a path on this site (/demo/…) is a broken image there. */
-const templates = fs.readdirSync(path.join(root, "src/templates")).filter((slug) => fs.statSync(path.join(root, "src/templates", slug)).isDirectory())
+const templateDirs = fs.readdirSync(path.join(root, "src/templates"), { withFileTypes: true }).filter((entry) => entry.isDirectory())
+const templates = templateDirs.flatMap(({ name }) => {
+  if (!template(name)?.draft) return [name]
+  assert.ok(!items.has(name), `Draft template ${name} must stay out of the registry`)
+  return []
+})
 for (const slug of templates) {
   assert.ok(items.get(slug), `Missing registry template ${slug}`)
   const generated = JSON.parse(fs.readFileSync(path.join(root, "public/r", `${slug}.json`), "utf8"))

@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process"
 import { integrateContent } from "./integrate-content.mjs"
 import fs from "node:fs"
 import path from "node:path"
+import { template } from "../site/lib/templates.ts"
 
 const root = path.resolve(import.meta.dirname, "..")
 integrateContent(root)
@@ -174,9 +175,11 @@ for (const slug of slugs) {
 /* ---- templates: whole pages and apps (src/templates/<slug>), installed into components/<slug>/ ---- */
 const templatesDir = src("templates")
 const templateSlugs = fs.existsSync(templatesDir)
-  ? fs.readdirSync(templatesDir).filter((name) => fs.statSync(path.join(templatesDir, name)).isDirectory()).sort()
+  ? fs.readdirSync(templatesDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !template(entry.name)?.draft)
+      .map((entry) => entry.name)
+      .sort()
   : []
-const templateFacts = fs.readFileSync(path.join(root, "site/lib/templates.ts"), "utf8")
 for (const slug of templateSlugs) {
   const files = []
   const deps = new Set()
@@ -213,14 +216,13 @@ for (const slug of templateSlugs) {
       addFile(`components/${slug}/${file}`, rewritten.replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/"))
     }
   }
-  const entry = templateFacts.match(new RegExp(`slug: "${slug}"[\\s\\S]*?\\n  \\}`))?.[0] ?? ""
-  const description = entry.match(/description:\s*"([^"]+)"/)?.[1]
-  if (!description) console.warn(`! no description for the ${slug} template in site/lib/templates.ts`)
+  const entry = template(slug)
+  if (!entry?.description) console.warn(`! no description for the ${slug} template in site/lib/templates.ts`)
   items.push({
     name: slug,
     type: "registry:block",
-    title: entry.match(/registryTitle:\s*"([^"]+)"/)?.[1] ?? `${title(slug)} landing page`,
-    description: description ?? `${title(slug)}: a landing page template.`,
+    title: entry?.registryTitle ?? `${title(slug)} landing page`,
+    description: entry?.description ?? `${title(slug)}: a landing page template.`,
     dependencies: [...deps].sort(),
     registryDependencies: [...reg],
     files,

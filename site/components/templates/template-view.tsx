@@ -6,6 +6,7 @@ import * as React from "react"
 import { AskAccessContext } from "@/templates/backroom/ask-access"
 import { HostedAskAccess } from "@site/lib/ask/ask-hosted"
 import { Backroom } from "@/templates/backroom/backroom"
+import { Frontdesk } from "@/templates/frontdesk/frontdesk"
 import { RoundLanding } from "@/templates/round/round"
 
 /* How each template is shown. A landing page has fixed colours, so the site's dark mode is set aside while it
@@ -15,6 +16,7 @@ type View = { render: (props: { slug: string; path: string }) => React.ReactNode
 
 const views: Record<string, View> = {
   round: { render: () => <RoundLanding />, light: true, back: true },
+  frontdesk: { render: ({ slug, path }) => <Frontdesk basePath={`/templates/${slug}`} initialPath={path} /> },
   backroom: {
     render: ({ slug, path }) => (
       <AskAccessContext value={HostedAskAccess}>
