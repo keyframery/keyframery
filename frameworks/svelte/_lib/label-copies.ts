@@ -59,7 +59,8 @@ export function mirrorLabels(
         if (target === root) return type === "childList"
         const element = target instanceof Element ? target : target.parentElement
         const item = element?.closest(selector)
-        return item?.parentElement === root && (element !== item || type === "childList")
+        // A label's own text can change too (a language switch); only the item's own attributes are skipped.
+        return item?.parentElement === root && (element !== item || type !== "attributes")
       })) update()
     })
     observer.observe(root, { subtree: true, childList: true, attributes: true, characterData: true })

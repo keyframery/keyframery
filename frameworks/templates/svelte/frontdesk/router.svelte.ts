@@ -1,0 +1,251 @@
+/* Frontdesk's router: real page addresses with the History API and nothing else, so the admin
+   mounts on one catch-all route in SvelteKit or a plain Vite app.
+
+   - Every address lives under `basePath` ("/admin" by default): `/admin/crm/deals/deal-001`.
+   - Pages are a route table (routes.ts): a pattern like "/crm/deals/:id", a title, a layout
+     ("shell" pages sit in the sidebar shell, "bare" pages such as sign in stand alone) and a render
+     function. An unknown address renders the in-shell "not found" page.
+   - Links are real `<a href>` (middle-click and "open in new tab" work). `linkProps(router, to)` gives the
+     `href` and an `onclick` that takes over plain left clicks only.
+   - After a navigation the page scrolls to the top, focus moves to the page's heading (the
+     element with `data-page-heading`) and the document title follows the page. */
+
+import { getContext, onMount, setContext, type Component } from "svelte"
+
+import { currentAgentSource } from "./agent"
+import type { Permission } from "./data"
+
+export type Params = Record<string, string>
+
+export type RouteContext = {
+  params: Params
+  query: URLSearchParams
+}
+
+export type Crumb = { label: string; to?: string }
+
+export type RoutePage = { component: Component<any>; props: Record<string, unknown>; key?: string }
+
+export type RouteDef = {
+  /** "/", "/crm/deals", "/crm/deals/:id". */
+  pattern: string
+  /** The page's name, for the document title, the breadcrumb and the command menu. */
+  title: string | ((ctx: RouteContext) => string)
+  /** "shell" (default) renders inside the sidebar and header; "bare" renders full screen (sign in, error pages). */
+  layout?: "shell" | "bare"
+  /** Needs a signed-in person (default: true for shell pages, false for bare ones). */
+  auth?: boolean
+  permission?: Permission
+  /** The trail above the title, excluding the workspace name. Defaults to the title alone. */
+  crumbs?: (ctx: RouteContext) => Crumb[]
+  render: (ctx: RouteContext) => RoutePage
+}
+
+/** Bind a view to the props it needs from the address. `key` remounts the view when it changes (React's `key`). */
+export function page<Props extends Record<string, any>>(
+  component: Component<Props>,
+  props?: (ctx: RouteContext) => Props,
+  key?: (ctx: RouteContext) => string,
+): RouteDef["render"] {
+  return (ctx) => ({ component: component as Component<any>, props: props?.(ctx) ?? {}, key: key?.(ctx) })
+}
+
+export type Match = { route: RouteDef; params: Params }
+
+/* ------------------------------------------------------------------ matching */
+
+const clean = (path: string) => {
+  const trimmed = path.replace(/\/+$/, "")
+  return trimmed === "" ? "/" : trimmed.startsWith("/") ? trimmed : `/${trimmed}`
+}
+
+export function matchPattern(pattern: string, path: string): Params | null {
+  const want = clean(pattern).split("/")
+  const have = clean(path).split("/")
+  if (want.length !== have.length) return null
+  const params: Params = {}
+  for (let i = 0; i < want.length; i++) {
+    if (want[i].startsWith(":")) {
+      if (!have[i]) return null
+      try {
+        params[want[i].slice(1)] = decodeURIComponent(have[i])
+      } catch {
+        return null
+      }
+    } else if (want[i] !== have[i]) return null
+  }
+  return params
+}
+
+export function resolve(routes: RouteDef[], path: string): Match | null {
+  for (const route of routes) {
+    const params = matchPattern(route.pattern, path)
+    if (params) return { route, params }
+  }
+  return null
+}
+
+export const titleOf = (route: RouteDef, ctx: RouteContext) => (typeof route.title === "function" ? route.title(ctx) : route.title)
+
+/* ------------------------------------------------------------------ the address */
+
+export type Router = {
+  basePath: string
+  /** The address inside the admin, without the base path or the query: "/crm/deals/deal-001". */
+  readonly path: string
+  readonly query: URLSearchParams
+  readonly match: Match | null
+  routes: RouteDef[]
+  /** Goes to an address inside the admin: "/crm/deals/deal-001", "/?period=7". */
+  navigate: (to: string, options?: { replace?: boolean }) => void
+  /** Changes the query of the current address, keeping the page. `null` removes a key. */
+  setQuery: (next: Record<string, string | null>, options?: { replace?: boolean }) => void
+  /** The full address of a path inside the admin, for an `href`. */
+  href: (to: string) => string
+  /** Whether a path inside the admin is a page that exists. */
+  exists: (to: string) => boolean
+  /** Whether a page exists and the current role can open it. */
+  canOpen: (to: string) => boolean
+  back: () => void
+  forward: () => void
+  /** Bumps on every navigation, for the progress line. */
+  readonly visits: number
+  /** Whether the current history entry was opened by an assistant. */
+  readonly openedByAgent: boolean
+}
+
+/** A host may provide its own shallow history writer (SvelteKit's `goto(url, { shallow: true, state })`) so it
+    tracks Back/Forward alongside Frontdesk. `state` says whether an assistant opened the entry. */
+export type WriteHistory = (url: string, replace: boolean, state: { frontdeskAgent: boolean }) => void | Promise<void>
+
+const routerKey = Symbol("frontdesk-router")
+const readLocation = () => window.location.pathname + window.location.search
+const writeBrowserHistory: WriteHistory = (url, replace, state) => {
+  window.history[replace ? "replaceState" : "pushState"](state, "", url)
+}
+
+export function provideRouter(
+  basePath: string,
+  routes: RouteDef[],
+  initialPath?: string,
+  allowRoute?: (route: RouteDef) => boolean,
+  writeHistory: WriteHistory = writeBrowserHistory,
+): Router {
+  const base = basePath.replace(/\/+$/, "")
+  // A host that server-renders passes the address, so the first client render matches the server's.
+  let full = $state(initialPath === undefined && typeof window !== "undefined"
+    ? readLocation()
+    : base + (initialPath === undefined || initialPath === "/" ? "" : initialPath))
+  let visits = $state(0)
+  let openedByAgent = $state(false)
+
+  let pathname = $derived(full.split("?")[0])
+  let inside = $derived(pathname === base || pathname.startsWith(base + "/") ? pathname.slice(base.length) : "/")
+  let path = $derived(clean(inside))
+  let query = $derived(new URLSearchParams(full.slice(pathname.length)))
+  let match = $derived(resolve(routes, path))
+
+  const href = (to: string) => {
+    const [p, q] = to.split("?")
+    const target = clean(p)
+    // Public pages keep the reader's language from link to link; `lang=en` names the default, which has no parameter.
+    let search = q
+    if (target === "/front" || target.startsWith("/front/")) {
+      const locale = query.get("lang")
+      const params = new URLSearchParams(q)
+      if (!params.has("lang") && (locale === "es" || locale === "ar")) params.set("lang", locale)
+      if (params.get("lang") === "en") params.delete("lang")
+      search = params.toString()
+    }
+    const address = target === "/" ? base || "/" : base + target
+    return search ? `${address}?${search}` : address
+  }
+  const sync = () => {
+    full = readLocation()
+    openedByAgent = window.history.state?.frontdeskAgent === true
+  }
+  const go = (url: string, replace = false, nextPage = false) => {
+    if (url === readLocation()) return
+    const update = () => {
+      sync()
+      if (nextPage) {
+        visits += 1
+        window.scrollTo({ top: 0 })
+      }
+    }
+    const result = writeHistory(url, replace, { frontdeskAgent: currentAgentSource() === "agent" })
+    if (result) void result.then(update)
+    else update()
+  }
+
+  onMount(() => {
+    sync()
+    /* Back and forward count as navigations for the progress line too. */
+    const pop = () => {
+      sync()
+      visits += 1
+    }
+    window.addEventListener("popstate", pop)
+    return () => window.removeEventListener("popstate", pop)
+  })
+
+  return setContext<Router>(routerKey, {
+    basePath: base,
+    get path() { return path },
+    get query() { return query },
+    get match() { return match },
+    get visits() { return visits },
+    get openedByAgent() { return openedByAgent },
+    routes,
+    href,
+    exists: (to) => !!resolve(routes, to.split("?")[0]),
+    canOpen: (to) => {
+      const target = resolve(routes, to.split("?")[0])
+      return !!target && (allowRoute?.(target.route) ?? true)
+    },
+    navigate: (to, options) => {
+      const nextPage = clean(to.split("?")[0]) !== path
+      go(href(to), options?.replace, nextPage)
+    },
+    setQuery: (next, options) => {
+      // A control can update multiple query keys before the page renders again.
+      const params = new URLSearchParams(window.location.search)
+      for (const [key, value] of Object.entries(next)) {
+        if (value === null || value === "") params.delete(key)
+        else params.set(key, value)
+      }
+      const q = params.toString()
+      go(href(path + (q ? "?" + q : "")), options?.replace ?? true)
+    },
+    back: () => window.history.back(),
+    forward: () => window.history.forward(),
+  })
+}
+
+export function useRouter(): Router {
+  const router = getContext<Router>(routerKey)
+  if (!router) throw new Error("useRouter must be used inside <Frontdesk>.")
+  return router
+}
+
+/* ------------------------------------------------------------------ links */
+
+/** A plain left click with no modifier on a link that stays in this tab. */
+function isPlainClick(event: MouseEvent) {
+  const target = (event.currentTarget as HTMLAnchorElement | null)?.getAttribute?.("target")
+  return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (!target || target === "_self")
+}
+
+/** `href` and `onclick` for a link to a page inside the admin. Spread them on an `<a>`, or pass `onclick`
+    to a Keyframery part and put the `href` on the `<a>` it renders. */
+export function linkProps(router: Router, to: string, onNavigate?: () => void, options?: { replace?: boolean }) {
+  return {
+    href: router.href(to),
+    onclick: (event: MouseEvent) => {
+      if (!isPlainClick(event)) return
+      event.preventDefault()
+      router.navigate(to, options)
+      onNavigate?.()
+    },
+  }
+}

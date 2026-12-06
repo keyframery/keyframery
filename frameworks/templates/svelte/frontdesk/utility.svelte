@@ -1,0 +1,125 @@
+<script lang="ts" module>
+  import type { AuthMessage } from "./auth-strings"
+
+  const releases = [
+    { version: "2.8", date: "2026-12-15", status: "upcoming", title: "Self-service rescheduling", body: "Patients will be able to move an appointment from their confirmation email." },
+    { version: "2.7", date: "2026-12-03", status: "current", title: "Multi-location calendars", body: "Switch between clinic locations and see where each provider is available." },
+    { version: "2.6", date: "2026-11-18", status: "complete", title: "Appointment reminders", body: "Set email reminders per appointment type and see delivery status." },
+    { version: "2.5", date: "2026-11-04", status: "complete", title: "Intake form links", body: "Add a clinic's intake form to the booking confirmation." },
+  ] as const
+
+  const terms = [
+    { title: "Workspace access", text: "Administrators manage who can enter a workspace and what each teammate can see. Each teammate is responsible for keeping their sign-in details private." },
+    { title: "Sample data", text: "This preview uses fictional records. Use the sample accounts and skip any patient, billing or personal information when trying the forms." },
+    { title: "Changes during the preview", text: "This demo runs in your browser. Changes to sample records, accounts and billing details are cleared when you reload." },
+  ] as const satisfies ReadonlyArray<{ title: AuthMessage; text: AuthMessage }>
+</script>
+
+<script lang="ts">
+  import { ArrowLeft, ArrowRight, CalendarClock, RotateCw } from "@lucide/svelte"
+
+  import { Badge } from "$lib/components/keyframery/badge"
+  import { Button } from "$lib/components/keyframery/button"
+  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "$lib/components/keyframery/card"
+  import { Timeline, TimelineConnector, TimelineDescription, TimelineItem, TimelineMarker, TimelineTime, TimelineTitle } from "$lib/components/keyframery/timeline"
+
+  import { authAddress, AuthFrame } from "./auth"
+  import { useT } from "./i18n"
+  import { icon, PageHeader, pageStack, WorkspaceMark } from "./kit"
+  import LinkButton from "./link-button.svelte"
+  import { linkProps, useRouter } from "./router.svelte"
+  import { useStore } from "./store.svelte"
+
+  let { page }: { page: "coming-soon" | "maintenance" | "terms" | "timeline" } = $props()
+  const router = useRouter()
+  const store = useStore()
+  const t = useT()
+  let home = $derived(linkProps(router, "/"))
+  let locale = $derived(store.state.appearance.language === "ar" ? "ar" : store.state.appearance.language === "es" ? "es" : "en-US")
+  const localDate = (day: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day))
+  let fromSignUp = $derived(router.query.get("from") === "sign-up")
+</script>
+
+{#if page === "timeline"}
+  <div class={pageStack}>
+    <PageHeader title={t("Release timeline")} description={t("What's shipped and what's coming to Larkspur.")} />
+    <Card class="w-full max-w-3xl">
+      <CardHeader>
+        <CardTitle>{t("Product updates")}</CardTitle>
+        <CardDescription>{t("November and December 2026")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Timeline aria-label={t("Product updates")}>
+          {#each releases as release (release.version)}
+            <TimelineItem value={release.version} status={release.status}>
+              <TimelineMarker />
+              <TimelineConnector />
+              <TimelineTitle>{t(release.title)}</TimelineTitle>
+              <TimelineTime datetime={release.date}>
+                {localDate(release.date)}
+                {#if release.status === "upcoming"}<span> · {t("Planned")}</span>{/if}
+              </TimelineTime>
+              <TimelineDescription>{t(release.body)}</TimelineDescription>
+            </TimelineItem>
+          {/each}
+        </Timeline>
+      </CardContent>
+    </Card>
+  </div>
+{:else if page === "terms"}
+  <main class="min-h-svh bg-background">
+    <div class="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 py-8 sm:px-10 sm:py-12">
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 text-[14px] font-semibold tracking-tight">
+          <WorkspaceMark />
+          {store.state.settings.name}
+        </div>
+        <LinkButton size="sm" link={fromSignUp ? linkProps(router, authAddress(router, "/sign-up")) : home}>
+          <ArrowLeft {...icon} class="rtl:-scale-x-100" />
+          {t(fromSignUp ? "Back to sign up" : "Back to the dashboard")}
+        </LinkButton>
+      </header>
+      <PageHeader title={t("Workspace terms")} description={t("Effective December 1, 2026")} />
+      <article class="flex flex-col gap-7 border-t pt-7">
+        {#each terms as term (term.title)}
+          <section class="grid gap-2">
+            <h2 class="text-[16px] font-semibold tracking-tight">{t(term.title)}</h2>
+            <p class="max-w-prose text-[14px] leading-relaxed text-muted-foreground">{t(term.text)}</p>
+          </section>
+        {/each}
+      </article>
+    </div>
+  </main>
+{:else if page === "maintenance"}
+  <AuthFrame title={t("Scheduled maintenance")} description={t("We're updating the clinic calendar and appointment reminders.")}>
+    <div class="flex items-start gap-3 rounded-[12px] bg-muted/70 p-3.5 text-[13px]">
+      <CalendarClock {...icon} class="mt-0.5 shrink-0 text-muted-foreground" />
+      <div class="grid gap-1">
+        <p class="font-medium">{t("Maintenance window")}</p>
+        <p class="text-muted-foreground"><time datetime="2026-12-12T03:00:00Z">{localDate("2026-12-12")}</time> · <bdi>03:00–03:30 UTC</bdi></p>
+        <p class="mt-1 text-muted-foreground">{t("Patient booking stays available during the update.")}</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <Button variant="primary" size="lg" onclick={() => window.location.reload()}>
+        <RotateCw {...icon} />
+        {t("Check again")}
+      </Button>
+      <LinkButton size="lg" link={home}>{t("Back to the dashboard")}</LinkButton>
+    </div>
+  </AuthFrame>
+{:else}
+  <AuthFrame title={t("Self-service rescheduling")} description={t("Soon patients can change a booking from the link in their confirmation email.")}>
+    <div class="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+      <Badge variant="secondary">{t("Coming soon")}</Badge>
+      <time datetime="2026-12-15">{localDate("2026-12-15")}</time>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <LinkButton variant="primary" size="lg" link={linkProps(router, "/timeline")}>
+        {t("See release timeline")}
+        <ArrowRight {...icon} class="rtl:-scale-x-100" />
+      </LinkButton>
+      <LinkButton size="lg" link={home}>{t("Back to the dashboard")}</LinkButton>
+    </div>
+  </AuthFrame>
+{/if}

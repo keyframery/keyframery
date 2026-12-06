@@ -1,0 +1,39 @@
+/* Core Image QR for the public demo authenticator seed in auth-service.ts. */
+export const AUTHENTICATOR_QR = "data:image/png;base64," +
+  "iVBORw0KGgoAAAANSUhEUgAAALwAAAC8CAYAAADCScSrAAAAAXNSR0IArs4c6QAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAA" +
+  "GgAAAAAAAqACAAQAAAABAAAAvKADAAQAAAABAAAAvAAAAACjfbAcAAAKHElEQVR4Ae2dQY4lRwgF/S3f/8rjlncTCz8xkPUzs2J2" +
+  "CHiQASqhlnr68+vn31/+k8BLCPz9knf6TAn8R8CFdxFeRcCFf9W4fawL7w68ioAL/6px+1gX3h14FQEX/lXj9rEuvDvwKgIu/KvG" +
+  "7WNdeHfgVQRc+FeN28e68O7Aqwi48K8at4914d2BVxFw4V81bh/rwrsDryLgwr9q3D7WhXcHXkXAhX/VuH3sP9MIPp/PtOT/6vFX" +
+  "clP9bjybqdZL+dX+qJds6qd4+tN7Gd+1u/2yvl94EtG+moALf/V4fRwJuPAkon01gfEbnrSmb7DqDVmtn+JZvxqf+FCf8bRTfcZP" +
+  "29P1q++vvscvfJWY8UcTcOGPHp/NVwm48FVixh9NYPkNTzrVG616I1bjq/1Rn++hnzbjaTM+9Zfyq37WS/0wnvXop13VZ37V9gtf" +
+  "JWb80QRc+KPHZ/NVAi58lZjxRxN4/IZfTYs35NM3Iuuvfi/1U/3kf5oX+19t+4VfTVj9rQi48FuNw2ZWE3DhVxNWfysC193wvEGr" +
+  "NyvjqVedHvOpTz36mc/4rk39p+t3+6/m+4WvEjP+aAIu/NHjs/kqARe+Ssz4owk8fsPzZlxNj/V4o9JmP/RTj3Y1n/opn/5u/aoe" +
+  "42mnfhj/tO0X/mni1vsqARf+q/gt/jQBF/5p4tb7KoHlN3y6Uadfz3rppqQ/5e/mJ7/V/aV69O9m+4XfbSL2s5SAC78Ur+K7EXDh" +
+  "d5uI/SwlMH7D8yZe2v0fiKf+kv8PSv6WQn3e3L8F/xj0M5/xyc946tNPu6rP/G/bfuG/PQHrP0rAhX8Ut8W+TcCF//YErP8ogc/P" +
+  "TfZrsiJvQsrTz9rV+JRPP232w/qMp818+mkn/aoe9WlX6z0dn96b+uF7k+0XPhHSfxUBF/6qcfqYRMCFT4T0X0Vg/OfwpNO90ao3" +
+  "XLde6r/aT4pnv4ynn/117VSPftqs3+036bNe1fYLXyVm/NEEXPijx2fzVQIufJWY8UcTGL/h0w3GG482aVJvdTzr067WZ37XJg/q" +
+  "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" +
+  "2eAkgX8BI63cl3R2658AAAAASUVORK5CYII="
