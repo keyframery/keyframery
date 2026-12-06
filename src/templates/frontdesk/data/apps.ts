@@ -45,6 +45,31 @@ const subjects = [
   "Waitlist copy for the pilot", "Access for our new receptionist", "Scheduling guidance for holiday hours",
   "Notes from the product sync", "Follow-up on last week’s call", "Test appointments for the intake flow",
 ]
+/* One body per subject, so the inbox reads like real mail rather than one sentence with the subject swapped in. */
+const bodies = [
+  "<p>Northgate can host the walkthrough on Tuesday or Thursday morning. Their lead receptionist is out on Friday, so we’d rather avoid it.</p>",
+  "<p>The renewal sheet is attached to the deal. Seats stay at 24, and the second location adds six more from January.</p><p>Let me know if the yearly price works before I send the order form.</p>",
+  "<p>Cedarview finished steps one to four. Still open: importing their recurring visits and setting reminder times for the evening clinic.</p>",
+  "<p>I went through the intake form. Two questions ask for the same insurance details, and the consent box sits below the submit button on phones.</p>",
+  "<p>The November invoice is paid. The receipt is in the billing history, and a copy went to the finance inbox.</p>",
+  "<p>We’re down to three pilot locations: Cedarview, Birchline and Stonewill. Birchline wants to start on the 14th; the other two on the 21st.</p>",
+  "<p>Here’s a shorter waitlist message: “A spot opened at 3:30 today. Reply YES within 30 minutes to take it.” It fits in one text.</p>",
+  "<p>Our new receptionist starts Monday. Could you add her with front desk access only? She shouldn’t see billing.</p>",
+  "<p>Most clinics close on the 24th and 31st at noon. Should we block those afternoons for everyone, or let each location set its own hours?</p>",
+  "<p>From today’s sync: calendar sync ships Wednesday, the reminder template editor slips a week, and mobile check-in is in testing.</p>",
+  "<p>Thanks for the call last week. As promised, the import guide and the sample CSV are in the shared folder.</p>",
+  "<p>I booked five test appointments for tomorrow between 9 and 11. Each one walks through a different intake path.</p>",
+]
+const replies = [
+  "<p>Thanks. I’ll compare that with our rollout calendar and confirm this afternoon.</p>",
+  "<p>Got it. I’ll check with the team and send the updated numbers tomorrow morning.</p>",
+  "<p>That works for us. I’ve added it to the shared calendar and invited your front desk lead.</p>",
+  "<p>Thanks for the detail. I’ve opened a ticket so support can look at it today.</p>",
+  "<p>Perfect, that answers it. I’ll mark this one done on our side.</p>",
+  "<p>Good catch. Let’s cover it on Thursday’s check-in rather than over email.</p>",
+  "<p>Thanks. Sending this on to billing, they’ll reply within the day.</p>",
+  "<p>Noted. I’ll hold the slot until Friday in case anything changes.</p>",
+]
 export const mailThreads: MailThread[] = Array.from({ length: 36 }, (_, i) => {
   const sender = i === 0 ? contacts[8] : contacts[(i * 5) % contacts.length]
   const folder = (["inbox", "inbox", "sent", "drafts", "archive", "inbox", "trash", "spam", "inbox"] as const)[i % 9]
@@ -55,8 +80,8 @@ export const mailThreads: MailThread[] = Array.from({ length: 36 }, (_, i) => {
     folder, labelIds: i % 3 === 0 ? [mailLabels[i % 4].id] : [], starred: i % 7 === 0, unread: incoming && folder === "inbox" && i < 16,
     updatedAt: at,
     messages: [
-      { id: `mail-${i + 1}-message-1`, from: incoming ? sender.email : demoMember.email, to: [incoming ? demoMember.email : sender.email], cc: [], bcc: [], at: incoming && i % 5 === 0 ? onDay(-Math.floor(i / 4) - 1, 15) : at, body: i === 0 ? "<p>Hi Maya,</p><p>Our front desk can make Wednesday after 11 or Thursday before 2 for the pilot walkthrough. Could you let us know what works on your end?</p><p>Thanks,<br>Elsie</p>" : `<p>Hi ${incoming ? "Maya" : sender.name.split(" ")[0]},</p><p>Could we review ${subjects[i % subjects.length].toLowerCase()} before the next clinic check-in?</p><p>Thanks,<br>${incoming ? sender.name.split(" ")[0] : "Maya"}</p>`, attachments: i % 6 === 2 ? [{ id: `mail-file-${i}`, name: "Pilot schedule.csv", type: "text/csv", size: 2_418, url: "data:text/csv,Clinic%2CTime%0ACedarview%2C11%3A30" }] : [] },
-      ...(incoming && i % 5 === 0 ? [{ id: `mail-${i + 1}-message-2`, from: demoMember.email, to: [sender.email], cc: [], bcc: [], at, body: "<p>Thanks. I’ll compare that with our current rollout calendar and confirm this afternoon.</p>", attachments: [] }] : []),
+      { id: `mail-${i + 1}-message-1`, from: incoming ? sender.email : demoMember.email, to: [incoming ? demoMember.email : sender.email], cc: [], bcc: [], at: incoming && i % 5 === 0 ? onDay(-Math.floor(i / 4) - 1, 15) : at, body: i === 0 ? "<p>Hi Maya,</p><p>Our front desk can make Wednesday after 11 or Thursday before 2 for the pilot walkthrough. Could you let us know what works on your end?</p><p>Thanks,<br>Elsie</p>" : `<p>Hi ${incoming ? "Maya" : sender.name.split(" ")[0]},</p>${bodies[i % bodies.length]}<p>Thanks,<br>${incoming ? sender.name.split(" ")[0] : "Maya"}</p>`, attachments: i % 6 === 2 ? [{ id: `mail-file-${i}`, name: "Pilot schedule.csv", type: "text/csv", size: 2_418, url: "data:text/csv,Clinic%2CTime%0ACedarview%2C11%3A30" }] : [] },
+      ...(incoming && i % 5 === 0 ? [{ id: `mail-${i + 1}-message-2`, from: demoMember.email, to: [sender.email], cc: [], bcc: [], at, body: replies[Math.floor(i / 5) % replies.length], attachments: [] }] : []),
     ],
   }
 })
