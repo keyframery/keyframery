@@ -14,12 +14,12 @@ import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "@/comp
 import { cn } from "@/lib/utils"
 
 import { currentAgentSource } from "./agent"
-import { auth, checkPassword, DEMO_CODE, DEMO_PASSWORD, isEmail, passwordRules } from "./auth-service"
+import { auth, checkPassword, checkSecondFactor, DEMO_CODE, DEMO_MODE, DEMO_PASSWORD, isEmail, passwordRules } from "./auth-service"
 import { demoMember } from "./data"
 import { useT } from "./i18n"
 import { icon, LabelledField, linkLook, PersonAvatar, WorkspaceMark } from "./kit"
 import { linkProps, resolve, useRouter } from "./router"
-import { toaster, useStore } from "./store"
+import { SeatLimitError, toaster, useStore } from "./store"
 
 /* ------------------------------------------------------------------ the frame */
 
@@ -30,6 +30,13 @@ export function authAddress(router: ReturnType<typeof useRouter>, to: string) {
   const params = new URLSearchParams(search)
   params.set("variant", "split")
   return `${path}?${params}`
+}
+
+function authDestination(router: ReturnType<typeof useRouter>) {
+  const next = router.query.get("next")
+  if (!next?.startsWith("/") || next.startsWith("//") || /[\\\t\r\n]/.test(next)) return "/"
+  const match = resolve(router.routes, next.split("?")[0])
+  return match && match.route.layout !== "bare" ? next : "/"
 }
 
 export function AuthFrame({ title, description, children, footer, layouts = false }: {
@@ -200,10 +207,12 @@ export function SignInPage() {
     const result = await auth.signIn(state, email, password)
     setBusy(false)
     if (!result.ok) return setErrors({ [result.field ?? "password"]: t(result.error) })
-    if (result.verification) return router.navigate(authAddress(router, `/verify-email?challenge=${result.verification}`))
-    if (result.challenge) return router.navigate(authAddress(router, `/two-step?challenge=${result.challenge}`))
+    const destination = authDestination(router)
+    const returnTo = destination === "/" ? "" : `&next=${encodeURIComponent(destination)}`
+    if (result.verification) return router.navigate(authAddress(router, `/verify-email?challenge=${result.verification}${returnTo}`))
+    if (result.challenge) return router.navigate(authAddress(router, `/two-step?challenge=${result.challenge}${returnTo}`))
     withSource(source, () => actions.signIn(result.memberId))
-    router.navigate("/")
+    router.navigate(destination)
   }
 
   return (
@@ -280,7 +289,8 @@ function CodePage({ kind }: { kind: "two-step" | "verify-email" }) {
   const check = async (value: string) => {
     if (!member || value.length < 6 || busy) return
     if (preview) {
-      if (value === DEMO_CODE) router.navigate("/")
+      const valid = emailCode ? DEMO_MODE && value === DEMO_CODE : await checkSecondFactor(value)
+      if (valid) router.navigate(authDestination(router))
       else setError(t("That code isn't right. Check it and try again."))
       return
     }
@@ -290,12 +300,12 @@ function CodePage({ kind }: { kind: "two-step" | "verify-email" }) {
     setBusy(false)
     if (!result.ok) return (setError(t(result.error)), setCode(""))
     withSource(source, () => emailCode ? actions.verifyEmail(result.memberId) : actions.signIn(result.memberId))
-    router.navigate("/")
+    router.navigate(authDestination(router))
   }
 
   if (!member)
     return (
-      <AuthFrame layouts title={t(emailCode ? "This verification has expired" : "This sign-in has expired")} description={t("Start again with your email and password.")}>
+      <AuthFrame layouts title={t(emailCode ? "This verification has expired" : "This sign-in has expired")} description={error ?? t("Start again with your email and password.")}>
         <Button variant="primary" size="lg" render={<a {...linkProps(router, authAddress(router, "/sign-in"))} />}>
           {t("Back to sign in")}
         </Button>
@@ -346,9 +356,9 @@ function CodePage({ kind }: { kind: "two-step" | "verify-email" }) {
         </Button>
       </form>
       <div className="flex items-center justify-between gap-3 text-[12px] text-muted-foreground">
-        <span>
-          {t("Sample code")} · <bdi className="font-medium text-foreground">{DEMO_CODE}</bdi>
-        </span>
+        {DEMO_MODE && <span>
+          {t("Sample code:")}{" "}<bdi className="font-medium text-foreground">{DEMO_CODE}</bdi>
+        </span>}
         <Button
           size="sm"
           variant="ghost"
@@ -382,7 +392,7 @@ export function SignUpPage() {
   const [agreed, setAgreed] = React.useState(false)
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [busy, setBusy] = React.useState(false)
-  const set = (key: keyof typeof form, value: string) => (setForm((f) => ({ ...f, [key]: value })), setErrors((e) => ({ ...e, [key]: "" })))
+  const set = (key: keyof typeof form, value: string) => (setForm((f) => ({ ...f, [key]: value })), setErrors((e) => ({ ...e, [key]: "", form: "" })))
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -401,8 +411,13 @@ export function SignUpPage() {
     const result = await auth.register(state, email)
     setBusy(false)
     if (!result.ok) return setErrors({ [result.field ?? "email"]: t(result.error) })
-    const member = withSource(source, () => actions.registerMember({ name: form.name.trim(), email, password: form.password }))
-    router.navigate(authAddress(router, `/verify-email?challenge=${auth.issueVerification(member.id)}`))
+    try {
+      const member = withSource(source, () => actions.registerMember({ name: form.name.trim(), email, password: form.password }))
+      router.navigate(authAddress(router, `/verify-email?challenge=${auth.issueVerification(member.id)}`))
+    } catch (error) {
+      if (!(error instanceof Error)) throw error
+      setErrors({ form: error instanceof SeatLimitError ? t("This workspace is full. Ask an admin for a seat.") : error.message })
+    }
   }
 
   return (
@@ -435,6 +450,7 @@ export function SignUpPage() {
           {errors.terms && <p role="alert" className="text-[12px] text-destructive">{errors.terms}</p>}
           <AuthLink to="/terms?from=sign-up">{t("Read the workspace terms")}</AuthLink>
         </div>
+        {errors.form && <p role="alert" className="text-[12px] text-destructive">{errors.form}</p>}
         <Button variant="primary" size="lg" type="submit" disabled={busy} className="w-full" data-agent-confirm={`Creates a Larkspur account for ${form.name.trim() || form.email.trim()}`}>
           {busy ? t("Creating your account…") : t("Create account")}
         </Button>
@@ -478,6 +494,7 @@ export function ForgotPasswordPage() {
         }
         footer={<AuthLink to="/sign-in">{t("Back to sign in")}</AuthLink>}
       >
+        {/* Demo aid: this reveals whether an account exists. Remove it when sending real email. */}
         {sent.token && (
           <div className="flex items-start gap-3 rounded-[12px] bg-muted/70 p-3.5 text-[13px]">
             <MailCheck size={18} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" />
@@ -590,11 +607,7 @@ export function LockScreenPage() {
     if (!result.ok && result.error) return setError(t(result.error))
     if (state.session?.locked) withSource(source, () => actions.unlockSession())
     if (router.path === "/lock-screen") {
-      const next = router.query.get("next")
-      const match = next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
-        ? resolve(router.routes, next.split("?")[0])
-        : null
-      router.navigate(next && match && match.route.layout !== "bare" ? next : "/", { replace: true })
+      router.navigate(authDestination(router), { replace: true })
     }
   }
 

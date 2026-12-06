@@ -3,13 +3,13 @@
 /* Frontdesk's router: real page addresses with the History API and nothing else, so the admin
    mounts on one catch-all route in Next.js, React Router or a plain Vite app.
 
-   - Every address lives under `basePath` ("/admin" by default): `/admin/orders/1042`.
-   - Pages are a route table (routes.tsx): a pattern like "/orders/:number", a title, a layout
+   - Every address lives under `basePath` ("/admin" by default): `/admin/crm/deals/deal-001`.
+   - Pages are a route table (routes.tsx): a pattern like "/crm/deals/:id", a title, a layout
      ("shell" pages sit in the sidebar shell, "bare" pages such as sign in stand alone) and a render
      function. An unknown address renders the in-shell "not found" page.
    - Links are real `<a href>` (middle-click and "open in new tab" work). `useLink(to)` gives the
      `href` and an `onClick` that takes over plain left clicks only. Pass it to a Keyframery part:
-     `<Button render={<a {...useLink("/orders")} />}>Orders</Button>`.
+     `<Button render={<a {...useLink("/crm/deals")} />}>Deals</Button>`.
    - After a navigation the page scrolls to the top, focus moves to the page's heading (the
      element with `data-page-heading`) and the document title follows the page. */
 
@@ -28,7 +28,7 @@ export type RouteContext = {
 export type Crumb = { label: string; to?: string }
 
 export type RouteDef = {
-  /** "/", "/orders", "/orders/:number". */
+  /** "/", "/crm/deals", "/crm/deals/:id". */
   pattern: string
   /** The page's name, for the document title, the breadcrumb and the command menu. */
   title: string | ((ctx: RouteContext) => string)
@@ -37,7 +37,7 @@ export type RouteDef = {
   /** Needs a signed-in person (default: true for shell pages, false for bare ones). */
   auth?: boolean
   permission?: Permission
-  /** The trail above the title, not counting the store's name. Defaults to the title alone. */
+  /** The trail above the title, excluding the workspace name. Defaults to the title alone. */
   crumbs?: (ctx: RouteContext) => Crumb[]
   render: (ctx: RouteContext) => React.ReactNode
 }
@@ -95,12 +95,12 @@ const readLocation = () => window.location.pathname + window.location.search
 
 type Router = {
   basePath: string
-  /** The address inside the admin, without the base path or the query: "/orders/1042". */
+  /** The address inside the admin, without the base path or the query: "/crm/deals/deal-001". */
   path: string
   query: URLSearchParams
   match: Match | null
   routes: RouteDef[]
-  /** Goes to an address inside the admin: "/orders/1042", "/?tab=analytics". */
+  /** Goes to an address inside the admin: "/crm/deals/deal-001", "/?period=7". */
   navigate: (to: string, options?: { replace?: boolean }) => void
   /** Changes the query of the current address, keeping the page. `null` removes a key. */
   setQuery: (next: Record<string, string | null>, options?: { replace?: boolean }) => void
@@ -136,7 +136,7 @@ export function RouterProvider({
   basePath: string
   routes: RouteDef[]
   allowRoute?: (route: RouteDef) => boolean
-  /** The address to render on the server, inside the admin: "/orders/1042". */
+  /** The address to render on the server, inside the admin: "/crm/deals/deal-001". */
   initialPath?: string
   children: React.ReactNode
 }) {
@@ -155,7 +155,8 @@ export function RouterProvider({
     const href = (to: string) => {
       const [p, q] = to.split("?")
       const target = clean(p)
-      return `${base}${target === "/" ? "" : target}${q ? `?${q}` : ""}` || "/"
+      const pathname = target === "/" ? base || "/" : base + target
+      return q ? `${pathname}?${q}` : pathname
     }
     const go = (url: string, replace?: boolean) => {
       if (url === readLocation()) return
@@ -247,15 +248,15 @@ export function linkProps(router: Router, to: string, onNavigate?: () => void) {
 
 /** Sets the document title, and on each new page moves focus to its heading, or to the field marked
     `data-page-autofocus` on a page whose point is typing (sign in, the two-step code). Render it once inside the page area. */
-export function PageEffects({ title, storeName }: { title: string; storeName: string }) {
+export function PageEffects({ title, workspaceName }: { title: string; workspaceName: string }) {
   const { path, visits } = useRouter()
   React.useEffect(() => {
     const before = document.title
-    document.title = `${title} · ${storeName}`
+    document.title = `${title} · ${workspaceName}`
     return () => {
       document.title = before
     }
-  }, [title, storeName])
+  }, [title, workspaceName])
   React.useEffect(() => {
     if (visits === 0) return
     const marked = document.querySelector<HTMLElement>("[data-page-autofocus]")

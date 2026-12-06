@@ -12,10 +12,10 @@ import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "@/comp
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "@/components/ui/password-input"
 
 import { currentAgentSource } from "./agent"
-import { checkPassword, checkSecondFactor, DEMO_CODE, DEMO_TOTP_SECRET, passwordRules } from "./auth-service"
+import { checkPassword, checkSecondFactor, DEMO_CODE, DEMO_MODE, DEMO_TOTP_SECRET, passwordRules } from "./auth-service"
 import type { AccountSession, Member } from "./data"
 import { date, time } from "./format"
-import { useT } from "./i18n"
+import { translate, useT } from "./i18n"
 import { icon, LabelledField } from "./kit"
 import { copyText, FormCard, RemovalDialog } from "./settings-kit"
 import { AUTHENTICATOR_QR } from "./settings-qr"
@@ -27,6 +27,7 @@ export function SecuritySettings() {
   const { setOpen } = useShellState()
   const t = useT()
   const person = me(state)
+  const { language } = state.appearance
   const [setup, setSetup] = React.useState(false)
   const [disable, setDisable] = React.useState(false)
   const [session, setSession] = React.useState<AccountSession | null>(null)
@@ -70,7 +71,7 @@ export function SecuritySettings() {
                         {item.current && <Badge variant="outline">{t("This device")}</Badge>}
                       </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">{item.browser} · {item.location}</span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">{date(item.lastActive)} · {time(item.lastActive)}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{date(item.lastActive, language)} · {time(item.lastActive, language)}</span>
                     </div>
                   </div>
                   <Button size="sm" aria-label={`${t("Sign out")} · ${item.device}`} onClick={() => item.current ? setOpen("signOut", true) : setSession(item)}>{t("Sign out")}</Button>
@@ -91,10 +92,10 @@ export function SecuritySettings() {
               {securityLog.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0">
-                    <div className="font-medium">{item.title}</div>
-                    <div className="mt-0.5 text-xs text-muted-foreground">{item.detail}</div>
+                    <div className="font-medium">{translate(language, item.title)}</div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">{translate(language, item.detail)}</div>
                   </div>
-                  <span className="text-xs text-muted-foreground tabular-nums">{date(item.at)} · {time(item.at)}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{date(item.at, language)} · {time(item.at, language)}</span>
                 </li>
               ))}
             </ul>
@@ -102,14 +103,7 @@ export function SecuritySettings() {
         </CardContent>
       </Card>
       {setup && person && <TwoStepDialog onClose={() => setSetup(false)} person={person} />}
-      <RemovalDialog
-        removal={disable ? {
-          title: t("Turn off two-step sign-in?"), description: t("Your password will be the only step when you sign in."),
-          label: t("Turn off"), confirm: `Disables two-step sign-in for ${person?.name ?? "this account"}`,
-          run: () => actions.setTwoStep(false),
-        } : null}
-        onClose={() => setDisable(false)}
-      />
+      {disable && person && <DisableTwoStepDialog onClose={() => setDisable(false)} person={person} />}
       <RemovalDialog
         removal={session ? {
           title: t("Sign out this device?"), description: t("This device will need your password to sign in again."),
@@ -170,6 +164,62 @@ function PasswordForm({ person }: { person: Member }) {
   )
 }
 
+function DisableTwoStepDialog({ onClose, person }: { onClose: () => void; person: Member }) {
+  const { state, actions } = useStore()
+  const t = useT()
+  const [credential, setCredential] = React.useState("")
+  const [error, setError] = React.useState("")
+  const [pending, setPending] = React.useState(false)
+  const closed = React.useRef(false)
+  React.useEffect(() => {
+    closed.current = false
+    return () => { closed.current = true }
+  }, [])
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    if (pending || !credential) return
+    const source = currentAgentSource()
+    setPending(true)
+    const valid = checkPassword(state, person.email, credential) || await checkSecondFactor(credential).catch(() => false)
+    if (closed.current) return
+    setPending(false)
+    if (!valid) {
+      setError(t("Please enter your current password or a valid code."))
+      return
+    }
+    withSource(source, () => actions.setTwoStep(false))
+    onClose()
+  }
+
+  const label = t("Password or authenticator code")
+  return (
+    <Dialog open onOpenChange={(next) => !next && onClose()}>
+      <DialogBackdrop />
+      <DialogContent>
+        <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+          <DialogHeader>
+            <DialogTitle>{t("Turn off two-step sign-in?")}</DialogTitle>
+            <DialogDescription>{t("Enter your current password or a valid code to turn off two-step sign-in.")}</DialogDescription>
+          </DialogHeader>
+          <LabelledField label={label} error={error}>
+            <PasswordInput dir="ltr" autoComplete="current-password" value={credential} onValueChange={(value) => { setCredential(value); setError("") }}>
+              <PasswordInputControl aria-label={label} />
+              <PasswordInputToggle aria-label={t("Show or hide password")} />
+            </PasswordInput>
+          </LabelledField>
+          <DialogFooter>
+            <DialogClose>{t("Cancel")}</DialogClose>
+            <Button type="submit" variant="destructive" disabled={pending || !credential} data-agent-confirm={`Disables two-step sign-in for ${person.name}`}>
+              {t("Turn off")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function TwoStepDialog({ onClose, person }: { onClose: () => void; person: Member }) {
   const { actions } = useStore()
   const t = useT()
@@ -216,7 +266,7 @@ function TwoStepDialog({ onClose, person }: { onClose: () => void; person: Membe
               ><Copy {...icon} />{t("Copy")}</Button>
             </div>
           </div>
-          <LabelledField label={t("Verification code")} error={error} hint={t("Demo code: {code}").replace("{code}", DEMO_CODE)}>
+          <LabelledField label={t("Verification code")} error={error} hint={DEMO_MODE ? t("Demo code: {code}").replace("{code}", DEMO_CODE) : undefined}>
             <div dir="ltr" className="self-start">
               <OTPInput aria-label={t("Verification code")} value={code} disabled={pending} onValueChange={(value) => { setCode(value); setError("") }} maxLength={6}>
                 <OTPInputGroup>{[0, 1, 2].map((index) => <OTPInputSlot key={index} index={index} />)}</OTPInputGroup>

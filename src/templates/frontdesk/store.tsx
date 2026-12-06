@@ -183,9 +183,11 @@ function checkMemberAccess(state: State, member: Member) {
   checkAssignableRole(state, member.role)
 }
 
+export class SeatLimitError extends Error {}
+
 function checkSeats(state: State, seatsAdded: number) {
   const plan = requireRow(state.plans, state.workspacePlanId, "Workspace plan")
-  if (state.team.length + seatsAdded > plan.seats) throw new Error("The workspace has reached its plan’s seat limit.")
+  if (state.team.length + seatsAdded > plan.seats) throw new SeatLimitError("The workspace has reached its plan’s seat limit.")
 }
 
 function useActions(apply: Apply, get: () => State) {
@@ -922,6 +924,7 @@ function useActions(apply: Apply, get: () => State) {
       registerMember(draft: { name: string; email: string; password: string }) {
         let member!: Member
         apply({ type: "team/register", collection: "team" }, (state) => {
+          checkSeats(state, 1)
           member = memberDraft(state, { ...draft, role: "member" }, "unverified")
           return { ...state, team: [...state.team, member], passwords: { ...state.passwords, [member.email]: draft.password } }
         })
