@@ -1,6 +1,5 @@
-/* Every app and business page, in React's order (app-routes.ts). Phase (a) of the Vue port registers each with the
-   in-preparation page so the navigation, ⌘K, permissions and page titles are complete; phases (b) and (c) swap each
-   group for its module's own routes (mail.ts, chat.ts, ...), as React imports them. */
+/* Every app and business page, in React's order. Phase (c) routes use the in-preparation page. */
+import { calendarRoutes } from "./calendar"
 import { chatRoutes } from "./chat"
 import { dashboardFilesRoutes } from "./dashboard-files"
 import { dashboardProjectsRoutes } from "./dashboard-projects"
@@ -12,12 +11,6 @@ import { placeholder, records } from "./placeholder"
 import { projectsRoutes } from "./projects"
 import type { RouteDef } from "./router"
 
-const calendarCrumb = { label: "Calendar", to: "/calendar" }
-const calendarRoutes: RouteDef[] = [
-  placeholder("/calendar", "Calendar", { permission: "calendar:read" }),
-  placeholder("/calendar/calendars/:id", "Calendar", { permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Calendar" }] }),
-  placeholder("/calendar/:id", "Event", { permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Event" }] }),
-]
 const tasksRoutes: RouteDef[] = [
   placeholder("/tasks", "Tasks", { permission: "tasks:read" }),
   placeholder("/tasks/todo", "Todo", { permission: "tasks:read" }),
