@@ -20,24 +20,24 @@
 
   const store = useStore()
   const { actions } = store
-  const state = $derived(store.state)
+  const workspace = $derived(store.state)
   const router = useRouter()
   const t = useT()
   const copy = useCalendarCopy()
   const language = useLanguage()
   const views: readonly View[] = ["month", "week", "day", "agenda"]
-  const calendar = $derived(state.calendars.find((item) => item.id === calendarId))
-  const calendars = $derived(calendar ? [calendar] : state.calendars)
-  const zone = $derived(calendarZone(state.settings.timezone))
+  const calendar = $derived(workspace.calendars.find((item) => item.id === calendarId))
+  const calendars = $derived(calendar ? [calendar] : workspace.calendars)
+  const zone = $derived(calendarZone(workspace.settings.timezone))
   const date = $derived(query.get("date") ?? "")
   const view = $derived(views.find((item) => item === query.get("view")) ?? "month")
   const anchor = $derived(isISODate(date) ? date : civilAt(NOW, zone))
   let calendarFilter: readonly string[] | null | undefined = $state.raw(undefined)
   const visibleCalendarIds = $derived(calendarFilter !== undefined ? calendarFilter : calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id))
   const calendarChoices = $derived(calendars.map(({ id, name, color }) => ({ id, label: name, color })))
-  const member = $derived(me(state))
-  const people = $derived(new Map(state.team.map(({ id, name }) => [id, name])))
-  const events = $derived(state.events
+  const member = $derived(me(workspace))
+  const people = $derived(new Map(workspace.team.map(({ id, name }) => [id, name])))
+  const events = $derived(workspace.events
     .filter((item) => !calendarId || item.calendarId === calendarId)
     .map((item) => asCalendarEvent(item, people)))
   const upcoming = $derived(events.filter((item) => Date.parse(item.end) > NOW)
@@ -80,7 +80,7 @@
     const { mutation } = details
     try {
       if (mutation.kind === "remove") {
-        const before = state.events.find((event) => event.id === mutation.id)
+        const before = workspace.events.find((event) => event.id === mutation.id)
         actions.deleteEvent(mutation.id)
         removed = before
         return
@@ -148,7 +148,7 @@
               defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false}
               monthEventLimit={2} {monthOverflow}
               {locale} timeZone={zone} initialScrollTime="08:00"
-              density={state.appearance.density} editable={can(state, "calendar:write") && calendars.length > 0}
+              density={workspace.appearance.density} editable={can(workspace, "calendar:write") && calendars.length > 0}
               getEventId={() => `event-${crypto.randomUUID()}`}
               class="rounded-lg [--event-calendar-accent:var(--fd-swatch,var(--primary))] [--event-calendar-surface:var(--card)] dark:[--event-calendar-accent:var(--fd-accent,var(--primary))]"
             />
@@ -165,7 +165,7 @@
           </CardHeader>
           <CardContent>
             <nav aria-label={copy("Calendars")} class="flex flex-col gap-0.5">
-              {#each [{ id: "", name: copy("All calendars"), color: "" }, ...state.calendars] as item (item.id)}
+              {#each [{ id: "", name: copy("All calendars"), color: "" }, ...workspace.calendars] as item (item.id)}
                 {@const active = (calendarId ?? "") === item.id}
                 {@const to = item.id ? `/calendar/calendars/${item.id}` : "/calendar"}
                 <LinkButton link={linkProps(router, to)} variant={active ? "default" : "ghost"} size="sm" aria-current={active ? "page" : undefined}

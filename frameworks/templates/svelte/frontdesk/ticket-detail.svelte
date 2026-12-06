@@ -25,12 +25,12 @@
   const { actions } = store
   const t = usePeopleT()
   const now = useSlaClock()
-  const state = $derived(store.state)
-  const requester = $derived(state.contacts.find((person) => person.id === ticket.contactId))
-  const company = $derived(state.companies.find((entry) => entry.id === ticket.companyId))
-  const assignee = $derived(state.team.find((person) => person.id === ticket.assigneeId))
-  const mergedInto = $derived(state.tickets.find((row) => row.id === ticket.mergedIntoId))
-  const mayWrite = $derived(can(state, "support:write"))
+  const workspace = $derived(store.state)
+  const requester = $derived(workspace.contacts.find((person) => person.id === ticket.contactId))
+  const company = $derived(workspace.companies.find((entry) => entry.id === ticket.companyId))
+  const assignee = $derived(workspace.team.find((person) => person.id === ticket.assigneeId))
+  const mergedInto = $derived(workspace.tickets.find((row) => row.id === ticket.mergedIntoId))
+  const mayWrite = $derived(can(workspace, "support:write"))
   const writable = $derived(mayWrite && !ticket.mergedIntoId)
   const open = $derived(ticket.status !== "closed")
   let closing = $state(false)
@@ -69,7 +69,7 @@
       <CardContent class="min-w-0">
         <ol class="divide-y divide-border">
           {#each ticket.messages as message (message.id)}
-            {@const author = state.team.find((person) => person.id === message.authorId) ?? state.contacts.find((person) => person.id === message.authorId)}
+            {@const author = workspace.team.find((person) => person.id === message.authorId) ?? workspace.contacts.find((person) => person.id === message.authorId)}
             <li class="grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-4">
               <PersonAvatar person={author} size="md" />
               <div class="min-w-0 space-y-2">
@@ -110,7 +110,7 @@
             </LabelledField>
             <LabelledField label={t("Assignee")}>
               <Choice label={t("Assignee")} value={ticket.assigneeId ?? "unassigned"}
-                options={[{ value: "unassigned", label: t("Unassigned") }, ...state.team.filter((person) => person.status === "active").map((person) => ({ value: person.id, label: person.name }))]}
+                options={[{ value: "unassigned", label: t("Unassigned") }, ...workspace.team.filter((person) => person.status === "active").map((person) => ({ value: person.id, label: person.name }))]}
                 onChange={(value) => actions.assignTicket(ticket.id, value === "unassigned" ? undefined : value)}
               />
             </LabelledField>
