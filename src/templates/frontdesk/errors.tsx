@@ -9,15 +9,18 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 
+import type { AuthMessage } from "./auth-strings"
+import { useT } from "./i18n"
+import { WorkspaceMark } from "./kit"
 import { useLink, useRouter } from "./router"
 import { me, useStore } from "./store"
 
 export const errorCodes = ["401", "403", "404", "500", "503"] as const
 export type ErrorCode = (typeof errorCodes)[number]
 
-const copy: Record<ErrorCode, { title: string; body: string }> = {
+const copy: Record<ErrorCode, { title: AuthMessage; body: AuthMessage }> = {
   "401": { title: "You're signed out", body: "Sign in again to return to Larkspur. Anything you were doing is still where you left it." },
-  "403": { title: "This page isn't open to your role", body: "Your account can't see this page. Ask your workspace administrator, to change your role in Roles." },
+  "403": { title: "This page isn't open to your role", body: "Ask your workspace administrator for access to this page." },
   "404": { title: "We couldn't find that page", body: "The address may be mistyped, or the page has moved. Check it, or start again from the dashboard." },
   "500": { title: "Something broke on our side", body: "The page hit an error while it was loading. Try again, or contact your workspace administrator if the issue continues." },
   "503": { title: "Larkspur is down for a short update", body: "We're updating the workspace. Appointment booking remains available during this update." },
@@ -27,6 +30,7 @@ const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
 
 export function ErrorPage({ code, standalone = false, onRetry }: { code: ErrorCode; standalone?: boolean; onRetry?: () => void }) {
   const router = useRouter()
+  const t = useT()
   const { state } = useStore()
   const home = useLink("/")
   const signIn = useLink("/sign-in")
@@ -41,26 +45,26 @@ export function ErrorPage({ code, standalone = false, onRetry }: { code: ErrorCo
 
   const actionsRow = (
     <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
-      {code === "401" && !signedIn ? (
+      {code === "401" ? (
         <Button variant="primary" size="lg" render={<a {...signIn} />}>
           <LogIn {...icon} />
-          Sign in again
+          {t("Sign in again")}
         </Button>
       ) : code === "500" || code === "503" ? (
         <Button variant="primary" size="lg" onClick={onRetry ?? (() => window.location.reload())}>
           <RotateCw {...icon} />
-          {code === "503" ? "Check again" : "Try again"}
+          {code === "503" ? t("Check again") : t("Try again")}
         </Button>
       ) : (
         <Button size="lg" onClick={goBack}>
           <ArrowLeft {...icon} className="rtl:-scale-x-100" />
-          Go back
+          {t("Go back")}
         </Button>
       )}
       {(signedIn || code !== "401") && (
         <Button size="lg" variant={code === "500" || code === "503" ? "default" : "primary"} render={<a {...home} />}>
           <LayoutGrid {...icon} />
-          Back to the dashboard
+          {t("Back to the dashboard")}
         </Button>
       )}
     </div>
@@ -72,11 +76,11 @@ export function ErrorPage({ code, standalone = false, onRetry }: { code: ErrorCo
         {code}
       </div>
       <h1 id="error-title" data-page-heading tabIndex={-1} className="-mt-3 text-[22px] leading-tight font-semibold tracking-tight outline-none text-balance">
-        {title}
+        {t(title)}
       </h1>
-      <p className="mt-2.5 text-[14px] leading-relaxed text-pretty text-muted-foreground">{body}</p>
+      <p className="mt-2.5 text-[14px] leading-relaxed text-pretty text-muted-foreground">{t(body)}</p>
       {actionsRow}
-      <p className="mt-10 text-[12px] text-muted-foreground tabular-nums">Error {code} · {router.basePath}{router.path === "/" ? "" : router.path}</p>
+      <p className="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {code} · <bdi className="break-all">{router.basePath}{router.path === "/" ? "" : router.path}</bdi></p>
     </section>
   )
 
@@ -84,7 +88,7 @@ export function ErrorPage({ code, standalone = false, onRetry }: { code: ErrorCo
 
   return (
     <main className="relative grid min-h-svh place-items-center bg-background px-4 py-16 text-foreground">
-      <div className="absolute inset-x-0 top-0 flex h-14 items-center px-5 text-[14px] font-semibold tracking-tight">{state.settings.name}</div>
+      <div className="absolute inset-x-0 top-0 flex h-14 items-center gap-2.5 px-5 text-[14px] font-semibold tracking-tight"><WorkspaceMark size="sm" />{state.settings.name}</div>
       {content}
     </main>
   )
