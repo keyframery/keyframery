@@ -22,6 +22,14 @@
   const root = "workspace"
   let name = $state(untrack(() => file.name))
   let destination = $state(untrack(() => file.folderId ?? root))
+  // The confirm dialog stays mounted for its exit after the file leaves the store.
+  const removalTarget = untrack(() => ({ id: file.id, name: file.name }))
+
+  function deleteFile() {
+    const navigateAfterDeletion = onDelete
+    store.actions.deleteFile(removalTarget.id)
+    navigateAfterDeletion?.()
+  }
 
   function folderLabel(folder: Folder) {
     const label = [folder.name]
@@ -42,10 +50,10 @@
 {:else if operation === "delete"}
   <RemovalDialog {onClose} removal={{
     title: f("Delete this file?"),
-    description: `${file.name} · ${f("The file and its sharing settings will be removed.")}`,
+    description: `${removalTarget.name} · ${f("The file and its sharing settings will be removed.")}`,
     label: f("Delete file"),
-    confirm: `Deletes ${file.name} from workspace storage`,
-    run: () => { store.actions.deleteFile(file.id); onDelete?.() },
+    confirm: `Deletes ${removalTarget.name} from workspace storage`,
+    run: deleteFile,
   }} />
 {:else if operation === "rename"}
   <FileForm title={f("Rename file")} description={file.name} verb={t("Save")} {onClose}

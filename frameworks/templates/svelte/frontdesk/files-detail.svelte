@@ -28,6 +28,10 @@
   let owner = $derived(store.state.team.find(({ id }) => id === file?.ownerId))
   let writable = $derived(can(store.state, "files:write"))
   let to = $derived((folder ? folderPath(folder.id) : "/files") + (router.query.get("view") === "grid" ? "?view=grid" : ""))
+  let returnAfterDelete = $derived.by(() => {
+    const destination = to
+    return () => router.navigate(destination)
+  })
 </script>
 
 {#if !file}
@@ -67,8 +71,7 @@
       </Card>
     </div>
     {#if writable && operation}
-      {@const back = to}
-      <FileDialogs file={row} {operation} onClose={() => { operation = null }} onDelete={() => router.navigate(back)} />
+      <FileDialogs file={row} {operation} onClose={() => { operation = null }} onDelete={returnAfterDelete} />
     {/if}
   </div>
 {/if}
