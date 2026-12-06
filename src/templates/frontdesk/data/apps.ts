@@ -141,7 +141,7 @@ export const calendars: Calendar[] = [
 const eventTitles = ["Clinic onboarding sync", "December pipeline review", "Product planning", "Northgate pilot walkthrough", "Front desk feedback", "Intake test session", "Havenridge renewal call", "Release review", "Support handoff", "Clinic operations office hours"]
 export const events: CalendarEvent[] = Array.from({ length: 40 }, (_, i) => {
   const day = i < 3 ? 0 : (Math.floor(i / 3) % 2 ? -1 : 1) * Math.floor(i / 3)
-  const hour = i < 3 ? 15 + i : 9 + (i * 7) % 8
+  const hour = i < 3 ? 15 + i : 14 + (i * 7) % 8
   return {
     id: recordId("event", i), calendarId: calendars[i % calendars.length].id, title: eventTitles[i % eventTitles.length],
     start: onDay(day, hour), end: onDay(day, hour, i % 2 ? 45 : 30), allDay: false,
