@@ -178,7 +178,7 @@ function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
                     <KanbanColumnTitle value={stage.id} render={<h2 />} />
                     <KanbanColumnCount value={stage.id} className="ms-auto" />
                   </div>
-                  <span className="text-xs font-medium tabular-nums text-muted-foreground">{moneyWhole(stageTotals[stage.id])}</span>
+                  <bdi className="text-xs font-medium tabular-nums text-muted-foreground">{moneyWhole(stageTotals[stage.id])}</bdi>
                 </KanbanColumnHeader>
                 <KanbanColumnBody value={stage.id}>
                   <KanbanList value={stage.id}>
@@ -232,7 +232,7 @@ function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit
       <KanbanCardMeta value={deal.id} className="-mt-1 truncate">{deal.company?.name ?? t("Company unavailable")}</KanbanCardMeta>
       <div className="flex items-center justify-between gap-1.5">
         <div className="min-w-0">
-          <div className="text-[13px] font-semibold tabular-nums">{moneyWhole(deal.value)}</div>
+          <div className="text-[13px] font-semibold tabular-nums"><bdi>{moneyWhole(deal.value)}</bdi></div>
           <div className="text-xs tabular-nums text-muted-foreground"><bdi>{day(deal.expectedCloseAt)}</bdi></div>
         </div>
         <div className="flex shrink-0 items-center gap-1">

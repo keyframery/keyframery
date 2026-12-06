@@ -10,8 +10,9 @@ import { Input } from "@/components/ui/input"
 import { Stepper, StepperList, StepperPanel } from "@/components/ui/stepper"
 import { Textarea } from "@/components/ui/textarea"
 
-import { closeDateAt, closeDateError, CrmDatePicker, today, usdCents } from "./crm-fields"
+import { closeDateError, CrmDatePicker } from "./crm-fields"
 import { fill } from "./crm-strings"
+import { amountMessages, closeDateAt, parseUsd, today } from "./crm-values"
 import { iso, NOW, type DealLine } from "./data"
 import { date, money } from "./format"
 import { useT, type Message } from "./i18n"
@@ -80,7 +81,8 @@ export function CreateDealWizard() {
   const owner = activeMembers.find((person) => person.id === details.ownerId)
   const stage = openStages.find((record) => record.id === details.stageId)
   const plan = state.plans.find((record) => record.id === planId)
-  const value = lines.length ? lines.reduce((total, line) => total + line.price * line.quantity, 0) : usdCents(quote) ?? 0
+  const quoted = parseUsd(quote)
+  const value = lines.length ? lines.reduce((total, line) => total + line.price * line.quantity, 0) : quoted.cents ?? 0
   const priced = Number.isSafeInteger(value) && value > 0
   const index = STEPS.findIndex((entry) => entry.value === step)
 
@@ -101,7 +103,9 @@ export function CreateDealWizard() {
       const dateError = closeDateError(details.closeDate, dateInput)
       if (dateError) next.closeDate = t(dateError)
     }
-    if (at === "items" && !priced) next.value = t("Enter a quoted value greater than zero, or add a plan.")
+    if (at === "items" && !priced) {
+      next.value = t(!lines.length && quoted.error === "tooLarge" ? amountMessages.tooLarge : "Enter a quoted value greater than zero, or add a plan.")
+    }
     return next
   }
 
@@ -155,7 +159,7 @@ export function CreateDealWizard() {
         stageId: stage.id, probability: stage.probability, value, currency: "USD", notes: details.notes.trim(),
         createdAt: iso(Math.max(NOW, Date.now())), expectedCloseAt: closeDateAt(details.closeDate), lineItems: lines,
       })
-      router.navigate(`/crm/deals/${deal.id}`)
+      router.navigate(`/crm/deals/${encodeURIComponent(deal.id)}`)
     } catch (error) {
       submitted.current = false
       setErrors({ save: error instanceof Error ? error.message : t("Could not create the deal. Try again.") })

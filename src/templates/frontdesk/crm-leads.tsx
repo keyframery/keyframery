@@ -16,11 +16,12 @@ import {
 import { Input } from "@/components/ui/input"
 import { MenuItem, MenuSeparator } from "@/components/ui/menu"
 
-import { amountError, closeDateAt, closeDateError, CrmDatePicker, CrmDeleteDialog, today, usdCents } from "./crm-fields"
+import { closeDateError, CrmDatePicker, CrmDeleteDialog } from "./crm-fields"
 import { LeadSheet, leadSources, leadStatuses } from "./crm-lead-sheet"
 import { counted, fill } from "./crm-strings"
 import { useTableQuery } from "./crm-table-query"
-import { onDay, type Lead } from "./data"
+import { addDays, amountMessages, closeDateAt, parseUsd, today } from "./crm-values"
+import type { Lead } from "./data"
 import { ErrorPage } from "./errors"
 import { date } from "./format"
 import { useT } from "./i18n"
@@ -252,22 +253,22 @@ function LeadPage({ id }: { id: string }) {
 function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { actions } = useStore()
   const t = useT()
-  const initialName = `${lead.company} · Clinic rollout`
+  const initialName = fill(t("{company} · Clinic rollout"), { company: lead.company })
   const [name, setName] = React.useState(initialName)
   const [amount, setAmount] = React.useState("")
-  const [closeDate, setCloseDate] = React.useState<string | null>(onDay(30).slice(0, 10))
+  const [closeDate, setCloseDate] = React.useState<string | null>(() => addDays(today(), 30))
   const [attempted, setAttempted] = React.useState(false)
   const [dateError, setDateError] = React.useState("")
   const [error, setError] = React.useState("")
   const cleanName = name.trim()
-  const cents = usdCents(amount)
+  const amountValue = parseUsd(amount)
 
   // Each opening starts from the suggested deal.
   React.useEffect(() => {
     if (!open) return
     setName(initialName)
     setAmount("")
-    setCloseDate(onDay(30).slice(0, 10))
+    setCloseDate(addDays(today(), 30))
     setAttempted(false)
     setDateError("")
     setError("")
@@ -279,9 +280,9 @@ function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead; open: boo
     const dateInput = event.currentTarget.querySelector<HTMLInputElement>("[data-close-date] input")
     const problem = closeDateError(closeDate, dateInput)
     setDateError(problem ? t(problem) : "")
-    if (!cleanName || cents === null || !closeDate || problem) return
+    if (!cleanName || amountValue.error || !closeDate || problem) return
     try {
-      actions.convertLead(lead.id, { dealName: cleanName, value: cents, expectedCloseAt: closeDateAt(closeDate) })
+      actions.convertLead(lead.id, { dealName: cleanName, value: amountValue.cents, expectedCloseAt: closeDateAt(closeDate) })
       onOpenChange(false)
     } catch (error) {
       setError(error instanceof Error ? error.message : t("The lead could not be converted."))
@@ -301,7 +302,7 @@ function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead; open: boo
             <LabelledField label={t("Deal name")} error={attempted && !cleanName ? t("Enter a deal name.") : undefined}>
               <Input value={name} onChange={(event) => setName(event.currentTarget.value)} required />
             </LabelledField>
-            <LabelledField label={t("Deal value (USD)")} error={attempted && cents === null ? t(amountError) : undefined}>
+            <LabelledField label={t("Deal value (USD)")} error={attempted && amountValue.error ? t(amountMessages[amountValue.error]) : undefined}>
               <Input inputMode="decimal" dir="ltr" className="text-start" value={amount} placeholder="0.00" onChange={(event) => setAmount(event.currentTarget.value)} required />
             </LabelledField>
             <LabelledField label={t("Expected close")} error={dateError || undefined}>

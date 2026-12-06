@@ -38,6 +38,7 @@ type Row = Contact & { companyName: string; owner?: Member }
 
 /** A phone number stays as typed: the formula guard below would otherwise prefix "+1 …" with an apostrophe. */
 const phoneLike = /^\+?[\d\s().-]+$/
+const PHONE_COLUMN = 2
 
 function exportContacts(rows: Row[], t: Translate) {
   if (!rows.length) {
@@ -49,13 +50,14 @@ function exportContacts(rows: Row[], t: Translate) {
     row.name, row.email, row.phone ?? "", row.title, row.companyName, row.owner?.name ?? "",
     row.status, row.tags.join("; "), row.createdAt.slice(0, 10),
   ])
-  const cell = (value: string) => {
-    // Keep user-entered values as text in spreadsheet apps.
+  const cell = (value: string, column: number) => {
+    // Keep user-entered values as text in spreadsheet apps; only the Phone column may start with "+".
     const text = value.replace(/\r\n?/g, "\n")
-    return csvCell(/^\s*[=+@-]/.test(text) && !phoneLike.test(text) ? `'${text}` : text)
+    const phone = column === PHONE_COLUMN && phoneLike.test(text)
+    return csvCell(/^\s*[=+@-]/.test(text) && !phone ? `'${text}` : text)
   }
   const file = `larkspur-contacts-${rows.length}.csv`
-  downloadText(file, [header, ...values].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n")
+  downloadText(file, [header, ...values].map((row) => row.map((value, column) => cell(value, column)).join(",")).join("\r\n") + "\r\n")
   toaster.success(counted(t, rows.length, "Exported {count} contact", "Exported {count} contacts"), { description: file })
 }
 

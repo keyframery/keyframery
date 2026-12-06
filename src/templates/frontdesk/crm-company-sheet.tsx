@@ -24,10 +24,14 @@ export const companyStatuses = {
   customer: "Customer", prospect: "Prospect", former: "Former",
 } as const satisfies Record<Company["status"], Message>
 
+/** The specialty choice that reveals a field for a new one. */
+const OTHER = "__other"
+
 type CompanyFields = {
   name: string
   domain: string
   industry: string
+  newIndustry: string
   status: Company["status"]
   size: string
   ownerId: string
@@ -44,6 +48,7 @@ function fieldsFor(company: Company | undefined, ownerId: string): CompanyFields
     name: company?.name ?? "",
     domain: company?.domain ?? "",
     industry: company?.industry ?? "",
+    newIndustry: "",
     status: company?.status ?? "prospect",
     size: company && company.size > 0 ? String(company.size) : "",
     ownerId: company?.ownerId ?? ownerId,
@@ -69,6 +74,7 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
   const t = useT()
   const defaultOwner = me(state)?.id ?? ""
   const [form, setForm] = React.useState(() => fieldsFor(company, defaultOwner))
+  const specialties = React.useMemo(() => [...new Set(state.companies.map((row) => row.industry).filter(Boolean))].sort(), [state.companies])
   const [errors, setErrors] = React.useState<Partial<Record<"name" | "domain" | "industry" | "size" | "ownerId" | "submit", string>>>({})
 
   React.useEffect(() => {
@@ -79,7 +85,7 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
 
   const update = <K extends keyof CompanyFields>(key: K, value: CompanyFields[K]) => {
     setForm((previous) => ({ ...previous, [key]: value }))
-    setErrors((previous) => ({ ...previous, [key]: undefined, submit: undefined }))
+    setErrors((previous) => ({ ...previous, [key === "newIndustry" ? "industry" : key]: undefined, submit: undefined }))
   }
 
   const save = (event: React.FormEvent<HTMLFormElement>) => {
@@ -87,6 +93,7 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
     const name = form.name.trim()
     const domain = domainOf(form.domain)
     const size = form.size.trim() === "" ? 0 : Number(form.size.trim())
+    const industry = (form.industry === OTHER ? form.newIndustry : form.industry).trim()
     const next: typeof errors = {}
     if (!name) next.name = t("Enter the company's name.")
     else if (state.companies.some((row) => row.id !== company?.id && row.name.trim().toLowerCase() === name.toLowerCase())) {
@@ -96,7 +103,7 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
     else if (state.companies.some((row) => row.id !== company?.id && row.domain.toLowerCase() === domain)) {
       next.domain = t("Another company uses this domain.")
     }
-    if (!form.industry.trim()) next.industry = t("Choose a specialty.")
+    if (!industry) next.industry = t(form.industry === OTHER ? "Enter the new specialty." : "Choose a specialty.")
     if (!/^\d*$/.test(form.size.trim()) || !Number.isSafeInteger(size)) next.size = t("Enter a whole number of people.")
     if (!state.team.some((member) => member.id === form.ownerId)) next.ownerId = t("Choose a company owner.")
     setErrors(next)
@@ -105,7 +112,8 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
     const fields = {
       name,
       domain,
-      industry: form.industry.trim(),
+      // A new specialty reuses an existing one's spelling when only the case differs.
+      industry: specialties.find((value) => value.toLowerCase() === industry.toLowerCase()) ?? industry,
       status: form.status,
       size,
       ownerId: form.ownerId,
@@ -134,7 +142,6 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
 
   const heading = t(company ? "Edit company" : "Add company")
   const owners = state.team.filter((member) => member.status === "active" || member.id === form.ownerId)
-  const specialties = [...new Set([...state.companies.map((row) => row.industry), form.industry].filter(Boolean))].sort()
 
   return (
     <Drawer open={open} onOpenChange={(next) => { if (!next) onClose() }} side="end">
@@ -154,15 +161,20 @@ export function CompanySheet({ company, open, onClose, onCreate }: {
                 autoComplete="url" dir="ltr" className="text-start" required />
             </LabelledField>
             <div className="grid gap-4 sm:grid-cols-2">
-              <LabelledField label={t("Specialty")} error={errors.industry}>
+              <LabelledField label={t("Specialty")} error={form.industry === OTHER ? undefined : errors.industry}>
                 <Choice label={t("Specialty")} value={form.industry || null} placeholder={t("Choose a specialty")} onChange={(value) => update("industry", value)}
-                  options={specialties.map((value) => ({ value, label: value }))} />
+                  options={[...specialties.map((value) => ({ value, label: value })), { value: OTHER, label: t("Other…") }]} />
               </LabelledField>
               <LabelledField label={t("Status")}>
                 <Choice label={t("Status")} value={form.status} onChange={(value) => update("status", value as Company["status"])}
                   options={Object.entries(companyStatuses).map(([value, label]) => ({ value, label: t(label) }))} />
               </LabelledField>
             </div>
+            {form.industry === OTHER && (
+              <LabelledField name="newIndustry" label={t("New specialty")} error={errors.industry}>
+                <Input value={form.newIndustry} onChange={(event) => update("newIndustry", event.target.value)} autoFocus />
+              </LabelledField>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <LabelledField label={t("Owner")} error={errors.ownerId}>
                 <Choice label={t("Owner")} value={form.ownerId || null} onChange={(value) => update("ownerId", value)}
