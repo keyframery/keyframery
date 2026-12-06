@@ -140,9 +140,20 @@ export function WorkspaceMark({ size = "md" }: { size?: "sm" | "md" }) {
   )
 }
 
-export function PersonAvatar({ person, size = "sm" }: { person: { name: string; avatar?: string } | undefined; size?: "sm" | "md" | "lg" }) {
+const avatarAccents = ["#278775", "#4879b9", "#a0607c", "#ae732f", "#6766a0", "#508045"]
+
+function avatarAccent(id: string) {
+  let hash = 2166136261
+  for (const character of id) hash = Math.imul(hash ^ character.codePointAt(0)!, 16777619)
+  return avatarAccents[((hash ^ (hash >>> 16)) >>> 0) % avatarAccents.length]
+}
+
+export function PersonAvatar({ person, size = "sm" }: { person: { id?: string; name: string; avatar?: string } | undefined; size?: "sm" | "md" | "lg" }) {
+  const color = person ? avatarAccent(person.id || person.name) : undefined
   return (
-    <Avatar size={size}>
+    <Avatar size={size}
+      style={color ? { "--fd-avatar-accent": color } as React.CSSProperties : undefined}
+      className={color && "[--avatar-face:color-mix(in_oklab,var(--fd-avatar-accent)_17%,var(--card))] [--avatar-ink:color-mix(in_oklab,var(--fd-avatar-accent)_55%,var(--foreground))] dark:[--avatar-face:color-mix(in_oklab,var(--fd-avatar-accent)_25%,var(--card))] dark:[--avatar-ink:color-mix(in_oklab,var(--fd-avatar-accent)_40%,var(--foreground))]"}>
       {person?.avatar && <AvatarImage src={person.avatar} alt="" />}
       <AvatarFallback>{initials(person?.name ?? "")}</AvatarFallback>
     </Avatar>

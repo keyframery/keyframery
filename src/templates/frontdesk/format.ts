@@ -76,12 +76,12 @@ export function when(value: Iso | number, language: Language = "en") {
   return `${prefix.charAt(0).toLocaleUpperCase(locales[language])}${prefix.slice(1)}, ${time(value, language)}`
 }
 
-export const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter((part) => /^\p{Lu}/u.test(part))
-    .slice(0, 2)
-    .map((part) => part[0])
+export function initials(name: string) {
+  const words = name.split(/\s+/).filter((word) => /^\p{L}/u.test(word))
+  const capitals = words.filter((word) => /^\p{Lu}/u.test(word))
+  return (capitals.length >= 2 ? capitals : words).slice(0, 2)
+    .map((word) => Array.from(word)[0].toUpperCase())
     .join("")
+}
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`

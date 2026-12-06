@@ -7,12 +7,12 @@
 import { Bell, CalendarCheck, Check, ChevronDown, CircleCheck, ClipboardCheck, Clock3, Globe, MapPin, Plus } from "lucide-react"
 import type { CSSProperties, ReactNode } from "react"
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
 import { time } from "./format"
 import { useLanguage, useT, type Language, type Message } from "./i18n"
+import { PersonAvatar } from "./kit"
 
 const glyph = { size: 14, strokeWidth: 1.75, "aria-hidden": true } as const
 
@@ -32,21 +32,21 @@ export function Shot({ caption, className, children }: { caption: string; classN
 /* ------------------------------------------------------------------ the day view (hero) */
 
 type Visit = { start: number; minutes: number; patient: string; kind: Message; status?: "in" | "confirmed" | "reminded" | "online" }
-type Column = { name: string; role: Message; initials: string; tint: string; visits: Visit[] }
+type Column = { name: string; role: Message; tint: string; visits: Visit[] }
 
 const columns: Column[] = [
-  { name: "Dr. Ana Ruiz", role: "Family medicine", initials: "AR", tint: "oklch(.62 .1 177)", visits: [
+  { name: "Dr. Ana Ruiz", role: "Family medicine", tint: "oklch(.62 .1 177)", visits: [
     { start: 8 * 60, minutes: 30, patient: "Lena Moreau", kind: "Annual check-up", status: "in" },
     { start: 9 * 60, minutes: 45, patient: "Tomás Vidal", kind: "New patient consult", status: "online" },
     { start: 10 * 60 + 15, minutes: 30, patient: "Hana Sato", kind: "Follow-up", status: "confirmed" },
     { start: 11 * 60, minutes: 30, patient: "Ruth Adler", kind: "Follow-up" },
   ] },
-  { name: "Dr. Omar Haddad", role: "Pediatrics", initials: "OH", tint: "oklch(.62 .12 250)", visits: [
+  { name: "Dr. Omar Haddad", role: "Pediatrics", tint: "oklch(.62 .12 250)", visits: [
     { start: 8 * 60 + 30, minutes: 30, patient: "Noor Aziz", kind: "Vaccination", status: "in" },
     { start: 9 * 60 + 30, minutes: 45, patient: "Eli Park", kind: "Well-child visit", status: "reminded" },
     { start: 10 * 60 + 45, minutes: 30, patient: "Maya Brooks", kind: "Follow-up", status: "confirmed" },
   ] },
-  { name: "Priya Nair", role: "Physiotherapy", initials: "PN", tint: "oklch(.7 .12 70)", visits: [
+  { name: "Priya Nair", role: "Physiotherapy", tint: "oklch(.7 .12 70)", visits: [
     { start: 8 * 60, minutes: 60, patient: "Sam Okafor", kind: "Physio session", status: "in" },
     { start: 9 * 60 + 15, minutes: 60, patient: "Grace Liu", kind: "Physio session", status: "confirmed" },
     { start: 11 * 60, minutes: 60, patient: "Daniel Roy", kind: "Physio session", status: "reminded" },
@@ -88,7 +88,7 @@ export function DayViewShot() {
             <div className="border-b border-border" />
             {columns.map((column, index) => (
               <div key={column.name} className={cn("flex min-w-0 items-center gap-2 border-s border-b border-border px-2.5 py-2.5 sm:px-3", index === 2 && "hidden @min-[32rem]/shot:flex")}>
-                <Avatar size="sm" className="shrink-0"><AvatarFallback>{column.initials}</AvatarFallback></Avatar>
+                <PersonAvatar person={{ name: column.name.replace(/^Dr\. /, "") }} />
                 <span className="min-w-0">
                   <span className="block truncate text-[12px] font-semibold sm:text-[13px]">{column.name}</span>
                   <span className="block truncate text-[11px] text-muted-foreground sm:text-[12px]">{t(column.role)}</span>
