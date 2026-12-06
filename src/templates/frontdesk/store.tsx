@@ -385,13 +385,15 @@ function useActions(apply: Apply, get: () => State) {
         const issuedAt = nowIso()
         return invoice.create({
           ...original, id: undefined, number: nextInvoiceNumber(), issuedAt, dueAt: seed.iso(Date.parse(issuedAt) + 14 * seed.DAY), status: "draft",
-          paidAt: undefined, sentAt: undefined, voidedAt: undefined, lineItems: original.lineItems.map((row) => ({ ...row, id: newId("invoice-line") })),
+          paidAt: undefined, sentAt: undefined, sentTo: undefined, voidedAt: undefined, lineItems: original.lineItems.map((row) => ({ ...row, id: newId("invoice-line") })),
         }, "duplicate")
       },
-      sendInvoice(id: string) {
-        return invoice.save("send", id, (row) => {
+      sendInvoice(id: string, recipient?: string) {
+        return invoice.save("send", id, (row, state) => {
           if (row.status === "paid" || row.status === "void") throw new Error("Only unpaid invoices can be sent.")
-          return { ...row, status: Date.parse(row.dueAt) < seed.NOW ? "overdue" : "sent", sentAt: nowIso() }
+          const sentTo = recipient === undefined ? row.sentTo ?? state.contacts.find((contact) => contact.id === row.contactId)?.email : emailAddress(recipient)
+          if (recipient !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sentTo ?? "")) throw new Error("Enter a valid email address.")
+          return { ...row, status: row.dueAt.slice(0, 10) < seed.iso(seed.NOW).slice(0, 10) ? "overdue" : "sent", sentAt: nowIso(), sentTo }
         }, "Invoice sent")
       },
       markInvoicePaid(id: string) {

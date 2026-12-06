@@ -22,6 +22,7 @@ export type Invoice = {
   dueAt: Iso
   paidAt?: Iso
   sentAt?: Iso
+  sentTo?: string
   voidedAt?: Iso
   status: "draft" | "sent" | "overdue" | "paid" | "void"
   lineItems: InvoiceLine[]
