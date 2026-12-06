@@ -45,18 +45,19 @@
 {#snippet backToSignIn()}<AuthLink to="/sign-in">{t("Back to sign in")}</AuthLink>{/snippet}
 
 {#if sent}
+  {@const delivered = sent}
   <AuthFrame layouts title={t("Check your email")} footer={backToSignIn}>
     {#snippet description()}
       {t("If an account exists for this email, a reset link is on its way. It works for one hour.")}<br />
-      <bdi class="font-medium text-foreground">{sent.email}</bdi>
+      <bdi class="font-medium text-foreground">{delivered.email}</bdi>
     {/snippet}
     <!-- Demo aid: this reveals whether an account exists. Remove it when sending real email. -->
-    {#if sent.token}
+    {#if delivered.token}
       <div class="flex items-start gap-3 rounded-[12px] bg-muted/70 p-3.5 text-[13px]">
         <MailCheck size={18} strokeWidth={1.75} aria-hidden="true" class="mt-0.5 shrink-0 text-muted-foreground" />
         <span class="flex flex-col gap-2">
           <span class="text-muted-foreground">{t("Open the sample link to continue without email.")}</span>
-          <LinkButton size="sm" class="self-start" link={linkProps(router, authAddress(router, `/reset-password?token=${sent.token}`))}>
+          <LinkButton size="sm" class="self-start" link={linkProps(router, authAddress(router, `/reset-password?token=${delivered.token}`))}>
             {t("Open the reset link")}
           </LinkButton>
         </span>
