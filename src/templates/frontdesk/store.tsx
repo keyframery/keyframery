@@ -417,19 +417,29 @@ function useActions(apply: Apply, get: () => State) {
       createSubscription: subscription.create, updateSubscription: subscription.update, deleteSubscription: subscription.remove,
       changeSubscriptionPlan(id: string, planId: string, interval?: Subscription["interval"]) {
         return subscription.save("plan", id, (row, state) => {
+          if (row.status === "canceled") throw new Error("Canceled subscriptions cannot change plans.")
           const plan = requireRow(state.plans, planId, "Plan")
           const cycle = interval ?? row.interval
-          return { ...row, planId, interval: cycle, seats: Math.min(plan.seats, row.seats), mrr: cycle === "yearly" ? Math.round(plan.yearlyPrice / 12) : plan.price }
+          return { ...row, planId, interval: cycle, seats: Math.min(plan.seats, row.seats), mrr: seed.monthlyPlanRevenue(plan, cycle) }
         }, "Subscription plan changed")
       },
       pauseSubscription(id: string) {
-        return subscription.save("pause", id, (row) => ({ ...row, status: "paused" }), "Subscription paused")
+        return subscription.save("pause", id, (row) => {
+          if (row.status !== "active") throw new Error("Only active subscriptions can be paused.")
+          return { ...row, status: "paused" }
+        }, "Subscription paused")
       },
       resumeSubscription(id: string) {
-        return subscription.save("resume", id, (row) => ({ ...row, status: "active", endedAt: undefined }), "Subscription resumed")
+        return subscription.save("resume", id, (row) => {
+          if (row.status !== "paused") throw new Error("Only paused subscriptions can be resumed.")
+          return { ...row, status: "active", endedAt: undefined }
+        }, "Subscription resumed")
       },
       cancelSubscription(id: string) {
-        return subscription.save("cancel", id, (row) => ({ ...row, status: "canceled", endedAt: row.endedAt ?? nowIso() }), "Subscription canceled")
+        return subscription.save("cancel", id, (row) => {
+          if (row.status === "canceled") throw new Error("This subscription is already canceled.")
+          return { ...row, status: "canceled", endedAt: nowIso() }
+        }, "Subscription canceled")
       },
       setMrrHistory(history: seed.MrrMonth[]) {
         apply({ type: "mrr/history" }, (state) => ({ ...state, mrrHistory: [...history].sort((a, b) => a.month.localeCompare(b.month)) }), "billing:write")
