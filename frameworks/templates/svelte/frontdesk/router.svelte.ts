@@ -130,6 +130,7 @@ export function provideRouter(
   initialPath?: string,
   allowRoute?: (route: RouteDef) => boolean,
   writeHistory: WriteHistory = writeBrowserHistory,
+  readAgentEntry?: () => boolean,
 ): Router {
   const base = basePath.replace(/\/+$/, "")
   // A host that server-renders passes the address, so the first client render matches the server's.
@@ -195,7 +196,7 @@ export function provideRouter(
     get query() { return query },
     get match() { return match },
     get visits() { return visits },
-    get openedByAgent() { return openedByAgent },
+    get openedByAgent() { return readAgentEntry?.() ?? openedByAgent },
     routes,
     href,
     exists: (to) => !!resolve(routes, to.split("?")[0]),

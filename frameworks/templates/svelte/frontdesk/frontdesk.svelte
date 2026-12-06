@@ -20,20 +20,22 @@
   import Shell from "./shell.svelte"
   import { can, me, provideStore, toaster, type Appearance } from "./store.svelte"
 
-  let { basePath = "/admin", initialPath, askEndpoint = "/api/ask", siteUrl, writeHistory }: {
+  let { basePath = "/admin", initialPath, askEndpoint = "/api/ask", siteUrl, writeHistory, readAgentEntry }: {
     basePath?: string
     initialPath?: string
     askEndpoint?: string | null
     siteUrl?: string
     /** SvelteKit hosts pass a shallow-routing writer so their own history stays in step. */
     writeHistory?: WriteHistory
+    /** Read the agent marker from a host's page state when it wraps native history. */
+    readAgentEntry?: () => boolean
   } = $props()
 
   if (startAgent()) onDestroy(stopAgent)
   const store = provideStore()
   const allowRoute = (route: RouteDef) => !route.permission || can(store.state, route.permission)
   // A mount owns its base address and initial server URL for its lifetime.
-  const router = untrack(() => provideRouter(basePath, routes, initialPath, allowRoute, writeHistory))
+  const router = untrack(() => provideRouter(basePath, routes, initialPath, allowRoute, writeHistory, readAgentEntry))
 
   let route = $derived(router.match?.route)
   let publicPage = $derived(router.path === "/front" || router.path.startsWith("/front/"))
@@ -59,6 +61,7 @@
   let crumbs = $derived((route?.crumbs?.(ctx) ?? [{ label: title }]).map((crumb) => ({ ...crumb, label: translate(language, crumb.label) })))
   let seoPath = $derived(signedOut ? "/signed-out" : locked ? "/lock-screen" : denied ? "/errors/403" : router.path)
   let seo = $derived(siteUrl ? frontdeskSeo(seoPath, { siteUrl, basePath: router.basePath, lang: language }) : null)
+  let documentTitle = $derived(frontdeskPageTitle(seoPath, language))
   let view = $derived(route?.render(ctx))
   let jsonLd = $derived(seo?.jsonLd.map((block) => `<script type="application/ld+json">${serializeFrontdeskJsonLd(block)}</${"script"}>`).join("") ?? "")
 
@@ -97,6 +100,24 @@ html.dark[data-fd-accent] { --chart-1: var(--fd-accent); --ring: var(--fd-accent
 </script>
 
 <svelte:head>
+  <title>{documentTitle ?? `${title} · ${store.state.settings.name}`}</title>
+  {#if seo}
+    <meta name="description" content={seo.description} />
+    <link rel="canonical" href={seo.canonical} />
+    {#each Object.entries(seo.alternates) as [locale, href] (locale)}
+      <link rel="alternate" hreflang={locale} {href} />
+    {/each}
+    <meta property="og:title" content={seo.openGraph.title} />
+    <meta property="og:description" content={seo.openGraph.description} />
+    <meta property="og:url" content={seo.openGraph.url} />
+    <meta property="og:site_name" content={seo.openGraph.siteName} />
+    <meta property="og:locale" content={seo.openGraph.locale} />
+    {#each seo.openGraph.alternateLocale as locale (locale)}
+      <meta property="og:locale:alternate" content={locale} />
+    {/each}
+    <meta property="og:type" content={seo.openGraph.type} />
+  {/if}
+  <meta name="robots" content={seo?.robots ?? "noindex, nofollow"} />
   {@html styleTag}
   {@html jsonLd}
 </svelte:head>
@@ -131,7 +152,7 @@ html.dark[data-fd-accent] { --chart-1: var(--fd-accent); --ring: var(--fd-accent
 {/snippet}
 
 <Direction {dir} onDirChange={(next: Appearance["dir"]) => store.actions.setAppearance({ dir: next })} data-frontdesk="" lang={language} class="min-h-svh bg-background [font-family:var(--font-sans,ui-sans-serif,system-ui,sans-serif)] text-foreground antialiased">
-  <PageEffects {title} workspaceName={store.state.settings.name} documentTitle={frontdeskPageTitle(seoPath, language)} />
+  <PageEffects {title} workspaceName={store.state.settings.name} {documentTitle} />
   <AskSlot endpoint={publicPage ? null : askEndpoint}>
     <svelte:boundary onerror={(error) => console.error("Frontdesk page error:", error)}>
       {@render page()}
