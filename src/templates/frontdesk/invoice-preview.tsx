@@ -5,7 +5,7 @@ import { ArrowLeft, Download, Printer } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 import { ErrorPage } from "./errors"
-import { date, money } from "./format"
+import { date, decimal, money } from "./format"
 import { addressLines, invoicePdf, invoiceSummary } from "./invoice-pdf"
 import { icon, WorkspaceMark } from "./kit"
 import { invoiceStatuses, summaryLabel, usePeopleT } from "./people-strings"
@@ -134,7 +134,7 @@ export function InvoicePreviewPage({ id }: { id: string }) {
                   <span className="block font-semibold">{line.name}</span>
                   {line.description && <span className="text-xs text-zinc-600">{line.description}</span>}
                 </td>
-                <td className="px-1.5 py-2.5 text-end sm:px-3">{line.quantity}</td>
+                <td className="px-1.5 py-2.5 text-end sm:px-3">{decimal(line.quantity, readerLanguage)}</td>
                 <td className="px-1.5 py-2.5 text-end sm:px-3"><bdi>{money(line.price, readerLanguage)}</bdi></td>
                 <td className="py-2.5 pe-1.5 text-end font-medium sm:pe-3"><bdi>{money(Math.round(line.price * line.quantity), readerLanguage)}</bdi></td>
               </tr>
@@ -145,7 +145,7 @@ export function InvoicePreviewPage({ id }: { id: string }) {
         <dl className="mt-4 ms-auto grid max-w-64 gap-1.5 tabular-nums">
           {invoiceSummary(invoice).map(({ id, value }) => (
             <div className="flex justify-between gap-3 px-1.5 last:mt-1 last:border-t last:border-zinc-200 last:pt-2 last:font-semibold sm:px-3" key={id}>
-              <dt>{summaryLabel(t, id, invoice.taxRate)}</dt><dd><bdi dir="ltr">{money(value, readerLanguage)}</bdi></dd>
+              <dt>{summaryLabel(t, id, invoice.taxRate, readerLanguage)}</dt><dd><bdi dir="ltr">{money(value, readerLanguage)}</bdi></dd>
             </div>
           ))}
         </dl>

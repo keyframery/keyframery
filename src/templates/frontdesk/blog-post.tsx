@@ -24,9 +24,11 @@ import {
 } from "./blog-kit"
 import type { Post } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
+import { frontdeskEditorLabels } from "./editor-strings"
 import { ErrorPage } from "./errors"
+import { count, localeForLanguage, time } from "./format"
 import type { Message } from "./i18n"
-import { translate, useLanguage, useT } from "./i18n"
+import { translate, useLanguage, useListAnnouncement, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { can, toaster, useStore } from "./store"
@@ -49,9 +51,10 @@ export function PostPage({ id }: { id: string }) {
   const editable = can(state, "blog:write")
   const author = state.team.find((member) => member.id === post.authorId)
   const minutes = readingMinutes(post.body)
+  const scheduledDate = post.scheduledAt && `${format.date(post.scheduledAt)}, ${time(post.scheduledAt, t.language)} UTC`
   const when = post.publishedAt
     ? fill(t("Published {date}"), { date: format.date(post.publishedAt) })
-    : post.scheduledAt ? fill(t("Scheduled for {date}"), { date: `${format.date(post.scheduledAt)}, ${post.scheduledAt.slice(11, 16)} UTC` })
+    : scheduledDate ? fill(t("Scheduled for {date}"), { date: scheduledDate })
     : fill(t("Draft, edited {date}"), { date: format.date(post.updatedAt) })
 
   return (
@@ -97,7 +100,7 @@ export function PostPage({ id }: { id: string }) {
                 {author ? <span className="flex min-w-0 items-center gap-2"><PersonAvatar person={author} /><InlineLink to={`/profiles/user/${encodeURIComponent(author.id)}`}>{author.name}</InlineLink></span> : "—"}
               </Fact>
               {post.publishedAt && <Fact label={t("Published")}><bdi>{format.date(post.publishedAt)}</bdi></Fact>}
-              {post.scheduledAt && <Fact label={t("Goes live")}><bdi>{format.date(post.scheduledAt)}, {post.scheduledAt.slice(11, 16)} UTC</bdi></Fact>}
+              {scheduledDate && <Fact label={t("Goes live")}><bdi>{scheduledDate}</bdi></Fact>}
               <Fact label={t("Created")}><bdi>{format.date(post.createdAt)}</bdi></Fact>
               <Fact label={t("Updated")}><bdi>{format.date(post.updatedAt)}</bdi></Fact>
             </Facts>
@@ -141,6 +144,7 @@ function PostBody({ html }: { html: string }) {
   return (
     <RichTextEditor
       readOnly dir={state.appearance.dir} label={t("Post body")} format="html" value={html} layout="document" headingLevels={POST_HEADINGS}
+      locale={localeForLanguage(t.language)} labels={frontdeskEditorLabels(t.language)}
       className="border-0! [--rich-text-editor-surface:transparent] [--rich-text-editor-measure:68ch]"
     >
       <RichTextEditorViewport className="p-0! wrap-anywhere">
@@ -178,6 +182,7 @@ export function PostEditorPage({ id }: { id?: string }) {
   const { state, actions } = useStore()
   const router = useRouter()
   const t = useT()
+  const announcement = useListAnnouncement()
   const language = useLanguage()
   const post = id ? state.posts.find((row) => row.id === id) : undefined
   const [draft, setDraft] = React.useState<PostDraft>(() => post
@@ -265,14 +270,14 @@ export function PostEditorPage({ id }: { id?: string }) {
                 <Input name="slug" value={draft.slug} aria-invalid={!!errors.slug} onChange={(event) => { setSlugTouched(true); set("slug", slugify(event.target.value) + (event.target.value.endsWith("-") ? "-" : "")) }} dir="ltr" />
               </div>
             </LabelledField>
-            <LabelledField label={t("Excerpt")} name="excerpt" error={errors.excerpt} hint={fill(t("{count} of 200 characters. Shown in lists and search results."), { count: draft.excerpt.trim().length })}>
+            <LabelledField label={t("Excerpt")} name="excerpt" error={errors.excerpt} hint={fill(t("{count} of 200 characters. Shown in lists and search results."), { count: count(draft.excerpt.trim().length, language) })}>
               <Textarea name="excerpt" rows={2} value={draft.excerpt} onChange={(event) => set("excerpt", event.target.value)} dir="auto" />
             </LabelledField>
             <div className="flex min-w-0 flex-col gap-1.5" data-invalid={errors.body ? "" : undefined}>
               <div id="post-body-label" className="text-[13px] font-medium">{t("Body")}</div>
               <RichTextEditor
                 label={t("Body")}
-                locale={language}
+                locale={localeForLanguage(language)}
                 dir={state.appearance.dir}
                 layout="document"
                 format="html"
@@ -280,7 +285,7 @@ export function PostEditorPage({ id }: { id?: string }) {
                 defaultValue={draft.body}
                 onValueChange={(value) => { if (typeof value === "string") set("body", value) }}
                 counts="words"
-                labels={{ emptyDocument: t("Write the post…") }}
+                labels={frontdeskEditorLabels(language, { emptyDocument: t("Write the post…") })}
                 invalid={!!errors.body}
                 describedBy={errors.body ? "post-body-error" : undefined}
                 className="[--rich-text-editor-body-size:0.9375rem] [--rich-text-editor-min-height:22rem] [--rich-text-editor-inset:1.25rem]"
@@ -300,7 +305,7 @@ export function PostEditorPage({ id }: { id?: string }) {
               </p>
               <div className="flex flex-col gap-2">
                 <span className="font-medium">{t("Topics")}</span>
-                <Combobox<string, true> multiple value={draft.tags} onValueChange={(value) => set("tags", value ?? [])} items={topics} autoHighlight>
+                <Combobox<string, true> announcement={announcement} multiple value={draft.tags} onValueChange={(value) => set("tags", value ?? [])} items={topics} autoHighlight>
                   <ComboboxControl>
                     <ComboboxChips>
                       {draft.tags.map((tag) => {

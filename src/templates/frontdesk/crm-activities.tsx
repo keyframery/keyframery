@@ -13,12 +13,12 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Timeline, TimelineConnector, TimelineDescription, TimelineItem, TimelineMarker, TimelineTime, TimelineTitle } from "@/components/ui/timeline"
 
-import { CrmDatePicker } from "./crm-fields"
-import { crmNow } from "./crm-values"
 import { counted, fill, type Translate } from "./crm-strings"
+import { asciiDigits, crmNow } from "./crm-values"
 import { NOW, type Activity } from "./data"
+import { FrontdeskDatePicker } from "./date-picker"
 import { ErrorPage } from "./errors"
-import { date, when } from "./format"
+import { count, date, when } from "./format"
 import { useLanguage, useT, type Message } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { useRouter, type RouteDef } from "./router"
@@ -166,7 +166,7 @@ function ActivityPage({ id }: { id: string }) {
                 [t("Company"), company?.name, company && recordUrl("companies", company.id)],
                 [t("Contact"), contact?.name, contact && recordUrl("contacts", contact.id)],
                 [t("Deal"), deal?.name, deal && recordUrl("deals", deal.id)],
-                ...(activity.duration ? [[t("Duration"), fill(t("{minutes} min"), { minutes: activity.duration }), undefined]] : []),
+                ...(activity.duration ? [[t("Duration"), fill(t("{minutes} min"), { minutes: count(activity.duration, readerLanguage) }), undefined]] : []),
               ].map(([label, value, to]) => (
                 <div key={label} className="grid grid-cols-[minmax(5rem,1fr)_minmax(0,2fr)] items-baseline gap-2 py-2.5 first:pt-0 last:pb-0">
                   <dt className="text-muted-foreground">{label}</dt>
@@ -205,7 +205,7 @@ function ActivityDialog({ close }: { close: () => void }) {
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const next: typeof errors = {}
-    const duration = type !== "note" && minutes.trim() !== "" ? Number(minutes) : undefined
+    const duration = type !== "note" && minutes.trim() !== "" ? Number(asciiDigits(minutes)) : undefined
     if (!title.trim()) next.title = t("Enter a title.")
     if (!day || !Number.isFinite(Date.parse(day)) || event.currentTarget.querySelector("input:invalid")) {
       next.day = t("Enter a valid activity date.")
@@ -244,7 +244,7 @@ function ActivityDialog({ close }: { close: () => void }) {
         <form noValidate onSubmit={submit} className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <LabelledField label={t("Type")}><Choice label={t("Type")} value={type} options={kindsIn(t)} onChange={(value) => setType(value as Activity["type"])} /></LabelledField>
-            <LabelledField label={t("Activity date")} error={errors.day}><CrmDatePicker label={t("Activity date")} value={day} onChange={setDay} /></LabelledField>
+            <LabelledField label={t("Activity date")} error={errors.day}><FrontdeskDatePicker label={t("Activity date")} value={day} onChange={setDay} /></LabelledField>
           </div>
           <LabelledField label={t("Title")} error={errors.title}><Input value={title} onChange={(event) => setTitle(event.target.value)} autoFocus maxLength={140} /></LabelledField>
           <LabelledField label={t("Notes")}><Textarea rows={3} value={body} onChange={(event) => setBody(event.target.value)} placeholder={t("What happened and what comes next?")} /></LabelledField>

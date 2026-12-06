@@ -427,7 +427,7 @@ function Header({ crumbs }: { crumbs: Crumb[] }) {
           </Button>
         ) : <SidebarTrigger aria-label={t("Toggle the sidebar")} render={<ButtonPart />} className="rtl:[&_svg]:-scale-x-100" />}
         <Separator orientation="vertical" className="mx-1 h-4 self-center" />
-        <Breadcrumb className="min-w-0 flex-1">
+        <Breadcrumb aria-label={t("Breadcrumb")} className="min-w-0 flex-1">
           <BreadcrumbList className="flex-nowrap">
             <BreadcrumbItem className="hidden min-w-0 sm:inline-flex">
               <BreadcrumbLink {...linkProps(router, "/")} className="truncate">

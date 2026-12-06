@@ -7,7 +7,8 @@ import type { ReactNode } from "react"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
-import { translate, useLanguage } from "./i18n"
+import { team as seededTeam } from "./data/workspace"
+import { translate, useLanguage, type Language } from "./i18n"
 
 /** A record's facts as label and value rows. */
 export function Facts({ children, className }: { children: ReactNode; className?: string }) {
@@ -50,6 +51,11 @@ export function Quiet({ children }: { children: ReactNode }) {
 }
 
 /** Translates sample data (a department, a role, an industry) when the dictionary has it, and keeps it as written otherwise. */
+/** A member's job title in the reader's language when it is still the sample one; a title someone typed shows as written. */
+export function memberTitle(member: { id: string; title: string }, language: Language) {
+  return seededTeam.some((seed) => seed.id === member.id && seed.title === member.title) ? translate(language, member.title) : member.title
+}
+
 export function useDataText() {
   const language = useLanguage()
   return (text: string) => translate(language, text)

@@ -6,6 +6,8 @@ import type { AskPermission, startAgent } from "./agent"
 import type { AskError, AskMetadata } from "./ask-contract"
 import { playExample } from "./ask-example"
 import { askConfig } from "./ask-config"
+import { counted } from "./format"
+import { translate, useLanguage, useT } from "./i18n"
 
 export const unavailableMessage = "Live Ask is unavailable right now."
 
@@ -119,6 +121,8 @@ function Challenge({ endpoint, siteKey, onResult }: { endpoint: string; siteKey:
 
 /** Hosted verification is independent of the app's bridge and sample store. */
 export function AskAccessProvider({ endpoint, open, children }: AskAccessProps) {
+  const t = useT()
+  const language = useLanguage()
   const [availability, setAvailability] = React.useState<AskAvailability>()
   const [attempt, setAttempt] = React.useState(0)
   const refresh = React.useCallback(() => {
@@ -151,24 +155,28 @@ export function AskAccessProvider({ endpoint, open, children }: AskAccessProps) 
   return children({
     enabled: endpoint !== null,
     status,
-    waitMessage: "Verifying access…",
+    waitMessage: t("Verifying access…"),
     controls: challenge,
     describeError(problem) {
       const error = problem as Partial<AskError> | undefined
       if (error?.code === "verification") {
         refresh()
-        return "Please verify access and try again."
+        return t("Please verify access and try again.")
       }
-      if (error?.code === "limit" && error.reason === "daily") return "You’ve used today’s Ask tries."
-      if (error?.code === "limit" && error.reason !== "task") return "Ask has reached its limit for now."
+      if (error?.code === "limit" && error.reason === "daily") return t("You’ve used today’s Ask tries.")
+      if (error?.code === "limit" && error.reason !== "task") return t("Ask has reached its limit for now.")
     },
     footer(metadata, problem) {
       const error = problem as Partial<AskError> | undefined
       const last = metadata.findLast((item) => item?.remainingTries !== undefined)
       const remaining = error?.reason === "daily" ? 0 : last?.remainingTries ?? availability?.remainingTries
       if (remaining === undefined || remaining > 3) return
-      return <p className="text-[12px] text-muted-foreground">{remaining} {remaining === 1 ? "try" : "tries"} left today</p>
+      return <p className="text-[12px] text-muted-foreground">{counted(t, remaining, "{count} try left today", "{count} tries left today")}</p>
     },
-    example: { label: "Watch a recorded example", request: askConfig.suggestions[2].text, run: playExample },
+    example: {
+      label: t("Watch a recorded example"),
+      request: translate(language, askConfig.suggestions[2].text),
+      run: async (...args) => translate(language, await playExample(...args, t("Overview"))),
+    },
   })
 }

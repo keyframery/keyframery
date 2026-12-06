@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { NOW, type BillingReceipt, type PaymentMethod } from "./data"
 import { useFileSize } from "./files-strings"
-import { date, money } from "./format"
+import { count, date, localeForLanguage, money } from "./format"
 import { translate, useT } from "./i18n"
 import { csvCell, downloadText, icon, LabelledField } from "./kit"
 import { RemovalDialog } from "./settings-kit"
@@ -63,14 +63,14 @@ export function BillingSettings() {
             </CardAction>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Meter value={Math.min(state.team.length, plan.seats)} max={plan.seats} aria-label={t("Team seats")} className="flex flex-col gap-2">
+            <Meter value={Math.min(state.team.length, plan.seats)} max={plan.seats} aria-label={t("Team seats")} locale={localeForLanguage(language)} getValueLabel={() => `${count(state.team.length, language)} / ${count(plan.seats, language)}`} className="flex flex-col gap-2">
               <span className="flex w-full items-baseline justify-between gap-2">
                 <span className="font-medium">{t("Team seats")}</span>
-                <span className="text-xs text-muted-foreground tabular-nums" dir="ltr">{state.team.length} / {plan.seats}</span>
+                <span className="text-xs text-muted-foreground tabular-nums" dir="ltr">{count(state.team.length, language)} / {count(plan.seats, language)}</span>
               </span>
               <MeterTrack><MeterIndicator /></MeterTrack>
             </Meter>
-            <Meter value={Math.min(storage, quota)} max={quota} aria-label={t("Storage allowance")} aria-valuetext={`${size(storage)} / ${size(quota)}`} className="flex flex-col gap-2">
+            <Meter value={Math.min(storage, quota)} max={quota} aria-label={t("Storage allowance")} locale={localeForLanguage(language)} getValueLabel={() => `${size(storage)} / ${size(quota)}`} className="flex flex-col gap-2">
               <span className="flex w-full items-baseline justify-between gap-2">
                 <span className="font-medium">{t("Storage allowance")}</span>
                 <span className="text-xs text-muted-foreground tabular-nums"><bdi>{size(storage)}</bdi> / <bdi>{size(quota)}</bdi></span>
@@ -100,7 +100,7 @@ export function BillingSettings() {
                       <bdi>{method.brand} ···· {method.last4}</bdi>
                       {method.primary && <Badge variant="outline">{t("Default")}</Badge>}
                     </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{t("Expires {date}").replace("{date}", method.expiry)}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{t("Expires {date}").replace("{date}", method.expiry.replace(/[0-9]/g, (digit) => count(Number(digit), language)))}</p>
                   </div>
                 </div>
                 {writable && (
@@ -267,7 +267,7 @@ function CardDialog({ onClose }: { onClose: () => void }) {
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             {field("number", t("Card number"), "4242 4242 4242 4242", 24, "col-span-2")}
-            {field("expiry", t("Expiry"), "MM/YY", 7)}
+            {field("expiry", t("Expiry"), t("MM/YY"), 7)}
             {field("cvc", t("Security code"), "123", 4)}
           </div>
           <DialogFooter>

@@ -10,7 +10,7 @@ import type { CSSProperties, ReactNode } from "react"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
-import { time } from "./format"
+import { count, fill, time } from "./format"
 import { useLanguage, useT, type Language, type Message } from "./i18n"
 import { PersonAvatar } from "./kit"
 
@@ -173,9 +173,10 @@ const panel = "rounded-[14px] border border-border bg-card p-3.5 shadow-[0_1px_2
 
 export function BookingShot() {
   const t = useT()
-  const services: [Message, string, boolean][] = [["New patient consult", "45", true], ["Follow-up", "20", false], ["Physio session", "60", false]]
+  const language = t.language
+  const services: [Message, number, boolean][] = [["New patient consult", 45, true], ["Follow-up", 20, false], ["Physio session", 60, false]]
   const days: [Message, number][] = [["Mon", 7], ["Tue", 8], ["Wed", 9], ["Thu", 10], ["Fri", 11]]
-  const slots = ["8:15", "9:00", "9:45", "10:30", "13:15", "14:00"]
+  const slots = [8 * 60 + 15, 9 * 60, 9 * 60 + 45, 10 * 60 + 30, 13 * 60 + 15, 14 * 60]
   return (
     <Shot caption={t("Larkspur's booking page: a patient picks a visit type, a day and a time.")}>
       <div className={cn(panel, "flex flex-col gap-3.5")}>
@@ -189,7 +190,7 @@ export function BookingShot() {
                 </span>
                 {t(name)}
               </span>
-              <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{t("{count} min").replace("{count}", minutes)}</span>
+              <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{fill(t("{count} min"), { count: count(minutes, language) })}</span>
             </span>
           ))}
         </div>
@@ -197,15 +198,15 @@ export function BookingShot() {
           {days.map(([name, day]) => (
             <span key={day} className={cn("flex flex-col items-center rounded-[10px] py-1.5", day === 8 ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
               <span className={cn("text-[11px]", day === 8 ? "opacity-80" : "text-muted-foreground")}>{t(name)}</span>
-              <span className="text-[14px] font-semibold tabular-nums">{day}</span>
+              <span className="text-[14px] font-semibold tabular-nums">{count(day, language)}</span>
             </span>
           ))}
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {slots.map((slot) => (
             <span key={slot} dir="ltr" className={cn("rounded-[9px] border py-1.5 text-center text-[12px] font-medium tabular-nums",
-              slot === "9:00" ? "border-[color:var(--fd-swatch,oklch(.56_.11_177))] bg-[color-mix(in_oklab,var(--fd-swatch,oklch(.56_.11_177))_12%,var(--card))] text-foreground" : "border-border")}>
-              {slot}
+              slot === 9 * 60 ? "border-[color:var(--fd-swatch,oklch(.56_.11_177))] bg-[color-mix(in_oklab,var(--fd-swatch,oklch(.56_.11_177))_12%,var(--card))] text-foreground" : "border-border")}>
+              {clock(slot, language).replace(/^[0٠]/, "")}
             </span>
           ))}
         </div>
@@ -228,7 +229,7 @@ export function ReminderShot() {
         <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
           <span className="min-w-0">
             <span className="block truncate text-[13px] font-semibold">Tomás Vidal</span>
-            <span className="block truncate text-[12px] text-muted-foreground">{t("New patient consult")} · <bdi dir="ltr">9:00</bdi></span>
+            <span className="block truncate text-[12px] text-muted-foreground">{t("New patient consult")} · <bdi dir="ltr">{clock(9 * 60, t.language).replace(/^[0٠]/, "")}</bdi></span>
           </span>
           <Badge variant="success" className="shrink-0">{t("Confirmed")}</Badge>
         </div>
@@ -259,7 +260,7 @@ export function IntakeShot() {
       <div className={cn(panel, "flex flex-col gap-3")}>
         <div className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold"><ClipboardCheck {...glyph} className="shrink-0 text-muted-foreground" />{t("Intake before the visit")}</span>
-          <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{t("{done} of {total}").replace("{done}", "3").replace("{total}", "4")}</span>
+          <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">{fill(t("{done} of {total}"), { done: count(3, t.language), total: count(items.length, t.language) })}</span>
         </div>
         <span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full w-3/4 rounded-full bg-[color:var(--fd-swatch,oklch(.56_.11_177))]" /></span>
         <ul className="grid gap-1.5">
@@ -293,7 +294,7 @@ export function LocationsShot() {
             <li key={name} className="grid gap-1.5">
               <span className="flex items-baseline justify-between gap-3 text-[13px]">
                 <span className="flex items-center gap-2"><MapPin {...glyph} className="text-muted-foreground" />{t(name)}</span>
-                <span className="text-[12px] text-muted-foreground tabular-nums" dir="ltr">{booked} / {total}</span>
+                <span className="text-[12px] text-muted-foreground tabular-nums" dir="ltr">{count(booked, t.language)} / {count(total, t.language)}</span>
               </span>
               <span className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <span className="block h-full rounded-full bg-foreground/75" style={{ width: `${(booked / total) * 100}%` }} />

@@ -1,16 +1,18 @@
 "use client"
 
 import { ArrowUpRight, type LucideIcon } from "lucide-react"
-import type { ReactNode } from "react"
+import { Children, cloneElement, Fragment, isValidElement, type ComponentProps, type ReactNode } from "react"
 
+import { ChartPoint, ChartPoints, ChartTooltipItem, ChartTooltipLabel, ChartTooltipTotal, Roll as ChartRoll } from "@/components/primitives/chart"
+import { SparklinePoints } from "@/components/primitives/sparkline"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Chart, ChartCenter, ChartLegend, ChartMarks, ChartPlot, ChartTooltip, type ChartConfig, type ChartProps } from "@/components/ui/chart"
+import { Chart, ChartCenter, ChartCursor, ChartGrid, ChartLegend, ChartMarks, ChartPlot, ChartTooltip, ChartXAxis, ChartYAxis, type ChartConfig, type ChartProps } from "@/components/ui/chart"
 import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@/components/ui/meter"
-import { Sparkline } from "@/components/ui/sparkline"
+import { Sparkline, SparklinePlot } from "@/components/ui/sparkline"
 import { Roll, Stat, StatChart, StatComparison, StatDelta, StatGroup, StatIcon, StatLabel, StatValue } from "@/components/ui/stat"
 
-import { localeForLanguage } from "./format"
+import { fill, localeForLanguage } from "./format"
 import { useT } from "./i18n"
 import { icon, InlineLink } from "./kit"
 import { linkProps, useRouter } from "./router"
@@ -40,6 +42,7 @@ export function useDashboardFormat() {
     return (value: string | number) => formatter.format(new Date(value))
   }
   return {
+    locale,
     number: format(),
     compact: compactFormat(),
     money: (cents: number) => money(cents / 100),
@@ -87,7 +90,7 @@ export function Metrics({ label, items }: { label: string; items: Metric[] }) {
           {item.comparison && <StatComparison className="whitespace-normal">{item.comparison}</StatComparison>}
           {item.series && (
             <StatChart>
-              <Sparkline type={item.series.type ?? "area"} data={item.series.data} labels={item.series.labels} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} />
+              <DashboardSparkline series={item.series} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} />
             </StatChart>
           )}
         </Stat>
@@ -134,8 +137,85 @@ export function NoRecords({ children }: { children: ReactNode }) {
   return <p className="py-4 text-[13px] text-muted-foreground">{children}</p>
 }
 
+/* Both plot components append their keyboard layer. Keep it and supply its label through the part props. */
+type PlotPart = { children?: ReactNode; "aria-label"?: string; render?: (props: ComponentProps<"div">) => ReactNode }
+
+function labelPlotPoints(
+  children: ReactNode,
+  part: typeof ChartPoints | typeof SparklinePoints,
+  label: string,
+  formatShare?: (value: number) => string,
+): ReactNode {
+  return Children.map(children, (child) => {
+    if (!isValidElement<PlotPart>(child)) return child
+    if (child.type === Fragment) return cloneElement(child, undefined, labelPlotPoints(child.props.children, part, label, formatShare))
+    if (child.type !== part) return child
+    if (!formatShare) return cloneElement(child, { "aria-label": label })
+    return cloneElement(child, {
+      "aria-label": label,
+      render: ({ children, ...props }) => (
+        <div {...props}>
+          {Children.map(children, (point) => (
+            isValidElement<PlotPart>(point) && point.type === ChartPoint ? cloneElement(point, {
+              render: (attrs) => <div {...attrs} aria-label={attrs["aria-label"]?.replace(/([0-9.]+)%$/, (_, value: string) => formatShare(Number(value) / 100))} />,
+            }) : point
+          ))}
+        </div>
+      ),
+    })
+  })
+}
+
+function DashboardSparkline({ series, label, formatValue, downIsGood }: {
+  series: NonNullable<Metric["series"]>
+  label: string
+  formatValue: Metric["format"]
+  downIsGood?: boolean
+}) {
+  const t = useT()
+  const { percent } = useDashboardFormat()
+  return (
+    <Sparkline type={series.type ?? "area"} data={series.data} labels={series.labels} label={label} aria-label={label} formatValue={formatValue} downIsGood={downIsGood}>
+      {({ trend, change, empty }) => {
+        const detail = empty ? t("No data in this period.") : trend === "flat" ? t("No change")
+          : fill(t(trend === "up" ? "Up {percent}" : "Down {percent}"), { percent: percent(Math.abs(change)) })
+        return <SparklinePlot render={({ children, ...props }) => (
+          <div {...props}>{labelPlotPoints(children, SparklinePoints, `${label} · ${detail}`)}</div>
+        )} />
+      }}
+    </Sparkline>
+  )
+}
+
+export function DashboardChartPlot(props: ComponentProps<typeof ChartPlot>) {
+  const t = useT()
+  const { percent } = useDashboardFormat()
+  return <ChartPlot {...props} render={({ children, ...plotProps }) => (
+    <div {...plotProps}>{labelPlotPoints(children, ChartPoints, t("Data points"), t.language === "en" ? undefined : percent)}</div>
+  )} />
+}
+
+export function DashboardChartTooltip() {
+  const t = useT()
+  return (
+    <ChartTooltip>
+      {({ title, rows, total }) => <>
+        {title && <ChartTooltipLabel>{title}</ChartTooltipLabel>}
+        {rows.map((row) => (
+          <ChartTooltipItem key={row.key} value={row.key}>
+            <span data-indicator="" />
+            <span>{row.label}</span>
+            <ChartRoll text={row.text} />
+          </ChartTooltipItem>
+        ))}
+        {total && <ChartTooltipTotal><span>{t("Total")}</span><ChartRoll text={total.text} /></ChartTooltipTotal>}
+      </>}
+    </ChartTooltip>
+  )
+}
+
 /* Chart measures its plot and thins the labels at narrow widths. */
-export function SeriesChart({ title, data = [], formatTick, ...props }: ChartProps & { title: string }) {
+export function SeriesChart({ title, data = [], formatTick, categoryKey = "period", config, children, ...props }: ChartProps & { title: string }) {
   const t = useT()
   const { compact } = useDashboardFormat()
   if (data.length === 0) return <NoRecords>{t("No data in this period.")}</NoRecords>
@@ -143,12 +223,25 @@ export function SeriesChart({ title, data = [], formatTick, ...props }: ChartPro
     <Chart
       aria-label={title}
       dir="ltr"
-      categoryKey="period"
+      categoryKey={categoryKey}
+      config={{ ...config, [categoryKey]: config?.[categoryKey] ?? { label: t(categoryKey === "period" ? "Reporting period" : "Category") } }}
       className="[--chart-height:14rem] sm:[--chart-height:18rem]"
       data={data}
       formatTick={formatTick ?? compact}
       {...props}
-    />
+    >
+      {children ?? (({ series }) => <>
+        {series.length > 1 && <ChartLegend aria-label={t("Series")} />}
+        <ChartYAxis />
+        <DashboardChartPlot>
+          <ChartGrid />
+          <ChartCursor />
+          <ChartMarks />
+          <DashboardChartTooltip />
+        </DashboardChartPlot>
+        <ChartXAxis />
+      </>)}
+    </Chart>
   )
 }
 
@@ -161,14 +254,14 @@ export function RankedList({ items, total, format, top = 6 }: {
   top?: number
 }) {
   const t = useT()
-  const { number, percent } = useDashboardFormat()
+  const { number, percent, locale } = useDashboardFormat()
   const visible = items.slice(0, top)
   if (visible.length === 0) return <NoRecords>{t("No data in this period.")}</NoRecords>
   return (
     <ul className="flex flex-col gap-4">
       {visible.map(({ label, value }) => (
         <li key={label}>
-          <Meter value={value} max={Math.max(1, total, value)} aria-label={label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+          <Meter value={value} max={Math.max(1, total, value)} aria-label={label} locale={locale} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
             <MeterLabel className="truncate text-[13px] font-medium" title={label}><bdi>{label}</bdi></MeterLabel>
             <div className="flex items-baseline gap-2 text-[12px] tabular-nums">
               <span className="text-muted-foreground">{(format ?? number)(value)}</span>
@@ -191,18 +284,18 @@ export function MixChart({ title, items, format }: {
   const { number } = useDashboardFormat()
   const slices = items.filter(({ value }) => value > 0)
   if (!slices.length) return <NoRecords>{t("No data in this period.")}</NoRecords>
-  const config: ChartConfig = { value: { label: title } }
+  const config: ChartConfig = { label: { label: t("Category") }, value: { label: title } }
   for (const [index, item] of slices.entries()) {
     config[item.label] = { label: item.label, color: `var(--chart-${index % 5 + 1})` }
   }
   return (
     <Chart aria-label={title} type="donut" data={slices.map((item) => ({ ...item }))} config={config} categoryKey="label" formatValue={format ?? number} className="[--chart-height:13rem]">
-      <ChartLegend />
-      <ChartPlot>
+      <ChartLegend aria-label={t("Series")} />
+      <DashboardChartPlot>
         <ChartMarks />
         <ChartCenter dir="ltr">{(point) => <><Roll text={point.text} /><span dir="auto">{point.label ?? t("Total")}</span></>}</ChartCenter>
-        <ChartTooltip />
-      </ChartPlot>
+        <DashboardChartTooltip />
+      </DashboardChartPlot>
     </Chart>
   )
 }

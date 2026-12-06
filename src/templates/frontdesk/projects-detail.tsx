@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 
 import type { Project, Task, WorkspaceFile } from "./data"
 import { ErrorPage } from "./errors"
-import { localeForLanguage } from "./format"
+import { count, localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PeopleStack, PersonAvatar } from "./kit"
 import { ProjectDate, projectPath, ProjectProgress, ProjectStatus } from "./projects-kit"
@@ -31,6 +31,7 @@ const taskStatuses = { backlog: "Backlog", todo: "To do", "in-progress": "In pro
 function ProjectOverview({ project, tasks, files, state, showTasks }: { project: Project; tasks: Task[]; files: WorkspaceFile[]; state: State; showTasks: boolean }) {
   const t = useProjectsT()
   const ui = useT()
+  const language = useLanguage()
   const router = useRouter()
   const lead = state.team.find(({ id }) => id === project.leadId)
   const activity = useActivity(project, tasks, files).slice(0, 4)
@@ -69,11 +70,11 @@ function ProjectOverview({ project, tasks, files, state, showTasks }: { project:
             <dl className="grid grid-cols-2 gap-4 border-t border-border pt-4">
               <div className="space-y-1">
                 <dt className="text-xs text-muted-foreground">{t("Done")}</dt>
-                <dd className="text-xl font-semibold tabular-nums">{tasks.filter(({ status }) => status === "done").length}</dd>
+                <dd className="text-xl font-semibold tabular-nums">{count(tasks.filter(({ status }) => status === "done").length, language)}</dd>
               </div>
               <div className="space-y-1">
                 <dt className="text-xs text-muted-foreground">{ui("Total")}</dt>
-                <dd className="text-xl font-semibold tabular-nums">{tasks.length}</dd>
+                <dd className="text-xl font-semibold tabular-nums">{count(tasks.length, language)}</dd>
               </div>
             </dl>
           </CardContent>

@@ -1,0 +1,118 @@
+import { calendars as sampleCalendars } from "./data/apps"
+import type { Language } from "./data"
+import { count, fill, localeForLanguage } from "./format"
+
+const calendarStrings = {
+  "Personal": ["Personal", "شخصي"],
+  "Larkspur team": ["Equipo de Larkspur", "فريق Larkspur"],
+  "Clinic calls": ["Llamadas con clínicas", "مكالمات العيادات"],
+  "Schedule clinic calls and team events.": ["Programa llamadas con clínicas y eventos del equipo.", "جدول مكالمات العيادات وفعاليات الفريق."],
+  "Calendars": ["Calendarios", "التقاويم"],
+  "All calendars": ["Todos los calendarios", "جميع التقاويم"],
+  "more": ["más", "أخرى"],
+  "Open day view for {date}, {count} more event": ["Abrir la vista del {date}, {count} evento más", "عرض يوم {date}، فعالية أخرى ({count})"],
+  "Open day view for {date}, {count} more events": ["Abrir la vista del {date}, {count} eventos más", "عرض يوم {date}، فعاليات أخرى ({count})"],
+  "Upcoming": ["Próximos eventos", "الفعاليات القادمة"],
+  "No upcoming events.": ["No hay próximos eventos.", "لا توجد فعاليات قادمة."],
+  "Show in calendar": ["Ver en el calendario", "عرض في التقويم"],
+  "Details": ["Detalles", "التفاصيل"],
+  "Attendees": ["Asistentes", "الحاضرون"],
+  "No attendees.": ["No hay asistentes.", "لا يوجد حاضرون."],
+  "Calendar": ["Calendario", "التقويم"],
+  "Unassigned": ["Sin asignar", "غير محدد"],
+  "Event calendar": ["Calendario de eventos", "تقويم الفعاليات"],
+  "Schedule": ["Calendario", "الجدول"],
+  "New event": ["Nuevo evento", "فعالية جديدة"],
+  "Edit event": ["Editar evento", "تعديل الفعالية"],
+  "Today": ["Hoy", "اليوم"],
+  "Month": ["Mes", "شهر"],
+  "Week": ["Semana", "أسبوع"],
+  "Day": ["Día", "يوم"],
+  "Agenda": ["Agenda", "جدول الفعاليات"],
+  "Calendar view": ["Vista del calendario", "طريقة عرض التقويم"],
+  "Previous period": ["Periodo anterior", "الفترة السابقة"],
+  "Next period": ["Periodo siguiente", "الفترة التالية"],
+  "Go to date": ["Ir a una fecha", "الانتقال إلى تاريخ"],
+  "Previous month": ["Mes anterior", "الشهر السابق"],
+  "Next month": ["Mes siguiente", "الشهر التالي"],
+  "All day": ["Todo el día", "طوال اليوم"],
+  "Unavailable": ["No disponible", "غير متاح"],
+  "No events scheduled.": ["No hay eventos programados.", "لا توجد فعاليات مجدولة."],
+  "Events on {date}": ["Eventos del {date}", "فعاليات يوم {date}"],
+  "{date} · All day": ["{date} · Todo el día", "{date} · طوال اليوم"],
+  "Show {count} more events on {date}": ["Mostrar {count} eventos más el {date}", "عرض {count} من الفعاليات الأخرى يوم {date}"],
+  "Time zone {zone}": ["Zona horaria {zone}", "المنطقة الزمنية {zone}"],
+  "Title": ["Título", "العنوان"],
+  "Starts": ["Inicio", "البدء"],
+  "Ends": ["Fin", "الانتهاء"],
+  "Starts date": ["Fecha de inicio", "تاريخ البدء"],
+  "Ends date": ["Fecha de fin", "تاريخ الانتهاء"],
+  "Starts time": ["Hora de inicio", "وقت البدء"],
+  "Ends time": ["Hora de fin", "وقت الانتهاء"],
+  "Starts offset": ["Desfase de la hora de inicio", "إزاحة وقت البدء"],
+  "Ends offset": ["Desfase de la hora de fin", "إزاحة وقت الانتهاء"],
+  "Offset": ["Desfase", "الإزاحة"],
+  "Choose offset": ["Elegir desfase", "اختيار الإزاحة"],
+  "Ends before it starts": ["Termina antes de empezar", "وقت الانتهاء يسبق وقت البدء"],
+  "Location": ["Ubicación", "الموقع"],
+  "Notes": ["Notas", "الملاحظات"],
+  "Cancel": ["Cancelar", "إلغاء"],
+  "Save event": ["Guardar evento", "حفظ الفعالية"],
+  "Close event details": ["Cerrar detalles del evento", "إغلاق تفاصيل الفعالية"],
+  "Edit": ["Editar", "تعديل"],
+  "Move": ["Mover", "نقل"],
+  "More actions for {title}": ["Más acciones para {title}", "مزيد من الإجراءات للفعالية {title}"],
+  "Change start": ["Cambiar el inicio", "تغيير وقت البدء"],
+  "Change end": ["Cambiar el fin", "تغيير وقت الانتهاء"],
+  "Delete": ["Eliminar", "حذف"],
+  "Delete “{title}”?": ["¿Eliminar «{title}»?", "هل تريد حذف «{title}»؟"],
+  "Delete event": ["Eliminar evento", "حذف الفعالية"],
+  "Remove {title}, {time}?": ["¿Eliminar «{title}», {time}?", "هل تريد حذف «{title}»، {time}؟"],
+  "Event deleted": ["Evento eliminado", "تم حذف الفعالية"],
+  "{count} events deleted": ["Se eliminaron {count} eventos", "تم حذف فعاليات ({count})"],
+  "Undo": ["Deshacer", "تراجع"],
+  "Dismiss": ["Descartar", "إغلاق الإشعار"],
+  "Calendar notifications": ["Notificaciones del calendario", "إشعارات التقويم"],
+  "Choose a supported IANA time zone.": ["Elige una zona horaria IANA compatible.", "اختر منطقة زمنية مدعومة من قاعدة IANA."],
+  "Loading schedule…": ["Cargando el calendario…", "جارٍ تحميل التقويم…"],
+  "Loading events…": ["Cargando eventos…", "جارٍ تحميل الفعاليات…"],
+  "{count} invalid event records.": ["Hay {count} registros de eventos no válidos.", "عدد سجلات الفعاليات غير الصالحة: {count}."],
+  "Arrows": ["Flechas", "الأسهم"],
+  "Enter": ["Intro", "Enter"],
+  "Esc": ["Esc", "Esc"],
+  "move": ["mover", "نقل"],
+  "resize": ["cambiar la duración", "تغيير المدة"],
+  "apply": ["aplicar", "تطبيق"],
+  "cancel": ["cancelar", "إلغاء"],
+  "You don’t have permission to change this event.": ["No tienes permiso para modificar este evento.", "ليست لديك صلاحية تعديل هذه الفعالية."],
+  "The calendar’s time zone is unavailable.": ["La zona horaria del calendario no está disponible.", "المنطقة الزمنية للتقويم غير متاحة."],
+  "Enter a title and a valid start and end.": ["Introduce un título y un inicio y fin válidos.", "أدخل عنوانًا وحدد وقتَي بدء وانتهاء صالحين."],
+  "This event ID already exists.": ["Este identificador de evento ya existe.", "معرّف الفعالية هذا موجود بالفعل."],
+  "Choose a time inside the scheduling dates.": ["Elige una hora dentro del intervalo permitido.", "اختر وقتًا ضمن نطاق التواريخ المسموح به."],
+  "This event overlaps another event in the same calendar.": ["Este evento coincide con otro del mismo calendario.", "يتداخل وقت هذه الفعالية مع فعالية أخرى في التقويم نفسه."],
+  "The application declined the change.": ["La aplicación rechazó el cambio.", "رفض التطبيق هذا التغيير."],
+  "Provide the event’s title and times.": ["Indica el título y las horas del evento.", "أدخل عنوان الفعالية وأوقاتها."],
+  "Choose a valid start and end for the event.": ["Elige un inicio y un fin válidos para el evento.", "حدّد وقتَي بدء وانتهاء صالحين للفعالية."],
+  "This event changed. Reopen it before removing it.": ["Este evento cambió. Vuelve a abrirlo antes de eliminarlo.", "تغيّرت الفعالية. افتحها مجددًا قبل حذفها."],
+  "This event is no longer available.": ["Este evento ya no está disponible.", "لم تعد هذه الفعالية متاحة."],
+  "Choose an available interval.": ["Elige un intervalo disponible.", "اختر فترة زمنية متاحة."],
+  "Choose a valid time and select an offset when the clock repeats.": ["Elige una hora válida y selecciona un desfase si la hora se repite.", "اختر وقتًا صالحًا وحدّد الإزاحة عند تكرار الساعة."],
+} as const
+
+export function calendarText(language: Language, message: string, values?: Readonly<Record<string, string | number>>) {
+  const key = message as keyof typeof calendarStrings
+  const text = language === "en" || !Object.hasOwn(calendarStrings, key) ? message : calendarStrings[key][language === "es" ? 0 : 1]
+  if (!values) return text
+  const localized = Object.fromEntries(Object.entries(values).map(([name, value]) => [name,
+    typeof value === "number" ? count(value, language)
+      : name === "date" && /^\d{4}-\d{2}-\d{2}$/.test(value) && language !== "en"
+        ? new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "long", timeZone: "UTC" }).format(new Date(value))
+        : value,
+  ]))
+  return fill(text, localized)
+}
+
+/** A calendar's name in the reader's language while it is still a sample name; a calendar someone named shows as written. */
+export function calendarName(calendar: { id: string; name: string }, language: Language) {
+  return sampleCalendars.some((seed) => seed.id === calendar.id && seed.name === calendar.name) ? calendarText(language, calendar.name) : calendar.name
+}

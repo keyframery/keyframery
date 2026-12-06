@@ -41,7 +41,7 @@ export function ProjectProgress({ tasks }: { tasks: Task[] }) {
       <Progress
         value={Math.round(value * 100)}
         aria-label={t("Task progress")}
-        aria-valuetext={percent}
+        locale={localeForLanguage(language)}
         className="min-w-12 flex-1 [--progress-fill:var(--chart-1)] [--progress-height:0.25rem]"
       >
         <ProgressTrack><ProgressIndicator /></ProgressTrack>

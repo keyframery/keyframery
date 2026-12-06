@@ -11,7 +11,6 @@ import {
   Combobox, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxContent, ComboboxControl,
   ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxItemText, ComboboxList, ComboboxTrigger,
 } from "@/components/ui/combobox"
-import { CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious, DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger } from "@/components/ui/date-picker"
 import { Drawer, DrawerBackdrop, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@/components/ui/file-input"
 import { Input } from "@/components/ui/input"
@@ -19,9 +18,10 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 
 import type { Attachment, Board, Task, TaskStatus } from "./data"
-import { useFileSize } from "./files-strings"
-import { localeForLanguage } from "./format"
-import { useLanguage, useT } from "./i18n"
+import { FrontdeskDatePicker } from "./date-picker"
+import { useFileSize, useFilesText } from "./files-strings"
+import { date } from "./format"
+import { translate, useLanguage, useListAnnouncement, useT } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PersonAvatar } from "./kit"
 import { ATTACHMENT_SIZE_LIMIT, ATTACHMENTS_PER_TASK, can, localUrl, toaster, useStore } from "./store"
 import { useStageTitle, useTaskText } from "./tasks-strings"
@@ -32,7 +32,7 @@ const priorityOptions = [
 ] as const
 function LocalDate({ value, className }: { value: string; className?: string }) {
   const language = useLanguage()
-  const label = new Intl.DateTimeFormat(localeForLanguage(language), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value))
+  const label = date(value, language)
   return <time dateTime={value} className={className}>{label}</time>
 }
 
@@ -42,8 +42,9 @@ function Assignees({ ids, onChange }: { ids: string[]; onChange: (ids: string[])
   const { state } = useStore()
   const taskText = useTaskText()
   const people = state.team.filter((person) => person.status === "active")
+  const announcement = useListAnnouncement()
   return (
-    <Combobox<string, true> multiple value={ids} onValueChange={(value) => onChange(value ?? [])} autoHighlight>
+    <Combobox<string, true> announcement={announcement} multiple value={ids} onValueChange={(value) => onChange(value ?? [])} autoHighlight>
       <ComboboxControl>
         <ComboboxChips>
           {ids.map((id) => {
@@ -70,7 +71,6 @@ function Assignees({ ids, onChange }: { ids: string[]; onChange: (ids: string[])
 
 function TaskFields({ board, task, onCreated }: { board: Board; task?: Task; onCreated: () => void }) {
   const { state, actions } = useStore()
-  const language = useLanguage()
   const t = useT()
   const taskText = useTaskText()
   const stage = useStageTitle()
@@ -112,7 +112,7 @@ function TaskFields({ board, task, onCreated }: { board: Board; task?: Task; onC
     try {
       const fields = {
         title: title.trim(), description: description.trim(), status, priority, assigneeIds,
-        labels: [...new Set(labels.split(",").map((label) => label.trim()).filter(Boolean))],
+        labels: [...new Set(labels.split(/[,،]/).map((label) => label.trim()).filter(Boolean))],
         dueAt: due ? new Date(`${due}T09:00:00Z`).toISOString() : undefined,
         completedAt: status === "done" ? task?.completedAt ?? now : undefined,
       }
@@ -128,7 +128,8 @@ function TaskFields({ board, task, onCreated }: { board: Board; task?: Task; onC
         onCreated()
       }
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : taskText("The task could not be saved."))
+      const message = failure instanceof Error ? translate(t.language, failure.message) : ""
+      setError(message || taskText("The task could not be saved."))
     }
   }
 
@@ -151,16 +152,7 @@ function TaskFields({ board, task, onCreated }: { board: Board; task?: Task; onC
       </div>
       <LabelledField label={t("Due date")} name="task-due">
         <div className="flex min-w-0 items-center gap-2">
-          <DatePicker value={due} locale={language} onValueChange={(value) => setDue(typeof value === "string" ? value : null)}>
-            <DatePickerField className="flex-1">
-              <DatePickerInput aria-label={t("Due date")} />
-              <DatePickerTrigger />
-            </DatePickerField>
-            <DatePickerContent>
-              <CalendarHeader><CalendarPrevious /><CalendarHeading /><CalendarNext /></CalendarHeader>
-              <CalendarGrid />
-            </DatePickerContent>
-          </DatePicker>
+          <FrontdeskDatePicker label={t("Due date")} value={due} onChange={setDue} fieldClassName="flex-1" />
           {due && <Button variant="ghost" size="icon-sm" aria-label={taskText("Clear due date")} onClick={() => setDue(null)}><X {...icon} /></Button>}
         </div>
       </LabelledField>
@@ -247,6 +239,7 @@ function TaskAttachments({ task, writable }: { task: Task; writable: boolean }) 
   const { state, actions } = useStore()
   const taskText = useTaskText()
   const formatFileSize = useFileSize()
+  const fileText = useFilesText()
   const [removing, setRemoving] = React.useState<Attachment | null>(null)
   const [files, setFiles] = React.useState<File[]>([])
   const [uploadError, setUploadError] = React.useState<string | null>(null)
@@ -260,7 +253,8 @@ function TaskAttachments({ task, writable }: { task: Task; writable: boolean }) 
       setUploadError(null)
     } catch (error) {
       additions.forEach((attachment) => URL.revokeObjectURL(attachment.url))
-      toaster.error(error instanceof Error ? error.message : taskText("Could not attach files."))
+      toaster.error(error instanceof Error && error.message === "There is not enough workspace storage for this upload."
+        ? fileText(error.message) : taskText("Could not attach files."))
     }
   }
   return (

@@ -15,6 +15,7 @@ import { plans as samplePlans, workspacePlanId } from "./data/billing"
 import { NOW } from "./data/shared"
 import { count, money } from "./format"
 import { isEmail } from "./auth-service"
+import { asciiDigits } from "./crm-values"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack } from "./kit"
 import { linkProps, useRouter } from "./router"
@@ -111,14 +112,14 @@ function CheckoutOrder({ plan, interval, pricingPath, publicPage }: {
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const expiry = /^(0[1-9]|1[0-2])\s*\/\s*(\d{2})$/.exec(draft.expiry.trim())
+    const expiry = /^(0[1-9]|1[0-2])\s*\/\s*(\d{2})$/.exec(asciiDigits(draft.expiry).trim())
     const next: Partial<CardDraft> = {}
     if (!isEmail(draft.email)) next.email = t("Enter a valid email address.")
     if (!draft.company.trim()) next.company = t("Enter your clinic or company name.")
     if (!draft.holder.trim()) next.holder = t("Enter a name for the test card.")
-    if (draft.number.replace(/[ -]/g, "") !== "4242424242424242") next.number = t("Use the demo card number or fill the test card above.")
+    if (asciiDigits(draft.number).replace(/[ -]/g, "") !== "4242424242424242") next.number = t("Use the demo card number or fill the test card above.")
     if (!expiry || Date.UTC(2000 + Number(expiry[2]), Number(expiry[1])) <= NOW) next.expiry = t("Enter a future date as MM/YY.")
-    if (!/^\d{3,4}$/.test(draft.cvc)) next.cvc = t("Enter three or four digits.")
+    if (!/^\d{3,4}$/.test(asciiDigits(draft.cvc).trim())) next.cvc = t("Enter three or four digits.")
     setErrors(next)
     setFailure(false)
     const firstInvalid = Object.keys(next)[0]
@@ -135,7 +136,7 @@ function CheckoutOrder({ plan, interval, pricingPath, publicPage }: {
     { key: "company", label: t("Clinic or company"), placeholder: "Northside Clinic", length: 120 },
     { key: "holder", label: t("Name on card"), placeholder: "Jamie Morgan", length: 80 },
     { key: "number", label: t("Card number"), placeholder: "4242 4242 4242 4242", length: 23 },
-    { key: "expiry", label: t("Expiry"), placeholder: "MM/YY", length: 7 },
+    { key: "expiry", label: t("Expiry"), placeholder: t("MM/YY"), length: 7 },
     { key: "cvc", label: t("Security code"), placeholder: "123", length: 4 },
   ] as const
 
@@ -235,6 +236,8 @@ function CheckoutOrder({ plan, interval, pricingPath, publicPage }: {
                       value={draft[key]}
                       onChange={(event) => {
                         let value = event.target.value
+                        /* Arabic-Indic and Persian digits read as the same numbers. */
+                        if (key === "number" || key === "expiry" || key === "cvc") value = asciiDigits(value)
                         if (key === "expiry") {
                           const digits = value.replace(/\D/g, "").slice(0, 4)
                           value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits

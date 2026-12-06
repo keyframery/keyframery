@@ -3,7 +3,7 @@
 import { CalendarDays, ChevronDown, GripVertical, LayoutGrid, ListChecks, MessageSquare, Paperclip, Plus } from "lucide-react"
 import * as React from "react"
 
-import { Badge } from "@/components/ui/badge"
+import { Badge, Roll } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { type DataTableColumnDef } from "@/components/ui/data-table"
@@ -19,7 +19,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 
 import { boardColumns, TODAY, type Board, type Task } from "./data"
 import { ErrorPage } from "./errors"
-import { localeForLanguage } from "./format"
+import { count, day } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, linkLook, PageHeader, pageStack, PeopleStack } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -42,7 +42,7 @@ function TaskDate({ task }: { task: Task }) {
   const language = useLanguage()
   if (!task.dueAt) return <span className="text-muted-foreground">—</span>
   const overdue = task.status !== "done" && Date.parse(task.dueAt.slice(0, 10)) < TODAY
-  const label = new Intl.DateTimeFormat(localeForLanguage(language), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(task.dueAt))
+  const label = day(task.dueAt, language)
   return <time dateTime={task.dueAt} className={overdue ? "text-destructive" : "text-muted-foreground"}>{label}</time>
 }
 
@@ -67,10 +67,11 @@ function BoardColumnSelector({ board }: { board: Board }) {
   const orders = useKanbanState((s) => s.value.cardOrder)
   const taskText = useTaskText()
   const stage = useStageTitle()
+  const language = useLanguage()
   return (
     <KanbanColumnPicker className="mb-2 [&>[data-slot=select-trigger]]:w-full">
       <Choice label={taskText("Stage")} value={activeColumn || board.columns[0]?.id || null} onChange={(id) => api.showColumn(id)}
-        options={board.columns.map((column) => ({ value: column.id, label: `${stage(column.title)} (${orders[column.id]?.length ?? 0})` }))} />
+        options={board.columns.map((column) => ({ value: column.id, label: `${stage(column.title)} (${count(orders[column.id]?.length ?? 0, language)})` }))} />
     </KanbanColumnPicker>
   )
 }
@@ -79,6 +80,7 @@ function TaskCard({ task, writable, origin }: { task: Task; writable: boolean; o
   const { state } = useStore()
   const router = useRouter()
   const taskText = useTaskText()
+  const language = useLanguage()
   const people = task.assigneeIds.flatMap((id) => state.team.find((member) => member.id === id) ?? [])
   const checked = task.checklist.filter((item) => item.done).length
   return (
@@ -88,7 +90,7 @@ function TaskCard({ task, writable, origin }: { task: Task; writable: boolean; o
           <div className="flex min-w-0 flex-wrap items-center gap-1">
             {task.labels.slice(0, 2).map((label) => <Badge key={label} variant="secondary" className="max-w-full"><span className="truncate" dir="auto">{label}</span></Badge>)}
           </div>
-          {writable && <KanbanCardHandle value={task.id} className="ms-auto shrink-0 text-muted-foreground"><GripVertical {...icon} /></KanbanCardHandle>}
+          {writable && <KanbanCardHandle value={task.id} aria-label={taskText("Move {task}", { task: task.title })} className="ms-auto shrink-0 text-muted-foreground"><GripVertical {...icon} /></KanbanCardHandle>}
         </div>
       )}
       <KanbanCardTitle value={task.id} className="leading-tight">
@@ -100,9 +102,9 @@ function TaskCard({ task, writable, origin }: { task: Task; writable: boolean; o
       <KanbanCardMeta value={task.id} className="flex min-h-6 flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {task.dueAt && <span className="inline-flex items-center gap-1"><CalendarDays size={13} aria-hidden /><TaskDate task={task} /></span>}
-          {task.checklist.length > 0 && <span aria-label={taskText("{done} of {total} checklist items complete", { done: checked, total: task.checklist.length })} className="inline-flex items-center gap-1"><ListChecks size={13} aria-hidden /><bdi>{checked}/{task.checklist.length}</bdi></span>}
-          {task.comments.length > 0 && <span aria-label={taskText("{count} comments", { count: task.comments.length })} className="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden />{task.comments.length}</span>}
-          {task.attachments.length > 0 && <span aria-label={taskText("{count} attachments", { count: task.attachments.length })} className="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden />{task.attachments.length}</span>}
+          {task.checklist.length > 0 && <span aria-label={taskText("{done} of {total} checklist items complete", { done: checked, total: task.checklist.length })} className="inline-flex items-center gap-1"><ListChecks size={13} aria-hidden /><bdi dir="ltr">{count(checked, language)}/{count(task.checklist.length, language)}</bdi></span>}
+          {task.comments.length > 0 && <span aria-label={taskText(task.comments.length === 1 ? "{count} comment" : "{count} comments", { count: task.comments.length })} className="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden />{count(task.comments.length, language)}</span>}
+          {task.attachments.length > 0 && <span aria-label={taskText(task.attachments.length === 1 ? "{count} attachment" : "{count} attachments", { count: task.attachments.length })} className="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden />{count(task.attachments.length, language)}</span>}
         </div>
         <PeopleStack people={people} className="ms-auto" />
       </KanbanCardMeta>
@@ -114,6 +116,7 @@ function TaskBoard({ board, origin }: { board: Board; origin: string }) {
   const { actions, state } = useStore()
   const taskText = useTaskText()
   const stage = useStageTitle()
+  const language = useLanguage()
   const writable = can(state, "tasks:write")
   const items = state.tasks.filter((task) => task.boardId === board.id).sort((a, b) => a.position - b.position)
   const byId = new Map(items.map((task) => [task.id, task]))
@@ -144,25 +147,38 @@ function TaskBoard({ board, origin }: { board: Board; origin: string }) {
       className="min-w-0 [--kanban-column-width:max(12.25rem,calc((100%_-_3rem)/5))] [--kanban-list-height:min(60dvh,36rem)] [--kanban-card-padding:0.625rem]">
       <BoardColumnSelector board={board} />
       <KanbanViewport>
-        {board.columns.map((column) => (
-          <KanbanColumn key={column.id} value={column.id} className="border border-border/65">
-            <KanbanColumnHeader value={column.id}>
-              <span aria-hidden data-kanban-status-icon="" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: column.color }} />
-              <KanbanColumnTitle value={column.id} render={<h2 />}>{stage(column.title)}</KanbanColumnTitle>
-              <KanbanColumnCount value={column.id} className="ms-auto rounded-full bg-background px-1.5" />
-            </KanbanColumnHeader>
-            <KanbanColumnBody value={column.id}>
-              <KanbanList value={column.id}>
-                {value.cardOrder[column.id].map((id) => {
-                  const task = byId.get(id)!
-                  return <TaskCard key={id} task={task} writable={writable} origin={origin} />
-                })}
-              </KanbanList>
-              {!value.cardOrder[column.id].length && <KanbanEmpty className="py-3">{taskText("No tasks in this stage")}</KanbanEmpty>}
-            </KanbanColumnBody>
-            <KanbanDropIndicator value={column.id} />
-          </KanbanColumn>
-        ))}
+        {board.columns.map((column) => {
+          const cardIds = value.cardOrder[column.id]
+          const title = stage(column.title)
+          const cards = taskText(cardIds.length === 1 ? "{count} card" : "{count} cards", { count: cardIds.length })
+          const limit = value.columns[column.id].wipLimit
+          return (
+            <KanbanColumn key={column.id} value={column.id} className="border border-border/65">
+              <KanbanColumnHeader value={column.id}>
+                <span aria-hidden data-kanban-status-icon="" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: column.color }} />
+                <KanbanColumnTitle value={column.id} render={<h2 />}>{title}</KanbanColumnTitle>
+                <KanbanColumnCount value={column.id}
+                  aria-label={limit === undefined ? cards : taskText("{cards}, limit {limit}", { cards, limit })}
+                  className="ms-auto rounded-full bg-background px-1.5">
+                  {({ projected, limit }) => {
+                    const text = limit === undefined ? count(projected, language) : `${count(projected, language)} / ${count(limit, language)}`
+                    return <><span className="sr-only">{text}</span><Roll text={text} className="[mask-image:none]" /></>
+                  }}
+                </KanbanColumnCount>
+              </KanbanColumnHeader>
+              <KanbanColumnBody value={column.id}>
+                <KanbanList value={column.id} aria-label={taskText("Cards in {stage}", { stage: title })}>
+                  {cardIds.map((id) => {
+                    const task = byId.get(id)!
+                    return <TaskCard key={id} task={task} writable={writable} origin={origin} />
+                  })}
+                </KanbanList>
+                {!cardIds.length && <KanbanEmpty className="py-3">{taskText("No tasks in this stage")}</KanbanEmpty>}
+              </KanbanColumnBody>
+              <KanbanDropIndicator value={column.id} />
+            </KanbanColumn>
+          )
+        })}
       </KanbanViewport>
     </Kanban>
   )

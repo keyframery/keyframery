@@ -154,7 +154,7 @@ function ProjectsDashboard() {
                         <p className="truncate text-[12px] text-muted-foreground">{lead?.name} · {late ? <span className="text-destructive">{fill(t("Due {date}"), { date: format.day(project.dueAt) })}</span> : fill(t("Due {date}"), { date: format.day(project.dueAt) })}</p>
                       </div>
                     </div>
-                    <Meter value={done} max={Math.max(1, tasks)} aria-label={fill(t("{name} progress"), { name: project.name })} className="col-span-2 row-start-2 flex items-center gap-3 sm:col-span-1 sm:row-start-auto">
+                    <Meter value={done} max={Math.max(1, tasks)} aria-label={fill(t("{name} progress"), { name: project.name })} locale={format.locale} className="col-span-2 row-start-2 flex items-center gap-3 sm:col-span-1 sm:row-start-auto">
                       <MeterTrack className="flex-1" style={{ "--meter-fill": project.color } as React.CSSProperties}><MeterIndicator /></MeterTrack>
                       <span className="w-20 shrink-0 text-end text-[12px] text-muted-foreground tabular-nums">{format.number(done)}/{format.number(tasks)} · {format.percent(progress)}</span>
                     </Meter>

@@ -3,10 +3,9 @@
 import { Plus } from "lucide-react"
 import * as React from "react"
 
-import { DataTableToolbar as ToolbarRoot } from "@/components/primitives/data-table"
 import { Button } from "@/components/ui/button"
-import { DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "@/components/ui/data-table"
-import { DataTable, DataTableContent } from "./table"
+import type { DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent, DataTableToolbar } from "./table"
 import { MenuItem } from "@/components/ui/menu"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 
@@ -124,12 +123,9 @@ function BlogPage() {
           className="[--data-table-row-height:var(--fd-row-tall,3.75rem)]"
           defaultPageSize={20}
         >
-          <ToolbarRoot className="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-            <DataTableSearch placeholder={t("Search posts")} />
-            <DataTableFilters />
-            <DataTableReset>{t("Reset")}</DataTableReset>
-            <span className="ms-auto text-[13px] text-muted-foreground">{counted(t, rows.length, "{count} post", "{count} posts")}</span>
-          </ToolbarRoot>
+          <DataTableToolbar searchPlaceholder={t("Search posts")} showView={false}>
+            <span className="text-[13px] text-muted-foreground">{counted(t, rows.length, "{count} post", "{count} posts")}</span>
+          </DataTableToolbar>
           <DataTableContent
             emptyTitle={t("No posts match")}
             emptyDescription={t("Try another search or clear the filters.")}

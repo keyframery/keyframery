@@ -12,13 +12,13 @@ import { Roll, Stat, StatComparison, StatGroup, StatIcon, StatLabel, StatValue }
 import type { Member } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
 import { ErrorPage } from "./errors"
-import { ago } from "./format"
+import { ago, count } from "./format"
 import type { Message } from "./i18n"
 import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, me, useStore } from "./store"
-import { Fact, Facts, Quiet, Section, useDataText } from "./team-kit"
+import { Fact, Facts, memberTitle, Quiet, Section, useDataText } from "./team-kit"
 import { counted, fill } from "./team-strings"
 
 export const userProfilePath = (id: string) => `/profiles/user/${encodeURIComponent(id)}`
@@ -81,7 +81,7 @@ function UserProfilePage({ id }: { id?: string }) {
           {role && <Badge variant={roleBadge(role.id)}>{dt(role.name)}</Badge>}
           {member.status !== "active" && <Badge variant="outline">{t(member.status === "invited" ? "Invited" : "Unverified")}</Badge>}
         </>}
-        description={<>{member.title}{member.department && <> · {dt(member.department)}</>}</>}
+        description={<>{memberTitle(member, language)}{member.department && <> · {dt(member.department)}</>}</>}
         actions={<>
           <Button render={<a href={`mailto:${member.email}`} />}><Mail {...icon} />{t("Email")}</Button>
           {own && router.canOpen("/settings/profile") && <Button render={<a {...linkProps(router, "/settings/profile")} />}><Pencil {...icon} />{t("Edit profile")}</Button>}
@@ -154,7 +154,7 @@ function UserProfilePage({ id }: { id?: string }) {
                       <PersonAvatar person={row} />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <InlineLink to={userProfilePath(row.id)} className="truncate text-start">{row.name}</InlineLink>
-                        <span className="truncate text-[12px] text-muted-foreground">{row.title}</span>
+                        <span className="truncate text-[12px] text-muted-foreground">{dt(row.title)}</span>
                       </span>
                     </li>
                   ))}
@@ -329,7 +329,7 @@ function CompanyProfilePage({ id }: { id: string }) {
                     <PersonAvatar person={contact} />
                     <span className="flex min-w-0 flex-col">
                       <InlineLink to={`/crm/contacts/${encodeURIComponent(contact.id)}`} className="truncate text-start">{contact.name}</InlineLink>
-                      <span className="truncate text-[12px] text-muted-foreground">{contact.title}</span>
+                      <span className="truncate text-[12px] text-muted-foreground">{dt(contact.title)}</span>
                     </span>
                   </li>
                 ))}
@@ -375,13 +375,14 @@ function TeamProfilePage() {
   const router = useRouter()
   const t = useT()
   const dt = useDataText()
+  const language = useLanguage()
   const idBase = React.useId()
   const query = router.query.get("q") ?? ""
   const [search, setSearch] = React.useState(query)
   const department = router.query.get("department") ?? "all"
   const departments = departmentsOf(state.team)
   const needle = search.trim().toLowerCase()
-  const matches = (member: Member) => !needle || [member.name, member.title, member.email, member.department ?? ""].some((value) => value.toLowerCase().includes(needle))
+  const matches = (member: Member) => !needle || [member.name, member.title, memberTitle(member, language), member.email, member.department ?? "", member.department ? dt(member.department) : ""].some((value) => value.toLowerCase().includes(needle))
   const groups = departments
     .filter(([name]) => department === "all" || name === department)
     .map(([name, members]) => [name, members.filter(matches)] as const)
@@ -417,7 +418,7 @@ function TeamProfilePage() {
       {groups.length ? groups.map(([name, members], index) => (
         <section key={name} aria-labelledby={`${idBase}-dept-${index}`} className="flex flex-col gap-3">
           <h2 id={`${idBase}-dept-${index}`} className="flex items-baseline gap-2 text-[15px] font-semibold">
-            {dt(name)}<span className="text-[13px] font-normal text-muted-foreground tabular-nums">{members.length}</span>
+            {dt(name)}<span className="text-[13px] font-normal text-muted-foreground tabular-nums">{count(members.length, t.language)}</span>
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {members.map((member) => (
@@ -429,7 +430,7 @@ function TeamProfilePage() {
                   <PersonAvatar person={member} size="md" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[13px] font-semibold">{member.name}</span>
-                    <span className="truncate text-[12px] text-muted-foreground">{member.title}</span>
+                    <span className="truncate text-[12px] text-muted-foreground">{memberTitle(member, language)}</span>
                   </span>
                   {member.status === "invited" && <Badge variant="outline" className="shrink-0">{t("Invited")}</Badge>}
                 </a>

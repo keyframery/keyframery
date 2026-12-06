@@ -64,7 +64,7 @@ function RoleCard({ role, members }: { role: Role; members: Member[] }) {
         <CardTitle render={<h2 />}>
           <InlineLink to={`${rolesPath}/${role.id}`} className="text-[15px]">{name}</InlineLink>
         </CardTitle>
-        <CardDescription className="min-h-10">{role.description ? <bdi>{label(role.description)}</bdi> : t(countKey(role.permissions.length, "1 permission", "{count} permissions"), { count: role.permissions.length })}</CardDescription>
+        <CardDescription className="min-h-10">{role.description ? <bdi>{label(role.description)}</bdi> : t(countKey(role.permissions.length, "1 permission", "{count} permissions"), { count: count(role.permissions.length, readerLanguage) })}</CardDescription>
       </CardHeader>
       <CardFooter className="mt-auto flex min-h-11 justify-between gap-3 border-t border-border/70 pt-4">
         <PeopleStack people={members} limit={4} />

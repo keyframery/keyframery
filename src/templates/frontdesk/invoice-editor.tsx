@@ -5,13 +5,14 @@ import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious, DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
+import { asciiDigits } from "./crm-values"
 import { DAY, invoiceTotals, iso, NOW, type Invoice } from "./data"
+import { FrontdeskDatePicker } from "./date-picker"
 import { ErrorPage } from "./errors"
-import { money } from "./format"
+import { count, localeForLanguage, money } from "./format"
 import { invoiceSummary } from "./invoice-pdf"
 import { Choice, icon, LabelledField, pageStack, PageHeader } from "./kit"
 import { summaryLabel, usePeopleT } from "./people-strings"
@@ -20,9 +21,15 @@ import { useStore } from "./store"
 import { useLanguage } from "./i18n"
 
 const listPath = "/billing/invoices"
-const newLine = (id: string) => ({ id, name: "", description: "", quantity: "1", price: "" })
-const decimal = (value: string) => /^\d+(?:[.,]\d{1,2})?$/.test(value.trim()) ? Number(value.trim().replace(",", ".")) : NaN
-const cents = (value: string) => Math.round(decimal(value) * 100)
+type NumericField = number | string
+type InvoiceLineInput = { id: string; name: string; description: string; quantity: NumericField; price: NumericField }
+const newLine = (id: string): InvoiceLineInput => ({ id, name: "", description: "", quantity: 1, price: "" })
+const decimal = (text: NumericField) => {
+  if (typeof text === "number") return text
+  const value = asciiDigits(text).trim().replace(/[٫,]/g, ".")
+  return /^\d+(?:\.\d{1,2})?$/.test(value) ? Number(value) : NaN
+}
+const cents = (value: NumericField) => Math.round(decimal(value) * 100)
 
 export function InvoiceTotals({ invoice }: { invoice: Pick<Invoice, "subtotal" | "discount" | "taxRate" | "tax" | "total"> }) {
   const readerLanguage = useLanguage()
@@ -32,7 +39,7 @@ export function InvoiceTotals({ invoice }: { invoice: Pick<Invoice, "subtotal" |
     <dl className="grid gap-2.5 tabular-nums">
       {amounts.map(({ id, value }, index) => (
         <div key={id} className={index === amounts.length - 1 ? "mt-1 flex justify-between gap-3 border-t pt-3 font-semibold" : "flex justify-between gap-3"}>
-          <dt className={index === amounts.length - 1 ? undefined : "text-muted-foreground"}><bdi>{summaryLabel(t, id, invoice.taxRate)}</bdi></dt>
+          <dt className={index === amounts.length - 1 ? undefined : "text-muted-foreground"}><bdi>{summaryLabel(t, id, invoice.taxRate, readerLanguage)}</bdi></dt>
           <dd><bdi dir="ltr">{money(value, readerLanguage)}</bdi></dd>
         </div>
       ))}
@@ -68,11 +75,17 @@ function InvoiceEditor({ invoice }: { invoice?: Invoice }) {
   const [companyId, setCompany] = React.useState(invoice?.companyId ?? "")
   const [contactId, setContact] = React.useState(invoice?.contactId ?? "")
   const [dueAt, setDue] = React.useState<string | null>((invoice?.dueAt ?? iso(NOW + 14 * DAY)).slice(0, 10))
-  const [lines, setLines] = React.useState(() => invoice?.lineItems.map((line) => ({
-    ...line, quantity: String(line.quantity), price: (line.price / 100).toFixed(2), description: line.description ?? "",
+  const formatInput = (digits = 0) => new Intl.NumberFormat(localeForLanguage(readerLanguage), {
+    useGrouping: false, minimumFractionDigits: digits, maximumFractionDigits: digits || 20,
+  }).format
+  const displayNumber = (value: NumericField, format: Intl.NumberFormat["format"]) => typeof value === "number" ? format(value) : value
+  const wholeInput = formatInput()
+  const priceInput = formatInput(2)
+  const [lines, setLines] = React.useState<InvoiceLineInput[]>(() => invoice?.lineItems.map((line) => ({
+    ...line, price: line.price / 100, description: line.description ?? "",
   })) ?? [newLine("invoice-line-new")])
-  const [taxRate, setTax] = React.useState(String(invoice?.taxRate ?? 0))
-  const [discount, setDiscount] = React.useState(invoice ? (invoice.discount / 100).toFixed(2) : "0")
+  const [taxRate, setTax] = React.useState<NumericField>(invoice?.taxRate ?? 0)
+  const [discount, setDiscount] = React.useState<NumericField>(invoice ? invoice.discount / 100 : 0)
   const [notes, setNotes] = React.useState(invoice?.notes ?? "")
   const [errors, setErrors] = React.useState<Record<string, string>>({})
   const [saveError, setSaveError] = React.useState("")
@@ -154,20 +167,7 @@ function InvoiceEditor({ invoice }: { invoice?: Invoice }) {
                 ]} />
               </LabelledField>
               <LabelledField label={t("Due date")} error={errors.due}>
-                <DatePicker value={dueAt} min={issued} onValueChange={(value) => setDue(typeof value === "string" ? value : null)}>
-                  <DatePickerField>
-                    <DatePickerInput aria-label={t("Due date")} />
-                    <DatePickerTrigger />
-                  </DatePickerField>
-                  <DatePickerContent>
-                    <CalendarHeader>
-                      <CalendarPrevious />
-                      <CalendarHeading />
-                      <CalendarNext />
-                    </CalendarHeader>
-                    <CalendarGrid />
-                  </DatePickerContent>
-                </DatePicker>
+                <FrontdeskDatePicker label={t("Due date")} value={dueAt} min={issued} onChange={setDue} />
               </LabelledField>
             </CardContent>
           </Card>
@@ -177,18 +177,18 @@ function InvoiceEditor({ invoice }: { invoice?: Invoice }) {
             <CardContent className="grid gap-4">
               {lines.map((line, index) => (
                 <fieldset key={line.id} className="min-w-0 border-t pt-3">
-                  <legend className="pe-2 text-xs font-medium text-muted-foreground">{t("Item {n}", { n: index + 1 })}</legend>
+                  <legend className="pe-2 text-xs font-medium text-muted-foreground">{t("Item {n}", { n: count(index + 1, readerLanguage) })}</legend>
                   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-3 md:grid-cols-[minmax(0,1fr)_5.5rem_7.5rem_auto]">
                     <LabelledField label={t("Item name")} error={errors[`${line.id}-name`]} className="max-md:col-span-full">
                       <Input value={line.name} maxLength={120} placeholder={t("e.g. Growth subscription")} onChange={(event) => setLine(line.id, { name: event.target.value })} />
                     </LabelledField>
                     <LabelledField label={t("Quantity")} error={errors[`${line.id}-quantity`]}>
-                      <Input dir="ltr" inputMode="decimal" value={line.quantity} onChange={(event) => setLine(line.id, { quantity: event.target.value })} />
+                      <Input dir="ltr" inputMode="decimal" value={displayNumber(line.quantity, wholeInput)} onChange={(event) => setLine(line.id, { quantity: event.target.value })} />
                     </LabelledField>
                     <LabelledField label={t("Unit price (USD)")} error={errors[`${line.id}-price`]}>
-                      <Input dir="ltr" inputMode="decimal" placeholder="0.00" value={line.price} onChange={(event) => setLine(line.id, { price: event.target.value })} />
+                      <Input dir="ltr" inputMode="decimal" placeholder={t("0.00")} value={displayNumber(line.price, priceInput)} onChange={(event) => setLine(line.id, { price: event.target.value })} />
                     </LabelledField>
-                    <Button type="button" variant="ghost" size="icon" className="mt-6" aria-label={t("Remove item {n}", { n: index + 1 })} disabled={lines.length === 1} onClick={() => setLines((previous) => previous.filter((entry) => entry.id !== line.id))}>
+                    <Button type="button" variant="ghost" size="icon" className="mt-6" aria-label={t("Remove item {n}", { n: count(index + 1, readerLanguage) })} disabled={lines.length === 1} onClick={() => setLines((previous) => previous.filter((entry) => entry.id !== line.id))}>
                       <Trash2 {...icon} />
                     </Button>
                     <LabelledField label={t("Item details")} className="col-span-full">
@@ -218,10 +218,10 @@ function InvoiceEditor({ invoice }: { invoice?: Invoice }) {
           <CardContent className="grid gap-4">
             <div className="grid grid-cols-2 gap-3">
               <LabelledField label={t("Discount (USD)")} error={errors.discount}>
-                <Input inputMode="decimal" dir="ltr" value={discount} onChange={(event) => setDiscount(event.target.value)} />
+                <Input inputMode="decimal" dir="ltr" value={displayNumber(discount, invoice ? priceInput : wholeInput)} onChange={(event) => setDiscount(event.target.value)} />
               </LabelledField>
               <LabelledField label={<bdi>{t("Tax rate (%)")}</bdi>} error={errors.tax}>
-                <Input inputMode="decimal" dir="ltr" value={taxRate} onChange={(event) => setTax(event.target.value)} />
+                <Input inputMode="decimal" dir="ltr" value={displayNumber(taxRate, wholeInput)} onChange={(event) => setTax(event.target.value)} />
               </LabelledField>
             </div>
             <div className="border-t pt-4"><InvoiceTotals invoice={amount} /></div>
