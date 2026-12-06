@@ -75,6 +75,47 @@ body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
   div:has(> [aria-label="Calendar"]) { grid-column: 1 / -1 }
 `
 
+const monthStyles = `
+[data-fd-schedule] [data-view="month"] {
+  [data-slot="event-calendar-cell"]:has(> [aria-current="date"]) {
+    background: color-mix(in oklab, var(--ec-accent) 8%, var(--card));
+  }
+  [data-slot="event-calendar-row"]:not([data-grid-header]) {
+    min-height: 5.875rem;
+  }
+  [data-slot="event-calendar-event"] {
+    display: block;
+    top: calc(1.75rem + var(--ec-card-lane) * 1.3rem);
+    height: 1.15rem;
+    padding-inline: 0.42rem 0.25rem;
+    border-inline-start: 2px solid var(--ec-c);
+    background: var(--ec-fill);
+  }
+  [data-slot="event-calendar-event"][aria-pressed="true"] {
+    background: var(--ec-c);
+  }
+  [data-slot="event-calendar-event"] > :is([aria-hidden], [dir="auto"]) {
+    display: none;
+  }
+  [data-slot="event-calendar-event"] > span:last-child {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    line-height: 1.15rem;
+  }
+}
+@container (max-width: 660px) {
+  [data-fd-schedule] [data-view="month"] [data-slot="event-calendar-event"] {
+    padding-inline: 0.2rem 0.1rem;
+  }
+  [data-fd-schedule] [data-view="month"] [data-slot="event-calendar-event"] > span:last-child {
+    font-size: 10px;
+  }
+}
+`
+
 function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSearchParams }) {
   const { state, actions } = useStore()
   const router = useRouter()
@@ -138,15 +179,23 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
       <PageHeader title={calendar ? <bdi>{calendar.name}</bdi> : t("Calendar")}
         description={calendar ? undefined : copy("Schedule clinic calls and team events.")}
         back={calendar ? { to: "/calendar", label: t("Calendar") } : undefined} />
-      <div className="grid min-w-0 items-start gap-[var(--fd-section)] xl:grid-cols-[minmax(0,1fr)_13rem]">
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_12.5rem]">
         <Card className="min-w-0 [--card-padding:0.875rem] sm:[--card-padding:1rem]">
-          <CardContent className="min-w-0" data-fd-schedule="">
-            <style>{calendarEditorStyles + eventColorStyles(calendars, events)}</style>
+          <CardContent className="min-w-0 pt-0" data-fd-schedule="" onClickCapture={(event) => {
+            if (!(event.target instanceof Element)) return
+            const more = event.target.closest('[data-slot="event-calendar-more"]')
+            if (!more?.closest('[data-view="month"]')) return
+            const day = more.closest<HTMLElement>('[data-slot="event-calendar-cell"]')?.dataset.date
+            if (!day) return
+            event.stopPropagation()
+            router.setQuery({ date: day, view: "day" }, { replace: false })
+          }}>
+            <style>{calendarEditorStyles + monthStyles + eventColorStyles(calendars, events)}</style>
             <EventCalendar
               key={`${calendarId ?? "all"}/${anchor}/${view}`}
               events={events} calendars={calendarChoices} onEventsChange={saveEvent}
               defaultVisibleCalendarIds={calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id)}
-              defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false}
+              defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false} eventLimit={2}
               locale={language} timeZone={zone} initialScrollTime="08:00"
               density={state.appearance.density} editable={can(state, "calendar:write") && calendars.length > 0}
               getEventId={() => `event-${crypto.randomUUID()}`}
