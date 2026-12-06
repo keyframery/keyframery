@@ -7,18 +7,19 @@ import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent,
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
-import { DataTableContent, DataTableFooter, DataTableToolbar } from "@/components/ui/data-table"
+import type { DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent, DataTableFooter, DataTableToolbar } from "./table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 
 import { monthlyPlanRevenue, subscriptionMrr, type Plan, type Subscription } from "./data"
 import { ErrorPage } from "./errors"
-import { date, money } from "./format"
+import { count, date, money } from "./format"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack } from "./kit"
 import { countKey, invoiceStatuses, usePeopleLabel, usePeopleT, type PeopleT } from "./people-strings"
 import { useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore } from "./store"
+import { useLanguage } from "./i18n"
 
 const listPath = "/billing/subscriptions"
 const statuses = { active: "Active", trialing: "Trialing", paused: "Paused", canceled: "Canceled" } as const
@@ -44,6 +45,7 @@ function StatusBadge({ status }: { status: Subscription["status"] }) {
 type Row = Subscription & { customer: string; domain: string; plan: string }
 
 function SubscriptionsPage() {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const t = usePeopleT()
   const router = useRouter()
@@ -72,14 +74,14 @@ function SubscriptionsPage() {
     { id: "plan", header: t("Plan"), accessor: (row) => row.planId, sortValue: (row) => row.plan, hideBelow: "sm", filter: { title: t("Plan"), options: state.plans.map(({ id, name }) => ({ value: id, label: name })) }, cell: (row) => row.plan },
     { id: "status", header: t("Status"), accessor: (row) => row.status, filter: { title: t("Status"), options: filterOptions(statuses, t) }, cell: (row) => <StatusBadge status={row.status} /> },
     { id: "interval", header: t("Cycle"), accessor: (row) => row.interval, hideBelow: "lg", filter: { title: t("Cycle"), options: filterOptions(intervals, t) }, cell: (row) => t(intervals[row.interval]) },
-    { id: "seats", header: t("Seats"), accessor: (row) => row.seats, align: "end", hideBelow: "lg" },
+    { id: "seats", header: t("Seats"), accessor: (row) => row.seats, align: "end", hideBelow: "lg", cell: (row) => <bdi>{count(row.seats, readerLanguage)}</bdi> },
     {
       id: "renewal", header: t("Renews"), accessor: (row) => row.status === "active" ? row.renewsAt : "",
-      hideBelow: "md", cell: (row) => <bdi className="text-muted-foreground">{row.status === "active" ? date(row.renewsAt) : "—"}</bdi>,
+      hideBelow: "md", cell: (row) => <bdi className="text-muted-foreground">{row.status === "active" ? date(row.renewsAt, readerLanguage) : "—"}</bdi>,
     },
     {
       id: "mrr", header: t("MRR"), accessor: subscriptionMrr, align: "end",
-      cell: (row) => <bdi className="font-medium tabular-nums">{money(subscriptionMrr(row))}</bdi>,
+      cell: (row) => <bdi className="font-medium tabular-nums">{money(subscriptionMrr(row), readerLanguage)}</bdi>,
     },
   ]
   const active = rows.filter((row) => row.status === "active").length
@@ -89,9 +91,9 @@ function SubscriptionsPage() {
   const size = Number(query.get("size"))
   const customers = new Set(rows.filter((row) => row.status === "active").map((row) => row.companyId)).size
   const metrics = [
-    [t("Monthly recurring revenue"), money(portfolioMrr(rows)), t("From active subscriptions")],
-    [t("Active subscriptions"), String(active), t(countKey(customers, "Across 1 customer", "Across {count} customers"), { count: customers })],
-    [t("Trials"), String(trialing), t("Currently evaluating Larkspur")],
+    [t("Monthly recurring revenue"), money(portfolioMrr(rows), readerLanguage), t("From active subscriptions")],
+    [t("Active subscriptions"), count(active, readerLanguage), t(countKey(customers, "Across 1 customer", "Across {count} customers"), { count: count(customers, readerLanguage) })],
+    [t("Trials"), count(trialing, readerLanguage), t("Currently evaluating Larkspur")],
   ]
 
   return (
@@ -132,13 +134,14 @@ function SubscriptionsPage() {
       >
         <DataTableToolbar searchPlaceholder={t("Search customers")} />
         <DataTableContent emptyTitle={t("No subscriptions match")} emptyDescription={t("Try another customer name or clear the filters.")} />
-        <DataTableFooter label={t("subscriptions")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+        <DataTableFooter label={t("subscriptions")} />
       </DataTable>
     </div>
   )
 }
 
 function SubscriptionPage({ id }: { id: string }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const t = usePeopleT()
   const label = usePeopleLabel()
@@ -150,11 +153,11 @@ function SubscriptionPage({ id }: { id: string }) {
   const customer = company?.name ?? t("Unknown customer")
   const subscriptionFacts = [
     [t("Billing cycle"), t(intervals[subscription.interval])],
-    [t("Seats"), plan ? t("{seats} of {total}", { seats: subscription.seats, total: plan.seats }) : subscription.seats],
-    [t("Started"), date(subscription.startedAt)],
-    subscription.endedAt ? [t("Ended"), date(subscription.endedAt)] : [
+    [t("Seats"), plan ? t("{seats} of {total}", { seats: count(subscription.seats, readerLanguage), total: count(plan.seats, readerLanguage) }) : count(subscription.seats, readerLanguage)],
+    [t("Started"), date(subscription.startedAt, readerLanguage)],
+    subscription.endedAt ? [t("Ended"), date(subscription.endedAt, readerLanguage)] : [
       subscription.status === "trialing" ? t("Trial ends") : t("Next renewal"),
-      subscription.status === "active" || subscription.status === "trialing" ? date(subscription.renewsAt) : "—",
+      subscription.status === "active" || subscription.status === "trialing" ? date(subscription.renewsAt, readerLanguage) : "—",
     ],
   ]
 
@@ -183,7 +186,7 @@ function SubscriptionPage({ id }: { id: string }) {
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <span className="text-xl font-semibold tracking-tight">{plan.name}</span>
                   <span className="text-muted-foreground">
-                    <bdi className="text-xl font-semibold text-foreground tabular-nums">{money(subscription.interval === "yearly" ? plan.yearlyPrice : plan.price)}</bdi>
+                    <bdi className="text-xl font-semibold text-foreground tabular-nums">{money(subscription.interval === "yearly" ? plan.yearlyPrice : plan.price, readerLanguage)}</bdi>
                     {" "}{subscription.interval === "yearly" ? t("/ year") : t("/ month")}
                   </span>
                 </div>
@@ -210,7 +213,7 @@ function SubscriptionPage({ id }: { id: string }) {
               ))}
               <div className="flex justify-between gap-2 border-t border-border pt-3">
                 <dt>{t("Monthly recurring revenue")}</dt>
-                <dd className="font-semibold tabular-nums"><bdi>{money(subscriptionMrr(subscription))}</bdi></dd>
+                <dd className="font-semibold tabular-nums"><bdi>{money(subscriptionMrr(subscription), readerLanguage)}</bdi></dd>
               </div>
             </dl>
           </CardContent>
@@ -221,6 +224,7 @@ function SubscriptionPage({ id }: { id: string }) {
 }
 
 function RecentInvoices({ companyId }: { companyId: string }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const t = usePeopleT()
   const invoices = state.invoices.filter((row) => row.companyId === companyId).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)).slice(0, 5)
@@ -235,11 +239,11 @@ function RecentInvoices({ companyId }: { companyId: string }) {
             {invoices.map((invoice) => (
               <li key={invoice.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                 <InlineLink to={`/billing/invoices/${invoice.id}`}><bdi>{invoice.number}</bdi></InlineLink>
-                <bdi className="text-muted-foreground">{date(invoice.issuedAt)}</bdi>
+                <bdi className="text-muted-foreground">{date(invoice.issuedAt, readerLanguage)}</bdi>
                 <Badge className="ms-auto" variant={invoice.status === "paid" ? "success" : invoice.status === "overdue" ? "destructive" : invoice.status === "draft" ? "outline" : "secondary"}>
                   {t(invoiceStatuses[invoice.status])}
                 </Badge>
-                <bdi dir="ltr" className="w-24 text-end font-medium tabular-nums">{money(invoice.total)}</bdi>
+                <bdi dir="ltr" className="w-24 text-end font-medium tabular-nums">{money(invoice.total, readerLanguage)}</bdi>
               </li>
             ))}
           </ul>
@@ -250,6 +254,7 @@ function RecentInvoices({ companyId }: { companyId: string }) {
 }
 
 function ChangePlanDialog({ subscription, plans, customer, totalMrr }: { subscription: Subscription; plans: Plan[]; customer: string; totalMrr: number }) {
+  const readerLanguage = useLanguage()
   const { actions } = useStore()
   const t = usePeopleT()
   const [open, setOpen] = React.useState(false)
@@ -301,17 +306,17 @@ function ChangePlanDialog({ subscription, plans, customer, totalMrr }: { subscri
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span>{t("Workspace MRR")}</span>
               <span className="inline-flex items-center gap-2 tabular-nums">
-                <bdi dir="ltr" className="text-muted-foreground">{money(totalMrr)}</bdi>
+                <bdi dir="ltr" className="text-muted-foreground">{money(totalMrr, readerLanguage)}</bdi>
                 <ArrowRight {...icon} className="rtl:-scale-x-100" />
-                <bdi dir="ltr" className="font-semibold">{money(totalMrr + projected - current)}</bdi>
+                <bdi dir="ltr" className="font-semibold">{money(totalMrr + projected - current, readerLanguage)}</bdi>
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {projected === current ? t("No change in monthly recurring revenue.") : t(projected > current ? "{amount} increase per month." : "{amount} decrease per month.", { amount: money(Math.abs(projected - current)) })}
+              {projected === current ? t("No change in monthly recurring revenue.") : t(projected > current ? "{amount} increase per month." : "{amount} decrease per month.", { amount: money(Math.abs(projected - current), readerLanguage) })}
             </p>
           </div>
           {plan && plan.seats < subscription.seats && (
-            <p className="text-xs text-muted-foreground">{t("Included seats will change from {from} to {to}.", { from: subscription.seats, to: plan.seats })}</p>
+            <p className="text-xs text-muted-foreground">{t("Included seats will change from {from} to {to}.", { from: count(subscription.seats, readerLanguage), to: count(plan.seats, readerLanguage) })}</p>
           )}
           {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
           <DialogFooter>
@@ -333,6 +338,7 @@ const transition = {
 } as const
 
 function SubscriptionActions({ subscription, customer }: { subscription: Subscription; customer: string }) {
+  const readerLanguage = useLanguage()
   const { actions } = useStore()
   const t = usePeopleT()
   const [pending, setPending] = React.useState<keyof typeof transition | null>(null)
@@ -367,7 +373,7 @@ function SubscriptionActions({ subscription, customer }: { subscription: Subscri
           <AlertDialogHeader>
             <AlertDialogTitle>{choice && t(choice.title)}</AlertDialogTitle>
             <AlertDialogDescription>
-              {customer}. {choice && t(choice.description)} {projected === current ? t("Workspace MRR will stay the same.") : t(projected > current ? "Workspace MRR will increase by {amount}." : "Workspace MRR will decrease by {amount}.", { amount: money(Math.abs(projected - current)) })}
+              {customer}. {choice && t(choice.description)} {projected === current ? t("Workspace MRR will stay the same.") : t(projected > current ? "Workspace MRR will increase by {amount}." : "Workspace MRR will decrease by {amount}.", { amount: money(Math.abs(projected - current), readerLanguage) })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

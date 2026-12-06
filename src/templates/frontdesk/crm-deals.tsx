@@ -4,7 +4,8 @@ import { Ellipsis, GripVertical, LayoutGrid, List, Plus } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
-import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
+import { type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable } from "./table"
 import {
   Kanban, KanbanCard, KanbanCardHandle, KanbanCardMeta, KanbanCardTitle, KanbanColumn, KanbanColumnBody,
   KanbanColumnCount, KanbanColumnHeader, KanbanColumnPicker, KanbanColumnTitle, KanbanEmpty, KanbanList,
@@ -18,7 +19,7 @@ import { DealStageBadge, DealStageMenuItems, useDealStageMove } from "./crm-deal
 import type { Company, Deal, DealStage, Member } from "./data"
 import { counted, fill } from "./crm-strings"
 import { date, day, money, moneyWhole } from "./format"
-import { useT } from "./i18n"
+import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, useStore } from "./store"
@@ -39,6 +40,7 @@ type DealRow = Deal & { company?: Company; owner?: Member }
 type MoveDeal = ReturnType<typeof useDealStageMove>["move"]
 
 function DealsPage() {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const router = useRouter()
   const t = useT()
@@ -54,7 +56,7 @@ function DealsPage() {
   const openStages = new Set(state.dealStages.filter((stage) => stage.kind === "open").map((stage) => stage.id))
   const open = deals.filter((deal) => openStages.has(deal.stageId))
   // A left-to-right isolate keeps "$470,252" in order inside Arabic text.
-  const pipelineValue = `\u2066${moneyWhole(open.reduce((sum, deal) => sum + deal.value, 0))}\u2069`
+  const pipelineValue = `\u2066${moneyWhole(open.reduce((sum, deal) => sum + deal.value, 0), readerLanguage)}\u2069`
 
   return (
     <div className={pageStack}>
@@ -94,6 +96,7 @@ function useBoardHeight() {
     const board = ref.current
     const main = board?.closest("main")
     if (!board || !main) return
+    const scroller = main.closest<HTMLElement>("[data-fd-scroll]")
     let frame = 0
     const fit = () => {
       cancelAnimationFrame(frame)
@@ -102,12 +105,12 @@ function useBoardHeight() {
         const viewport = board.querySelector("[data-slot=kanban-viewport]")
         if (!body || !viewport) return
         const box = body.getBoundingClientRect()
-        const mainBox = main.getBoundingClientRect()
         // Everything under the column list: the column and board padding, the page's bottom padding and the shell's margin.
         const below = viewport.getBoundingClientRect().bottom - box.bottom
           + parseFloat(getComputedStyle(main).paddingBottom)
-          + document.documentElement.scrollHeight - (mainBox.bottom + window.scrollY)
-        const height = Math.max(288, Math.floor(window.innerHeight - (box.top + window.scrollY) - below))
+        const top = box.top + (scroller?.scrollTop ?? window.scrollY)
+        const bottom = scroller?.getBoundingClientRect().bottom ?? window.innerHeight
+        const height = Math.max(288, Math.floor(bottom - top - below))
         board.style.setProperty("--kanban-list-height", `${height}px`)
       })
     }
@@ -125,6 +128,7 @@ function useBoardHeight() {
 }
 
 function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
+  const readerLanguage = useLanguage()
   const t = useT()
   const board = useBoardHeight()
   const { value, dealById, stageTotals } = React.useMemo(() => {
@@ -178,22 +182,45 @@ function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
                     <KanbanColumnTitle value={stage.id} render={<h2 />} />
                     <KanbanColumnCount value={stage.id} className="ms-auto" />
                   </div>
-                  <bdi className="text-xs font-medium tabular-nums text-muted-foreground">{moneyWhole(stageTotals[stage.id])}</bdi>
+                  <bdi className="text-xs font-medium tabular-nums text-muted-foreground">{moneyWhole(stageTotals[stage.id], readerLanguage)}</bdi>
                 </KanbanColumnHeader>
-                <KanbanColumnBody value={stage.id}>
+                <PipelineColumnBody value={stage.id}>
                   <KanbanList value={stage.id}>
                     {ids.map((id) => (
                       <PipelineCard key={id} deal={dealById.get(id)!} stages={stages} editable={editable} move={move} />
                     ))}
                   </KanbanList>
                   {!ids.length && <KanbanEmpty>{t("No deals in this stage")}</KanbanEmpty>}
-                </KanbanColumnBody>
+                </PipelineColumnBody>
               </KanbanColumn>
             )
           })}
         </KanbanViewport>
       </Kanban>
     </div>
+  )
+}
+
+function PipelineColumnBody({ value, children }: { value: string; children: React.ReactNode }) {
+  const markOverflow = (body: HTMLElement) => {
+    body.toggleAttribute("data-overflow-end", body.scrollHeight - body.scrollTop - body.clientHeight > 1)
+  }
+  const bodyRef = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    const body = bodyRef.current
+    if (!body) return
+    const observer = new ResizeObserver(() => markOverflow(body))
+    observer.observe(body)
+    if (body.firstElementChild) observer.observe(body.firstElementChild)
+    markOverflow(body)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <KanbanColumnBody ref={bodyRef} value={value} onScroll={(event) => markOverflow(event.currentTarget)}
+      className="data-[overflow-end]:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_18px),transparent)]">
+      {children}
+    </KanbanColumnBody>
   )
 }
 
@@ -214,9 +241,10 @@ function PipelinePicker({ stages }: { stages: DealStage[] }) {
 }
 
 function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit<DealViewProps, "deals">) {
+  const readerLanguage = useLanguage()
   const t = useT()
   return (
-    <KanbanCard value={deal.id} className="gap-2">
+    <KanbanCard value={deal.id} className="gap-1.5">
       <div className="flex min-w-0 items-start gap-1">
         <KanbanCardTitle value={deal.id} className="flex-1">
           <InlineLink to={detailPath(deal.id)} className="text-start whitespace-normal">
@@ -229,17 +257,19 @@ function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit
           </KanbanCardHandle>
         )}
       </div>
-      <KanbanCardMeta value={deal.id} className="-mt-1 truncate">{deal.company?.name ?? t("Company unavailable")}</KanbanCardMeta>
+      {deal.company && !deal.name.startsWith(`${deal.company.name.split(" ")[0]} · `) && (
+        <KanbanCardMeta value={deal.id} className="-mt-0.5 truncate">{deal.company.name}</KanbanCardMeta>
+      )}
       <div className="flex items-center justify-between gap-1.5">
         <div className="min-w-0">
-          <div className="text-[13px] font-semibold tabular-nums"><bdi>{moneyWhole(deal.value)}</bdi></div>
-          <div className="text-xs tabular-nums text-muted-foreground"><bdi>{day(deal.expectedCloseAt)}</bdi></div>
+          <div className="text-[13px] font-semibold tabular-nums"><bdi>{moneyWhole(deal.value, readerLanguage)}</bdi></div>
+          <div className="text-xs tabular-nums text-muted-foreground"><bdi>{day(deal.expectedCloseAt, readerLanguage)}</bdi></div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {deal.owner && <span title={deal.owner.name}><PersonAvatar person={deal.owner} /></span>}
           {editable && (
             <Menu>
-              <MenuTrigger aria-label={fill(t("Stage actions for {deal}"), { deal: deal.name })} render={<Button variant="ghost" size="icon-sm" className="-me-1" />}>
+              <MenuTrigger aria-label={fill(t("Stage actions for {deal}"), { deal: deal.name })} render={<Button variant="ghost" size="icon-sm" className="-me-1 bg-none shadow-none hover:bg-muted" />}>
                 <Ellipsis {...icon} />
               </MenuTrigger>
               <MenuContent>
@@ -254,6 +284,7 @@ function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit
 }
 
 function DealsTable({ deals, stages, editable, move }: DealViewProps) {
+  const readerLanguage = useLanguage()
   const t = useT()
   const columns = React.useMemo<DataTableColumnDef<DealRow>[]>(() => [
     {
@@ -281,7 +312,7 @@ function DealsTable({ deals, stages, editable, move }: DealViewProps) {
     },
     {
       id: "expectedCloseAt", header: t("Expected close"), hideBelow: "md",
-      cell: (deal) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{date(deal.expectedCloseAt)}</span>,
+      cell: (deal) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{date(deal.expectedCloseAt, readerLanguage)}</span>,
     },
     {
       id: "probability", header: t("Probability"), align: "end", hideBelow: "lg",
@@ -289,9 +320,9 @@ function DealsTable({ deals, stages, editable, move }: DealViewProps) {
     },
     {
       id: "value", header: t("Value"), align: "end",
-      cell: (deal) => <span className="font-medium whitespace-nowrap tabular-nums">{money(deal.value)}</span>,
+      cell: (deal) => <span className="font-medium whitespace-nowrap tabular-nums">{money(deal.value, readerLanguage)}</span>,
     },
-  ], [stages, t])
+  ], [readerLanguage, stages, t])
 
   return (
     <DataTable<DealRow>

@@ -18,13 +18,14 @@
   import { columnClass, stickyCell } from "./layout"
   import { dataTableBodyMotion, dataTableCellMotion, useDataTable } from "./parts"
   import { useColumnPresence } from "./column-presence.svelte"
-  import type { DataTableColumnDef } from "./types"
+  import type { DataTableColumnDef, DataTableColumnLabels } from "./types"
 
-  let { state, rowActions, emptyTitle = "No results", emptyDescription }: {
+  let { state, rowActions, emptyTitle = "No results", emptyDescription, columnLabels }: {
     state: StateOf<typeof dataTable, "content">
     rowActions?: Snippet<[unknown]>
     emptyTitle?: string
     emptyDescription?: string
+    columnLabels?: DataTableColumnLabels
   } = $props()
 
   const api = useDataTable()
@@ -62,7 +63,7 @@
             <TableHead {...(props as ComponentProps<typeof TableHead>)}>
               <div data-data-table-cell="" class={cn("flex items-center", column.align === "end" && "justify-end", column.align === "center" && "justify-center")}>
                 <DataTableColumnHeader id={column.id} label={column.header} sort={sortOf(column)}
-                  sortable={column.sortable ?? true} hideable={column.hideable ?? true} align={column.align} />
+                  sortable={column.sortable ?? true} hideable={column.hideable ?? true} align={column.align} labels={columnLabels} />
               </div>
             </TableHead>
           {/snippet}

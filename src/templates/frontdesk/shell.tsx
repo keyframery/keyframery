@@ -40,6 +40,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils"
 
 import { HeaderAccount, ShortcutsDialog, SidebarAccount, SignOutDialog, WorkspaceSwitcher } from "./account"
+import { useAsk } from "./ask"
+import { askSafeBottom, useAskViewport } from "./ask-viewport"
 import { AppearanceDrawer } from "./appearance"
 import { CommandMenu } from "./command-menu"
 import { count as formatCount } from "./format"
@@ -57,6 +59,10 @@ const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
 export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.ReactNode }) {
   const { state } = useStore()
   const a = state.appearance
+  const { enabled: dockAsk } = useAsk()
+  const viewport = useAskViewport()
+  const viewportBottom = dockAsk && viewport.height ? `${viewport.top + viewport.height}px` : "100dvh"
+  const { pageScroller } = useRouter()
   /* A rail by default between tablet and laptop widths; a column above. Nothing is remembered. */
   const [collapsed, setCollapsed] = React.useState(a.layout === "compact")
   React.useEffect(() => {
@@ -78,7 +84,11 @@ export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.R
         data-skin={a.skin}
         data-cards={a.cards}
         data-density={a.density}
-        style={densityVars(a)}
+        style={{
+          ...densityVars(a),
+          "--fd-viewport-bottom": viewportBottom,
+          "--fd-ask-dock": dockAsk ? `calc(3.75rem + ${askSafeBottom})` : "0px",
+        } as React.CSSProperties}
         className={cn(
           "group/shell min-h-svh w-full text-foreground",
           /* Inset: the sidebar sits on the shell's tone and the page is a raised sheet. */
@@ -89,15 +99,20 @@ export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.R
         <AppSidebar />
         <SidebarInset
           render={<div />}
+          ref={dockAsk ? pageScroller : undefined}
+          data-fd-scroll={dockAsk ? "" : undefined}
           className={cn(
             "flex min-h-svh min-w-0 flex-col",
+            /* Keep the page above the launcher, including while it scrolls. */
+            dockAsk && "h-[calc(var(--fd-viewport-bottom)-var(--fd-ask-dock))] min-h-0! overflow-y-auto overscroll-contain scroll-pt-16 scroll-pb-4 md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:h-[calc(var(--fd-viewport-bottom)-var(--fd-ask-dock)-0.5rem)]",
+
             "md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:my-2 md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:me-2 md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:min-h-[calc(100svh-1rem)]",
             "md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:rounded-[14px] md:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] md:dark:group-data-[sidebar-style=inset]/shell:group-not-data-mobile/shell:shadow-[0_0_0_1px_rgb(255_255_255/0.07)]",
           )}
         >
           <Header crumbs={crumbs} />
           <div className="flex min-w-0 flex-1">
-            <main id="content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[var(--fd-content-width)] flex-1 px-[var(--fd-page-x)] pt-[var(--fd-page-top)] pb-16 outline-none">
+            <main id="content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[var(--fd-content-width)] flex-1 px-[var(--fd-page-x)] pt-[var(--fd-page-top)] pb-5 outline-none">
               <Replay>{children}</Replay>
             </main>
           </div>
@@ -207,13 +222,30 @@ function AppSidebar() {
   const t = useT()
   const groups = useNavigation()
   const activeGroup = groups.find((group) => group.items.some(({ to }) => isActive(router.path, to))) ?? groups[0]
-  const [chosen, setChosen] = React.useState<NavGroup["label"]>()
-  React.useEffect(() => setChosen(undefined), [router.path])
-
-  const group = groups.find(({ label }) => label === chosen) ?? activeGroup
+  const [selection, setSelection] = React.useState<{ path: string; label?: NavGroup["label"] }>()
+  React.useLayoutEffect(() => setSelection(undefined), [router.path])
+  const groupLabel = selection?.path === router.path ? selection.label : activeGroup?.label
+  const group = groups.find(({ label }) => label === groupLabel)
+  const choose = (label?: NavGroup["label"]) => setSelection({ path: router.path, label })
+  const navRef = React.useRef<HTMLDivElement>(null)
   const isRail = sidebar.collapsed && !sidebar.isMobile
   const isTwoColumn = state.appearance.layout === "two-column" && !sidebar.isMobile && !isRail
   const hidden = state.appearance.layout === "horizontal" && !sidebar.isMobile
+  React.useLayoutEffect(() => {
+    if (hidden || isRail || (sidebar.isMobile && !sidebar.openMobile)) return
+    const frame = requestAnimationFrame(() => {
+      const viewport = navRef.current
+      const active = viewport?.querySelector<HTMLElement>('[aria-current="page"]')
+      if (!viewport || !active) return
+      const row = active.getBoundingClientRect()
+      const bounds = viewport.getBoundingClientRect()
+      const style = getComputedStyle(viewport)
+      const above = row.top - bounds.top - (parseFloat(style.scrollPaddingTop) || 0)
+      const below = row.bottom - bounds.bottom + (parseFloat(style.scrollPaddingBottom) || 0)
+      if (above < 0 || below > 0) viewport.scrollBy({ top: above < 0 ? above : below })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [router.path, groupLabel, hidden, isRail, sidebar.isMobile, sidebar.openMobile])
   if (hidden) return null
 
   return (
@@ -221,6 +253,7 @@ function AppSidebar() {
       aria-label={t("Main navigation")}
       className={cn(
         "sticky top-0 h-svh max-md:not-data-mobile:hidden data-mobile:fixed data-mobile:h-svh",
+        "rtl:h-[calc(var(--fd-viewport-bottom)-var(--fd-ask-dock))] rtl:data-mobile:h-[calc(var(--fd-viewport-bottom)-var(--fd-ask-dock))] rtl:group-data-[sidebar-style=floating]/shell:not-data-mobile:h-[calc(var(--fd-viewport-bottom)-var(--fd-ask-dock)-0.5rem)]",
         "rtl:data-mobile:right-0 rtl:data-mobile:left-auto rtl:data-mobile:translate-x-[calc(100%+48px)] rtl:data-mobile:data-open:translate-x-0",
         "rtl:not-data-mobile:shadow-[inset_1px_0_0_rgb(0_0_0/0.07)] dark:rtl:not-data-mobile:shadow-[inset_1px_0_0_rgb(255_255_255/0.07)]",
         "group-data-[sidebar-style=inset]/shell:not-data-mobile:bg-transparent group-data-[sidebar-style=inset]/shell:not-data-mobile:shadow-none",
@@ -232,27 +265,27 @@ function AppSidebar() {
       <SidebarHeader className="h-auto px-2 pt-2 pb-1">
         <WorkspaceSwitcher />
       </SidebarHeader>
-      {isTwoColumn && group ? (
+      {isTwoColumn && (group ?? activeGroup) ? (
         <div className="flex min-h-0 flex-1 border-t border-border">
           <div className="flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-e border-border py-2">
             {groups.map((entry) => (
               <Tooltip key={entry.label}>
-                <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label={t(entry.label)} aria-pressed={entry.label === group.label} className="aria-pressed:bg-foreground/10" onClick={() => setChosen(entry.label)} />}>
+                <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label={t(entry.label)} aria-pressed={entry.label === (group ?? activeGroup)?.label} className="aria-pressed:bg-foreground/10" onClick={() => choose(entry.label)} />}>
                   <entry.icon {...icon} />
                 </TooltipTrigger>
                 <TooltipContent side={state.appearance.dir === "rtl" ? "left" : "right"}>{t(entry.label)}</TooltipContent>
               </Tooltip>
             ))}
           </div>
-          <SidebarContent className="pt-2">
+          <SidebarContent ref={navRef} className="min-h-0 scroll-py-2 pt-2">
             <SidebarGroup>
-              <SidebarGroupLabel>{t(group.label)}</SidebarGroupLabel>
-              <SidebarMenu>{group.items.map((item) => <NavEntry key={item.to} item={item} />)}</SidebarMenu>
+              <SidebarGroupLabel>{t((group ?? activeGroup).label)}</SidebarGroupLabel>
+              <SidebarMenu>{(group ?? activeGroup).items.map((item) => <NavEntry key={item.to} item={item} />)}</SidebarMenu>
             </SidebarGroup>
           </SidebarContent>
         </div>
       ) : (
-        <SidebarContent className={cn("pt-2", isRail && "gap-1")}>
+        <SidebarContent ref={navRef} className={cn("min-h-0 gap-2 scroll-py-2 pt-2", isRail && "gap-1")}>
           {isRail ? (
             <SidebarMenu>
               {groups.map((group) => (
@@ -260,7 +293,7 @@ function AppSidebar() {
               ))}
             </SidebarMenu>
           ) : groups.map((group) => (
-            <NavigationGroup key={group.label} group={group} active={group === activeGroup} />
+            <NavigationGroup key={group.label} group={group} open={group.label === groupLabel} onOpenChange={(open) => choose(open ? group.label : undefined)} />
           ))}
         </SidebarContent>
       )}
@@ -271,12 +304,10 @@ function AppSidebar() {
   )
 }
 
-function NavigationGroup({ group, active }: { group: NavGroup; active: boolean }) {
+function NavigationGroup({ group, open, onOpenChange }: { group: NavGroup; open: boolean; onOpenChange(open: boolean): void }) {
   const t = useT()
-  const [open, setOpen] = React.useState(active || group.label === "Dashboards" || group.label === "Apps")
-  React.useEffect(() => { if (active) setOpen(true) }, [active])
   return (
-    <SidebarGroup collapsible open={open} onOpenChange={setOpen}>
+    <SidebarGroup collapsible open={open} onOpenChange={onOpenChange}>
       <SidebarGroupLabel>{t(group.label)}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>{group.items.map((item) => <NavEntry key={item.to} item={item} />)}</SidebarMenu>
@@ -365,16 +396,22 @@ function Header({ crumbs }: { crumbs: Crumb[] }) {
   const sidebar = useSidebar()
   const t = useT()
   const horizontal = state.appearance.layout === "horizontal" && !sidebar.isMobile
+  const { enabled: dockAsk } = useAsk()
+  const viewport = useAskViewport()
+  const viewportBottom = dockAsk && viewport.height ? `${viewport.top + viewport.height}px` : "100dvh"
+  const header = React.useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = React.useState(false)
   React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10)
+    const scroller = header.current?.closest("[data-fd-scroll]")
+    const target = scroller ?? window
+    const onScroll = () => setScrolled((scroller?.scrollTop ?? window.scrollY) > 10)
     onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
+    target.addEventListener("scroll", onScroll, { passive: true })
+    return () => target.removeEventListener("scroll", onScroll)
+  }, [dockAsk])
 
   return (
-    <div className="sticky top-0 z-20">
+    <div ref={header} className="sticky top-0 z-20">
       <header
         data-scrolled={scrolled ? "" : undefined}
         className={cn(

@@ -30,28 +30,28 @@ const steps: { title: Message; copy: Message }[] = [
 const popularArticles = ["create-a-booking-link", "connect-a-calendar", "update-reminders"]
 
 export function FrontLandingPage() {
+  const readerLanguage = useLanguage()
   const t = useT()
   const router = useRouter()
   const [priceBefore, priceAfter] = t("Plans from {price} a month.").split("{price}")
   return (
     <div className="flex flex-col gap-20 sm:gap-28">
-      <section aria-labelledby="fd-landing-heading" className="flex flex-col gap-10 sm:gap-14">
-        <div className="flex max-w-[46rem] flex-col items-start">
-          <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-[13px] font-medium text-muted-foreground">
-            <span aria-hidden className="size-1.5 rounded-full bg-[var(--fd-swatch,oklch(.56_.11_177))]" />
+      <section aria-labelledby="fd-landing-heading" className="grid items-center gap-8 sm:gap-12 lg:min-h-[29rem] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-10 xl:gap-14">
+        <div className="flex min-w-0 flex-col items-start">
+          <p className="mb-4 text-[13px] font-semibold text-[color:var(--fd-swatch,#187765)] dark:text-[color:var(--fd-accent,#55bdab)]">
             {t("Clinic scheduling software")}
           </p>
-          <h1 id="fd-landing-heading" data-page-heading tabIndex={-1} className="text-[clamp(2.5rem,6.4vw,4.75rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance outline-none">
+          <h1 id="fd-landing-heading" data-page-heading tabIndex={-1} className="text-[clamp(2.5rem,4.6vw,4.25rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance outline-none">
             {t("Keep your clinic day on schedule.")}
           </h1>
-          <p className="mt-5 max-w-[40rem] text-[16px] leading-relaxed text-pretty text-muted-foreground sm:text-[19px]">
+          <p className="mt-4 max-w-[30rem] text-[16px] leading-relaxed text-pretty text-muted-foreground sm:text-[18px]">
             {t("Larkspur brings online booking, shared calendars, reminders and intake into one calm workspace for your front desk.")}
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-2.5">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <Button variant="primary" size="lg" render={<a {...linkProps(router, "/front/pricing")} />}>{t("See plans")}<ArrowRight {...icon} className="rtl:-scale-x-100" /></Button>
             <Button size="lg" render={<a {...linkProps(router, "/")} />}>{t("Open the demo workspace")}</Button>
           </div>
-          <p className="mt-4 text-[13px] text-muted-foreground">{priceBefore}<bdi>{moneyWhole(plans[0].price)}</bdi>{priceAfter}</p>
+          <p className="mt-4 text-[13px] text-muted-foreground">{priceBefore}<bdi>{moneyWhole(plans[0].price, readerLanguage)}</bdi>{priceAfter}</p>
         </div>
         <DayViewShot />
       </section>
@@ -110,6 +110,7 @@ export function FrontLandingPage() {
 }
 
 function PlansTeaser() {
+  const readerLanguage = useLanguage()
   const t = useT()
   const language = useLanguage()
   const router = useRouter()
@@ -131,13 +132,13 @@ function PlansTeaser() {
                 plan.id === "growth" ? "border-foreground/25 bg-card" : "border-border hover:border-foreground/20")}>
               <span className="flex items-center justify-between gap-3">
                 <span className="text-[16px] font-semibold">{plan.name}</span>
-                <span className="text-[13px] text-muted-foreground">{t("{count} team seats").replace("{count}", count(plan.seats))}</span>
+                <span className="text-[13px] text-muted-foreground">{t("{count} team seats").replace("{count}", count(plan.seats, readerLanguage))}</span>
               </span>
               <span className="text-[13px] leading-relaxed text-muted-foreground">{translate(language, plan.description)}</span>
               <span className="mt-auto flex items-end justify-between gap-3">
                 <span className="flex items-baseline gap-1.5 text-muted-foreground">
                   {before && <span className="text-[13px]">{before}</span>}
-                  <bdi className="text-[26px] leading-none font-semibold tracking-tight text-foreground tabular-nums">{moneyWhole(plan.price)}</bdi>
+                  <bdi className="text-[26px] leading-none font-semibold tracking-tight text-foreground tabular-nums">{moneyWhole(plan.price, readerLanguage)}</bdi>
                   {after && <span className="text-[13px]">{after.trim()}</span>}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[13px] font-medium">

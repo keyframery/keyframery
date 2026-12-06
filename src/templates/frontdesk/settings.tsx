@@ -39,7 +39,6 @@ const sections = [
 
 export function SettingsPage({ section }: { section: string }) {
   const router = useRouter()
-  const { state } = useStore()
   const t = useT()
   const current = sections.find((item) => item.id === section) ?? sections[0]
   const currentTab = React.useRef<HTMLAnchorElement>(null)
@@ -50,7 +49,7 @@ export function SettingsPage({ section }: { section: string }) {
   return (
     <div className={pageStack}>
       <PageHeader title={t("Settings")} description={t(current.description)} />
-      <nav aria-label={t("Settings sections")} className={cn("-mx-1 flex gap-1 overflow-x-auto px-1 pb-1", state.appearance.layout === "vertical" && "lg:hidden")}>
+      <nav aria-label={t("Settings sections")} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-2">
         {sections.filter(({ id }) => router.canOpen(`/settings/${id}`)).map((item) => {
           const active = item === current
           return (

@@ -6,7 +6,8 @@ import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
+import { type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable } from "./table"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import {
   Kanban, KanbanCard, KanbanCardHandle, KanbanCardMeta, KanbanCardTitle, KanbanColumn,
@@ -18,8 +19,9 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 
 import { boardColumns, TODAY, type Board, type Task } from "./data"
 import { ErrorPage } from "./errors"
+import { localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
-import { Choice, icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
+import { Choice, icon, InlineLink, linkLook, PageHeader, pageStack, PeopleStack } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, me, useStore } from "./store"
 import { TaskSheet } from "./tasks-sheet"
@@ -40,7 +42,7 @@ function TaskDate({ task }: { task: Task }) {
   const language = useLanguage()
   if (!task.dueAt) return <span className="text-muted-foreground">—</span>
   const overdue = task.status !== "done" && Date.parse(task.dueAt.slice(0, 10)) < TODAY
-  const label = new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(task.dueAt))
+  const label = new Intl.DateTimeFormat(localeForLanguage(language), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(task.dueAt))
   return <time dateTime={task.dueAt} className={overdue ? "text-destructive" : "text-muted-foreground"}>{label}</time>
 }
 
@@ -102,12 +104,7 @@ function TaskCard({ task, writable, origin }: { task: Task; writable: boolean; o
           {task.comments.length > 0 && <span aria-label={taskText("{count} comments", { count: task.comments.length })} className="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden />{task.comments.length}</span>}
           {task.attachments.length > 0 && <span aria-label={taskText("{count} attachments", { count: task.attachments.length })} className="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden />{task.attachments.length}</span>}
         </div>
-        {people.length > 0 && (
-          <div className="ms-auto flex items-center -space-x-1.5 rtl:space-x-reverse" aria-label={people.map((person) => person.name).join(", ")}>
-            {people.slice(0, 3).map((person) => <span className="rounded-full ring-2 ring-card" title={person.name} key={person.id}><PersonAvatar person={person} /></span>)}
-            {people.length > 3 && <Badge variant="secondary">+{people.length - 3}</Badge>}
-          </div>
-        )}
+        <PeopleStack people={people} className="ms-auto" />
       </KanbanCardMeta>
     </KanbanCard>
   )

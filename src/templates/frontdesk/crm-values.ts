@@ -2,12 +2,28 @@
    conversion. Pure TS (no React) so the store's checks and the forms' checks are the same code.
    Every date here is a UTC calendar day, `YYYY-MM-DD`, read and written with UTC getters only. */
 
-import { iso, NOW, type Iso } from "./data"
+import { iso, NOW, type Activity, type Iso } from "./data"
 
 const DAY = 86_400_000
 
-/** Today in the sample clock (or later, once the real clock passes it). */
-export const today = () => iso(Math.max(Date.now(), NOW)).slice(0, 10)
+/** The real clock, with the demo's timestamp as a floor. */
+export const crmNow = () => Math.max(Date.now(), NOW)
+export const today = () => iso(crmNow()).slice(0, 10)
+
+/** Most recent completed call or meeting for the supplied contact activities. */
+export function lastContactAt(activities: readonly Activity[], now = crmNow()) {
+  let latest: Iso | undefined
+  let latestTime = -Infinity
+  for (const activity of activities) {
+    if (activity.type === "note" || !activity.completedAt) continue
+    const time = Date.parse(activity.completedAt)
+    if (time <= now && time > latestTime) {
+      latestTime = time
+      latest = activity.completedAt
+    }
+  }
+  return latest
+}
 
 /** `day` moved by whole days. */
 export const addDays = (day: string, days: number) => iso(Date.parse(`${day}T00:00:00.000Z`) + days * DAY).slice(0, 10)

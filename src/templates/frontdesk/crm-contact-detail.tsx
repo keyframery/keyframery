@@ -18,11 +18,12 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 
 import { CrmActivityTimeline } from "./crm-activities"
 import { ContactSheet } from "./crm-contact-sheet"
+import { lastContactAt } from "./crm-values"
 import type { Contact, Task } from "./data"
 import { ErrorPage } from "./errors"
 import { counted, fill } from "./crm-strings"
-import { date, money } from "./format"
-import { useT, type Message } from "./i18n"
+import { count, date, money } from "./format"
+import { translate, useLanguage, useT, type Message } from "./i18n"
 import { icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { can, useStore } from "./store"
@@ -82,7 +83,24 @@ export function ContactDetailPage({ id }: { id: string }) {
   const { state } = useStore()
   const router = useRouter()
   const t = useT()
+  const language = useLanguage()
   const [editing, setEditing] = React.useState(false)
+  const dealsTab = React.useRef<HTMLButtonElement>(null)
+  const notesTab = React.useRef<HTMLButtonElement>(null)
+  const pendingFocus = React.useRef<"deals" | "notes">(undefined)
+  const currentTab = router.query.get("tab")
+  React.useLayoutEffect(() => {
+    if (pendingFocus.current !== currentTab) return
+    pendingFocus.current = undefined
+    const selectedTab = currentTab === "deals" ? dealsTab.current : notesTab.current
+    selectedTab?.focus()
+  }, [currentTab])
+
+  function openPreview(next: "deals" | "notes") {
+    pendingFocus.current = next
+    router.setQuery({ tab: next })
+  }
+
   const contact = state.contacts.find((row) => row.id === id)
   if (!contact) return <ErrorPage code="404" />
 
@@ -90,6 +108,19 @@ export function ContactDetailPage({ id }: { id: string }) {
   const owner = state.team.find((member) => member.id === contact.ownerId)
   const activities = state.activities.filter((row) => row.contactId === id)
   const deals = state.deals.filter((row) => row.contactId === id)
+  const stages = new Map(state.dealStages.map((stage) => [stage.id, stage]))
+  const openDeals = deals.filter((deal) => stages.get(deal.stageId)?.kind === "open")
+  const lastContact = lastContactAt(activities)
+  const lifetime = can(state, "billing:read") ? state.invoices.reduce((total, invoice) =>
+    invoice.contactId === id && invoice.status === "paid" ? total + invoice.total : total, 0) : null
+  const dealRows: RelatedRow[] = deals.map((deal) => {
+    const stage = stages.get(deal.stageId)
+    return {
+      id: deal.id, title: deal.name, to: `/crm/deals/${encodeURIComponent(deal.id)}`,
+      description: stage ? translate(language, stage.name) : undefined,
+      detail: <bdi>{money(deal.value, language)}</bdi>,
+    }
+  })
   const canReadNotes = can(state, "notes:read")
   const canReadTasks = can(state, "tasks:read")
   const canReadMail = can(state, "mail:read")
@@ -107,7 +138,7 @@ export function ContactDetailPage({ id }: { id: string }) {
     ...(canReadTasks ? [{ id: "tasks", label: t("Tasks") }] : []),
     ...(canReadMail ? [{ id: "emails", label: t("Emails") }] : []),
   ]
-  const tab = tabs.find((item) => item.id === router.query.get("tab"))?.id ?? "timeline"
+  const tab = tabs.find((item) => item.id === currentTab)?.id ?? "timeline"
   const activityPath = `/crm/activities?log=1&contact=${encodeURIComponent(id)}`
 
   return (
@@ -115,11 +146,28 @@ export function ContactDetailPage({ id }: { id: string }) {
       <PageHeader
         title={contact.name}
         back={{ to: "/crm/contacts", label: t("Contacts") }}
-        description={contact.title || company?.name}
+        description={contact.title ? translate(language, contact.title) : company?.name}
         lead={<PersonAvatar person={contact} size="lg" />}
         badges={<ContactBadge status={contact.status} />}
         actions={canEdit && <Button onClick={() => setEditing(true)}><Pencil {...icon} />{t("Edit contact")}</Button>}
       />
+
+      <Card className="gap-0 [--card-padding:0.875rem] sm:[--card-padding:1rem]">
+        <CardContent>
+          <dl className={`grid grid-cols-2 gap-4 sm:divide-x sm:divide-border ${lifetime !== null ? "sm:grid-cols-3" : ""}`}>
+            {[
+              { label: t("Open deals"), value: count(openDeals.length, language) },
+              { label: t("Last contact"), value: lastContact ? date(lastContact, language) : "—" },
+              ...(lifetime === null ? [] : [{ label: t("Lifetime value"), value: money(lifetime, language) }]),
+            ].map(({ label, value }) => (
+              <div key={label} className="flex min-w-0 flex-col gap-1 sm:pe-4">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-[15px] font-semibold tracking-tight tabular-nums"><bdi>{value}</bdi></dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
 
       <div className="grid min-w-0 items-start gap-[var(--fd-gap)] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.44fr)]">
         <Tabs
@@ -129,7 +177,7 @@ export function ContactDetailPage({ id }: { id: string }) {
         >
           <div className="max-w-full overflow-x-auto p-0.5">
             <TabsList aria-label={t("Contact")}>
-              {tabs.map(({ id: value, label }) => <TabsTab key={value} value={value}>{label}</TabsTab>)}
+              {tabs.map(({ id: value, label }) => <TabsTab key={value} value={value} ref={value === "deals" ? dealsTab : value === "notes" ? notesTab : undefined}>{label}</TabsTab>)}
             </TabsList>
           </div>
           <TabsPanel value="timeline" className="mt-3">
@@ -149,18 +197,36 @@ export function ContactDetailPage({ id }: { id: string }) {
                 )}
               </CardContent>
             </Card>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle render={<h2 />}>{t("Deals")}</CardTitle>
+                  <CardAction><Button size="sm" variant="ghost" onClick={() => openPreview("deals")}>{t("All deals")}</Button></CardAction>
+                </CardHeader>
+                <CardContent>
+                  <RelatedRecords empty={t("No deals for this contact")} rows={dealRows.slice(0, 2)} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle render={<h2 />}>{t("Notes")}</CardTitle>
+                  <CardAction><Button size="sm" variant="ghost" onClick={() => openPreview("notes")}>{t("All notes")}</Button></CardAction>
+                </CardHeader>
+                <CardContent>
+                  {contact.notes ? <p className="line-clamp-4 text-[13px] leading-relaxed text-muted-foreground">{contact.notes}</p> : (
+                    <RelatedRecords empty={t("No notes for this contact")} rows={notes.slice(0, 1).map((note) => ({
+                      id: note.id, title: note.title, to: `/notes/${encodeURIComponent(note.id)}`, detail: date(note.updatedAt, language),
+                    }))} />
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </TabsPanel>
           <TabsPanel value="deals" className="mt-3">
             <Card>
               <CardHeader><CardTitle render={<h2 />}>{t("Deals")}</CardTitle></CardHeader>
               <CardContent>
-                <RelatedRecords empty={t("No deals for this contact")} rows={deals.map((row) => ({
-                  id: row.id,
-                  title: row.name,
-                  to: `/crm/deals/${encodeURIComponent(row.id)}`,
-                  description: state.dealStages.find((stage) => stage.id === row.stageId)?.name,
-                  detail: <bdi>{money(row.value)}</bdi>,
-                }))} />
+                <RelatedRecords empty={t("No deals for this contact")} rows={dealRows} />
               </CardContent>
             </Card>
           </TabsPanel>
@@ -171,7 +237,7 @@ export function ContactDetailPage({ id }: { id: string }) {
                 {contact.notes && <p className="text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{contact.notes}</p>}
                 {(notes.length > 0 || !contact.notes) && (
                   <RelatedRecords empty={t("No notes for this contact")} rows={notes.map((row) => ({
-                    id: row.id, title: row.title, to: `/notes/${encodeURIComponent(row.id)}`, detail: date(row.updatedAt),
+                    id: row.id, title: row.title, to: `/notes/${encodeURIComponent(row.id)}`, detail: date(row.updatedAt, language),
                   }))} />
                 )}
               </CardContent>
@@ -186,7 +252,7 @@ export function ContactDetailPage({ id }: { id: string }) {
                     id: row.id,
                     title: row.title,
                     to: `/tasks/${encodeURIComponent(row.id)}`,
-                    description: row.dueAt ? fill(t("Due {date}"), { date: date(row.dueAt) }) : undefined,
+                    description: row.dueAt ? fill(t("Due {date}"), { date: date(row.dueAt, language) }) : undefined,
                     detail: <Badge variant={row.status === "done" ? "success" : "secondary"}>{t(taskStatus[row.status])}</Badge>,
                   }))} />
                 </CardContent>
@@ -203,7 +269,7 @@ export function ContactDetailPage({ id }: { id: string }) {
                     title: row.subject,
                     to: `/mail/${encodeURIComponent(row.id)}`,
                     description: counted(t, row.messages.length, "{count} message", "{count} messages"),
-                    detail: date(row.updatedAt),
+                    detail: date(row.updatedAt, language),
                   }))} />
                 </CardContent>
               </Card>
@@ -231,10 +297,10 @@ export function ContactDetailPage({ id }: { id: string }) {
                 )}
                 {contact.tags.length > 0 && (
                   <DetailField label={t("Tags")}>
-                    <span className="flex flex-wrap gap-1">{contact.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</span>
+                    <span className="flex flex-wrap gap-1">{contact.tags.map((tag) => <Badge key={tag} variant="outline">{translate(language, tag)}</Badge>)}</span>
                   </DetailField>
                 )}
-                <DetailField label={t("Added")}><time dateTime={contact.createdAt}>{date(contact.createdAt)}</time></DetailField>
+                <DetailField label={t("Added")}><time dateTime={contact.createdAt}>{date(contact.createdAt, language)}</time></DetailField>
               </DescriptionList>
             </CardContent>
           </Card>

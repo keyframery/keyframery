@@ -15,7 +15,7 @@ import { plans as samplePlans, workspacePlanId } from "./data/billing"
 import { NOW } from "./data/shared"
 import { count, money } from "./format"
 import { isEmail } from "./auth-service"
-import { useT } from "./i18n"
+import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { useStore } from "./store"
@@ -78,6 +78,7 @@ function CheckoutOrder({ plan, interval, pricingPath, publicPage }: {
   pricingPath: string
   publicPage: boolean
 }) {
+  const readerLanguage = useLanguage()
   const t = useT()
   const { actions } = useStore()
   const router = useRouter()
@@ -89,7 +90,7 @@ function CheckoutOrder({ plan, interval, pricingPath, publicPage }: {
   const statusHeading = React.useRef<HTMLHeadingElement>(null)
   const total = interval === "yearly" ? plan.yearlyPrice : plan.price
   const subtotal = interval === "yearly" ? plan.price * 12 : plan.price
-  const amount = money(total)
+  const amount = money(total, readerLanguage)
   const cycle = t(interval === "yearly" ? "Yearly" : "Monthly")
 
   React.useEffect(() => {
@@ -153,21 +154,21 @@ function CheckoutOrder({ plan, interval, pricingPath, publicPage }: {
               </div>
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="font-normal text-muted-foreground">{t("Team seats")}</dt>
-                <dd><bdi>{count(plan.seats)}</bdi></dd>
+                <dd><bdi>{count(plan.seats, readerLanguage)}</bdi></dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3">
                 <dt className="font-normal text-muted-foreground">{t("Subtotal")}</dt>
-                <dd><bdi className="tabular-nums">{money(subtotal)}</bdi></dd>
+                <dd><bdi className="tabular-nums">{money(subtotal, readerLanguage)}</bdi></dd>
               </div>
               {subtotal > total && (
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="font-normal text-muted-foreground">{t("Yearly billing: two months free")}</dt>
-                  <dd><bdi className="tabular-nums">−{money(subtotal - total)}</bdi></dd>
+                  <dd><bdi className="tabular-nums">−{money(subtotal - total, readerLanguage)}</bdi></dd>
                 </div>
               )}
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="font-normal text-muted-foreground">{t("Tax (not charged in the demo)")}</dt>
-                <dd><bdi className="tabular-nums">{money(0)}</bdi></dd>
+                <dd><bdi className="tabular-nums">{money(0, readerLanguage)}</bdi></dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 border-t border-border pt-4">
                 <dt className="font-semibold">{t("Total today")}</dt>

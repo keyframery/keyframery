@@ -144,3 +144,16 @@ test("settings, contacts and plans keep the workspace consistent, in the reader'
   actions.setAppearance({ language: "ar" })
   throwsWith(() => actions.moveCandidate(state().candidates[0].id, "bogus"), /اختر مرحلة/)
 })
+
+test("checkout receipts continue the workspace's own numbering", () => {
+  const { actions, state } = createStore()
+  const plan = state().plans.find((row) => row.seats >= state().team.length)
+  const year = new Date().toISOString().slice(2, 4)
+  const highest = Math.max(0, ...state().billingHistory.map((row) => Number(row.id.match(new RegExp(`^LK-${year}-(\\d+)$`))?.[1] ?? 0)))
+  actions.checkoutPlan(plan.id, "monthly")
+  actions.checkoutPlan(plan.id, "yearly")
+  assert.deepEqual(state().billingHistory.slice(0, 2).map((row) => row.id), [
+    `LK-${year}-${String(highest + 2).padStart(2, "0")}`,
+    `LK-${year}-${String(highest + 1).padStart(2, "0")}`,
+  ])
+})

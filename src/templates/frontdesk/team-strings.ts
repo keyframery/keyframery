@@ -1,19 +1,12 @@
 /* The words of the hiring, blog, feed, profile, onboarding and project and file dashboard pages, in Spanish and Arabic ([es, ar]).
    Sample records stay as they are. `{name}` marks a value `fill` puts in. */
 
-import { count } from "./format"
 import type { Message } from "./i18n"
 
-export type Translate = (key: Message) => string
 /** Keys the store throws in the reader's language. */
 export type TeamStoreMessage = Message
 
-/** Puts values into a translated sentence: fill(t("Close {job}?"), { job: job.title }). */
-export const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match))
-
-/** "1 candidate" or "12 candidates", from a key for one and a key for many, each holding `{count}`. */
-export const counted = (t: Translate, n: number, one: Message, many: Message) => fill(t(n === 1 ? one : many), { count: count(n) })
+export { counted, fill, type Translate } from "./format"
 
 export const teamStrings = {
   /* Hiring */
@@ -196,6 +189,9 @@ export const teamStrings = {
   "This post is live. Saving updates it for readers right away.": ["Esta publicación está activa. Al guardar se actualiza para los lectores al instante.", "هذا المقال منشور. الحفظ يحدّثه للقرّاء فورًا."],
   "This post is scheduled. Saving keeps its schedule.": ["Esta publicación está programada. Al guardar se mantiene la programación.", "هذا المقال مجدول. الحفظ يُبقي جدولته."],
   "Topics": ["Temas", "المواضيع"],
+  "Add topics": ["Añadir temas", "إضافة مواضيع"],
+  "Show topics": ["Mostrar temas", "عرض المواضيع"],
+  "Remove topic {name}": ["Quitar el tema {name}", "إزالة الموضوع {name}"],
   "Topic": ["Tema", "الموضوع"],
   "Update post": ["Actualizar publicación", "تحديث المقال"],
   "Save draft": ["Guardar borrador", "حفظ المسودة"],

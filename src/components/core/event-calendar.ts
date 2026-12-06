@@ -214,7 +214,7 @@ export const eventCalendar = definePrimitive({
     label: "string", timeZone: "string", locale: "string", hourCycle: "string", weekStartsOn: "number",
     availableViews: "list", calendars: "list", categories: "list", workingHours: "list", backgroundRanges: "list",
     minDate: "string", maxDate: "string", initialScrollTime: "string",
-    snapMinutes: "number", defaultDurationMinutes: "number", agendaDays: "number", eventLimit: "number", timeEventLimit: "number",
+    snapMinutes: "number", defaultDurationMinutes: "number", agendaDays: "number", eventLimit: "number", monthEventLimit: "number", monthOverflow: "value", timeEventLimit: "number",
     showNow: "boolean", showWeekends: "boolean", showWeekNumbers: "boolean", fixedWeeks: "boolean",
     allowOverlap: "boolean", editable: "boolean", density: "string", presentation: "string", busy: "boolean",
     initialNow: "string", eventStatuses: "value", validate: "action", canEditEvent: "action",
@@ -580,6 +580,11 @@ export const eventCalendar = definePrimitive({
         if (coordinates.get(key) === props) coordinates.delete(key)
       }
     }
+    function activateMore(date: string, ids: readonly string[], hasMoreButton = true) {
+      const { view, options } = store.get()
+      if (view === "month" && hasMoreButton && options.monthOverflow) options.monthOverflow.open(date)
+      else showOverflow(date, ids)
+    }
     function cellActions(el: HTMLElement, cell: ScheduleCell, event: KeyboardEvent) {
       if (actionCell && (event.key === "Escape" || event.key === "F2" || event.key === "Tab")) {
         const owner = actionCell
@@ -613,7 +618,8 @@ export const eventCalendar = definePrimitive({
         const items = el.dataset.events ? JSON.parse(el.dataset.events) as string[] : []
         if (draft) newEvent(draft.anchor, draft.target)
         else if (items.length === 1 && items[0] !== undefined) select(items[0], { reason: "event-press", event })
-        else if (items.length > 1) showOverflow(cell.date, items)
+        else if (items.length > 1) activateMore(cell.date, items,
+          Boolean(state.options.monthOverflow && el.querySelector(':scope > [data-slot="event-calendar-more"]')))
         else newEvent(cell)
       } else if (state.view === "month" && (event.key === "PageUp" || event.key === "PageDown")) {
         step(event.key === "PageUp" ? -1 : 1, { reason: "keyboard-navigation", event })
@@ -930,7 +936,7 @@ export const eventCalendar = definePrimitive({
     context.onDestroy(unlisten)
 
     return {
-      bindRoot, bindCell, grid, cellActions, keydown, yearKeydown, drag,
+      bindRoot, bindCell, grid, cellActions, keydown, yearKeydown, drag, activateMore,
       gridSize: (rows: number, cols: number) => { dimension = { rows, cols } },
       setView: (view: View, input = imperative) => request(() => setView(view, input)),
       setDate: (date: string, input = imperative) => request(() => setDate(date, input)),
@@ -1109,8 +1115,15 @@ export const eventCalendar = definePrimitive({
     more: slot<{ value: string; date: string; ids: readonly string[] }>({
       props: { value: "string", date: "string", ids: "list" },
       role: "button", focus: "native",
-      attrs: (_state, { props }) => ({ type: "button", tabindex: "-1", "aria-label": `Show ${props.ids.length} more events on ${props.date}`, "aria-haspopup": "dialog" }),
-      press: ({ props, api }) => api.showOverflow(props.date, props.ids),
+      attrs: (state, { props }) => {
+        const more = state.view === "month" ? state.options.monthOverflow?.format(props.ids.length, props.date) : undefined
+        return {
+          type: "button", tabindex: "-1",
+          "aria-label": more?.label ?? `Show ${props.ids.length} more events on ${props.date}`,
+          "aria-haspopup": more ? undefined : "dialog",
+        }
+      },
+      press: ({ props, api }) => api.activateMore(props.date, props.ids),
     }),
     now: slot<{ value: string; position: number }>({
       props: { value: "string", position: "number" },

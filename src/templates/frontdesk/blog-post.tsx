@@ -14,7 +14,10 @@ import { Input } from "@/components/ui/input"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { RichTextEditor, RichTextEditorViewport } from "@/components/ui/rich-text-editor"
 import { Textarea } from "@/components/ui/textarea"
-import { Toggle, ToggleGroup } from "@/components/ui/toggle"
+import {
+  Combobox, ComboboxChip, ComboboxChipRemove, ComboboxChips, ComboboxContent, ComboboxControl,
+  ComboboxEmpty, ComboboxInput, ComboboxItems, ComboboxList, ComboboxTrigger,
+} from "@/components/ui/combobox"
 
 import {
   blogPath, plainText, PostStatusBadge, postPath, postTags, readingMinutes, ScheduleDialog, slugify, UnpublishDialog,
@@ -23,7 +26,7 @@ import type { Post } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
 import { ErrorPage } from "./errors"
 import type { Message } from "./i18n"
-import { useLanguage, useT } from "./i18n"
+import { translate, useLanguage, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { can, toaster, useStore } from "./store"
@@ -193,6 +196,9 @@ export function PostEditorPage({ id }: { id?: string }) {
   }, [scheduleRequested, post, router])
   if (id && !post) return <ErrorPage code="404" />
 
+  const topics = [...new Set<string>([...postTags, ...(post?.tags ?? [])])]
+    .map((value) => ({ value, label: translate(language, value) }))
+
   const set = <K extends keyof PostDraft>(key: K, value: PostDraft[K]) => {
     setDraft((previous) => ({ ...previous, [key]: value, ...(key === "title" && !slugTouched ? { slug: String(value).trim() ? slugify(String(value)) || fallbackSlug : "" } : {}) }))
     setErrors((previous) => ({ ...previous, [key]: undefined, ...(key === "title" ? { slug: undefined } : {}), save: undefined }))
@@ -294,9 +300,22 @@ export function PostEditorPage({ id }: { id?: string }) {
               </p>
               <div className="flex flex-col gap-2">
                 <span className="font-medium">{t("Topics")}</span>
-                <ToggleGroup multiple aria-label={t("Topics")} value={draft.tags} onValueChange={(value: string[]) => set("tags", value)} className="flex-wrap justify-start">
-                  {postTags.map((tag) => <Toggle key={tag} value={tag} size="sm">{t(tag)}</Toggle>)}
-                </ToggleGroup>
+                <Combobox<string, true> multiple value={draft.tags} onValueChange={(value) => set("tags", value ?? [])} items={topics} autoHighlight>
+                  <ComboboxControl>
+                    <ComboboxChips>
+                      {draft.tags.map((tag) => {
+                        const label = translate(language, tag)
+                        return <ComboboxChip key={tag} value={tag}><bdi>{label}</bdi><ComboboxChipRemove aria-label={fill(t("Remove topic {name}"), { name: label })} /></ComboboxChip>
+                      })}
+                      <ComboboxInput aria-label={t("Topics")} placeholder={t("Add topics")} />
+                    </ComboboxChips>
+                    <ComboboxTrigger aria-label={t("Show topics")} />
+                  </ComboboxControl>
+                  <ComboboxContent align="start">
+                    <ComboboxEmpty>{t("No results found.")}</ComboboxEmpty>
+                    <ComboboxList>{(list) => <ComboboxItems items={list.items} />}</ComboboxList>
+                  </ComboboxContent>
+                </Combobox>
               </div>
               <p className="text-muted-foreground tabular-nums">{counted(t, readingMinutes(draft.body), "{count} min read", "{count} min read")}</p>
               {errors.save && <p role="alert" className="text-destructive">{errors.save}</p>}
