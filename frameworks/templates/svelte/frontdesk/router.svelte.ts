@@ -36,6 +36,7 @@ export type RouteDef = {
   /** Needs a signed-in person (default: true for shell pages, false for bare ones). */
   auth?: boolean
   permission?: Permission
+  deferred?: boolean
   /** The trail above the title, excluding the workspace name. Defaults to the title alone. */
   crumbs?: (ctx: RouteContext) => Crumb[]
   render: (ctx: RouteContext) => RoutePage
@@ -96,8 +97,8 @@ export type Router = {
   readonly query: URLSearchParams
   readonly match: Match | null
   routes: RouteDef[]
-  /** Goes to an address inside the admin: "/crm/deals/deal-001", "/?period=7". */
-  navigate: (to: string, options?: { replace?: boolean }) => void
+  /** Goes to an address inside the admin and reports whether the browser reached it. */
+  navigate: (to: string, options?: { replace?: boolean }) => boolean | Promise<boolean>
   /** Changes the query of the current address, keeping the page. `null` removes a key. */
   setQuery: (next: Record<string, string | null>, options?: { replace?: boolean }) => void
   /** The full address of a path inside the admin, for an `href`. */
@@ -106,6 +107,8 @@ export type Router = {
   exists: (to: string) => boolean
   /** Whether a page exists and the current role can open it. */
   canOpen: (to: string) => boolean
+  /** Whether the destination has a finished page. */
+  isReady: (to: string) => boolean
   back: () => void
   forward: () => void
   /** Bumps on every navigation, for the progress line. */
@@ -165,18 +168,28 @@ export function provideRouter(
     full = readLocation()
     openedByAgent = window.history.state?.frontdeskAgent === true
   }
-  const go = (url: string, replace = false, nextPage = false) => {
-    if (url === readLocation()) return
-    const update = () => {
+  const go = (url: string, replace = false, nextPage = false): boolean | Promise<boolean> => {
+    const target = new URL(url, window.location.href)
+    const address = target.pathname + target.search
+    if (address === readLocation()) return true
+    const complete = () => {
       sync()
+      if (full !== address) return false
       if (nextPage) {
         visits += 1
         window.scrollTo({ top: 0 })
       }
+      return true
     }
-    const result = writeHistory(url, replace, { frontdeskAgent: currentAgentSource() === "agent" })
-    if (result) void result.then(update)
-    else update()
+    let result: ReturnType<WriteHistory>
+    try {
+      result = writeHistory(url, replace, { frontdeskAgent: currentAgentSource() === "agent" })
+    } catch {
+      return complete()
+    }
+    // A host can resolve a cancelled navigation or reject after it has already written the URL.
+    // The location is the source of truth in both cases.
+    return result ? result.then(complete, complete) : complete()
   }
 
   onMount(() => {
@@ -204,9 +217,13 @@ export function provideRouter(
       const target = resolve(routes, to.split("?")[0])
       return !!target && (allowRoute?.(target.route) ?? true)
     },
+    isReady: (to) => {
+      const target = resolve(routes, to.split("?")[0])
+      return !!target && !target.route.deferred
+    },
     navigate: (to, options) => {
       const nextPage = clean(to.split("?")[0]) !== path
-      go(href(to), options?.replace, nextPage)
+      return go(href(to), options?.replace, nextPage)
     },
     setQuery: (next, options) => {
       // A control can update multiple query keys before the page renders again.
@@ -245,8 +262,13 @@ export function linkProps(router: Router, to: string, onNavigate?: () => void, o
     onclick: (event: MouseEvent) => {
       if (!isPlainClick(event)) return
       event.preventDefault()
-      router.navigate(to, options)
-      onNavigate?.()
+      const committed = router.navigate(to, options)
+      if (!onNavigate) return
+      if (typeof committed === "boolean") {
+        if (committed) onNavigate()
+      } else {
+        void committed.then((reached) => { if (reached) onNavigate() })
+      }
     },
   }
 }
