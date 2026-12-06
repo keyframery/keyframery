@@ -170,6 +170,7 @@ test("11: CSV cells quote line breaks and defuse formulas in text", () => {
   assert.equal(csvCell("=SUM(A1)"), "'=SUM(A1)")
   assert.equal(csvCell(" +1"), "' +1")
   assert.equal(csvCell("@cmd"), "'@cmd")
+  assert.equal(csvCell("-123.45"), "-123.45")
   assert.equal(csvCell("\tx"), "'\tx")
   assert.equal(csvCell("-2, then"), `"'-2, then"`)
   assert.equal(csvCell(-1200), "-1200")

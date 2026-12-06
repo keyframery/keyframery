@@ -244,14 +244,14 @@ export function SignInPage() {
           {busy ? t("Signing in…") : t("Sign in")}
         </Button>
       </form>
-      <div className="flex items-center justify-between gap-3 rounded-[12px] bg-muted/70 px-3.5 py-3 text-[12px]">
+      {DEMO_MODE && <div className="flex items-center justify-between gap-3 rounded-[12px] bg-muted/70 px-3.5 py-3 text-[12px]">
         <span className="text-muted-foreground">
           {t("Sample login")} · <bdi className="font-medium text-foreground">{demoMember.email}</bdi><br />{t("Password")} · <bdi className="font-medium text-foreground">{DEMO_PASSWORD}</bdi>
         </span>
         <Button size="sm" onClick={() => (setEmail(demoMember.email), setPassword(DEMO_PASSWORD), setErrors({}))}>
           {t("Fill in")}
         </Button>
-      </div>
+      </div>}
       <SocialSignIn />
     </AuthFrame>
   )
@@ -626,7 +626,7 @@ export function LockScreenPage() {
       </div>
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <Password label={t("Password")} autoComplete="current-password" value={password} onChange={(value) => (setPassword(value), setError(undefined))} error={error} autoFocusOnArrival
-          hint={member.id === demoMember.id && !state.passwords[member.email] ? <>{t("Sample password")} · <bdi>{DEMO_PASSWORD}</bdi></> : undefined} />
+          hint={DEMO_MODE && member.id === demoMember.id && !state.passwords[member.email] ? <>{t("Sample password")} · <bdi>{DEMO_PASSWORD}</bdi></> : undefined} />
         <Button type="submit" variant="primary" size="lg" disabled={busy} data-agent-confirm={`Unlocks the session for ${member.name}`}>
           <LockKeyhole aria-hidden size={16} strokeWidth={1.75} />
           {busy ? t("Unlocking…") : t("Unlock")}

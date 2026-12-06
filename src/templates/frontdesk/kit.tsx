@@ -182,7 +182,8 @@ export function downloadText(name: string, text: string, type = "text/csv") {
 export const csvCell = (value: string | number) => {
   const text = String(value)
   /* Text that a spreadsheet could read as a formula gets a leading apostrophe. Numbers can't be formulas,
-     so a negative amount stays a number. */
-  const safe = typeof value === "string" && /^[\t\r]|^\s*[=+@-]/.test(text) ? `'${text}` : text
+     so a negative amount (as a number or as plain digits) stays a number. */
+  const plainNumber = /^-?\d+(\.\d+)?$/.test(text)
+  const safe = typeof value === "string" && !plainNumber && /^[\t\r]|^\s*[=+@-]/.test(text) ? `'${text}` : text
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
