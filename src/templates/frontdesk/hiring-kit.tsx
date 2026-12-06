@@ -180,7 +180,7 @@ export function CandidatePipeline({ candidates, jobs, editable, move, showJob = 
           const ids = value.cardOrder[stage.id]
           return (
             <KanbanColumn key={stage.id} value={stage.id}>
-              <KanbanColumnHeader value={stage.id} className="pe-2">
+              <KanbanColumnHeader value={stage.id} className="pe-2 @max-[36.25rem]/kf-kanban:min-h-0 @max-[36.25rem]/kf-kanban:h-0 @max-[36.25rem]/kf-kanban:overflow-hidden @max-[36.25rem]/kf-kanban:py-0">
                 <span data-kanban-status-icon aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: stageColor[stage.id] }} />
                 <KanbanColumnTitle value={stage.id} render={<h3 />} />
                 <KanbanColumnCount value={stage.id} className="ms-auto" />
