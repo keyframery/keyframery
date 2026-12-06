@@ -83,14 +83,17 @@ export const titleOf = (route: RouteDef, ctx: RouteContext) => (typeof route.tit
 
 const NAVIGATE = "frontdesk:navigate"
 
-function subscribe(callback: () => void) {
-  window.addEventListener("popstate", callback)
-  window.addEventListener(NAVIGATE, callback)
-  return () => {
-    window.removeEventListener("popstate", callback)
-    window.removeEventListener(NAVIGATE, callback)
-  }
+const SCROLL_ENTRY = "frontdeskScrollEntry"
+const scrollOrigin = { top: 0, left: 0 }
+
+function scrollEntry() {
+  const current = window.history.state?.[SCROLL_ENTRY] as string | undefined
+  if (current) return current
+  const id = crypto.randomUUID()
+  window.history.replaceState({ ...window.history.state, [SCROLL_ENTRY]: id }, "")
+  return id
 }
+
 const readLocation = () => window.location.pathname + window.location.search
 
 type Router = {
@@ -98,6 +101,8 @@ type Router = {
   /** The address inside the admin, without the base path or the query: "/crm/deals/deal-001". */
   path: string
   query: URLSearchParams
+  /** The shell's internal page scroller, present when Ask has a dock. */
+  pageScroller: React.RefObject<HTMLDivElement | null>
   match: Match | null
   routes: RouteDef[]
   /** Goes to an address inside the admin: "/crm/deals/deal-001", "/?period=7". */
@@ -141,8 +146,40 @@ export function RouterProvider({
   children: React.ReactNode
 }) {
   const base = basePath.replace(/\/+$/, "")
-  const full = React.useSyncExternalStore(subscribe, readLocation, () => base + (initialPath === "/" ? "" : initialPath))
   const [visits, setVisits] = React.useState(0)
+  const pageScroller = React.useRef<HTMLDivElement>(null)
+  const positions = React.useRef(new Map<string, typeof scrollOrigin>())
+  const pendingScroll = React.useRef<typeof scrollOrigin>(undefined)
+  const subscribe = React.useCallback((notify: () => void) => {
+    let entry = scrollEntry()
+    let pathname = window.location.pathname
+    const onLocation = (restore: boolean) => {
+      const el = pageScroller.current
+      if (el) positions.current.set(entry, { top: el.scrollTop, left: el.scrollLeft })
+      entry = scrollEntry()
+      const nextPath = window.location.pathname
+      pendingScroll.current = restore ? positions.current.get(entry) ?? scrollOrigin
+        : nextPath !== pathname ? scrollOrigin : undefined
+      pathname = nextPath
+      notify()
+    }
+    const onNavigate = () => onLocation(false)
+    const onPop = () => {
+      onLocation(true)
+      setVisits((n) => n + 1)
+    }
+    window.addEventListener(NAVIGATE, onNavigate)
+    window.addEventListener("popstate", onPop)
+    return () => {
+      window.removeEventListener(NAVIGATE, onNavigate)
+      window.removeEventListener("popstate", onPop)
+    }
+  }, [])
+  const full = React.useSyncExternalStore(subscribe, readLocation, () => base + (initialPath === "/" ? "" : initialPath))
+  React.useLayoutEffect(() => {
+    if (pendingScroll.current) pageScroller.current?.scrollTo(pendingScroll.current)
+    pendingScroll.current = undefined
+  }, [full, visits])
 
   const [pathname, search = ""] = full.split("?")
   const inside = pathname === base || pathname.startsWith(`${base}/`) ? pathname.slice(base.length) : "/"
@@ -169,13 +206,17 @@ export function RouterProvider({
     }
     const go = (url: string, replace?: boolean) => {
       if (url === readLocation()) return
-      window.history[replace ? "replaceState" : "pushState"]({ frontdeskAgent: currentAgentSource() === "agent" }, "", url)
+      window.history[replace ? "replaceState" : "pushState"]({
+        ...(replace && window.history.state),
+        frontdeskAgent: currentAgentSource() === "agent",
+      }, "", url)
       window.dispatchEvent(new Event(NAVIGATE))
     }
     return {
       basePath: base,
       path,
       query,
+      pageScroller,
       match,
       routes,
       visits,
@@ -208,13 +249,6 @@ export function RouterProvider({
       forward: () => window.history.forward(),
     }
   }, [base, path, query, match, routes, visits, openedByAgent, allowRoute])
-
-  /* Back and forward count as navigations for the progress line too. */
-  React.useEffect(() => {
-    const onPop = () => setVisits((n) => n + 1)
-    window.addEventListener("popstate", onPop)
-    return () => window.removeEventListener("popstate", onPop)
-  }, [])
 
   return <RouterContext value={value}>{children}</RouterContext>
 }

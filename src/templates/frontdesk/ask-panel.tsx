@@ -19,6 +19,7 @@ import { askConfig, askPermissionModes, type AskPermissionMode } from "./ask-con
 import { ASK_MAX_MESSAGE_LENGTH } from "./ask-contract"
 import { placeAsk } from "./ask-placement"
 import { AskDecision, AskRunControls, useAskPointer } from "./ask-pointer"
+import { askSafeBottom, askSafeRight, useAskViewport } from "./ask-viewport"
 import { translate, useT } from "./i18n"
 import { useStore } from "./store"
 
@@ -26,28 +27,12 @@ const panelId = "frontdesk-ask-panel"
 const launcherSize = 44
 const panelGap = 8
 
-function subscribeViewport(listener: () => void) {
-  const visual = window.visualViewport
-  visual?.addEventListener("resize", listener)
-  visual?.addEventListener("scroll", listener)
-  window.addEventListener("resize", listener)
-  return () => {
-    visual?.removeEventListener("resize", listener)
-    visual?.removeEventListener("scroll", listener)
-    window.removeEventListener("resize", listener)
-  }
-}
-
-function viewportKey() {
-  const view = window.visualViewport
-  return [view?.offsetLeft ?? 0, view?.offsetTop ?? 0, view?.width ?? window.innerWidth, view?.height ?? window.innerHeight].join(",")
-}
-
 export function AskWidget() {
   const ask = useAsk()
   const pointer = useAskPointer()
   const t = useT()
-  const [left, top, width, height] = React.useSyncExternalStore(subscribeViewport, viewportKey, () => "0,0,0,0").split(",").map(Number)
+  const viewport = useAskViewport()
+  const { width, height } = viewport
   const [draft, setDraft] = React.useState("")
   const launcher = React.useRef<HTMLButtonElement>(null)
 
@@ -64,7 +49,6 @@ export function AskWidget() {
   useShortcut(ask.open && !ask.undoWarning && !pointer.scope && !pointer.request ? "escape" : null, close, { allowInInput: true })
 
   if (!ask.enabled) return null
-  const viewport = { left, top, width, height }
   const decision = pointer.request && !pointer.scope
   const frame = ask.working || decision ? pointer.frame : null
   const panelWidth = width <= 640 ? Math.min(390, width - 24) : 366
@@ -97,8 +81,10 @@ export function AskWidget() {
       <style href="fd-ask" precedence="default">{styles}</style>
       <div data-agent-hidden="" data-fd-ask="" data-ask-positioned={frame ? "" : undefined}
         className="pointer-events-none fixed z-[65] flex flex-col items-end justify-end gap-2 rtl:items-start"
-        style={fit ? { left: fit.left, top: fit.top, width: fit.width, height: fit.height }
-          : width ? { visibility: "hidden" } : { right: 12, bottom: 12 }}
+        style={fit ? {
+          left: `calc(${fit.left}px - ${askSafeRight})`, top: `calc(${fit.top}px - ${askSafeBottom})`,
+          width: fit.width, height: fit.height,
+        } : width ? { visibility: "hidden" } : { right: `calc(12px + ${askSafeRight})`, bottom: `calc(12px + ${askSafeBottom})` }}
       >
         {showPanel && (
           <aside id={panelId} aria-label={t("Ask Larkspur")} data-ask-panel="" data-ask-compact={compact ? "" : undefined}

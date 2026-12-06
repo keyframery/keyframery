@@ -13,6 +13,7 @@ import { MessageScroller, MessageScrollerButton, MessageScrollerContent, Message
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
+import { useAskViewport } from "./ask-viewport"
 import { conversationPath } from "./chat-data"
 import { AttachmentInput, AttachmentLinks, attachmentFromFile } from "./comms-attachments"
 import type { ChatMessage, Conversation } from "./data"
@@ -229,6 +230,21 @@ export function MessageComposer({ conversation, label, replyToId }: { conversati
   const [error, setError] = React.useState(false)
   const text = body.trim()
   const prompt = t(replyToId ? "Write a reply" : "Write a message")
+  const composer = React.useRef<HTMLFormElement>(null)
+  const { width, height } = useAskViewport()
+  const previousViewport = React.useRef({ width, height })
+  React.useLayoutEffect(() => {
+    const previous = previousViewport.current
+    previousViewport.current = { width, height }
+    if (width !== previous.width || height >= previous.height) return
+    const form = composer.current
+    const scroller = form?.closest<HTMLElement>("[data-fd-scroll]")
+    if (!form || !scroller || !form.contains(document.activeElement)) return
+    // A keyboard can shrink the dock after the browser has already revealed the focused field.
+    const padding = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
+    const below = form.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom + padding
+    if (below > 0) scroller.scrollBy({ top: below })
+  }, [width, height])
 
   async function send() {
     if ((!text && !files.length) || sending) return
@@ -248,7 +264,7 @@ export function MessageComposer({ conversation, label, replyToId }: { conversati
   }
 
   return (
-    <form className="flex shrink-0 flex-col gap-2 border-t border-border p-3 sm:px-4" onSubmit={(event) => { event.preventDefault(); void send() }}>
+    <form ref={composer} className="flex shrink-0 flex-col gap-2 border-t border-border p-3 sm:px-4" onSubmit={(event) => { event.preventDefault(); void send() }}>
       <Textarea
         aria-label={prompt}
         placeholder={prompt}

@@ -48,7 +48,7 @@ function ChatPage({ id, kind }: { id?: string; kind?: "channel" | "dm" }) {
           </Button>
         )} />
       </header>
-      <div className="grid h-[calc(100dvh-10rem-var(--fd-ask-dock))] min-h-[430px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_1px_var(--border)] md:h-[calc(100dvh-11rem-var(--fd-ask-dock))] md:min-h-[520px] md:grid-cols-[minmax(190px,24%)_minmax(0,1fr)]">
+      <div className="grid h-[calc(var(--fd-viewport-bottom,100dvh)-10rem-var(--fd-ask-dock))] min-h-[430px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_1px_var(--border)] md:h-[calc(var(--fd-viewport-bottom,100dvh)-11rem-var(--fd-ask-dock))] md:min-h-[520px] md:grid-cols-[minmax(190px,24%)_minmax(0,1fr)]">
         <ChatDirectory channels={channels} dms={dms} active={active} explicit={!!id} query={query} setQuery={setQuery} />
         {active ? <ConversationPanel key={active.id} conversation={active} explicit={!!id} /> : (
           <Empty className="max-md:hidden">
