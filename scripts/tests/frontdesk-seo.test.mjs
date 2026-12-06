@@ -39,7 +39,13 @@ function routePatterns() {
   const appFiles = Array.from(read("app-routes.ts").matchAll(/from "\.\/(.+)"/g), ([, file]) => `${file}.tsx`)
   const patterns = new Set()
   for (const file of appFiles) {
-    for (const [, pattern] of read(file).matchAll(/\b(?:placeholder\(|pattern:\s*)"(\/[^"]*)"/g)) patterns.add(pattern)
+    const source = read(file)
+    for (const [, pattern] of source.matchAll(/\b(?:placeholder\(|pattern:\s*)"(\/[^"]*)"/g)) patterns.add(pattern)
+    /* Pages that keep their path in a constant: `pattern: path` and `pattern: \`${path}/:id\``. */
+    const constants = new Map(Array.from(source.matchAll(/\bconst (\w+) = "(\/[^"]*)"/g), ([, name, value]) => [name, value]))
+    for (const [, name, rest = ""] of source.matchAll(/\bpattern:\s*(?:(\w+)\b|`\$\{(\w+)\}([^`]*)`)/g).map(([, bare, inner, tail]) => [, bare ?? inner, tail])) {
+      if (constants.has(name)) patterns.add(constants.get(name) + rest)
+    }
     for (const [, pattern] of read(file).matchAll(/\brecords\("(\/[^"]*)"/g)) {
       patterns.add(pattern)
       patterns.add(`${pattern}/:id`)

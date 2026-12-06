@@ -9,7 +9,10 @@ import * as React from "react"
 import { createToaster } from "@/components/ui/toast"
 
 import { checkStoreWrite, currentAgentSource } from "./agent"
+import { fill } from "./crm-strings"
+import { isPastDay, MAX_CENTS } from "./crm-values"
 import * as seed from "./data"
+import { t as translated } from "./i18n"
 import type {
   Account, AccountSession, ApiScope, Attachment, ChatMessage, Comment, Company, Contact,
   Deal, Domain, FeedEntry, Invoice, Iso, Language, MailFolderId, MailMessage, MailThread, Member,
@@ -138,7 +141,8 @@ export function sameRestoreScope(before: State, current: State) {
 type Apply = (action: Action, update: (state: State) => State, permission?: Permission) => void
 
 const nowIso = () => seed.iso(Math.max(Date.now(), seed.NOW))
-const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
+/** A new record id, like `deal-line-3f2a…`. Pages use it for rows they build before a write (a deal's line items). */
+export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 const emailAddress = (email: string) => email.trim().toLowerCase()
 const activeMember = (state: State) => {
   const member = me(state)
@@ -306,11 +310,13 @@ function useActions(apply: Apply, get: () => State) {
         return result
       }
       return {
-        create(draft: Draft<Row<K>>, verb = "create") {
+        /** `check` runs against the state being written to, so a double submit or an Ask write meets the same rule. */
+        create(draft: Draft<Row<K>>, verb = "create", check?: (state: State, row: Row<K>) => void) {
           const id = draft.id ?? newId(prefix)
           const row = { ...draft, id } as Row<K>
           apply({ type: `${prefix}/${verb}`, id, collection: key }, (state) => {
             if (state[key].some((item) => item.id === id)) throw new Error(recordMessage(language(), "{record} already exists.", singular))
+            check?.(state, row)
             return { ...state, [key]: [row, ...state[key]] }
           }, write)
           if (!quiet) toaster.success(recordMessage(language(), "{record} created", singular))
@@ -365,6 +371,30 @@ function useActions(apply: Apply, get: () => State) {
     const workspace = crud("workspaces", "settings", "Workspace", "workspace")
 
     const authorId = () => activeMember(get()).id
+    const contactEmail = (state: State, value: string, id?: string) => {
+      const email = emailAddress(value)
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.")
+      if (state.contacts.some((row) => row.id !== id && emailAddress(row.email) === email)) {
+        throw new Error("A contact with this email already exists.")
+      }
+      return email
+    }
+    /** A refusal in the person's language. */
+    const refuse = (state: State, message: Message, values?: Record<string, string>) =>
+      new Error(fill(translated(state.appearance.language, message), values ?? {}))
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+    const checkCompany = (state: State, row: Pick<Company, "id" | "name" | "domain">) => {
+      if (!row.name.trim()) throw refuse(state, "Enter the company's name.")
+      const others = state.companies.filter((other) => other.id !== row.id)
+      if (others.some((other) => same(other.name, row.name))) throw refuse(state, "A company with this name already exists.")
+      if (row.domain.trim() && others.some((other) => same(other.domain, row.domain))) throw refuse(state, "Another company uses this domain.")
+    }
+    const checkDealTerms = (state: State, value: number, expectedCloseAt: Iso) => {
+      if (!Number.isSafeInteger(value) || value < 0) throw refuse(state, "Enter a valid deal value.")
+      if (value > MAX_CENTS) throw refuse(state, "Enter an amount up to $1,000,000,000.")
+      if (!Number.isFinite(Date.parse(expectedCloseAt))) throw refuse(state, "Enter a valid expected close date.")
+      if (isPastDay(expectedCloseAt)) throw refuse(state, "Choose today or a later date.")
+    }
     const appendComment = (body: string): Comment => ({ id: newId("comment"), at: nowIso(), authorId: authorId(), body })
     const nextInvoiceNumber = () => `INV-${Math.max(1089, ...get().invoices.map((row) => Number(row.number.replace("INV-", "")) || 0)) + 1}`
     const setTwoStep = (enabled: boolean) => {
@@ -391,26 +421,87 @@ function useActions(apply: Apply, get: () => State) {
     }
 
     return {
-      createContact: contact.create, updateContact: contact.update, deleteContact: contact.remove,
-      createCompany: company.create, updateCompany: company.update, deleteCompany(id: string) {
+      createContact(draft: Draft<Contact>) {
+        return contact.create({ ...draft, email: contactEmail(get(), draft.email) })
+      },
+      updateContact(id: string, patch: Patch<Contact>) {
+        return contact.save("update", id, (row, state) => ({
+          ...row, ...patch, email: patch.email === undefined ? row.email : contactEmail(state, patch.email, id),
+        }), "Contact saved")
+      },
+      /** Refuses while an open deal or a ticket names the contact (a ticket always has one). Otherwise the contact
+          leaves closed deals, activities, invoices, tasks, notes and leads, which keep their other links. */
+      deleteContact(id: string) {
+        apply({ type: "contact/delete", id, collection: "contacts" }, (state) => {
+          requireRow(state.contacts, id, "Contact")
+          const open = new Set(state.dealStages.filter((stage) => stage.kind === "open").map((stage) => stage.id))
+          if (state.deals.some((row) => row.contactId === id && open.has(row.stageId)) || state.tickets.some((row) => row.contactId === id)) {
+            throw refuse(state, "This contact still has open deals or tickets.")
+          }
+          const unlink = <T extends { contactId?: string }>(rows: T[]) => rows.map((row) => row.contactId === id ? { ...row, contactId: undefined } : row)
+          return {
+            ...state, contacts: state.contacts.filter((row) => row.id !== id),
+            deals: unlink(state.deals), activities: unlink(state.activities), invoices: unlink(state.invoices),
+            tasks: unlink(state.tasks), notes: unlink(state.notes), leads: unlink(state.leads),
+          }
+        }, "crm:write")
+        toaster.success("Contact deleted")
+      },
+      setContactsStatus(ids: string[], status: Contact["status"]) {
+        const selected = new Set(ids)
+        if (!selected.size) return
+        apply({ type: "contact/bulk-status", collection: "contacts" }, (state) => {
+          const contacts = state.contacts.map((row) => selected.has(row.id) ? { ...row, status } : row)
+          if (state.contacts.filter((row) => selected.has(row.id)).length !== selected.size) {
+            throw new Error("One or more contacts could not be found.")
+          }
+          return { ...state, contacts }
+        }, "crm:write")
+        toaster.success(status === "active" ? "Contacts activated" : "Contacts deactivated")
+      },
+      createCompany(draft: Draft<Company>) {
+        return company.create(draft, "create", checkCompany)
+      },
+      updateCompany(id: string, patch: Patch<Company>) {
+        return company.save("update", id, (row, state) => {
+          const next = { ...row, ...patch }
+          checkCompany(state, next)
+          return next
+        }, "Company saved")
+      },
+      deleteCompany(id: string) {
         apply({ type: "company/delete", id, collection: "companies" }, (state) => {
           requireRow(state.companies, id, "Company")
           if ([...state.deals, ...state.invoices, ...state.subscriptions, ...state.tickets].some((row) => row.companyId === id)) {
-            throw new Error("This company still has deals, invoices, subscriptions or tickets.")
+            throw refuse(state, "This company still has deals, invoices, subscriptions or tickets.")
           }
+          const unlink = <T extends { companyId?: string }>(rows: T[]) => rows.map((row) => row.companyId === id ? { ...row, companyId: undefined } : row)
           return {
             ...state, companies: state.companies.filter((row) => row.id !== id),
-            contacts: state.contacts.map((row) => row.companyId === id ? { ...row, companyId: undefined } : row),
-            leads: state.leads.map((row) => row.companyId === id ? { ...row, companyId: undefined } : row),
+            contacts: unlink(state.contacts), leads: unlink(state.leads), activities: unlink(state.activities),
+            tasks: unlink(state.tasks), events: unlink(state.events),
           }
         }, "crm:write")
         toaster.success("Company deleted")
       },
-      createDeal: deal.create, updateDeal: deal.update, deleteDeal: deal.remove,
+      createDeal(draft: Draft<Deal>) {
+        return deal.create(draft, "create", (state, row) => checkDealTerms(state, row.value, row.expectedCloseAt))
+      },
+      updateDeal: deal.update, deleteDeal: deal.remove,
       moveDeal(id: string, stageId: string, options?: { reason?: string }) {
+        const current = requireRow(get().deals, id, "Deal")
+        if (current.stageId === stageId) return current
         return deal.save("move", id, (row, state) => {
           const stage = requireRow(state.dealStages, stageId, "Stage")
-          return { ...row, stageId, probability: stage.probability, closedAt: stage.kind === "open" ? undefined : row.closedAt ?? nowIso(), lossReason: stage.kind === "lost" ? options?.reason : undefined }
+          const previous = state.dealStages.find((entry) => entry.id === row.stageId)
+          const reason = options?.reason?.trim() || (stage.kind === previous?.kind ? (stage.kind === "won" ? row.winReason : row.lossReason) : undefined)
+          if (stage.kind !== "open" && !reason) throw new Error("Enter a reason for closing this deal.")
+          return {
+            ...row, stageId, probability: stage.probability,
+            closedAt: stage.kind === "open" ? undefined : (stage.kind === previous?.kind ? row.closedAt : undefined) ?? nowIso(),
+            winReason: stage.kind === "won" ? reason : undefined,
+            lossReason: stage.kind === "lost" ? reason : undefined,
+          }
         }, "Deal moved")
       },
       createDealStage: stage.create, updateDealStage: stage.update,
@@ -418,17 +509,29 @@ function useActions(apply: Apply, get: () => State) {
         if (get().deals.some((row) => row.stageId === id)) throw new Error(localize("Move the deals in this stage first."))
         stage.remove(id)
       },
-      createLead: lead.create, updateLead: lead.update, deleteLead: lead.remove,
+      createLead(draft: Draft<seed.Lead>) {
+        return lead.create(draft, "create", (state, row) => {
+          if (row.status !== "converted" && state.leads.some((other) => other.status !== "converted" && same(other.email, row.email))) {
+            throw refuse(state, "An open lead already uses this email.")
+          }
+        })
+      },
+      updateLead: lead.update, deleteLead: lead.remove,
       qualifyLead(id: string) {
-        return lead.save("qualify", id, (row) => ({ ...row, status: "qualified" }), "Lead qualified")
+        return lead.save("qualify", id, (row) => {
+          if (row.status === "converted") throw new Error("This lead has already been converted.")
+          return { ...row, status: "qualified" }
+        }, "Lead qualified")
       },
       convertLead(id: string, input: { dealName?: string; value: number; expectedCloseAt: Iso }) {
         let result!: { contactId: string; dealId: string }
         apply({ type: "lead/convert", id, collection: "leads" }, (state) => {
           const row = requireRow(state.leads, id, "Lead")
-          if (row.status === "converted") throw new Error("This lead has already been converted.")
+          if (row.status === "converted") throw refuse(state, "This lead has already been converted.")
+          if (row.status !== "qualified") throw refuse(state, "Qualify this lead before converting it.")
+          checkDealTerms(state, input.value, input.expectedCloseAt)
           const stage = state.dealStages.find((stage) => stage.id === "qualified") ?? state.dealStages.find((stage) => stage.kind === "open")
-          if (!stage) throw new Error("Create an open deal stage first.")
+          if (!stage) throw refuse(state, "Create an open deal stage first.")
           const at = nowIso()
           const existingCompany = state.companies.find((org) => org.id === row.companyId || org.name.toLowerCase() === row.company.toLowerCase())
           const org: Company = existingCompany ?? {
@@ -436,13 +539,15 @@ function useActions(apply: Apply, get: () => State) {
             status: "prospect", size: 0, ownerId: row.ownerId, createdAt: at, description: "",
             address: { line1: "", city: "", postcode: "", country: "United States" },
           }
-          const existingContact = state.contacts.find((person) => person.email.toLowerCase() === row.email.toLowerCase())
+          // The same person may already be a contact: match by email first, then by name at the same company.
+          const existingContact = state.contacts.find((person) => same(person.email, row.email))
+            ?? state.contacts.find((person) => same(person.name, row.name) && person.companyId === org.id)
           const person: Contact = existingContact ?? {
             id: newId("contact"), name: row.name, email: row.email, title: row.title, companyId: org.id,
             ownerId: row.ownerId, status: "active", tags: [], notes: row.notes, createdAt: at,
           }
           const opportunity: Deal = {
-            id: newId("deal"), name: input.dealName?.trim() || `${org.name} · Clinic rollout`,
+            id: newId("deal"), name: input.dealName?.trim() || fill(translated(state.appearance.language, "{company} · Clinic rollout"), { company: org.name }),
             companyId: org.id, contactId: person.id, ownerId: row.ownerId, stageId: stage.id, probability: stage.probability,
             value: input.value, currency: "USD", createdAt: at, expectedCloseAt: input.expectedCloseAt, notes: row.notes, lineItems: [],
           }

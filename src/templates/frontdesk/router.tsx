@@ -195,7 +195,7 @@ export function RouterProvider({
         }
       },
       setQuery: (next, options) => {
-        const params = new URLSearchParams(query)
+        const params = new URLSearchParams(window.location.search)
         for (const [key, v] of Object.entries(next)) {
           if (v === null || v === "") params.delete(key)
           else params.set(key, v)

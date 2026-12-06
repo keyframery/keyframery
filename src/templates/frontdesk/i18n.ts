@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext } from "react"
 import { askStrings } from "./ask-strings"
 import { authStrings } from "./auth-strings"
 import { chatStrings } from "./chat-strings"
+import { crmStrings } from "./crm-strings"
 import { dashboardStrings } from "./dashboard-strings"
 import { mailStrings } from "./mail-strings"
 import { notesStrings } from "./notes-strings"
@@ -229,11 +230,14 @@ const shellStrings = {
   "Slower": ["Más lento", "أبطأ"],
   "Paid": ["Pagada", "مدفوعة"],
   "Play preview": ["Reproducir vista previa", "تشغيل المعاينة"],
+  "Add contact": ["Añadir contacto", "إضافة جهة اتصال"],
+  "Edit contact": ["Editar contacto", "تعديل جهة الاتصال"],
+  "Log activity": ["Registrar actividad", "تسجيل نشاط"],
 } as const
 
 const strings = {
   ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...storeStrings, ...askStrings,
-  ...mailStrings, ...chatStrings, ...notesStrings, ...frontStrings, ...pricingStrings,
+  ...mailStrings, ...chatStrings, ...notesStrings, ...frontStrings, ...pricingStrings, ...crmStrings,
 }
 
 export type Message = keyof typeof strings

@@ -45,6 +45,7 @@ export type Deal = {
   createdAt: Iso
   expectedCloseAt: Iso
   closedAt?: Iso
+  winReason?: string
   lossReason?: string
   notes: string
   lineItems: DealLine[]
@@ -143,6 +144,7 @@ export const deals: Deal[] = Array.from({ length: 42 }, (_, i) => {
     stageId: stage.id, probability: stage.probability, value, currency: "USD",
     createdAt: closedAt ? iso(Date.parse(closedAt) - (8 + i % 22) * DAY) : onDay(i < 24 ? -(i * 3 % 22) : -(22 + i * 5 % 100)),
     expectedCloseAt: closedAt ?? onDay(2 + i * 5 % 58), closedAt,
+    winReason: stage.kind === "won" ? "The clinic approved the rollout schedule and signed the annual agreement." : undefined,
     lossReason: stage.kind === "lost" ? "Decision postponed to the next fiscal year." : undefined,
     notes: i === 0 ? "All three clinics are in scope. Review the usage report with Darcy before the decision meeting." : "Confirm the schedule with the practice manager before sharing the rollout plan.",
     lineItems: [{ id: recordId("deal-line", i), name: "Larkspur annual agreement", quantity: 1, price: value, planId: i % 3 === 0 ? "scale" : "growth" }],
