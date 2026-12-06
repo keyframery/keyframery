@@ -9,11 +9,12 @@ import { Meter, MeterIndicator, MeterTrack } from "@/components/keyframery/meter
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/keyframery/table"
 
 import type { BillingReceipt, PaymentMethod } from "../data"
-import { date, money } from "../format"
+import { useFileSize } from "../files-strings"
+import { count, date, money } from "../format"
 import { translate, useT } from "../i18n"
 import { csvCell, downloadText, icon } from "../kit"
 import { RemovalDialog } from "../settings-kit"
-import { can, useStore } from "../store"
+import { can, storageQuota, storageUsed, useStore } from "../store"
 import CardDialog from "./CardDialog.vue"
 import PlanDialog from "./PlanDialog.vue"
 
@@ -21,6 +22,9 @@ defineOptions({ inheritAttrs: false })
 const { state, actions } = useStore()
 const t = useT()
 const language = computed(() => state.appearance.language)
+const size = useFileSize()
+const storage = computed(() => storageUsed(state))
+const quota = computed(() => storageQuota(state))
 const readable = computed(() => can(state, "billing:read"))
 const writable = computed(() => can(state, "billing:write"))
 const yearly = computed(() => state.workspacePlanInterval === "yearly")
@@ -67,14 +71,17 @@ const removal = computed(() => removing.value && writable.value ? {
         <Meter :value="Math.min(state.team.length, plan.seats)" :max="plan.seats" :aria-label="t('Team seats')" class="flex flex-col gap-2">
           <span class="flex w-full items-baseline justify-between gap-2">
             <span class="font-medium">{{ t("Team seats") }}</span>
-            <span class="text-xs text-muted-foreground tabular-nums" dir="ltr">{{ state.team.length }} / {{ plan.seats }}</span>
+            <span class="text-xs text-muted-foreground tabular-nums" dir="ltr">{{ count(state.team.length, language) }} / {{ count(plan.seats, language) }}</span>
           </span>
           <MeterTrack><MeterIndicator /></MeterTrack>
         </Meter>
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <span class="font-medium">{{ t("Storage allowance") }}</span>
-          <span class="text-xs text-muted-foreground tabular-nums">{{ t("{amount} GB").replace("{amount}", String(plan.storageGb)) }}</span>
-        </div>
+        <Meter :value="Math.min(storage, quota)" :max="quota" :aria-label="t('Storage allowance')" :aria-valuetext="`${size(storage)} / ${size(quota)}`" class="flex flex-col gap-2">
+          <span class="flex w-full items-baseline justify-between gap-2">
+            <span class="font-medium">{{ t("Storage allowance") }}</span>
+            <span class="text-xs text-muted-foreground tabular-nums"><bdi>{{ size(storage) }}</bdi> / <bdi>{{ size(quota) }}</bdi></span>
+          </span>
+          <MeterTrack><MeterIndicator /></MeterTrack>
+        </Meter>
       </CardContent>
     </Card>
     <Card>
@@ -117,8 +124,8 @@ const removal = computed(() => removing.value && writable.value ? {
         <CardTitle>{{ t("Billing history") }}</CardTitle>
         <CardDescription>{{ t("Download invoices for your records.") }}</CardDescription>
       </CardHeader>
-      <CardContent class="overflow-x-auto px-[calc(var(--card-padding,1.25rem)-0.75rem)]">
-        <Table :aria-label="t('Billing history')" class="w-full">
+      <CardContent>
+        <Table :aria-label="t('Billing history')" class="w-full [&_tr>*:first-child]:ps-0 [&_tr>*:last-child]:pe-0">
           <TableHeader>
             <TableRow>
               <TableHead class="text-start">{{ t("Invoice") }}</TableHead>

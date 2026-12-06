@@ -9,7 +9,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/keyframer
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/keyframery/table"
 
 import type { Member } from "../data"
-import { date } from "../format"
+import { count, date } from "../format"
 import { translate, useT } from "../i18n"
 import { icon, PersonAvatar } from "../kit"
 import { RemovalDialog } from "../settings-kit"
@@ -49,7 +49,7 @@ const removal = computed(() => removing.value && writable.value ? {
     <CardHeader class="max-sm:has-data-[slot=card-action]:grid-cols-1">
       <CardTitle>{{ t("Members") }}</CardTitle>
       <CardDescription>
-        {{ t("{count} members").replace("{count}", String(state.team.length)) }}<template v-if="Number.isFinite(seats)"> · {{ t("{count} seats available").replace("{count}", String(seats)) }}</template>
+        {{ t("{count} members").replace("{count}", count(state.team.length, language)) }}<template v-if="Number.isFinite(seats)"> · {{ t("{count} seats available").replace("{count}", count(seats, language)) }}</template>
       </CardDescription>
       <CardAction v-if="writable" class="flex flex-wrap gap-2 max-sm:col-start-1 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-self-start">
         <Button :disabled="!seats" @click="importing = true">

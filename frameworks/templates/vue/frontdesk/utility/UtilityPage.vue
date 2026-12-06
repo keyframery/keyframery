@@ -10,6 +10,7 @@ import { Timeline, TimelineConnector, TimelineDescription, TimelineItem, Timelin
 import { authAddress } from "../auth"
 import AuthFrame from "../auth/AuthFrame.vue"
 import type { AuthMessage } from "../auth-strings"
+import { localeForLanguage } from "../format"
 import { useT } from "../i18n"
 import { icon, PageHeader, pageStack, WorkspaceMark } from "../kit"
 import { linkProps, useRouter } from "../router"
@@ -34,8 +35,7 @@ const terms = [
   { title: "Changes during the preview", text: "This demo runs in your browser. Changes to sample records, accounts and billing details are cleared when you reload." },
 ] as const satisfies ReadonlyArray<{ title: AuthMessage; text: AuthMessage }>
 
-const locale = () => state.appearance.language === "ar" ? "ar" : state.appearance.language === "es" ? "es" : "en-US"
-const localDate = (day: string) => new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day))
+const localDate = (day: string) => new Intl.DateTimeFormat(localeForLanguage(state.appearance.language), { dateStyle: "medium", timeZone: "UTC", calendar: "gregory" }).format(new Date(day))
 const fromSignUp = () => router.query.get("from") === "sign-up"
 const reload = () => window.location.reload()
 </script>
