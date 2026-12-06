@@ -3,12 +3,11 @@ import { neon } from "@neon/ai-sdk-provider"
 import { z } from "zod"
 import type { NextRequest } from "next/server"
 
-import { askConfig as backroomAsk } from "@/templates/backroom/ask-config"
 import { promptCode, TURN_MS } from "./server/continuation"
 import { generateAsk } from "./server/generation"
 import { recordAsk } from "./log"
 import { requestFacts } from "@site/lib/usage"
-import { modelInput, readBody, readChat } from "./server/messages"
+import { modelInput, readBody, readChat, requestedTemplate } from "./server/messages"
 import { MAX_OUTPUT_TOKENS } from "./server/policy"
 import type { AskAvailability, HostedAskError, HostedAskErrorCode, HostedAskMetadata } from "@site/lib/ask/contract"
 
@@ -17,6 +16,7 @@ import {
   askConfig, continuationSchema, COOKIE, readSigned, renewSession, sessionCookie,
   sessionOf, sign, verified, verifyTurnstile, visitorCode,
 } from "./session"
+import { selectAskTemplate } from "./templates"
 
 export const runtime = "nodejs"
 
@@ -50,7 +50,7 @@ export function GET(request: NextRequest) {
   return Response.json(result, { headers: noStore })
 }
 
-const verification = z.object({ token: z.string().min(1).max(2048) }).strict()
+const verification = z.object({ token: z.string().min(1).max(2048), template: z.unknown().optional() }).strict()
 
 function siteBudget() {
   const devBudget = process.env.NODE_ENV === "production" ? undefined : Number(process.env.ASK_TEST_SITE_BUDGET_MICROUSD)
@@ -76,6 +76,8 @@ export async function POST(request: NextRequest) {
   if (!requestOrigin(request)) return errorResponse("invalid")
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45_000)])
   const body = await readBody(request, signal)
+  const template = selectAskTemplate(requestedTemplate(body))
+  if (!template) return errorResponse("invalid")
   const token = verification.safeParse(body).data?.token
   const now = Date.now()
   const session = sessionOf(config, request.cookies.get(COOKIE)?.value, now)
@@ -94,13 +96,15 @@ export async function POST(request: NextRequest) {
   }
 
   if (!session) return errorResponse("verification")
-  const chat = readChat(body)
+  const chat = readChat(body, template)
   if (!chat) return errorResponse("invalid")
   const day = utcDay(now)
   const prompt = promptCode(chat.lastUser.id, chat.userText)
-  const previous = chat.followUp ? readSigned(config, "continuation", chat.continuation, continuationSchema) : undefined
+  // Keep hosted Backroom continuations issued before the second template was added.
+  const purpose = template.id === "backroom" ? "continuation" : template.taskPurpose
+  const previous = chat.followUp ? readSigned(config, purpose, chat.continuation, continuationSchema) : undefined
   if (chat.followUp && (!previous || previous.visitor !== session.id || previous.prompt !== prompt ||
-      previous.step < 1 || previous.step >= backroomAsk.stepCap || previous.expires <= now)) return errorResponse("invalid")
+      previous.step < 1 || previous.step >= template.stepCap || previous.expires <= now)) return errorResponse("invalid")
   if (!previous && !verified(session, now)) return errorResponse("verification")
 
   const expires = previous?.expires ?? now + TURN_MS
@@ -115,16 +119,18 @@ export async function POST(request: NextRequest) {
   }
   if (!input) return errorResponse("invalid")
   // Check the UTF-8 bound before a call, then carry forward measured input usage when available.
-  if (!fitsTaskInput(spent, input.inputBytes)) return errorResponse("limit", undefined, "task")
+  if (!fitsTaskInput(spent, input.inputBytes, template.taskTokenCap)) return errorResponse("limit", undefined, "task")
 
   const visitor = visitorCode(config, session.id, day)
+  // Prefix Frontdesk's task key for replay tracking and logs. Legacy Backroom keys have no prefix.
+  const task = template.id === "backroom" ? prompt : `${template.id}:${prompt}`
   // What people ask (db/ask.sql ask_log): the request on step 1, then what each step did.
-  const log = { task: prompt, step, visitor, country: requestFacts(request.headers).country,
+  const log = { task, step, visitor, country: requestFacts(request.headers).country,
     prompt: step === 1 ? chat.userText : undefined }
 
   try {
     const reservation = await reserveRun({
-      task: prompt,
+      task,
       step,
       visitor,
       now,
@@ -142,8 +148,8 @@ export async function POST(request: NextRequest) {
 
     const inputBound = input.inputBytes
     return generateAsk({
-      model: neon("claude-haiku-5-5"), input, signal, headers, lastStep: step === backroomAsk.stepCap,
-      canRetry: () => fitsTaskInput(spent, 2 * inputBound),
+      model: neon("claude-haiku-5-5"), input, signal, headers, lastStep: step === template.stepCap,
+      canRetry: () => fitsTaskInput(spent, 2 * inputBound, template.taskTokenCap),
       start: (retries): HostedAskMetadata => ({ step, remainingTries, retries }),
       finish(attempt, usage, hasToolCalls): HostedAskMetadata {
         const inputTokens = spent + attempt * inputBound + (usage?.inputTokens ?? inputBound)
@@ -151,8 +157,8 @@ export async function POST(request: NextRequest) {
           step,
           usage,
           remainingTries,
-          continuation: hasToolCalls && step < backroomAsk.stepCap
-            ? sign(config, "continuation", { visitor: session.id, prompt, step, expires, inputTokens })
+          continuation: hasToolCalls && step < template.stepCap
+            ? sign(config, purpose, { visitor: session.id, prompt, step, expires, inputTokens })
             : undefined,
         }
       },
