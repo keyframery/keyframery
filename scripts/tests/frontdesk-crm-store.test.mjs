@@ -168,3 +168,18 @@ test("typed amounts and dates", () => {
   assert.equal(typedDay("٠١/٠٢/٢٠٢٧"), "2027-01-02")
   assert.equal(typedDay("2026-02-30"), null)
 })
+
+test("last contact includes a call logged after the seed clock and uses completion time", () => {
+  const s = store()
+  const { lastContactAt } = load("crm-values")
+  const at = "2026-12-06T18:00:00.000Z"
+  const draft = {
+    ownerId: s.state.team[0].id, contactId: s.state.contacts[0].id,
+    body: "", title: "Contacted the clinic", createdAt: "2026-12-06T14:30:00.000Z",
+  }
+  s.actions.logActivity({ ...draft, type: "call", completedAt: at })
+  s.actions.logActivity({ ...draft, type: "meeting", completedAt: "2026-12-06T20:30:00+04:00" })
+  s.actions.logActivity({ ...draft, type: "note", completedAt: "2026-12-06T18:30:00.000Z" })
+  s.actions.logActivity({ ...draft, type: "call", completedAt: "2026-12-07T08:00:00.000Z" })
+  assert.equal(lastContactAt(s.state.activities.filter(row => row.contactId === draft.contactId), Date.parse("2026-12-06T19:00:00Z")), at)
+})

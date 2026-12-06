@@ -18,7 +18,8 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 
 import { CrmActivityTimeline } from "./crm-activities"
 import { ContactSheet } from "./crm-contact-sheet"
-import { NOW, type Contact, type Task } from "./data"
+import { lastContactAt } from "./crm-values"
+import type { Contact, Task } from "./data"
 import { ErrorPage } from "./errors"
 import { counted, fill } from "./crm-strings"
 import { count, date, money } from "./format"
@@ -84,6 +85,22 @@ export function ContactDetailPage({ id }: { id: string }) {
   const t = useT()
   const language = useLanguage()
   const [editing, setEditing] = React.useState(false)
+  const dealsTab = React.useRef<HTMLButtonElement>(null)
+  const notesTab = React.useRef<HTMLButtonElement>(null)
+  const pendingFocus = React.useRef<"deals" | "notes">(undefined)
+  const currentTab = router.query.get("tab")
+  React.useLayoutEffect(() => {
+    if (pendingFocus.current !== currentTab) return
+    pendingFocus.current = undefined
+    const selectedTab = currentTab === "deals" ? dealsTab.current : notesTab.current
+    selectedTab?.focus()
+  }, [currentTab])
+
+  function openPreview(next: "deals" | "notes") {
+    pendingFocus.current = next
+    router.setQuery({ tab: next })
+  }
+
   const contact = state.contacts.find((row) => row.id === id)
   if (!contact) return <ErrorPage code="404" />
 
@@ -93,8 +110,7 @@ export function ContactDetailPage({ id }: { id: string }) {
   const deals = state.deals.filter((row) => row.contactId === id)
   const stages = new Map(state.dealStages.map((stage) => [stage.id, stage]))
   const openDeals = deals.filter((deal) => stages.get(deal.stageId)?.kind === "open")
-  const lastContact = activities.filter((activity) => activity.type !== "note" && activity.completedAt && Date.parse(activity.completedAt) <= NOW)
-    .map((activity) => activity.completedAt!).sort().at(-1)
+  const lastContact = lastContactAt(activities)
   const lifetime = can(state, "billing:read") ? state.invoices.reduce((total, invoice) =>
     invoice.contactId === id && invoice.status === "paid" ? total + invoice.total : total, 0) : null
   const dealRows: RelatedRow[] = deals.map((deal) => {
@@ -122,7 +138,7 @@ export function ContactDetailPage({ id }: { id: string }) {
     ...(canReadTasks ? [{ id: "tasks", label: t("Tasks") }] : []),
     ...(canReadMail ? [{ id: "emails", label: t("Emails") }] : []),
   ]
-  const tab = tabs.find((item) => item.id === router.query.get("tab"))?.id ?? "timeline"
+  const tab = tabs.find((item) => item.id === currentTab)?.id ?? "timeline"
   const activityPath = `/crm/activities?log=1&contact=${encodeURIComponent(id)}`
 
   return (
@@ -161,7 +177,7 @@ export function ContactDetailPage({ id }: { id: string }) {
         >
           <div className="max-w-full overflow-x-auto p-0.5">
             <TabsList aria-label={t("Contact")}>
-              {tabs.map(({ id: value, label }) => <TabsTab key={value} value={value}>{label}</TabsTab>)}
+              {tabs.map(({ id: value, label }) => <TabsTab key={value} value={value} ref={value === "deals" ? dealsTab : value === "notes" ? notesTab : undefined}>{label}</TabsTab>)}
             </TabsList>
           </div>
           <TabsPanel value="timeline" className="mt-3">
@@ -185,7 +201,7 @@ export function ContactDetailPage({ id }: { id: string }) {
               <Card>
                 <CardHeader>
                   <CardTitle render={<h2 />}>{t("Deals")}</CardTitle>
-                  <CardAction><Button size="sm" variant="ghost" onClick={() => router.setQuery({ tab: "deals" })}>{t("All deals")}</Button></CardAction>
+                  <CardAction><Button size="sm" variant="ghost" onClick={() => openPreview("deals")}>{t("All deals")}</Button></CardAction>
                 </CardHeader>
                 <CardContent>
                   <RelatedRecords empty={t("No deals for this contact")} rows={dealRows.slice(0, 2)} />
@@ -194,7 +210,7 @@ export function ContactDetailPage({ id }: { id: string }) {
               <Card>
                 <CardHeader>
                   <CardTitle render={<h2 />}>{t("Notes")}</CardTitle>
-                  <CardAction><Button size="sm" variant="ghost" onClick={() => router.setQuery({ tab: "notes" })}>{t("All notes")}</Button></CardAction>
+                  <CardAction><Button size="sm" variant="ghost" onClick={() => openPreview("notes")}>{t("All notes")}</Button></CardAction>
                 </CardHeader>
                 <CardContent>
                   {contact.notes ? <p className="line-clamp-4 text-[13px] leading-relaxed text-muted-foreground">{contact.notes}</p> : (

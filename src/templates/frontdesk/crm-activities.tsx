@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Timeline, TimelineConnector, TimelineDescription, TimelineItem, TimelineMarker, TimelineTime, TimelineTitle } from "@/components/ui/timeline"
 
 import { CrmDatePicker } from "./crm-fields"
+import { crmNow } from "./crm-values"
 import { counted, fill, type Translate } from "./crm-strings"
 import { NOW, type Activity } from "./data"
 import { ErrorPage } from "./errors"
@@ -215,7 +216,7 @@ function ActivityDialog({ close }: { close: () => void }) {
     const owner = me(state)
     if (!owner) return
     const at = day === today
-      ? `${day}${new Date(Math.max(Date.now(), NOW)).toISOString().slice(10)}`
+      ? `${day}${new Date(crmNow()).toISOString().slice(10)}`
       : new Date(day + "T12:00:00Z").toISOString()
     try {
       const activity = actions.logActivity({
