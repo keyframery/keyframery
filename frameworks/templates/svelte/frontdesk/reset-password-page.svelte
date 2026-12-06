@@ -28,10 +28,11 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault()
     if (busy) return
+    const submitted = password
     const next: Record<string, string> = {}
-    const failed = passwordRules.find((rule) => !rule.test(password))
+    const failed = passwordRules.find((rule) => !rule.test(submitted))
     if (failed) next.password = t("Your password doesn't meet the requirements below.")
-    if (confirm !== password) next.confirm = t("The two passwords don't match.")
+    if (confirm !== submitted) next.confirm = t("The two passwords don't match.")
     errors = next
     if (Object.keys(next).length) return
     busy = true
@@ -42,9 +43,9 @@
       errors = { password: t(result.error) }
       return
     }
-    withSource(source, () => store.actions.setPassword(result.email, password))
+    withSource(source, () => store.actions.setPassword(result.email, submitted))
     toaster.success(t("Password changed"), { description: t("Sign in with your new password.") })
-    router.navigate(authAddress(router, `/sign-in?email=${encodeURIComponent(email)}`))
+    router.navigate(authAddress(router, `/sign-in?email=${encodeURIComponent(result.email)}`))
   }
 </script>
 

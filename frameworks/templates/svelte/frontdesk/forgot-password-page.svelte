@@ -21,23 +21,24 @@
   let email = $state(untrack(() => router.query.get("email") ?? ""))
   let error = $state<string | null>(null)
   let busy = $state(false)
-  let sent = $state<{ token?: string } | null>(null)
+  let sent = $state<{ email: string; token?: string } | null>(null)
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
     if (busy) return
-    if (!isEmail(email)) {
+    const address = email.trim()
+    if (!isEmail(address)) {
       error = t("Enter your email, like you@example.com.")
       return
     }
     busy = true
-    const result = await auth.requestReset(store.state, email)
+    const result = await auth.requestReset(store.state, address)
     busy = false
     if (!result.ok) {
       error = t(result.error)
       return
     }
-    sent = { token: result.token }
+    sent = { email: address, token: result.token }
   }
 </script>
 
@@ -47,7 +48,7 @@
   <AuthFrame layouts title={t("Check your email")} footer={backToSignIn}>
     {#snippet description()}
       {t("If an account exists for this email, a reset link is on its way. It works for one hour.")}<br />
-      <bdi class="font-medium text-foreground">{email.trim()}</bdi>
+      <bdi class="font-medium text-foreground">{sent.email}</bdi>
     {/snippet}
     <!-- Demo aid: this reveals whether an account exists. Remove it when sending real email. -->
     {#if sent.token}
