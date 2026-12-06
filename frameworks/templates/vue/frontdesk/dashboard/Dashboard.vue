@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* The dashboards share one header (period, export) and one tab row; each view is its own page address.
-   Phase (a) ports Overview; the other views render the placeholder until they are ported. */
+   Each report uses this same period and the current store. */
 import { Download } from "@lucide/vue"
 import { computed, mergeProps } from "vue"
 
@@ -11,18 +11,17 @@ import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "@/components/key
 import { DASHBOARDS, type DashboardView } from "../dashboard"
 import { analyticsReport } from "../dashboard-analytics"
 import { overviewReport } from "../dashboard-overview"
+import { revenueReport, type RevenuePeriod } from "../dashboard-revenue"
 import { salesReport } from "../dashboard-sales"
 import { type ReportRow, useDashboardFormat } from "../dashboard-widgets"
 import { useT } from "../i18n"
 import { csvCell, downloadText, icon, PageHeader, pageStack } from "../kit"
-import PlaceholderBody from "../placeholder/PlaceholderBody.vue"
 import { linkProps, useRouter } from "../router"
 import { can, type Period, range, toaster, useStore } from "../store"
 import AnalyticsDashboard from "./AnalyticsDashboard.vue"
 import OverviewDashboard from "./OverviewDashboard.vue"
+import RevenueDashboard from "./RevenueDashboard.vue"
 import SalesDashboard from "./SalesDashboard.vue"
-
-type RevenuePeriod = 3 | 12 | 24
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ view: DashboardView }>()
@@ -43,15 +42,15 @@ const current = computed(() => DASHBOARDS.find(({ id }) => id === props.view)!)
 const dates = computed(() => range(period.value))
 const views = computed(() => DASHBOARDS.filter(({ path }) => router.canOpen(path)))
 
-const reports: Partial<Record<DashboardView, () => ReportRow[]>> = {
+const reports: Record<DashboardView, () => ReportRow[]> = {
   overview: () => overviewReport(state, period.value),
   analytics: () => analyticsReport(state, period.value),
   sales: () => salesReport(state, period.value),
+  revenue: () => revenueReport(state, months.value),
 }
 
 function exportCsv() {
-  const report = reports[props.view]?.()
-  if (!report) return
+  const report = reports[props.view]()
   const rows = [
     ["Section", "Metric", "Item", "Value", "Unit"],
     ...report,
@@ -86,7 +85,7 @@ const choose = (next: unknown) => {
         >
           <SegmentedControlItem v-for="value in choices" :key="value" :value="String(value)">{{ t(PERIOD_LABELS[value]) }}</SegmentedControlItem>
         </SegmentedControl>
-        <Button v-if="reports[view] && can(state, 'export:read')" :aria-label="t('Export dashboard as CSV')" @click="exportCsv">
+        <Button v-if="can(state, 'export:read')" :aria-label="t('Export dashboard as CSV')" @click="exportCsv">
           <Download v-bind="icon" />
           {{ t("Export") }}
         </Button>
@@ -107,7 +106,7 @@ const choose = (next: unknown) => {
           <OverviewDashboard v-if="view === 'overview'" :period="period" />
           <AnalyticsDashboard v-else-if="view === 'analytics'" :period="period" />
           <SalesDashboard v-else-if="view === 'sales'" :period="period" />
-          <PlaceholderBody v-else :title="current.label" />
+          <RevenueDashboard v-else :months="months" />
         </TabsPanel>
       </TabsPanels>
     </Tabs>
