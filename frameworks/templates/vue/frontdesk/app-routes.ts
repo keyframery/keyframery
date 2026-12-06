@@ -4,6 +4,7 @@ import { chatRoutes } from "./chat"
 import { dashboardFilesRoutes } from "./dashboard-files"
 import { dashboardProjectsRoutes } from "./dashboard-projects"
 import { dashboardSupportRoutes } from "./dashboard-support"
+import { helpCenterRoutes } from "./help-center"
 import { filesRoutes } from "./files"
 import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
@@ -26,10 +27,6 @@ const invoicesRoutes: RouteDef[] = [
 ]
 const subscriptionsRoutes = records("/billing/subscriptions", "Subscriptions", "Subscription", "billing:read")
 const ticketsRoutes = records("/support/tickets", "Tickets", "Ticket", "support:read")
-const helpCenterRoutes: RouteDef[] = [
-  placeholder("/help-center", "Help center"),
-  placeholder("/help-center/:id", "Article", { crumbs: () => [{ label: "Help center", to: "/help-center" }, { label: "Article" }] }),
-]
 const usersPath = "/team/users"
 const usersRoutes: RouteDef[] = [
   placeholder(`${usersPath}/new`, "Create user", { permission: "team:write", crumbs: () => [{ label: "Users", to: usersPath }, { label: "Create user" }] }),
