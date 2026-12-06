@@ -9,7 +9,7 @@ function makeFormats(language: Language) {
   const locale = locales[language]
   const number = (options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options).format
   const calendar = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(
-    language === "en" ? "en-GB" : locale, { timeZone: "UTC", calendar: "gregory", ...options },
+    locale, { timeZone: "UTC", calendar: "gregory", ...options },
   ).format
   return {
     money: number(currency),
