@@ -7,6 +7,7 @@ import SupportDashboard from "./dashboard-support.svelte"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
 import { placeholder, records } from "./placeholder"
+import { projectsRoutes } from "./projects-routes"
 import { page, type RouteDef } from "./router.svelte"
 
 const hiringPath = "/team/hiring"
@@ -21,7 +22,6 @@ export const tasksRoutes: RouteDef[] = [
   placeholder("/tasks/boards/:id", "Board", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Board" }] }),
   placeholder("/tasks/:id", "Task", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Task" }] }),
 ]
-export const projectsRoutes: RouteDef[] = records("/projects", "Projects", "Project", "projects:read")
 export const filesRoutes: RouteDef[] = [
   placeholder("/files", "Files", { permission: "files:read" }),
   placeholder("/files/folders/:id", "Folder", { permission: "files:read", crumbs: () => [{ label: "Files", to: "/files" }, { label: "Folder" }] }),
