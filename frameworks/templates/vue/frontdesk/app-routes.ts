@@ -5,6 +5,7 @@ import { dashboardFilesRoutes } from "./dashboard-files"
 import { dashboardProjectsRoutes } from "./dashboard-projects"
 import { dashboardSupportRoutes } from "./dashboard-support"
 import { helpCenterRoutes } from "./help-center"
+import { faqRoutes } from "./faq"
 import { filesRoutes } from "./files"
 import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
@@ -54,7 +55,6 @@ const pricingRoutes: RouteDef[] = [
   placeholder("/pricing", "Pricing"),
   placeholder("/checkout", "Checkout", { permission: "billing:write" }),
 ]
-const faqRoutes: RouteDef[] = [placeholder("/faq", "FAQ")]
 const wizardsRoutes: RouteDef[] = [
   placeholder("/wizards/deal", "Create deal", { permission: "crm:write", crumbs: () => [{ label: "Deals", to: "/crm/deals" }, { label: "Create deal" }] }),
   placeholder("/wizards/onboarding", "Onboarding", { permission: "settings:write" }),
