@@ -5,12 +5,12 @@ import { dashboardFilesRoutes } from "./dashboard-files"
 import { dashboardProjectsRoutes } from "./dashboard-projects"
 import { dashboardSupportRoutes } from "./dashboard-support"
 import { filesRoutes } from "./files"
+import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
 import { placeholder, records } from "./placeholder"
 import { projectsRoutes } from "./projects"
 import type { RouteDef } from "./router"
 
-const mailRoutes: RouteDef[] = records("/mail", "Mail", "Mail thread", "mail:read")
 const chatRoutes: RouteDef[] = [
   placeholder("/chat", "Chat", { permission: "chat:read" }),
   placeholder("/chat/channels/:id", "Channel", { permission: "chat:read", crumbs: () => [{ label: "Chat", to: "/chat" }, { label: "Channel" }] }),
