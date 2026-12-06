@@ -7,7 +7,8 @@ import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent,
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, DataTableContent, DataTableFooter, DataTableToolbar, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTableContent, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableFooter, DataTableToolbar } from "./table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
@@ -53,14 +54,14 @@ function InvoiceList() {
       ),
     },
     { id: "companyName", header: t("Client"), searchable: true, hideBelow: "sm", cell: (invoice) => <span className="text-muted-foreground">{invoice.companyName}</span> },
-    { id: "issuedAt", header: t("Issued"), hideBelow: "lg", cell: (invoice) => <bdi className="text-muted-foreground">{date(invoice.issuedAt)}</bdi> },
-    { id: "dueAt", header: t("Due date"), hideBelow: "md", cell: (invoice) => <bdi className="text-muted-foreground">{date(invoice.dueAt)}</bdi> },
+    { id: "issuedAt", header: t("Issued"), hideBelow: "lg", cell: (invoice) => <bdi className="text-muted-foreground">{date(invoice.issuedAt, state.appearance.language)}</bdi> },
+    { id: "dueAt", header: t("Due date"), hideBelow: "md", cell: (invoice) => <bdi className="text-muted-foreground">{date(invoice.dueAt, state.appearance.language)}</bdi> },
     {
       id: "status", header: t("Status"),
       filter: { title: t("Status"), options: Object.entries(statusLabels).map(([value, label]) => ({ value, label: t(label) })) },
       cell: (invoice) => <InvoiceStatus status={invoice.status} />,
     },
-    { id: "total", header: t("Total"), align: "end", cell: (invoice) => <bdi className="font-medium">{money(invoice.total)}</bdi> },
+    { id: "total", header: t("Total"), align: "end", cell: (invoice) => <bdi className="font-medium">{money(invoice.total, state.appearance.language)}</bdi> },
   ]
   const summary = [
     { label: t("Outstanding"), invoices: rows.filter(isOutstanding) },
@@ -87,8 +88,8 @@ function InvoiceList() {
           {summary.map(({ label, invoices }) => (
             <div key={label} className="flex min-w-0 flex-col gap-1 px-3 py-3 sm:gap-1.5 sm:px-5 sm:py-4">
               <dt className="text-xs text-muted-foreground sm:text-[13px]">{label}</dt>
-              <dd className="text-sm font-semibold tracking-tight tabular-nums sm:text-2xl"><bdi>{money(invoices.reduce((sum, invoice) => sum + invoice.total, 0))}</bdi></dd>
-              <dd className="text-xs text-muted-foreground">{t(countKey(invoices.length, "1 invoice", "{count} invoices"), { count: count(invoices.length) })}</dd>
+              <dd className="text-sm font-semibold tracking-tight tabular-nums sm:text-2xl"><bdi>{money(invoices.reduce((sum, invoice) => sum + invoice.total, 0), state.appearance.language)}</bdi></dd>
+              <dd className="text-xs text-muted-foreground">{t(countKey(invoices.length, "1 invoice", "{count} invoices"), { count: count(invoices.length, state.appearance.language) })}</dd>
             </div>
           ))}
         </dl>
@@ -146,8 +147,8 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
   const recordPayment = dialog === "pay"
   const statusAction = recordPayment ? t("Mark paid") : t("Void invoice")
   const confirmation = recordPayment
-    ? `Records a ${money(invoice.total)} payment for ${invoice.number}`
-    : `Voids ${invoice.number} for ${company?.name ?? "this client"} and removes ${money(invoice.total)} from collectible balances`
+    ? `Records a ${money(invoice.total, state.appearance.language)} payment for ${invoice.number}`
+    : `Voids ${invoice.number} for ${company?.name ?? "this client"} and removes ${money(invoice.total, state.appearance.language)} from collectible balances`
 
   return (
     <div className={pageStack}>
@@ -212,8 +213,8 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
                       {line.description && <span className="text-xs text-muted-foreground">{line.description}</span>}
                     </TableCell>
                     <TableCell className="text-end">{line.quantity}</TableCell>
-                    <TableCell className="text-end"><bdi>{money(line.price)}</bdi></TableCell>
-                    <TableCell className="pe-0! text-end font-medium"><bdi>{money(Math.round(line.price * line.quantity))}</bdi></TableCell>
+                    <TableCell className="text-end"><bdi>{money(line.price, state.appearance.language)}</bdi></TableCell>
+                    <TableCell className="pe-0! text-end font-medium"><bdi>{money(Math.round(line.price * line.quantity), state.appearance.language)}</bdi></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -252,7 +253,7 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
                 ].filter((entry) => entry.at).map(({ label, at }) => (
                   <div className="flex justify-between gap-3" key={label}>
                     <dt className="text-muted-foreground">{label}</dt>
-                    <dd><bdi><time dateTime={at}>{date(at!)}</time></bdi></dd>
+                    <dd><bdi><time dateTime={at}>{date(at!, state.appearance.language)}</time></bdi></dd>
                   </div>
                 ))}
                 {invoice.sentTo && <div className="flex justify-between gap-3">
@@ -269,7 +270,7 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("Send invoice")}</DialogTitle>
-            <DialogDescription>{t("{number} · {total} · Due {date}", { number: invoice.number, total: money(invoice.total), date: date(invoice.dueAt) })}</DialogDescription>
+            <DialogDescription>{t("{number} · {total} · Due {date}", { number: invoice.number, total: money(invoice.total, state.appearance.language), date: date(invoice.dueAt, state.appearance.language) })}</DialogDescription>
           </DialogHeader>
           <form noValidate className="mt-4" onSubmit={(event) => {
             event.preventDefault()
@@ -285,7 +286,7 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
             </LabelledField>
             <DialogFooter className="mt-4">
               <DialogClose>{t("Cancel")}</DialogClose>
-              <Button type="submit" variant="primary" data-agent-confirm={`Sends ${invoice.number} for ${money(invoice.total)} to ${email || "the recipient"}`}>{t("Send invoice")}</Button>
+              <Button type="submit" variant="primary" data-agent-confirm={`Sends ${invoice.number} for ${money(invoice.total, state.appearance.language)} to ${email || "the recipient"}`}>{t("Send invoice")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -297,7 +298,7 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
             <AlertDialogTitle>{recordPayment ? t("Mark this invoice paid?") : t("Void this invoice?")}</AlertDialogTitle>
             <AlertDialogDescription>
               {recordPayment
-                ? t("Confirm that {client} paid {amount} for {number}.", { client: company?.name ?? t("the client"), amount: money(invoice.total), number: invoice.number })
+                ? t("Confirm that {client} paid {amount} for {number}.", { client: company?.name ?? t("the client"), amount: money(invoice.total, state.appearance.language), number: invoice.number })
                 : t("{number} will remain in your records and can no longer be collected.", { number: invoice.number })}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -328,7 +329,7 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose>{t("Keep draft")}</AlertDialogClose>
-            <Button variant="destructive" data-agent-confirm={`Deletes draft invoice ${invoice.number} for ${money(invoice.total)}`} onClick={() => {
+            <Button variant="destructive" data-agent-confirm={`Deletes draft invoice ${invoice.number} for ${money(invoice.total, state.appearance.language)}`} onClick={() => {
               try {
                 actions.deleteInvoice(invoice.id)
                 setDialog(null)

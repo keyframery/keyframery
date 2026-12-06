@@ -22,7 +22,7 @@ import type { Contact, Task } from "./data"
 import { ErrorPage } from "./errors"
 import { counted, fill } from "./crm-strings"
 import { date, money } from "./format"
-import { useT, type Message } from "./i18n"
+import { translate, useLanguage, useT, type Message } from "./i18n"
 import { icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { can, useStore } from "./store"
@@ -82,6 +82,7 @@ export function ContactDetailPage({ id }: { id: string }) {
   const { state } = useStore()
   const router = useRouter()
   const t = useT()
+  const language = useLanguage()
   const [editing, setEditing] = React.useState(false)
   const contact = state.contacts.find((row) => row.id === id)
   if (!contact) return <ErrorPage code="404" />
@@ -115,7 +116,7 @@ export function ContactDetailPage({ id }: { id: string }) {
       <PageHeader
         title={contact.name}
         back={{ to: "/crm/contacts", label: t("Contacts") }}
-        description={contact.title || company?.name}
+        description={contact.title ? translate(language, contact.title) : company?.name}
         lead={<PersonAvatar person={contact} size="lg" />}
         badges={<ContactBadge status={contact.status} />}
         actions={canEdit && <Button onClick={() => setEditing(true)}><Pencil {...icon} />{t("Edit contact")}</Button>}
@@ -159,7 +160,7 @@ export function ContactDetailPage({ id }: { id: string }) {
                   title: row.name,
                   to: `/crm/deals/${encodeURIComponent(row.id)}`,
                   description: state.dealStages.find((stage) => stage.id === row.stageId)?.name,
-                  detail: <bdi>{money(row.value)}</bdi>,
+                  detail: <bdi>{money(row.value, language)}</bdi>,
                 }))} />
               </CardContent>
             </Card>
@@ -171,7 +172,7 @@ export function ContactDetailPage({ id }: { id: string }) {
                 {contact.notes && <p className="text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{contact.notes}</p>}
                 {(notes.length > 0 || !contact.notes) && (
                   <RelatedRecords empty={t("No notes for this contact")} rows={notes.map((row) => ({
-                    id: row.id, title: row.title, to: `/notes/${encodeURIComponent(row.id)}`, detail: date(row.updatedAt),
+                    id: row.id, title: row.title, to: `/notes/${encodeURIComponent(row.id)}`, detail: date(row.updatedAt, language),
                   }))} />
                 )}
               </CardContent>
@@ -186,7 +187,7 @@ export function ContactDetailPage({ id }: { id: string }) {
                     id: row.id,
                     title: row.title,
                     to: `/tasks/${encodeURIComponent(row.id)}`,
-                    description: row.dueAt ? fill(t("Due {date}"), { date: date(row.dueAt) }) : undefined,
+                    description: row.dueAt ? fill(t("Due {date}"), { date: date(row.dueAt, language) }) : undefined,
                     detail: <Badge variant={row.status === "done" ? "success" : "secondary"}>{t(taskStatus[row.status])}</Badge>,
                   }))} />
                 </CardContent>
@@ -203,7 +204,7 @@ export function ContactDetailPage({ id }: { id: string }) {
                     title: row.subject,
                     to: `/mail/${encodeURIComponent(row.id)}`,
                     description: counted(t, row.messages.length, "{count} message", "{count} messages"),
-                    detail: date(row.updatedAt),
+                    detail: date(row.updatedAt, language),
                   }))} />
                 </CardContent>
               </Card>
@@ -231,10 +232,10 @@ export function ContactDetailPage({ id }: { id: string }) {
                 )}
                 {contact.tags.length > 0 && (
                   <DetailField label={t("Tags")}>
-                    <span className="flex flex-wrap gap-1">{contact.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</span>
+                    <span className="flex flex-wrap gap-1">{contact.tags.map((tag) => <Badge key={tag} variant="outline">{translate(language, tag)}</Badge>)}</span>
                   </DetailField>
                 )}
-                <DetailField label={t("Added")}><time dateTime={contact.createdAt}>{date(contact.createdAt)}</time></DetailField>
+                <DetailField label={t("Added")}><time dateTime={contact.createdAt}>{date(contact.createdAt, language)}</time></DetailField>
               </DescriptionList>
             </CardContent>
           </Card>

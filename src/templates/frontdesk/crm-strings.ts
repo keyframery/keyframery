@@ -1,17 +1,18 @@
 /* The CRM pages' and the create-deal wizard's words, in Spanish and Arabic ([es, ar]). Sample records stay as they are.
    `{name}` marks a value `fill` puts in. */
 
+import type { Language } from "./data"
 import { count } from "./format"
 import type { Message } from "./i18n"
 
-export type Translate = (key: Message) => string
+export type Translate = ((key: Message) => string) & { language?: Language }
 
 /** Puts values into a translated sentence: fill(t("Deactivate {name}?"), { name }). */
 export const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match))
 
 /** "1 contact" or "12 contacts", from a key for one and a key for many, each holding `{count}`. */
-export const counted = (t: Translate, n: number, one: Message, many: Message) => fill(t(n === 1 ? one : many), { count: count(n) })
+export const counted = (t: Translate, n: number, one: Message, many: Message) => fill(t(n === 1 ? one : many), { count: count(n, t.language) })
 
 export const crmStrings = {
   "No contacts match these filters": ["Ningún contacto coincide con estos filtros", "لا توجد جهات اتصال تطابق هذه الفلاتر"],

@@ -49,6 +49,7 @@ function RolesPage() {
 }
 
 function RoleCard({ role, members }: { role: Role; members: Member[] }) {
+  const readerLanguage = useLanguage()
   const language = useLanguage()
   const t = usePeopleT()
   const label = usePeopleLabel()
@@ -71,7 +72,7 @@ function RoleCard({ role, members }: { role: Role; members: Member[] }) {
           <AvatarGroup aria-label={members.slice(0, 5).map(({ name }) => name).join(", ")} className="[--avatar-ring:var(--card)] rtl:[&>*:not(:first-child)]:ml-0 rtl:[&>*:not(:first-child)]:-mr-1">
             {members.slice(0, 5).map((member) => <PersonAvatar key={member.id} person={member} />)}
           </AvatarGroup>}
-        <p className="ms-auto text-xs tabular-nums text-muted-foreground">{t(countKey(members.length, "1 member", "{count} members"), { count: count(members.length) })}</p>
+        <p className="ms-auto text-xs tabular-nums text-muted-foreground">{t(countKey(members.length, "1 member", "{count} members"), { count: count(members.length, readerLanguage) })}</p>
       </CardFooter>
     </Card>
   )
@@ -138,6 +139,7 @@ function RolePage({ id }: { id: string }) {
 }
 
 function RoleDetail({ role }: { role: Role }) {
+  const readerLanguage = useLanguage()
   const { state, actions } = useStore()
   const router = useRouter()
   const t = usePeopleT()
@@ -179,7 +181,7 @@ function RoleDetail({ role }: { role: Role }) {
         <Card className="gap-3">
           <CardHeader>
             <CardTitle render={<h2 />}>{t("Assigned users")}</CardTitle>
-            <CardDescription>{t(countKey(members.length, "1 member", "{count} members"), { count: count(members.length) })}</CardDescription>
+            <CardDescription>{t(countKey(members.length, "1 member", "{count} members"), { count: count(members.length, readerLanguage) })}</CardDescription>
           </CardHeader>
           {members.length > 0 && (
             <CardContent>
@@ -219,6 +221,7 @@ function RoleDetail({ role }: { role: Role }) {
 }
 
 function PermissionMatrix({ role, editable }: { role: Role; editable: boolean }) {
+  const readerLanguage = useLanguage()
   const { state, actions } = useStore()
   const t = usePeopleT()
   const label = usePeopleLabel()
@@ -298,7 +301,7 @@ function PermissionMatrix({ role, editable }: { role: Role; editable: boolean })
           <AlertDialogHeader>
             <AlertDialogTitle>{t("Save these permissions?")}</AlertDialogTitle>
             <AlertDialogDescription>{roleMemberCount
-              ? t("The changes apply immediately to {members} with the {role} role.", { members: t(countKey(roleMemberCount, "1 member", "{count} members"), { count: count(roleMemberCount) }), role: roleName })
+              ? t("The changes apply immediately to {members} with the {role} role.", { members: t(countKey(roleMemberCount, "1 member", "{count} members"), { count: count(roleMemberCount, readerLanguage) }), role: roleName })
               : t("These permissions apply when someone is assigned the {role} role.", { role: roleName })}</AlertDialogDescription>
           </AlertDialogHeader>
           {error && <p role="alert" className="mt-3 text-[13px] text-destructive">{error}</p>}

@@ -8,7 +8,8 @@ import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, DataTableBulkAction, DataTableBulkBar, DataTableContent, DataTableFooter, DataTableToolbar, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTableBulkAction, DataTableBulkBar, DataTableContent, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableFooter, DataTableToolbar } from "./table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
@@ -22,6 +23,7 @@ import { countKey, duration, usePeopleT, type PeopleMessage, type PeopleT } from
 import { useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore } from "./store"
 import { isTicketActive, ticketNow, ticketSla } from "./ticket-metrics"
+import { useLanguage } from "./i18n"
 
 const path = "/support/tickets"
 const statusLabels = { open: "Open", pending: "Pending", resolved: "Resolved", closed: "Closed" } as const satisfies Record<Ticket["status"], string>
@@ -71,6 +73,7 @@ function Priority({ value }: { value: Ticket["priority"] }) {
 }
 
 function TicketsPage() {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const t = usePeopleT()
   const router = useRouter()
@@ -122,8 +125,8 @@ function TicketsPage() {
     },
     { id: "sla", header: t("First response SLA"), hideBelow: "sm", accessor: (row) => ticketSla(row, now), filter: { title: t("SLA"), options: options(slaLabels, t) }, cell: (row) => <TicketSla ticket={row} now={now} /> },
     { id: "channel", header: t("Channel"), hideBelow: "lg", filter: { title: t("Channel"), options: options(channelLabels, t) }, cell: (row) => <span className="text-muted-foreground">{t(channelLabels[row.channel])}</span> },
-    { id: "updatedAt", header: t("Updated"), hideBelow: "lg", cell: (row) => <bdi><time dateTime={row.updatedAt} className="whitespace-nowrap text-muted-foreground tabular-nums">{when(row.updatedAt)}</time></bdi> },
-  ], [assignees, companies, now, requesters, rows, t])
+    { id: "updatedAt", header: t("Updated"), hideBelow: "lg", cell: (row) => <bdi><time dateTime={row.updatedAt} className="whitespace-nowrap text-muted-foreground tabular-nums">{when(row.updatedAt, readerLanguage)}</time></bdi> },
+  ], [readerLanguage, assignees, companies, now, requesters, rows, t])
 
   const sortParam = query.get("sort") ?? ""
   const sortId = sortParam.replace(/^-/, "")
@@ -135,14 +138,14 @@ function TicketsPage() {
       ...tickets.map((row) => [row.number, row.subject, companies.get(row.companyId) ?? "", statusLabels[row.status], priorityLabels[row.priority],
         assignees.get(row.assigneeId ?? "")?.name ?? "Unassigned", slaLabels[ticketSla(row, now)], channelLabels[row.channel], row.updatedAt]),
     ].map((row) => row.map(csvCell).join(",")).join("\r\n"))
-    toaster.success(t(countKey(tickets.length, "Exported 1 ticket", "Exported {count} tickets"), { count: count(tickets.length) }))
+    toaster.success(t(countKey(tickets.length, "Exported 1 ticket", "Exported {count} tickets"), { count: count(tickets.length, readerLanguage) }))
   }
 
   return (
     <div className={pageStack}>
       <PageHeader
         title={t("Tickets")}
-        description={`${t(countKey(rows.length, "1 ticket", "{count} tickets"), { count: count(rows.length) })} · ${t("{count} open or pending", { count: rows.filter(isTicketActive).length })}`}
+        description={`${t(countKey(rows.length, "1 ticket", "{count} tickets"), { count: count(rows.length, readerLanguage) })} · ${t("{count} open or pending", { count: rows.filter(isTicketActive).length })}`}
         actions={canExport && <Button onClick={() => exportTickets(rows)}><Download {...icon} />{t("Export all")}</Button>}
       />
       <DataTable
@@ -187,6 +190,7 @@ function TicketDetailPage({ id }: { id: string }) {
 }
 
 function TicketDetail({ ticket }: { ticket: Ticket }) {
+  const readerLanguage = useLanguage()
   const { state, actions } = useStore()
   const router = useRouter()
   const t = usePeopleT()
@@ -238,7 +242,7 @@ function TicketDetail({ ticket }: { ticket: Ticket }) {
                     <div className="min-w-0 space-y-2">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span className="font-semibold">{author?.name ?? t("Unknown sender")}</span>
-                        <bdi><time dateTime={message.at} className="text-[11.5px] text-muted-foreground tabular-nums">{when(message.at)}</time></bdi>
+                        <bdi><time dateTime={message.at} className="text-[11.5px] text-muted-foreground tabular-nums">{when(message.at, readerLanguage)}</time></bdi>
                         {message.internal && <Badge variant="outline">{t("Internal note")}</Badge>}
                       </div>
                       <p dir="auto" className={`break-words whitespace-pre-wrap leading-relaxed ${message.internal ? "rounded-lg bg-amber-500/10 px-3 py-2" : ""}`}>{message.body}</p>
@@ -292,7 +296,7 @@ function TicketDetail({ ticket }: { ticket: Ticket }) {
                   <dt className="text-muted-foreground">{t("Channel")}</dt><dd>{t(channelLabels[ticket.channel])}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">{t("Created")}</dt><dd><bdi><time dateTime={ticket.createdAt} className="tabular-nums">{when(ticket.createdAt)}</time></bdi></dd>
+                  <dt className="text-muted-foreground">{t("Created")}</dt><dd><bdi><time dateTime={ticket.createdAt} className="tabular-nums">{when(ticket.createdAt, readerLanguage)}</time></bdi></dd>
                 </div>
                 {ticket.tags.length > 0 && (
                   <div className="flex items-center justify-between gap-2">

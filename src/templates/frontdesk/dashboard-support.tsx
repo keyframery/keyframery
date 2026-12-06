@@ -70,6 +70,7 @@ function supportFigures(tickets: Ticket[], period: Period, now: number) {
 }
 
 function SupportDashboard() {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const router = useRouter()
   const t = usePeopleT()
@@ -158,7 +159,7 @@ function SupportDashboard() {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle render={<h2 />}>{t("Tickets by channel")}</CardTitle>
-            <CardDescription>{t("{count} opened in the last {days} days", { count: count(data.opened.length), days: period })}</CardDescription>
+            <CardDescription>{t("{count} opened in the last {days} days", { count: count(data.opened.length, readerLanguage), days: period })}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col divide-y divide-border">
             {data.byChannel.map(({ channel, total, share, reply, csat: score }) => {
@@ -168,7 +169,7 @@ function SupportDashboard() {
                   <div className="flex items-center gap-2">
                     <Icon {...icon} className="text-muted-foreground" />
                     <InlineLink to={`${ticketsPath}?channel=${channel}`} className="font-medium">{t(name)}</InlineLink>
-                    <span className="ms-auto tabular-nums">{count(total)}</span>
+                    <span className="ms-auto tabular-nums">{count(total, readerLanguage)}</span>
                     <span className="min-w-9 text-end text-xs text-muted-foreground tabular-nums">{percent(share, 0)}</span>
                   </div>
                   <Progress aria-label={t("{channel} share of opened tickets", { channel: t(name) })} value={share * 100} className="[--progress-fill:var(--chart-1)]">
@@ -188,7 +189,7 @@ function SupportDashboard() {
       <Card>
         <CardHeader>
           <CardTitle render={<h2 />}>{t("Awaiting first reply")}</CardTitle>
-          <CardDescription>{t("{count} active tickets, earliest deadline first", { count: count(data.awaiting.length) })}</CardDescription>
+          <CardDescription>{t("{count} active tickets, earliest deadline first", { count: count(data.awaiting.length, readerLanguage) })}</CardDescription>
         </CardHeader>
         <CardContent>
           {data.awaiting.length === 0 ? (
@@ -203,7 +204,7 @@ function SupportDashboard() {
                     <span className="hidden w-12 shrink-0 text-xs text-muted-foreground tabular-nums sm:block">#{ticket.number}</span>
                     <div className="flex min-w-0 flex-1 flex-col items-start">
                       <InlineLink to={`${ticketsPath}/${ticket.id}`} className="max-w-full whitespace-normal text-start leading-5">{ticket.subject}</InlineLink>
-                      <span className="text-xs text-muted-foreground"><bdi>{company?.name}</bdi> · <bdi>{when(ticket.slaDueAt)}</bdi></span>
+                      <span className="text-xs text-muted-foreground"><bdi>{company?.name}</bdi> · <bdi>{when(ticket.slaDueAt, readerLanguage)}</bdi></span>
                     </div>
                     <Badge variant={breached ? "destructive" : "outline"}>{breached ? t("Breached") : t("Due soon")}</Badge>
                   </li>

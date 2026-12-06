@@ -41,6 +41,7 @@ function includedFeatures(plan: Plan, plans: Plan[], visited = new Set<string>()
 }
 
 export function PricingPage({ publicPage = false }: { publicPage?: boolean }) {
+  const readerLanguage = useLanguage()
   const t = useT()
   const language = useLanguage()
   const router = useRouter()
@@ -95,7 +96,7 @@ export function PricingPage({ publicPage = false }: { publicPage?: boolean }) {
           const canFit = publicPage || plan.seats >= state.team.length
           const highlighted = publicPage ? plan.id === "growth" : currentPlan
           const amount = yearly ? plan.yearlyPrice : plan.price
-          const formatted = amount % 100 === 0 ? moneyWhole(amount) : money(amount)
+          const formatted = amount % 100 === 0 ? moneyWhole(amount, readerLanguage) : money(amount, readerLanguage)
           const [before, after] = t(yearly ? "{amount} per year" : "{amount} per month").split("{amount}")
           const target = `${checkoutPath}?${new URLSearchParams({ plan: plan.id, interval })}`
           return (
@@ -124,7 +125,7 @@ export function PricingPage({ publicPage = false }: { publicPage?: boolean }) {
                   {after && <span>{after.trim()}</span>}
                 </div>
                 <p className="border-t border-border pt-4 text-[13px] font-medium">
-                  {t("{count} team seats").replace("{count}", count(plan.seats))}
+                  {t("{count} team seats").replace("{count}", count(plan.seats, readerLanguage))}
                 </p>
                 <ul className="flex flex-col gap-2.5 text-[13px]">
                   {plan.features.map((feature) => (
@@ -174,6 +175,7 @@ export function PricingPage({ publicPage = false }: { publicPage?: boolean }) {
 }
 
 function PlanComparison({ plans }: { plans: Plan[] }) {
+  const readerLanguage = useLanguage()
   const t = useT()
   const language = useLanguage()
   const byPlan = plans.map((plan) => includedFeatures(plan, plans))
@@ -195,11 +197,11 @@ function PlanComparison({ plans }: { plans: Plan[] }) {
           <TableBody>
             <TableRow>
               <TableHead scope="row" className={cn(labelClass, "font-normal text-foreground")}>{t("Team seats")}</TableHead>
-              {plans.map(({ id, seats }) => <TableCell key={id} className="px-1 text-center"><bdi>{count(seats)}</bdi></TableCell>)}
+              {plans.map(({ id, seats }) => <TableCell key={id} className="px-1 text-center"><bdi>{count(seats, readerLanguage)}</bdi></TableCell>)}
             </TableRow>
             <TableRow>
               <TableHead scope="row" className={cn(labelClass, "font-normal text-foreground")}>{t("Storage allowance")}</TableHead>
-              {plans.map(({ id, storageGb }) => <TableCell key={id} className="px-1 text-center whitespace-normal">{t("{amount} GB").replace("{amount}", count(storageGb))}</TableCell>)}
+              {plans.map(({ id, storageGb }) => <TableCell key={id} className="px-1 text-center whitespace-normal">{t("{amount} GB").replace("{amount}", count(storageGb, readerLanguage))}</TableCell>)}
             </TableRow>
             {features.map((feature) => (
               <TableRow key={feature}>

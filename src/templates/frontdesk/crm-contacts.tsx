@@ -16,7 +16,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DataTable, DataTableBulkAction, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTableBulkAction, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable } from "./table"
 import { MenuItem } from "@/components/ui/menu"
 
 import { ContactBadge, ContactDetailPage } from "./crm-contact-detail"
@@ -25,7 +26,7 @@ import { counted, fill, type Translate } from "./crm-strings"
 import { useTableQuery } from "./crm-table-query"
 import type { Contact, Member } from "./data"
 import { count, date } from "./format"
-import { useT } from "./i18n"
+import { translate, useLanguage, useT } from "./i18n"
 import { csvCell, downloadText, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore } from "./store"
@@ -62,9 +63,11 @@ function exportContacts(rows: Row[], t: Translate) {
 }
 
 function ContactsPage() {
+  const readerLanguage = useLanguage()
   const { state, actions } = useStore()
   const router = useRouter()
   const t = useT()
+  const language = useLanguage()
   const canEdit = can(state, "crm:write")
   const canExport = can(state, "export:read")
   const [sheetOpen, setSheetOpen] = React.useState(false)
@@ -115,7 +118,7 @@ function ContactsPage() {
       id: "title",
       header: t("Job title"),
       hideBelow: "lg",
-      cell: (row) => <span className="text-muted-foreground">{row.title || "—"}</span>,
+      cell: (row) => <span className="text-muted-foreground">{row.title ? translate(language, row.title) : "—"}</span>,
     },
     {
       id: "owner",
@@ -139,10 +142,10 @@ function ContactsPage() {
       id: "tags",
       header: t("Tags"),
       hideBelow: "lg",
-      filter: { options: [...new Set(rows.flatMap((row) => row.tags))].sort().map((value) => ({ value })) },
+      filter: { options: [...new Set(rows.flatMap((row) => row.tags))].sort().map((value) => ({ value, label: translate(language, value) })) },
       cell: (row) => (
         <span className="flex max-w-48 flex-wrap gap-1 break-words whitespace-normal">
-          {row.tags.map((tag) => <Badge key={tag} variant="outline" className="max-w-full"><span className="truncate">{tag}</span></Badge>)}
+          {row.tags.map((tag) => <Badge key={tag} variant="outline" className="max-w-full"><span className="truncate">{translate(language, tag)}</span></Badge>)}
         </span>
       ),
     },
@@ -151,9 +154,9 @@ function ContactsPage() {
       header: t("Added"),
       accessor: (row) => row.createdAt,
       hideBelow: "lg",
-      cell: (row) => <time dateTime={row.createdAt} dir="ltr" className="text-muted-foreground">{date(row.createdAt)}</time>,
+      cell: (row) => <time dateTime={row.createdAt} className="text-muted-foreground"><bdi>{date(row.createdAt, language)}</bdi></time>,
     },
-  ], [rows, state.companies, t])
+  ], [rows, state.companies, language, t])
 
   const tableQuery = useTableQuery(columns, { filterKeys, defaultSort: { id: "name", direction: "ascending" } })
   // Bulk actions and Export selected only act on contacts the current search and filters show.
@@ -244,7 +247,7 @@ function ContactsPage() {
                 <AlertDialogTitle>
                   {deactivating?.length === 1
                     ? fill(t("Deactivate {name}?"), { name: deactivating[0].name })
-                    : fill(t("Deactivate {count} contacts?"), { count: count(deactivating?.length ?? 0) })}
+                    : fill(t("Deactivate {count} contacts?"), { count: count(deactivating?.length ?? 0, readerLanguage) })}
                 </AlertDialogTitle>
                 <AlertDialogDescription>{t("These contacts will appear as inactive. You can activate them again from the contacts table.")}</AlertDialogDescription>
               </AlertDialogHeader>

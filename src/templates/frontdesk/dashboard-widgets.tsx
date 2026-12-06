@@ -31,14 +31,13 @@ export function useDashboardFormat() {
   const currency = { style: "currency", currency: "USD" } as const
   const money = format({ ...currency, maximumFractionDigits: 0 })
   const centsMoney = format(currency)
-  // Chronological chart axes use compact LTR numeric ticks even in an Arabic workspace.
   const compactFormat = (options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(
-    language === "ar" ? "en-US" : locale,
+    locale,
     { ...options, notation: "compact", maximumFractionDigits: 1 },
   ).format
   const compactMoney = compactFormat(currency)
   const date = (options: Intl.DateTimeFormatOptions) => {
-    const formatter = new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options })
+    const formatter = new Intl.DateTimeFormat(locale, { timeZone: "UTC", calendar: "gregory", ...options })
     return (value: string | number) => formatter.format(new Date(value))
   }
   return {
