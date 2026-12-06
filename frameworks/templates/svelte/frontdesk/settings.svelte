@@ -31,24 +31,22 @@
   import { useT, type Message } from "./i18n"
   import { PageHeader, pageStack } from "./kit"
   import { linkProps, useRouter } from "./router.svelte"
-  import { useStore } from "./store.svelte"
 
   let { section }: { section: string } = $props()
   const router = useRouter()
-  const store = useStore()
   const t = useT()
   let current = $derived(sections.find((item) => item.id === section) ?? sections[0])
   let currentTab = $state<HTMLAnchorElement | null>(null)
   $effect(() => {
     const link = currentTab
-    if (link?.offsetWidth) link.scrollIntoView({ block: "nearest", inline: "nearest" })
+    if (link?.offsetWidth) link.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" })
   })
   let View = $derived(current.Component)
 </script>
 
 <div class={pageStack}>
   <PageHeader title={t("Settings")} description={t(current.description as Message)} />
-  <nav aria-label={t("Settings sections")} class={cn("-mx-1 flex gap-1 overflow-x-auto px-1 pb-1", store.state.appearance.layout === "vertical" && "lg:hidden")}>
+  <nav aria-label={t("Settings sections")} class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
     {#each sections.filter(({ id }) => router.canOpen(`/settings/${id}`)) as item (item.id)}
       {@const active = item === current}
       {@const link = linkProps(router, `/settings/${item.id}`)}
