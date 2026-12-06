@@ -12,7 +12,7 @@ import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "@/comp
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "@/components/ui/password-input"
 
 import { currentAgentSource } from "./agent"
-import { checkPassword, checkSecondFactor, DEMO_CODE, DEMO_MODE, DEMO_TOTP_SECRET, passwordRules } from "./auth-service"
+import { checkPassword, checkSecondFactor, confirmIdentity, DEMO_CODE, DEMO_MODE, DEMO_TOTP_SECRET, passwordRules } from "./auth-service"
 import type { AccountSession, Member } from "./data"
 import { date, time } from "./format"
 import { translate, useT } from "./i18n"
@@ -181,7 +181,7 @@ function DisableTwoStepDialog({ onClose, person }: { onClose: () => void; person
     if (pending || !credential) return
     const source = currentAgentSource()
     setPending(true)
-    const valid = checkPassword(state, person.email, credential) || await checkSecondFactor(credential).catch(() => false)
+    const valid = await confirmIdentity(state, person.email, credential)
     if (closed.current) return
     setPending(false)
     if (!valid) {

@@ -64,6 +64,11 @@ export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valu
 /** Used by the mock adapter and Settings › Security. */
 export const checkPassword = (state: State, email: string, password: string) => password === (state.passwords[email.trim().toLowerCase()] ?? DEMO_PASSWORD)
 
+/** Asks again before a sensitive change, such as turning off two-step: the current password or a valid code. */
+export async function confirmIdentity(state: State, email: string, credential: string) {
+  return checkPassword(state, email, credential) || await checkSecondFactor(credential).catch(() => false)
+}
+
 type Failure = { ok: false; field?: "email" | "password"; error: AuthMessage }
 type Result<T = object> = ({ ok: true } & T) | Failure
 type ChallengeKind = "two-step" | "verify-email" | "reset"

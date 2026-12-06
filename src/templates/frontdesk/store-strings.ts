@@ -33,6 +33,7 @@ export const storeStrings = {
   "The workspace owner must stay active.": ["El propietario del espacio de trabajo debe seguir activo.", "يجب أن يظل مالك مساحة العمل نشطًا."],
   "Profile saved": ["Perfil guardado", "تم حفظ الملف الشخصي"],
   "Member saved": ["Miembro guardado", "تم حفظ العضو"],
+  "Role saved": ["Rol guardado", "تم حفظ الدور"],
   "This company still has deals, invoices, subscriptions or tickets.": ["Esta empresa aún tiene negocios, facturas, suscripciones o solicitudes.", "لا تزال لهذه الشركة صفقات أو فواتير أو اشتراكات أو تذاكر."],
   "Company deleted": ["Empresa eliminada", "تم حذف الشركة"],
   "Move the deals in this stage first.": ["Mueve primero los negocios de esta etapa.", "انقل الصفقات في هذه المرحلة أولًا."],
