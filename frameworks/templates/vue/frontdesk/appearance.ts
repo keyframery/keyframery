@@ -102,20 +102,26 @@ export function useRememberAppearance(visitLanguage: () => Appearance["language"
 
   onMounted(() => {
     try {
-      const requested = new URLSearchParams(window.location.search).get("lang")
-      const requestedLanguage = languages.find(([value]) => value === requested)?.[0]
+      const requestedLanguage = visitLanguage()
       const raw = localStorage.getItem(STORAGE_KEY)
       if (raw || requestedLanguage) {
         const saved = raw ? JSON.parse(raw) : {}
         const valid = <T extends string>(values: readonly T[], value: unknown): value is T => values.includes(value as T)
         const a = saved.appearance ?? {}
-        const language = requestedLanguage ?? (valid(languages.map(([v]) => v), a.language) ? a.language : "en")
+        const language = valid(languages.map(([v]) => v), a.language) ? a.language : "en"
+        const dir = valid(["ltr", "rtl"] as const, a.dir) ? a.dir : language === "ar" ? "rtl" : "ltr"
+        if (requestedLanguage) {
+          const requestedDir = requestedLanguage === "ar" ? "rtl" : "ltr"
+          if (requestedLanguage !== language || requestedDir !== dir) {
+            visit = { forced: { language: requestedLanguage, dir: requestedDir }, saved: { language, dir } }
+          }
+        }
         actions.setAppearance({
           ...DEFAULT_APPEARANCE,
           theme: valid(["light", "dark", "system"] as const, a.theme) ? a.theme : DEFAULT_APPEARANCE.theme,
           sidebar: valid(["inset", "floating", "plain"] as const, a.sidebar) ? a.sidebar : DEFAULT_APPEARANCE.sidebar,
           density: valid(["comfortable", "compact"] as const, a.density) ? a.density : DEFAULT_APPEARANCE.density,
-          dir: !requestedLanguage && valid(["ltr", "rtl"] as const, a.dir) ? a.dir : language === "ar" ? "rtl" : "ltr",
+          dir,
           speed: typeof a.speed === "number" && a.speed >= 0.5 && a.speed <= 2 ? a.speed : 1,
           layout: valid(layouts.map(([v]) => v), a.layout) ? a.layout : DEFAULT_APPEARANCE.layout,
           skin: valid(skins.map(([v]) => v), a.skin) ? a.skin : DEFAULT_APPEARANCE.skin,
@@ -123,6 +129,7 @@ export function useRememberAppearance(visitLanguage: () => Appearance["language"
           width: valid(widths.map(([v]) => v), a.width) ? a.width : DEFAULT_APPEARANCE.width,
           accent: valid(accents.map(([v]) => v), a.accent) ? a.accent : DEFAULT_APPEARANCE.accent,
           language,
+          ...visit?.forced,
         })
         if (valid(frontdeskMotion.values, saved.motion)) frontdeskMotion.set(saved.motion)
       }
