@@ -216,12 +216,12 @@ function checkStoredBytes(state: State, items: { name: string; size: number; url
   if (storageUsed(state) + added > STORAGE_QUOTA) throw new Error("There is not enough workspace storage for this upload.")
 }
 
-/** Frees a blob: URL once no file or attachment in the workspace points at it any more. */
-function releaseUrls(state: State, urls: (string | undefined)[]) {
-  if (typeof URL === "undefined" || !URL.revokeObjectURL) return
-  const live = new Set([...state.files.map((row) => row.url), ...state.tasks.flatMap((row) => row.attachments.map((item) => item.url))])
-  for (const url of new Set(urls)) if (url?.startsWith("blob:") && !live.has(url)) URL.revokeObjectURL(url)
-}
+/**
+ * Deleted uploads keep their blob: URL alive, because Ask's per-task Undo can bring the record back and its bytes must
+ * still open. The demo keeps uploads in memory for the visit only; the browser frees every blob when the page closes.
+ * With a real API, delete the stored object here (or after your undo window) instead.
+ */
+function releaseUrls(_state: State, _urls: (string | undefined)[]) {}
 
 /** A board's finished stage is the column named "done", else its last column; reopening uses the first other column. */
 export function completionStages(board: { columns: { id: TaskStatus }[] }) {
