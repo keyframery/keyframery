@@ -380,6 +380,8 @@ const subscriptions = {
   "Workspace MRR will decrease by {amount}.": ["El MRR del espacio de trabajo baja {amount}.", "سينخفض الإيراد الشهري لمساحة العمل بمقدار {amount}."],
   "Go back": ["Volver", "رجوع"],
   "subscriptions": ["suscripciones", "اشتراكات"],
+  "Recent invoices": ["Facturas recientes", "أحدث الفواتير"],
+  "No invoices for this customer yet.": ["Este cliente aún no tiene facturas.", "لا توجد فواتير لهذا العميل بعد."],
   // Plans (sample data, translated so a plan card reads in one language)
   "For a single clinic getting organized.": ["Para una clínica que empieza a organizarse.", "لعيادة واحدة تبدأ في تنظيم عملها."],
   "For growing teams and multi-location practices.": ["Para equipos en crecimiento y consultas con varias sedes.", "للفرق المتنامية والعيادات متعددة الفروع."],

@@ -16,7 +16,7 @@ import { monthlyPlanRevenue, subscriptionMrr, type Plan, type Subscription } fro
 import { ErrorPage } from "./errors"
 import { date, money } from "./format"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack } from "./kit"
-import { countKey, usePeopleLabel, usePeopleT, type PeopleT } from "./people-strings"
+import { countKey, invoiceStatuses, usePeopleLabel, usePeopleT, type PeopleT } from "./people-strings"
 import { useRouter, type RouteDef } from "./router"
 import { can, useStore } from "./store"
 
@@ -172,26 +172,29 @@ function SubscriptionPage({ id }: { id: string }) {
       />
 
       <div className="grid items-start gap-[var(--fd-section)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle render={<h2 />}>{t("Current plan")}</CardTitle>
-            <CardDescription>{plan ? <bdi>{label(plan.description)}</bdi> : t("Plan pricing is unavailable.")}</CardDescription>
-          </CardHeader>
-          {plan && (
-            <CardContent className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="text-xl font-semibold tracking-tight">{plan.name}</span>
-                <span className="text-muted-foreground">
-                  <bdi className="text-xl font-semibold text-foreground tabular-nums">{money(subscription.interval === "yearly" ? plan.yearlyPrice : plan.price)}</bdi>
-                  {" "}{subscription.interval === "yearly" ? t("/ year") : t("/ month")}
-                </span>
-              </div>
-              <ul className="grid gap-x-4 gap-y-2 border-t border-border pt-4 sm:grid-cols-2">
-                {plan.features.map((feature) => <li key={feature} className="flex items-center gap-2"><Check {...icon} className="shrink-0 text-[var(--chart-1)]" /><bdi>{label(feature)}</bdi></li>)}
-              </ul>
-            </CardContent>
-          )}
-        </Card>
+        <div className="grid min-w-0 gap-[var(--fd-section)]">
+          <Card>
+            <CardHeader>
+              <CardTitle render={<h2 />}>{t("Current plan")}</CardTitle>
+              <CardDescription>{plan ? <bdi>{label(plan.description)}</bdi> : t("Plan pricing is unavailable.")}</CardDescription>
+            </CardHeader>
+            {plan && (
+              <CardContent className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className="text-xl font-semibold tracking-tight">{plan.name}</span>
+                  <span className="text-muted-foreground">
+                    <bdi className="text-xl font-semibold text-foreground tabular-nums">{money(subscription.interval === "yearly" ? plan.yearlyPrice : plan.price)}</bdi>
+                    {" "}{subscription.interval === "yearly" ? t("/ year") : t("/ month")}
+                  </span>
+                </div>
+                <ul className="grid gap-x-4 gap-y-2 border-t border-border pt-4 sm:grid-cols-2">
+                  {plan.features.map((feature) => <li key={feature} className="flex items-center gap-2"><Check {...icon} className="shrink-0 text-[var(--chart-1)]" /><bdi>{label(feature)}</bdi></li>)}
+                </ul>
+              </CardContent>
+            )}
+          </Card>
+          <RecentInvoices companyId={subscription.companyId} />
+        </div>
         <Card>
           <CardHeader>
             <CardTitle render={<h2 />}>{t("Billing details")}</CardTitle>
@@ -214,6 +217,35 @@ function SubscriptionPage({ id }: { id: string }) {
         </Card>
       </div>
     </div>
+  )
+}
+
+function RecentInvoices({ companyId }: { companyId: string }) {
+  const { state } = useStore()
+  const t = usePeopleT()
+  const invoices = state.invoices.filter((row) => row.companyId === companyId).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)).slice(0, 5)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle render={<h2 />}>{t("Recent invoices")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {invoices.length ? (
+          <ul className="divide-y divide-border">
+            {invoices.map((invoice) => (
+              <li key={invoice.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                <InlineLink to={`/billing/invoices/${invoice.id}`}><bdi>{invoice.number}</bdi></InlineLink>
+                <bdi className="text-muted-foreground">{date(invoice.issuedAt)}</bdi>
+                <Badge className="ms-auto" variant={invoice.status === "paid" ? "success" : invoice.status === "overdue" ? "destructive" : invoice.status === "draft" ? "outline" : "secondary"}>
+                  {t(invoiceStatuses[invoice.status])}
+                </Badge>
+                <bdi dir="ltr" className="w-24 text-end font-medium tabular-nums">{money(invoice.total)}</bdi>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-muted-foreground">{t("No invoices for this customer yet.")}</p>}
+      </CardContent>
+    </Card>
   )
 }
 
