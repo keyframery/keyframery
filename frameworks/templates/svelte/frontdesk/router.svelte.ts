@@ -119,16 +119,31 @@ export type Router = {
 }
 
 /** A host may provide its own shallow history writer (SvelteKit's `goto(url, { shallow: true, state })`) so it
-    tracks Back/Forward alongside Frontdesk. `state` says whether an assistant opened the entry. */
-export type WriteHistory = (url: string, replace: boolean, state: { frontdeskAgent: boolean }) => void | Promise<void>
+    tracks Back/Forward alongside Frontdesk. Keep the entry identity and the agent marker in `state`. */
+export type WriteHistory = (
+  url: string,
+  replace: boolean,
+  state: { frontdeskAgent: boolean; frontdeskScrollEntry: string },
+) => void | Promise<void>
 
 const routerKey = Symbol("frontdesk-router")
 const readLocation = () => window.location.pathname + window.location.search
 const scrollOrigin = { top: 0, left: 0 }
-// Navigation entry keys distinguish repeated visits to the same URL and survive shallow writes.
-const readScrollEntry = () => window.navigation?.currentEntry?.key ?? readLocation()
+const newScrollEntry = () => crypto.getRandomValues(new Uint32Array(4)).join("-")
+
+function readScrollEntry(writtenKey?: string): string {
+  const state = window.history.state
+  const key = state?.frontdeskScrollEntry
+  if (typeof key === "string" && key && (writtenKey === undefined || key === writtenKey)) return key
+  const created = writtenKey ?? newScrollEntry()
+  // A shallow router may store the supplied state inside its own metadata. Patch the
+  // browser entry directly, preserving that metadata without starting a host navigation.
+  History.prototype.replaceState.call(window.history, { ...state, frontdeskScrollEntry: created }, "")
+  return created
+}
+
 const writeBrowserHistory: WriteHistory = (url, replace, state) => {
-  window.history[replace ? "replaceState" : "pushState"](state, "", url)
+  window.history[replace ? "replaceState" : "pushState"]({ ...(replace && window.history.state), ...state }, "", url)
 }
 
 export function provideRouter(
@@ -149,6 +164,8 @@ export function provideRouter(
   let pageScroller = $state<HTMLElement>()
   const positions = new Map<string, typeof scrollOrigin>()
   let entry = ""
+  let pendingWrite: Promise<boolean> | undefined
+  let disposed = false
 
   let pathname = $derived(full.split("?")[0])
   let inside = $derived(pathname === base || pathname.startsWith(base + "/") ? pathname.slice(base.length) : "/")
@@ -184,15 +201,17 @@ export function provideRouter(
   const rememberScroll = () => {
     if (pageScroller && entry) positions.set(entry, { top: pageScroller.scrollTop, left: pageScroller.scrollLeft })
   }
-  const go = (url: string, replace = false, nextPage = false): boolean | Promise<boolean> => {
+  const go = (url: string, replace: boolean, nextPage: boolean, frontdeskAgent: boolean): boolean | Promise<boolean> => {
     const target = new URL(url, window.location.href)
     const address = target.pathname + target.search
     if (address === readLocation()) return true
     rememberScroll()
+    const frontdeskScrollEntry = replace ? entry || readScrollEntry() : newScrollEntry()
     const complete = () => {
+      if (disposed) return false
       sync()
       if (full !== address) return false
-      entry = readScrollEntry()
+      entry = readScrollEntry(frontdeskScrollEntry)
       if (nextPage) {
         visits += 1
         if (pageScroller) restoreScroll(scrollOrigin)
@@ -202,13 +221,24 @@ export function provideRouter(
     }
     let result: ReturnType<WriteHistory>
     try {
-      result = writeHistory(url, replace, { frontdeskAgent: currentAgentSource() === "agent" })
+      result = writeHistory(url, replace, { frontdeskAgent, frontdeskScrollEntry })
     } catch {
       return complete()
     }
     // A host can resolve a cancelled navigation or reject after it has already written the URL.
     // The location is the source of truth in both cases.
     return result ? result.then(complete, complete) : complete()
+  }
+
+  const writeInOrder = (write: () => boolean | Promise<boolean>) => {
+    const run = () => !disposed && write()
+    const result = pendingWrite ? pendingWrite.then(run, run) : run()
+    if (typeof result !== "boolean") {
+      pendingWrite = result
+      const clear = () => { if (pendingWrite === result) pendingWrite = undefined }
+      void result.then(clear, clear)
+    }
+    return result
   }
 
   onMount(() => {
@@ -223,7 +253,10 @@ export function provideRouter(
       restoreScroll(positions.get(entry) ?? scrollOrigin)
     }
     window.addEventListener("popstate", pop)
-    return () => window.removeEventListener("popstate", pop)
+    return () => {
+      disposed = true
+      window.removeEventListener("popstate", pop)
+    }
   })
 
   return setContext<Router>(routerKey, {
@@ -247,18 +280,25 @@ export function provideRouter(
       return !!target && !target.route.deferred
     },
     navigate: (to, options) => {
-      const nextPage = clean(to.split("?")[0]) !== path
-      return go(href(to), options?.replace, nextPage)
+      const frontdeskAgent = currentAgentSource() === "agent"
+      return writeInOrder(() => go(href(to), options?.replace ?? false, clean(to.split("?")[0]) !== path, frontdeskAgent))
     },
     setQuery: (next, options) => {
-      // A control can update multiple query keys before the page renders again.
-      const params = new URLSearchParams(window.location.search)
-      for (const [key, value] of Object.entries(next)) {
-        if (value === null || value === "") params.delete(key)
-        else params.set(key, value)
-      }
-      const q = params.toString()
-      go(href(path + (q ? "?" + q : "")), options?.replace ?? true)
+      const frontdeskAgent = currentAgentSource() === "agent"
+      const from = pathname
+      const visit = visits
+      void writeInOrder(() => {
+        // A delayed filter belongs to the visit that issued it. Start from the latest
+        // committed query so a cancelled host write does not leak into the next patch.
+        if (from !== window.location.pathname || visit !== visits) return false
+        const params = new URLSearchParams(window.location.search)
+        for (const [key, value] of Object.entries(next)) {
+          if (value === null || value === "") params.delete(key)
+          else params.set(key, value)
+        }
+        const q = params.toString()
+        return go(href(path + (q ? "?" + q : "")), options?.replace ?? true, false, frontdeskAgent)
+      })
     },
     back: () => window.history.back(),
     forward: () => window.history.forward(),
