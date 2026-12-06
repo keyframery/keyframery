@@ -3,6 +3,7 @@ import { calendarRoutes } from "./calendar-routes"
 import FilesDashboard from "./dashboard-files.svelte"
 import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
+import { notesRoutes } from "./notes-routes"
 import { placeholder, records } from "./placeholder"
 import { page, type RouteDef } from "./router.svelte"
 
@@ -33,7 +34,6 @@ export const filesRoutes: RouteDef[] = [
   placeholder("/files/folders/:id", "Folder", { permission: "files:read", crumbs: () => [{ label: "Files", to: "/files" }, { label: "Folder" }] }),
   placeholder("/files/:id", "File", { permission: "files:read", crumbs: () => [{ label: "Files", to: "/files" }, { label: "File" }] }),
 ]
-export const notesRoutes: RouteDef[] = records("/notes", "Notes", "Document", "notes:read")
 export const crmContactsRoutes: RouteDef[] = records("/crm/contacts", "Contacts", "Contact", "crm:read")
 export const crmCompaniesRoutes: RouteDef[] = records("/crm/companies", "Companies", "Company", "crm:read")
 export const crmDealsRoutes: RouteDef[] = records("/crm/deals", "Deals", "Deal", "crm:read")
