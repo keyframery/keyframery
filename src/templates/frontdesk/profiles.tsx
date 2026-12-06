@@ -59,13 +59,15 @@ function UserProfilePage({ id }: { id?: string }) {
 
   const own = member.id === self?.id
   const role = state.roles.find((row) => row.id === member.role)
+  /* Each section shows only what the viewer's role may read elsewhere in the admin. */
+  const sees = { tasks: can(state, "tasks:read"), projects: can(state, "projects:read"), blog: can(state, "blog:read") }
   const tasks = state.tasks.filter((task) => task.assigneeIds.includes(member.id) && task.status !== "done")
     .sort((a, b) => (a.dueAt ?? "9").localeCompare(b.dueAt ?? "9")).slice(0, 6)
   const done = state.tasks.filter((task) => task.assigneeIds.includes(member.id) && task.status === "done").length
   const projects = state.projects.filter((project) => project.leadId === member.id || project.memberIds.includes(member.id))
   const posts = [
     ...state.feed.filter((entry) => entry.authorId === member.id).map((entry) => ({ id: entry.id, title: entry.title, at: entry.at, to: `/team/feed/${encodeURIComponent(entry.id)}`, kind: "Feed" as Message })),
-    ...state.posts.filter((post) => post.authorId === member.id && post.status === "published").map((post) => ({ id: post.id, title: post.title, at: post.publishedAt ?? post.updatedAt, to: `/team/blog/${encodeURIComponent(post.id)}`, kind: "Blog" as Message })),
+    ...state.posts.filter((post) => sees.blog && post.authorId === member.id && post.status === "published").map((post) => ({ id: post.id, title: post.title, at: post.publishedAt ?? post.updatedAt, to: `/team/blog/${encodeURIComponent(post.id)}`, kind: "Blog" as Message })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5)
   const colleagues = state.team.filter((row) => row.department === member.department && row.id !== member.id).slice(0, 6)
 
@@ -95,7 +97,7 @@ function UserProfilePage({ id }: { id?: string }) {
             {member.bio ? <p className="max-w-[68ch] text-[14px] leading-relaxed text-pretty" dir="auto">{member.bio}</p>
               : <Quiet>{own ? t("Add a short bio in your profile settings so teammates know what you work on.") : fill(t("{name} hasn’t written a bio yet."), { name: member.name.split(" ")[0] })}</Quiet>}
           </Section>
-          <Section title={t("Open work")} description={fill(t("{open} open · {done} done"), { open: format.number(state.tasks.filter((task) => task.assigneeIds.includes(member.id) && task.status !== "done").length), done: format.number(done) })}>
+          {sees.tasks && <Section title={t("Open work")} description={fill(t("{open} open · {done} done"), { open: format.number(state.tasks.filter((task) => task.assigneeIds.includes(member.id) && task.status !== "done").length), done: format.number(done) })}>
             {tasks.length ? (
               <ul className="flex flex-col divide-y divide-border">
                 {tasks.map((task) => (
@@ -107,7 +109,7 @@ function UserProfilePage({ id }: { id?: string }) {
                 ))}
               </ul>
             ) : <Quiet>{t("Nothing open right now.")}</Quiet>}
-          </Section>
+          </Section>}
           <Section title={t("Recent posts")}>
             {posts.length ? (
               <ul className="flex flex-col gap-3">
@@ -130,7 +132,7 @@ function UserProfilePage({ id }: { id?: string }) {
               <Fact label={t("Last active")}><bdi>{ago(member.lastActive, language)}</bdi></Fact>
             </Facts>
           </Section>
-          <Section title={t("Projects")}>
+          {sees.projects && <Section title={t("Projects")}>
             {projects.length ? (
               <ul className="flex flex-col gap-2.5">
                 {projects.map((project) => (
@@ -142,7 +144,7 @@ function UserProfilePage({ id }: { id?: string }) {
                 ))}
               </ul>
             ) : <Quiet>{t("Not on a project yet.")}</Quiet>}
-          </Section>
+          </Section>}
           {member.department && (
             <Section title={fill(t("Also in {department}"), { department: dt(member.department) })}>
               {colleagues.length ? (
@@ -192,10 +194,12 @@ function WorkspaceProfilePage() {
   const connected = state.integrations.filter((integration) => integration.connected)
   const address = [settings.address.line1, settings.address.city, settings.address.region, settings.address.postcode, settings.address.country].filter(Boolean).join(", ")
 
+  /* Legal and contact details and connected accounts are settings; project figures are projects. */
+  const sees = { settings: can(state, "settings:read"), projects: can(state, "projects:read") }
   const stats = [
     { label: t("People"), value: state.team.length, Icon: Users, detail: plan ? fill(t("{count} of {seats} seats used"), { count: format.number(state.team.length), seats: format.number(plan.seats) }) : "" },
     { label: t("Departments"), value: departments.length, Icon: Building2, detail: fill(t("Largest: {name}"), { name: dt(departments[0][0]) }) },
-    { label: t("Active projects"), value: activeProjects, Icon: FolderKanban, detail: counted(t, state.projects.length, "{count} project in total", "{count} projects in total") },
+    ...(sees.projects ? [{ label: t("Active projects"), value: activeProjects, Icon: FolderKanban, detail: counted(t, state.projects.length, "{count} project in total", "{count} projects in total") }] : []),
   ]
 
   return (
@@ -209,7 +213,7 @@ function WorkspaceProfilePage() {
           <Button render={<a {...linkProps(router, "/settings")} />}><Pencil {...icon} />{t("Edit details")}</Button>
         )}
       />
-      <StatGroup aria-label={t("The organization in figures")} gridClassName="grid-cols-1 sm:grid-cols-3">
+      <StatGroup aria-label={t("The organization in figures")} gridClassName={sees.projects ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2"} style={{ "--stat-group-columns": stats.length } as React.CSSProperties}>
         {stats.map(({ label, value, Icon, detail }) => (
           <Stat key={label} label={label} value={value} formatValue={format.number} className="[--stat-padding:0.875rem] sm:[--stat-padding:1.25rem]">
             <StatLabel />
@@ -241,15 +245,17 @@ function WorkspaceProfilePage() {
         <div className="flex min-w-0 flex-col gap-[var(--fd-gap)]">
           <Section title={t("Details")}>
             <Facts>
-              <Fact label={t("Legal name")}>{settings.legalName}</Fact>
-              <Fact label={t("Email")}><a className="underline-offset-4 hover:underline" href={`mailto:${settings.email}`}><bdi>{settings.email}</bdi></a></Fact>
-              <Fact label={t("Address")}><bdi>{address}</bdi></Fact>
+              {sees.settings && <>
+                <Fact label={t("Legal name")}>{settings.legalName}</Fact>
+                <Fact label={t("Email")}><a className="underline-offset-4 hover:underline" href={`mailto:${settings.email}`}><bdi>{settings.email}</bdi></a></Fact>
+                <Fact label={t("Address")}><bdi>{address}</bdi></Fact>
+              </>}
               <Fact label={t("Timezone")}><bdi>{settings.timezone}</bdi></Fact>
               {owner && <Fact label={t("Owner")}><InlineLink to={userProfilePath(owner.id)}>{owner.name}</InlineLink></Fact>}
               <Fact label={t("Since")}><bdi>{format.date(workspace.createdAt)}</bdi></Fact>
             </Facts>
           </Section>
-          <Section title={t("Connected tools")}>
+          {sees.settings && <Section title={t("Connected tools")}>
             {connected.length ? (
               <ul className="flex flex-col gap-2 text-[13px]">
                 {connected.map((integration) => (
@@ -260,7 +266,7 @@ function WorkspaceProfilePage() {
                 ))}
               </ul>
             ) : <Quiet>{t("No tools connected yet.")}</Quiet>}
-          </Section>
+          </Section>}
         </div>
       </div>
     </div>
@@ -369,6 +375,7 @@ function TeamProfilePage() {
   const router = useRouter()
   const t = useT()
   const dt = useDataText()
+  const idBase = React.useId()
   const query = router.query.get("q") ?? ""
   const [search, setSearch] = React.useState(query)
   const department = router.query.get("department") ?? "all"
@@ -407,9 +414,9 @@ function TeamProfilePage() {
         </div>
         <span className="text-[13px] text-muted-foreground sm:ms-auto">{counted(t, shown, "{count} person", "{count} people")}</span>
       </div>
-      {groups.length ? groups.map(([name, members]) => (
-        <section key={name} aria-labelledby={`dept-${name}`} className="flex flex-col gap-3">
-          <h2 id={`dept-${name}`} className="flex items-baseline gap-2 text-[15px] font-semibold">
+      {groups.length ? groups.map(([name, members], index) => (
+        <section key={name} aria-labelledby={`${idBase}-dept-${index}`} className="flex flex-col gap-3">
+          <h2 id={`${idBase}-dept-${index}`} className="flex items-baseline gap-2 text-[15px] font-semibold">
             {dt(name)}<span className="text-[13px] font-normal text-muted-foreground tabular-nums">{members.length}</span>
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
