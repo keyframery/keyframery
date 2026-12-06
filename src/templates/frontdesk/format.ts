@@ -1,6 +1,7 @@
 /* Dates use UTC so the server and browser print the same thing. */
 
 import { type Cents, type Iso, type Language, NOW } from "./data"
+import type { Message } from "./i18n"
 
 const locales = { en: "en-US", es: "es-ES", ar: "ar-u-nu-arab" } satisfies Record<Language, string>
 export const localeForLanguage = (language: Language) => locales[language]
@@ -18,6 +19,7 @@ function makeFormats(language: Language) {
     moneyWhole: number({ ...currency, maximumFractionDigits: 0 }),
     moneyShort: number({ ...currency, notation: "compact", maximumFractionDigits: 1 }),
     count: number(),
+    decimal: number({ maximumFractionDigits: 20 }),
     day: calendar({ day: "numeric", month: "short" }),
     date: calendar({ day: "numeric", month: "short", year: "numeric" }),
     time: calendar({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
@@ -34,6 +36,7 @@ export const moneyWhole = (cents: Cents, language: Language = "en") => formats[l
 /** $1.3k, for chart ticks. */
 export const moneyShort = (cents: Cents, language: Language = "en") => formats[language].moneyShort(cents / 100)
 export const count = (n: number, language: Language = "en") => formats[language].count(Math.round(n))
+export const decimal = (n: number, language: Language = "en") => formats[language].decimal(n)
 /** 3.4% */
 export const percent = (share: number, digits = 1) => `${(share * 100).toFixed(digits)}%`
 
@@ -87,3 +90,14 @@ export function initials(name: string) {
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`
+
+
+export type Translate = ((key: Message) => string) & { language?: Language }
+
+/** Puts named values into a translated sentence. */
+export const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (match, key: string) => (Object.hasOwn(values, key) ? String(values[key]) : match))
+
+/** Chooses the singular or plural key and formats its count in the reader's locale. */
+export const counted = (t: Translate, n: number, one: Message, many: Message) =>
+  fill(t(n === 1 ? one : many), { count: count(n, t.language) })

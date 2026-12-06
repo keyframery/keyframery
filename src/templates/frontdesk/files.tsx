@@ -15,6 +15,7 @@ import type { Folder, WorkspaceFile } from "./data"
 import { ErrorPage } from "./errors"
 import { FileDialogs, FileMenu, FilePreview, NewFolderDialog, UploadDialog, type FileOperation } from "./files-actions"
 import { useFileSize, useFilesText, type FilesMessage } from "./files-strings"
+import { date } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -37,9 +38,8 @@ function FileMark({ file }: { file?: WorkspaceFile }) {
 }
 
 function useFileDate() {
-  const lang = useLanguage()
-  const format = new Intl.DateTimeFormat(lang, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })
-  return (value: string) => format.format(new Date(value))
+  const language = useLanguage()
+  return (value: string) => date(value, language)
 }
 
 function StorageBreakdown({ items }: { items: { type: string; size: number }[] }) {

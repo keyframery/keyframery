@@ -7,16 +7,14 @@ import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent,
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { type DataTableColumnDef } from "@/components/ui/data-table"
-import { DataTable } from "./table"
-import { DataTableContent } from "@/components/ui/data-table"
-import { DataTableFooter, DataTableToolbar } from "./table"
+import type { DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent, DataTableFooter, DataTableToolbar } from "./table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 
 import { monthlyPlanRevenue, subscriptionMrr, type Plan, type Subscription } from "./data"
 import { ErrorPage } from "./errors"
-import { date, money } from "./format"
+import { count, date, money } from "./format"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack } from "./kit"
 import { countKey, invoiceStatuses, usePeopleLabel, usePeopleT, type PeopleT } from "./people-strings"
 import { useRouter, type RouteDef } from "./router"
@@ -76,7 +74,7 @@ function SubscriptionsPage() {
     { id: "plan", header: t("Plan"), accessor: (row) => row.planId, sortValue: (row) => row.plan, hideBelow: "sm", filter: { title: t("Plan"), options: state.plans.map(({ id, name }) => ({ value: id, label: name })) }, cell: (row) => row.plan },
     { id: "status", header: t("Status"), accessor: (row) => row.status, filter: { title: t("Status"), options: filterOptions(statuses, t) }, cell: (row) => <StatusBadge status={row.status} /> },
     { id: "interval", header: t("Cycle"), accessor: (row) => row.interval, hideBelow: "lg", filter: { title: t("Cycle"), options: filterOptions(intervals, t) }, cell: (row) => t(intervals[row.interval]) },
-    { id: "seats", header: t("Seats"), accessor: (row) => row.seats, align: "end", hideBelow: "lg" },
+    { id: "seats", header: t("Seats"), accessor: (row) => row.seats, align: "end", hideBelow: "lg", cell: (row) => <bdi>{count(row.seats, readerLanguage)}</bdi> },
     {
       id: "renewal", header: t("Renews"), accessor: (row) => row.status === "active" ? row.renewsAt : "",
       hideBelow: "md", cell: (row) => <bdi className="text-muted-foreground">{row.status === "active" ? date(row.renewsAt, readerLanguage) : "—"}</bdi>,
@@ -94,8 +92,8 @@ function SubscriptionsPage() {
   const customers = new Set(rows.filter((row) => row.status === "active").map((row) => row.companyId)).size
   const metrics = [
     [t("Monthly recurring revenue"), money(portfolioMrr(rows), readerLanguage), t("From active subscriptions")],
-    [t("Active subscriptions"), String(active), t(countKey(customers, "Across 1 customer", "Across {count} customers"), { count: customers })],
-    [t("Trials"), String(trialing), t("Currently evaluating Larkspur")],
+    [t("Active subscriptions"), count(active, readerLanguage), t(countKey(customers, "Across 1 customer", "Across {count} customers"), { count: count(customers, readerLanguage) })],
+    [t("Trials"), count(trialing, readerLanguage), t("Currently evaluating Larkspur")],
   ]
 
   return (
@@ -136,7 +134,7 @@ function SubscriptionsPage() {
       >
         <DataTableToolbar searchPlaceholder={t("Search customers")} />
         <DataTableContent emptyTitle={t("No subscriptions match")} emptyDescription={t("Try another customer name or clear the filters.")} />
-        <DataTableFooter label={t("subscriptions")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+        <DataTableFooter label={t("subscriptions")} />
       </DataTable>
     </div>
   )
@@ -155,7 +153,7 @@ function SubscriptionPage({ id }: { id: string }) {
   const customer = company?.name ?? t("Unknown customer")
   const subscriptionFacts = [
     [t("Billing cycle"), t(intervals[subscription.interval])],
-    [t("Seats"), plan ? t("{seats} of {total}", { seats: subscription.seats, total: plan.seats }) : subscription.seats],
+    [t("Seats"), plan ? t("{seats} of {total}", { seats: count(subscription.seats, readerLanguage), total: count(plan.seats, readerLanguage) }) : count(subscription.seats, readerLanguage)],
     [t("Started"), date(subscription.startedAt, readerLanguage)],
     subscription.endedAt ? [t("Ended"), date(subscription.endedAt, readerLanguage)] : [
       subscription.status === "trialing" ? t("Trial ends") : t("Next renewal"),
@@ -318,7 +316,7 @@ function ChangePlanDialog({ subscription, plans, customer, totalMrr }: { subscri
             </p>
           </div>
           {plan && plan.seats < subscription.seats && (
-            <p className="text-xs text-muted-foreground">{t("Included seats will change from {from} to {to}.", { from: subscription.seats, to: plan.seats })}</p>
+            <p className="text-xs text-muted-foreground">{t("Included seats will change from {from} to {to}.", { from: count(subscription.seats, readerLanguage), to: count(plan.seats, readerLanguage) })}</p>
           )}
           {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
           <DialogFooter>

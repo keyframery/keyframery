@@ -8,8 +8,8 @@ import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTableBulkAction, DataTableBulkBar, DataTableContent, type DataTableColumnDef } from "@/components/ui/data-table"
-import { DataTable, DataTableFooter, DataTableToolbar } from "./table"
+import { DataTableBulkAction, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableBulkBar, DataTableContent, DataTableFooter, DataTableToolbar } from "./table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
@@ -53,11 +53,12 @@ function TicketStatus({ status }: { status: Ticket["status"] }) {
 
 function TicketSla({ ticket, now }: { ticket: Ticket; now: number }) {
   const t = usePeopleT()
+  const language = useLanguage()
   const sla = ticketSla(ticket, now)
   if (sla === "none") return <span className="text-muted-foreground">—</span>
   if (sla === "met") return <span className="inline-flex items-center gap-1.5 text-muted-foreground"><CircleCheck {...icon} className="size-3.5" />{t("On time")}</span>
   if (sla === "breached") return <span className="inline-flex items-center gap-1.5 text-destructive"><Clock3 {...icon} className="size-3.5" />{t("Breached")}</span>
-  const remaining = duration(Math.ceil((Date.parse(ticket.slaDueAt) - now) / 60_000), t)
+  const remaining = duration(Math.ceil((Date.parse(ticket.slaDueAt) - now) / 60_000), t, language)
   return <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-amber-700 tabular-nums dark:text-amber-400"><Clock3 {...icon} className="size-3.5" />{t("{time} left", { time: remaining })}</span>
 }
 
@@ -145,7 +146,7 @@ function TicketsPage() {
     <div className={pageStack}>
       <PageHeader
         title={t("Tickets")}
-        description={`${t(countKey(rows.length, "1 ticket", "{count} tickets"), { count: count(rows.length, readerLanguage) })} · ${t("{count} open or pending", { count: rows.filter(isTicketActive).length })}`}
+        description={`${t(countKey(rows.length, "1 ticket", "{count} tickets"), { count: count(rows.length, readerLanguage) })} · ${t("{count} open or pending", { count: count(rows.filter(isTicketActive).length, readerLanguage) })}`}
         actions={canExport && <Button onClick={() => exportTickets(rows)}><Download {...icon} />{t("Export all")}</Button>}
       />
       <DataTable
@@ -177,7 +178,7 @@ function TicketsPage() {
         <DataTableBulkBar>{canExport ? (ids) => (
           <DataTableBulkAction icon={<Download {...icon} />} label={t("Export selected")} onClick={() => exportTickets(rows.filter((row) => ids.includes(row.id)))} />
         ) : null}</DataTableBulkBar>
-        <DataTableFooter label={t("tickets")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+        <DataTableFooter label={t("tickets")} />
       </DataTable>
     </div>
   )

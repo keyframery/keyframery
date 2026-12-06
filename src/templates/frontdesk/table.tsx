@@ -1,10 +1,10 @@
 "use client"
 
 import { Settings2 } from "lucide-react"
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
 import { DataTableFooter as Footer, DataTableToolbar as Toolbar, DataTableView as View, useDataTable } from "@/components/primitives/data-table"
-import { DataTable as Table, DataTableBulkBar, DataTableContent, DataTableFilters, DataTableReset, DataTableSearch, type DataTableProps } from "@/components/ui/data-table"
+import { DataTable as Table, DataTableBulkBar as BulkBar, DataTableContent as Content, DataTableFilters, DataTableReset, DataTableSearch, type DataTableProps } from "@/components/ui/data-table"
 import { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuItemIndicator, MenuTrigger } from "@/components/ui/menu"
 import { Pagination, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"
 import { Select, SelectContent, SelectItems, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -27,6 +27,30 @@ export function DataTable<Row>({ children, searchPlaceholder, rowActions, bulkAc
       </>}
     </Table>
   )
+}
+
+export function DataTableContent(props: ComponentProps<typeof Content>) {
+  const t = useT()
+  const language = useLanguage()
+  return <Content columnLabels={language === "en" ? undefined : {
+    trigger: (column, sort) => fill(t("{column}, {sort}. Column options"), {
+      column,
+      sort: t(sort === "ascending" ? "Sorted ascending" : sort === "descending" ? "Sorted descending" : "Not sorted"),
+    }),
+    ascending: t("Asc"),
+    descending: t("Desc"),
+    hide: t("Hide"),
+  }} {...props} />
+}
+
+export function DataTableBulkBar(props: ComponentProps<typeof BulkBar>) {
+  const t = useT()
+  const language = useLanguage()
+  return <BulkBar labels={language === "en" ? undefined : {
+    toolbar: t("Selected rows"),
+    clear: t("Clear selection (Escape)"),
+    selected: (total) => fill(t(total === 1 ? "{count} row selected" : "{count} rows selected"), { count: count(total, language) }),
+  }} {...props} />
 }
 
 export function DataTableToolbar({ searchPlaceholder, children }: { searchPlaceholder?: string; children?: ReactNode }) {

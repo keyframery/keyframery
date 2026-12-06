@@ -5,8 +5,8 @@ import * as React from "react"
 
 import { DataTableToolbar as ToolbarRoot } from "@/components/primitives/data-table"
 import { Button } from "@/components/ui/button"
-import { DataTableContent, DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "@/components/ui/data-table"
-import { DataTable } from "./table"
+import { DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent } from "./table"
 import { MenuItem } from "@/components/ui/menu"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 

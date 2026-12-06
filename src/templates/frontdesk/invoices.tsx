@@ -7,8 +7,8 @@ import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent,
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTableContent, type DataTableColumnDef } from "@/components/ui/data-table"
-import { DataTable, DataTableFooter, DataTableToolbar } from "./table"
+import type { DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent, DataTableFooter, DataTableToolbar } from "./table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import type { Invoice } from "./data"
 import { ErrorPage } from "./errors"
-import { count, date, money } from "./format"
+import { count, date, decimal, money } from "./format"
 import { InvoiceEditorPage, InvoiceTotals } from "./invoice-editor"
 import { addressLines } from "./invoice-pdf"
 import { InvoicePreviewPage } from "./invoice-preview"
@@ -115,7 +115,7 @@ function InvoiceList() {
       >
         <DataTableToolbar searchPlaceholder={t("Search invoices or clients")} />
         <DataTableContent emptyTitle={t("No matching invoices")} emptyDescription={t("Try a different search or clear the status filter.")} />
-        <DataTableFooter label={t("invoices")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+        <DataTableFooter label={t("invoices")} />
       </DataTable>
     </div>
   )
@@ -212,7 +212,7 @@ function InvoiceRecord({ invoice }: { invoice: Invoice }) {
                       <span className="block font-medium">{line.name}</span>
                       {line.description && <span className="text-xs text-muted-foreground">{line.description}</span>}
                     </TableCell>
-                    <TableCell className="text-end">{line.quantity}</TableCell>
+                    <TableCell className="text-end"><bdi>{decimal(line.quantity, state.appearance.language)}</bdi></TableCell>
                     <TableCell className="text-end"><bdi>{money(line.price, state.appearance.language)}</bdi></TableCell>
                     <TableCell className="pe-0! text-end font-medium"><bdi>{money(Math.round(line.price * line.quantity), state.appearance.language)}</bdi></TableCell>
                   </TableRow>

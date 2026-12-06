@@ -11,8 +11,8 @@ import { Progress, ProgressIndicator, ProgressTrack } from "@/components/ui/prog
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Roll, Stat, StatComparison, StatGroup, StatIcon, StatLabel, StatValue } from "@/components/ui/stat"
 
-import { DAY, NOW, type Ticket } from "./data"
-import { count, day, percent, when } from "./format"
+import { DAY, NOW, type Language, type Ticket } from "./data"
+import { count, day, localeForLanguage, when } from "./format"
 import { icon, InlineLink, pageStack, PageHeader } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { duration, usePeopleT } from "./people-strings"
@@ -33,7 +33,7 @@ function average(values: number[]) {
   return values.length ? values.reduce((total, value) => total + value, 0) / values.length : null
 }
 
-function supportFigures(tickets: Ticket[], period: Period, now: number) {
+function supportFigures(tickets: Ticket[], period: Period, now: number, language: Language) {
   const bounds = range(period)
   const records = tickets.filter((ticket) => !ticket.mergedIntoId)
   const opened = records.filter((ticket) => inRange(ticket.createdAt, bounds))
@@ -58,7 +58,7 @@ function supportFigures(tickets: Ticket[], period: Period, now: number) {
     const from = bounds[0] + index * bucketDays * DAY
     const bucket: [number, number] = [from, from + bucketDays * DAY]
     return {
-      date: day(from),
+      date: day(from, language),
       opened: opened.filter((ticket) => inRange(ticket.createdAt, bucket)).length,
       resolved: records.filter((ticket) => inRange(ticket.resolvedAt, bucket)).length,
     }
@@ -70,7 +70,6 @@ function supportFigures(tickets: Ticket[], period: Period, now: number) {
 }
 
 function SupportDashboard() {
-  const readerLanguage = useLanguage()
   const { state } = useStore()
   const router = useRouter()
   const t = usePeopleT()
@@ -85,7 +84,11 @@ function SupportDashboard() {
     return () => clearInterval(timer)
   }, [])
 
-  const data = supportFigures(state.tickets, period, now)
+  const data = supportFigures(state.tickets, period, now, language)
+  const integer = (value: number) => count(value, language)
+  const percent = new Intl.NumberFormat(localeForLanguage(language), { style: "percent", maximumFractionDigits: 0 }).format
+  const scoreFormat = new Intl.NumberFormat(localeForLanguage(language), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format
+  const rating = (value: number) => `${scoreFormat(value)} / ${integer(5)}`
   const firstReply = average(data.replies)
   const csat = average(data.ratings)
   const open = data.queue.filter((ticket) => ticket.status === "open").length
@@ -94,10 +97,10 @@ function SupportDashboard() {
     resolved: { label: t("Resolved"), color: "var(--chart-2)" },
   }) satisfies ChartConfig, [t])
   const stats = [
-    { label: t("Open tickets"), Icon: Headphones, value: data.queue.length, format: count, detail: t("{open} open · {pending} pending", { open, pending: data.queue.length - open }) },
-    { label: t("First response"), words: language === "ar", Icon: Clock3, value: firstReply ?? 0, format: (value: number) => firstReply === null ? "—" : duration(value, t), detail: t("Across {count} first replies", { count: data.replies.length }) },
-    { label: t("SLA met"), Icon: ShieldCheck, value: data.assessed ? data.met / data.assessed : 0, format: (value: number) => data.assessed ? percent(value, 0) : "—", detail: t("{met} of {assessed} assessed", { met: data.met, assessed: data.assessed }) },
-    { label: t("CSAT"), Icon: Smile, value: csat ?? 0, format: (value: number) => csat === null ? "—" : `${value.toFixed(1)} / 5`, detail: t("From {count} ratings", { count: data.ratings.length }) },
+    { label: t("Open tickets"), Icon: Headphones, value: data.queue.length, format: integer, detail: t("{open} open · {pending} pending", { open: integer(open), pending: integer(data.queue.length - open) }) },
+    { label: t("First response"), words: language === "ar", Icon: Clock3, value: firstReply ?? 0, format: (value: number) => firstReply === null ? "—" : duration(value, t, language), detail: t("Across {count} first replies", { count: integer(data.replies.length) }) },
+    { label: t("SLA met"), Icon: ShieldCheck, value: data.assessed ? data.met / data.assessed : 0, format: (value: number) => data.assessed ? percent(value) : "—", detail: t("{met} of {assessed} assessed", { met: integer(data.met), assessed: integer(data.assessed) }) },
+    { label: t("CSAT"), Icon: Smile, value: csat ?? 0, format: (value: number) => csat === null ? "—" : rating(value), detail: t("From {count} ratings", { count: integer(data.ratings.length) }) },
   ]
 
   return (
@@ -112,7 +115,7 @@ function SupportDashboard() {
               value={String(period)}
               onValueChange={(value) => value && router.setQuery({ period: value === "30" ? null : value }, { replace: false })}
             >
-              {[7, 30, 90].map((days) => <SegmentedControlItem key={days} value={String(days)}>{t("{days} days", { days })}</SegmentedControlItem>)}
+              {[7, 30, 90].map((days) => <SegmentedControlItem key={days} value={String(days)}>{t("{days} days", { days: integer(days) })}</SegmentedControlItem>)}
             </SegmentedControl>
             <Button render={<a {...linkProps(router, ticketsPath)} />}>
               <TicketIcon {...icon} />{t("Tickets")}
@@ -138,7 +141,7 @@ function SupportDashboard() {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle render={<h2 />}>{t("Ticket volume")}</CardTitle>
-            <CardDescription>{t("Opened and resolved in the last {days} days", { days: period })}</CardDescription>
+            <CardDescription>{t("Opened and resolved in the last {days} days", { days: integer(period) })}</CardDescription>
           </CardHeader>
           <CardContent>
             <Chart
@@ -149,7 +152,7 @@ function SupportDashboard() {
               config={volumeConfig}
               categoryKey="date"
               categoryGap={0.35}
-              formatTick={count}
+              formatTick={integer} formatValue={integer}
               formatCategory={(label, index) => index % 2 === 0 ? label : ""}
               className="[--chart-height:15rem] sm:[--chart-height:17rem]"
             />
@@ -159,7 +162,7 @@ function SupportDashboard() {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle render={<h2 />}>{t("Tickets by channel")}</CardTitle>
-            <CardDescription>{t("{count} opened in the last {days} days", { count: count(data.opened.length, readerLanguage), days: period })}</CardDescription>
+            <CardDescription>{t("{count} opened in the last {days} days", { count: integer(data.opened.length), days: integer(period) })}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col divide-y divide-border">
             {data.byChannel.map(({ channel, total, share, reply, csat: score }) => {
@@ -169,15 +172,15 @@ function SupportDashboard() {
                   <div className="flex items-center gap-2">
                     <Icon {...icon} className="text-muted-foreground" />
                     <InlineLink to={`${ticketsPath}?channel=${channel}`} className="font-medium">{t(name)}</InlineLink>
-                    <span className="ms-auto tabular-nums">{count(total, readerLanguage)}</span>
-                    <span className="min-w-9 text-end text-xs text-muted-foreground tabular-nums">{percent(share, 0)}</span>
+                    <span className="ms-auto tabular-nums">{integer(total)}</span>
+                    <span className="min-w-9 text-end text-xs text-muted-foreground tabular-nums">{percent(share)}</span>
                   </div>
                   <Progress aria-label={t("{channel} share of opened tickets", { channel: t(name) })} value={share * 100} className="[--progress-fill:var(--chart-1)]">
                     <ProgressTrack><ProgressIndicator /></ProgressTrack>
                   </Progress>
                   <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">
-                    <span>{reply === null ? t("No replies yet") : t("First reply {time}", { time: duration(reply, t) })}</span>
-                    <span>{score === null ? t("No ratings") : t("CSAT {score}", { score: `${score.toFixed(1)} / 5` })}</span>
+                    <span>{reply === null ? t("No replies yet") : t("First reply {time}", { time: duration(reply, t, language) })}</span>
+                    <span>{score === null ? t("No ratings") : t("CSAT {score}", { score: rating(score) })}</span>
                   </p>
                 </div>
               )
@@ -189,7 +192,7 @@ function SupportDashboard() {
       <Card>
         <CardHeader>
           <CardTitle render={<h2 />}>{t("Awaiting first reply")}</CardTitle>
-          <CardDescription>{t("{count} active tickets, earliest deadline first", { count: count(data.awaiting.length, readerLanguage) })}</CardDescription>
+          <CardDescription>{t("{count} active tickets, earliest deadline first", { count: integer(data.awaiting.length) })}</CardDescription>
         </CardHeader>
         <CardContent>
           {data.awaiting.length === 0 ? (
@@ -204,7 +207,7 @@ function SupportDashboard() {
                     <span className="hidden w-12 shrink-0 text-xs text-muted-foreground tabular-nums sm:block">#{ticket.number}</span>
                     <div className="flex min-w-0 flex-1 flex-col items-start">
                       <InlineLink to={`${ticketsPath}/${ticket.id}`} className="max-w-full whitespace-normal text-start leading-5">{ticket.subject}</InlineLink>
-                      <span className="text-xs text-muted-foreground"><bdi>{company?.name}</bdi> · <bdi>{when(ticket.slaDueAt, readerLanguage)}</bdi></span>
+                      <span className="text-xs text-muted-foreground"><bdi>{company?.name}</bdi> · <bdi>{when(ticket.slaDueAt, language)}</bdi></span>
                     </div>
                     <Badge variant={breached ? "destructive" : "outline"}>{breached ? t("Breached") : t("Due soon")}</Badge>
                   </li>

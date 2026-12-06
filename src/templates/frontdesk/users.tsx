@@ -8,8 +8,8 @@ import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent,
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTableContent, DataTableEmpty, DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "@/components/ui/data-table"
-import { DataTable, DataTableFooter, DataTableToolbar } from "./table"
+import { DataTableEmpty, DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent, DataTableFooter, DataTableToolbar } from "./table"
 import { Input } from "@/components/ui/input"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "@/components/ui/tabs"
@@ -126,7 +126,7 @@ function UsersPage() {
             ) : <div className="rounded-[14px] border border-border"><DataTableEmpty title={t("No users match")} /></div>}
           </TableRows>
         ) : <DataTableContent emptyTitle={t("No users match")} emptyDescription={t("Try another name or clear the filters.")} />}
-        <DataTableFooter label={t("users")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+        <DataTableFooter label={t("users")} />
       </DataTable>
     </div>
   )

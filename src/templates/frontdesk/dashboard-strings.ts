@@ -93,7 +93,6 @@ export const dashboardStrings = {
   "Open deals by close month, weighted by probability": ["Oportunidades por mes de cierre, ponderadas por probabilidad", "الصفقات المفتوحة حسب شهر الإغلاق، مرجّحة بالاحتمال"],
   "Open pipeline": ["Cartera abierta", "الصفقات المفتوحة"],
   "Open pipeline by deal stage": ["Cartera abierta por etapa de venta", "الصفقات المفتوحة حسب المرحلة"],
-  "Open tasks due per day": ["Tareas abiertas con vencimiento por día", "المهام المفتوحة المستحقة كل يوم"],
   "Open tickets": ["Solicitudes abiertas", "التذاكر المفتوحة"],
   "Open value": ["Valor abierto", "قيمة الصفقات المفتوحة"],
   "Overdue": ["Vencida", "متأخرة"],

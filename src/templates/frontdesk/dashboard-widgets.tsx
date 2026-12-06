@@ -10,7 +10,7 @@ import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@/components/ui/m
 import { Sparkline } from "@/components/ui/sparkline"
 import { Roll, Stat, StatChart, StatComparison, StatDelta, StatGroup, StatIcon, StatLabel, StatValue } from "@/components/ui/stat"
 
-import type { Language } from "./data"
+import { localeForLanguage } from "./format"
 import { useT } from "./i18n"
 import { icon, InlineLink } from "./kit"
 import { linkProps, useRouter } from "./router"
@@ -19,14 +19,13 @@ import { useStore } from "./store"
 export const dashboardStack = "flex flex-col gap-[var(--fd-gap)]"
 export const dashboardGrid = "grid gap-[var(--fd-gap)] lg:grid-cols-3"
 
-const locales: Record<Language, string> = { en: "en-US", es: "es-ES", ar: "ar-u-nu-arab" }
 export const share = (part: number, total: number) => total > 0 ? part / total : 0
 export const change = (value: number, previous: number) => previous ? (value - previous) / Math.abs(previous) : null
 export const sum = <T,>(items: readonly T[], valueOf: (item: T) => number) => items.reduce((total, item) => total + valueOf(item), 0)
 
 export function useDashboardFormat() {
   const language = useStore().state.appearance.language
-  const locale = locales[language]
+  const locale = localeForLanguage(language)
   const format = (options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options).format
   const currency = { style: "currency", currency: "USD" } as const
   const money = format({ ...currency, maximumFractionDigits: 0 })
