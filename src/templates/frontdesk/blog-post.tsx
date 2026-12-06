@@ -137,7 +137,7 @@ function PostBody({ html }: { html: string }) {
   const { state } = useStore()
   return (
     <RichTextEditor
-      readOnly dir={state.appearance.dir} label={t("Post body")} format="html" value={html} layout="document"
+      readOnly dir={state.appearance.dir} label={t("Post body")} format="html" value={html} layout="document" headingLevels={POST_HEADINGS}
       className="border-0! [--rich-text-editor-surface:transparent] [--rich-text-editor-measure:68ch]"
     >
       <RichTextEditorViewport className="p-0! wrap-anywhere">
@@ -146,6 +146,9 @@ function PostBody({ html }: { html: string }) {
     </RichTextEditor>
   )
 }
+
+/** The page h1 is the post title, so the body starts at h2. */
+const POST_HEADINGS = [2, 3, 4] as const
 
 /** How the post shows up in a search result, so the author can tune the title and excerpt. */
 function SearchPreview({ post }: { post: Pick<Post, "title" | "slug" | "excerpt"> }) {
@@ -267,6 +270,7 @@ export function PostEditorPage({ id }: { id?: string }) {
                 dir={state.appearance.dir}
                 layout="document"
                 format="html"
+                headingLevels={POST_HEADINGS}
                 defaultValue={draft.body}
                 onValueChange={(value) => { if (typeof value === "string") set("body", value) }}
                 counts="words"
