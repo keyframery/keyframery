@@ -45,13 +45,13 @@
 {#if member}
   {@const person = member}
   <div class={pageStack}>
-    <PageHeader back={id ? { to: "/profiles/team", label: t("Team profile") } : undefined} title={person.name}>
+    <PageHeader back={id ? { to: "/profiles/team", label: t("Team profile") } : undefined} title={person.name}
+      description={person.department ? `${person.title} · ${dt(person.department)}` : person.title}>
       {#snippet lead()}<PersonAvatar person={person} size="lg" />{/snippet}
       {#snippet badges()}
         {#if role}<Badge variant={role.id === "owner" || role.id === "admin" ? "default" : "secondary"}>{dt(role.name)}</Badge>{/if}
         {#if person.status !== "active"}<Badge variant="outline">{t(person.status === "invited" ? "Invited" : "Unverified")}</Badge>{/if}
       {/snippet}
-      {#snippet description()}{person.title}{#if person.department} · {dt(person.department)}{/if}{/snippet}
       {#snippet actions()}
         <Button>
           {#snippet render({ props, state, children })}<a {...props} href={`mailto:${person.email}`}>{@render children?.(state)}</a>{/snippet}
