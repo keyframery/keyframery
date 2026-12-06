@@ -2,7 +2,7 @@
 /** The bottom-corner Ask launcher and panel. It moves out of the pointer's way while a task runs. */
 import { MessageSquare, X } from "@lucide/vue"
 import { useShortcut } from "@ui-sdk/vue/shortcuts"
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 
 import {
   AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription,
@@ -16,7 +16,7 @@ import { useAsk } from "../ask"
 import { placeAsk } from "../ask-placement"
 import { useAskPointer } from "../ask-pointer"
 import { useT } from "../i18n"
-import { useStore } from "../store"
+import { askSafeBottom, askSafeRight, useAskViewport } from "../ask-viewport"
 import AskDecision from "./AskDecision.vue"
 import AskRunControls from "./AskRunControls.vue"
 import AskThread from "./AskThread.vue"
@@ -29,29 +29,9 @@ const panelGap = 8
 const ask = useAsk()
 const pointer = useAskPointer()
 const t = useT()
-const { state } = useStore()
-const rtl = computed(() => state.appearance.dir === "rtl")
-const viewport = ref({ left: 0, top: 0, width: 0, height: 0 })
+const viewport = useAskViewport()
 const draft = ref("")
 const root = ref<HTMLDivElement | null>(null)
-
-const measure = () => {
-  const view = window.visualViewport
-  const next = { left: view?.offsetLeft ?? 0, top: view?.offsetTop ?? 0, width: view?.width ?? window.innerWidth, height: view?.height ?? window.innerHeight }
-  const now = viewport.value
-  if (now.left !== next.left || now.top !== next.top || now.width !== next.width || now.height !== next.height) viewport.value = next
-}
-onMounted(() => {
-  measure()
-  window.visualViewport?.addEventListener("resize", measure)
-  window.visualViewport?.addEventListener("scroll", measure)
-  window.addEventListener("resize", measure)
-})
-onBeforeUnmount(() => {
-  window.visualViewport?.removeEventListener("resize", measure)
-  window.visualViewport?.removeEventListener("scroll", measure)
-  window.removeEventListener("resize", measure)
-})
 
 watch(() => ask.draftSuggestion, (suggestion) => { if (suggestion) draft.value = suggestion }, { immediate: true })
 
@@ -71,14 +51,14 @@ const layout = computed(() => {
   const panelWidth = width <= 640 ? Math.min(390, width - 24) : 366
   const panelHeight = Math.min(ask.turns.length ? 432 : 354, height * 0.7, height - launcherSize - 32)
   const extra = launcherSize + panelGap
-  const full = ask.open && placeAsk(view, frame.value, rtl.value, {
+  const full = ask.open && placeAsk(view, frame.value, false, {
     width: panelWidth, height: panelHeight + extra, minWidth: 294, minHeight: 265 + extra,
   })
-  const compact = ask.open && !full && placeAsk(view, frame.value, rtl.value, {
+  const compact = ask.open && !full && placeAsk(view, frame.value, false, {
     width: panelWidth, height: (decision.value ? 172 : 98) + extra, minWidth: 270, minHeight: (decision.value ? 120 : 94) + extra,
   })
   const launcherWidth = decision.value ? 168 : ask.unread || ask.working ? 132 : 76
-  const fit = full || compact || (width > 24 && height > 24 && placeAsk(view, frame.value, rtl.value, {
+  const fit = full || compact || (width > 24 && height > 24 && placeAsk(view, frame.value, false, {
     width: launcherWidth, height: launcherSize, minWidth: launcherWidth, minHeight: launcherSize,
   }))
   return { full, compact, fit }
@@ -89,8 +69,8 @@ const showPanel = computed(() => !!(layout.value.full || layout.value.compact))
 const stopOnly = computed(() => ask.open && !showPanel.value && ask.working)
 const position = computed(() => {
   const { fit } = layout.value
-  return fit ? { left: `${fit.left}px`, top: `${fit.top}px`, width: `${fit.width}px`, height: `${fit.height}px` }
-    : viewport.value.width ? { visibility: "hidden" as const } : { insetInlineEnd: "12px", bottom: "12px" }
+  return fit ? { left: `calc(${fit.left}px - ${askSafeRight})`, top: `calc(${fit.top}px - ${askSafeBottom})`, width: `${fit.width}px`, height: `${fit.height}px` }
+    : viewport.value.width ? { visibility: "hidden" as const } : { right: `calc(12px + ${askSafeRight})`, bottom: `calc(12px + ${askSafeBottom})` }
 })
 const press = () => showPanel.value ? close() : stopOnly.value ? ask.stop() : ask.show()
 </script>
@@ -102,7 +82,7 @@ const press = () => showPanel.value ? close() : stopOnly.value ? ask.stop() : as
       data-agent-hidden=""
       data-fd-ask=""
       :data-ask-positioned="frame ? '' : undefined"
-      class="pointer-events-none fixed z-[65] flex flex-col items-end justify-end gap-2"
+      class="pointer-events-none fixed z-[65] flex flex-col items-end justify-end gap-2 rtl:items-start"
       :style="position"
     >
       <aside

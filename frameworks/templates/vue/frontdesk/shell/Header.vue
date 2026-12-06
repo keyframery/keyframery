@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PanelTop, Search, SlidersHorizontal } from "@lucide/vue"
-import { computed, onMounted, onScopeDispose, ref } from "vue"
+import { computed, ref, watch } from "vue"
 
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/keyframery/breadcrumb"
 import { Button } from "@/components/keyframery/button"
@@ -9,6 +9,7 @@ import { Separator } from "@/components/keyframery/separator"
 import { SidebarTrigger, useSidebar } from "@/components/keyframery/sidebar"
 import { cn } from "@/lib/utils"
 
+import { useAsk } from "../ask"
 import { HeaderAccount } from "../account"
 import { useT } from "../i18n"
 import { icon } from "../kit"
@@ -28,15 +29,18 @@ const { setOpen } = useShellState()
 const sidebar = useSidebar()
 const t = useT()
 const horizontal = computed(() => state.appearance.layout === "horizontal" && !sidebar.isMobile.value)
+const ask = useAsk()
+const header = ref<HTMLDivElement | null>(null)
 const scrolled = ref(false)
-const onScroll = () => { scrolled.value = window.scrollY > 10 }
-onMounted(() => {
+watch([header, () => ask.enabled], ([el], _, onCleanup) => {
+  if (!el) return
+  const scroller = el.closest("[data-fd-scroll]")
+  const target = scroller ?? window
+  const onScroll = () => { scrolled.value = (scroller?.scrollTop ?? window.scrollY) > 10 }
   onScroll()
-  window.addEventListener("scroll", onScroll, { passive: true })
-})
-onScopeDispose(() => {
-  if (typeof window !== "undefined") window.removeEventListener("scroll", onScroll)
-})
+  target.addEventListener("scroll", onScroll, { passive: true })
+  onCleanup(() => target.removeEventListener("scroll", onScroll))
+}, { flush: "post" })
 const headerClass = cn(
   "flex h-14 shrink-0 items-center gap-2 px-[calc(var(--fd-page-x)-0.375rem)]",
   "transition-[background-color,box-shadow,backdrop-filter] duration-[calc(200ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none",
@@ -46,7 +50,7 @@ const headerClass = cn(
 </script>
 
 <template>
-  <div class="sticky top-0 z-20">
+  <div ref="header" class="sticky top-0 z-20">
     <header :data-scrolled="scrolled ? '' : undefined" :class="headerClass">
       <Button v-if="horizontal" variant="ghost" size="icon" :aria-label="t('Toggle the sidebar')" :aria-expanded="!sidebar.collapsed.value" @click="sidebar.toggle()">
         <PanelTop v-bind="icon" />

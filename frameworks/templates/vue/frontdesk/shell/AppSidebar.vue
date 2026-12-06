@@ -25,16 +25,35 @@ const t = useT()
 const navigation = useNavigation()
 const groups = computed(navigation)
 const activeGroup = computed(() => groups.value.find((group) => group.items.some(({ to }) => isActive(router.path, to))) ?? groups.value[0])
-const chosen = ref<NavGroup["label"]>()
-watch(() => router.path, () => { chosen.value = undefined })
-
-const group = computed(() => groups.value.find(({ label }) => label === chosen.value) ?? activeGroup.value)
+const selection = ref<{ label?: NavGroup["label"] }>()
+watch(() => router.path, () => { selection.value = undefined }, { flush: "sync" })
+const groupLabel = computed(() => selection.value ? selection.value.label : activeGroup.value?.label)
+const group = computed(() => groups.value.find(({ label }) => label === groupLabel.value))
+const choose = (label?: NavGroup["label"]) => { selection.value = { label } }
+const viewport = ref<InstanceType<typeof SidebarContent> | null>(null)
 const isRail = computed(() => sidebar.collapsed.value && !sidebar.isMobile.value)
 const isTwoColumn = computed(() => state.appearance.layout === "two-column" && !sidebar.isMobile.value && !isRail.value)
 const hidden = computed(() => state.appearance.layout === "horizontal" && !sidebar.isMobile.value)
 
+watch([viewport, () => router.path, groupLabel, hidden, isRail, sidebar.isMobile, sidebar.openMobile], (_, __, onCleanup) => {
+  if (!viewport.value || hidden.value || isRail.value || (sidebar.isMobile.value && !sidebar.openMobile.value)) return
+  const frame = requestAnimationFrame(() => {
+    const el = viewport.value?.$el as HTMLElement | undefined
+    const active = el?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!el || !active) return
+    const row = active.getBoundingClientRect()
+    const bounds = el.getBoundingClientRect()
+    const style = getComputedStyle(el)
+    const above = row.top - bounds.top - (parseFloat(style.scrollPaddingTop) || 0)
+    const below = row.bottom - bounds.bottom + (parseFloat(style.scrollPaddingBottom) || 0)
+    if (above < 0 || below > 0) el.scrollBy({ top: above < 0 ? above : below })
+  })
+  onCleanup(() => cancelAnimationFrame(frame))
+}, { flush: "post" })
+
 const sidebarClass = cn(
   "sticky top-0 h-svh max-md:not-data-mobile:hidden data-mobile:fixed data-mobile:h-svh",
+  "rtl:h-[calc(var(--fd-viewport-bottom)-var(--fd-ask-dock))] rtl:data-mobile:h-[calc(var(--fd-viewport-bottom)-var(--fd-ask-dock))] rtl:group-data-[sidebar-style=floating]/shell:not-data-mobile:h-[calc(var(--fd-viewport-bottom)-var(--fd-ask-dock)-0.5rem)]",
   "rtl:data-mobile:right-0 rtl:data-mobile:left-auto rtl:data-mobile:translate-x-[calc(100%+48px)] rtl:data-mobile:data-open:translate-x-0",
   "rtl:not-data-mobile:shadow-[inset_1px_0_0_rgb(0_0_0/0.07)] dark:rtl:not-data-mobile:shadow-[inset_1px_0_0_rgb(255_255_255/0.07)]",
   "group-data-[sidebar-style=inset]/shell:not-data-mobile:bg-transparent group-data-[sidebar-style=inset]/shell:not-data-mobile:shadow-none",
@@ -55,7 +74,7 @@ const sidebarClass = cn(
           <TooltipTrigger>
             <template #render="{ props }">
               <Button
-                v-bind="mergeProps(props, { onClick: () => { chosen = entry.label } })"
+                v-bind="mergeProps(props, { onClick: () => { choose(entry.label) } })"
                 variant="ghost"
                 size="icon"
                 :aria-label="t(entry.label)"
@@ -69,7 +88,7 @@ const sidebarClass = cn(
           <TooltipContent :side="state.appearance.dir === 'rtl' ? 'left' : 'right'">{{ t(entry.label) }}</TooltipContent>
         </Tooltip>
       </div>
-      <SidebarContent class="pt-2">
+      <SidebarContent ref="viewport" class="min-h-0 scroll-py-2 pt-2">
         <SidebarGroup>
           <SidebarGroupLabel>{{ t(group.label) }}</SidebarGroupLabel>
           <SidebarMenu>
@@ -78,12 +97,12 @@ const sidebarClass = cn(
         </SidebarGroup>
       </SidebarContent>
     </div>
-    <SidebarContent v-else :class="cn('pt-2', isRail && 'gap-1')">
+    <SidebarContent v-else ref="viewport" :class="cn('min-h-0 gap-2 scroll-py-2 pt-2', isRail && 'gap-1')">
       <SidebarMenu v-if="isRail">
         <SidebarMenuItem v-for="entry in groups" :key="entry.label"><GroupMenu :group="entry" rail /></SidebarMenuItem>
       </SidebarMenu>
       <template v-else>
-        <NavigationGroup v-for="entry in groups" :key="entry.label" :group="entry" :active="entry === activeGroup" />
+        <NavigationGroup v-for="entry in groups" :key="entry.label" :group="entry" :open="entry.label === groupLabel" @open-change="(open) => choose(open ? entry.label : undefined)" />
       </template>
     </SidebarContent>
     <SidebarFooter>

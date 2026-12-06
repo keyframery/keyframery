@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ref, watch } from "vue"
-
 import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu } from "@/components/keyframery/sidebar"
 
 import { useT } from "../i18n"
@@ -8,16 +6,13 @@ import type { NavGroup } from "../routes"
 import NavEntry from "./NavEntry.vue"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ group: NavGroup; active: boolean }>()
+defineProps<{ group: NavGroup; open: boolean }>()
+const emit = defineEmits<{ openChange: [open: boolean] }>()
 const t = useT()
-const open = ref(props.active || props.group.label === "Dashboards" || props.group.label === "Apps")
-watch(() => props.active, (active) => {
-  if (active) open.value = true
-})
 </script>
 
 <template>
-  <SidebarGroup v-model:open="open" collapsible>
+  <SidebarGroup :open="open" @open-change="emit('openChange', $event)" collapsible>
     <SidebarGroupLabel>{{ t(group.label) }}</SidebarGroupLabel>
     <SidebarGroupContent>
       <SidebarMenu>

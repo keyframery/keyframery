@@ -11,7 +11,7 @@
    - After a navigation the page scrolls to the top, focus moves to the page's heading (the
      element with `data-page-heading`) and the document title follows the page (usePageEffects). */
 
-import { computed, inject, onMounted, onScopeDispose, provide, ref, watch, type InjectionKey, type VNode } from "vue"
+import { computed, inject, onMounted, onScopeDispose, provide, ref, watch, type InjectionKey, type Ref, type VNode } from "vue"
 
 import { currentAgentSource } from "./agent"
 import type { Permission } from "./data"
@@ -80,6 +80,16 @@ export const titleOf = (route: RouteDef, ctx: RouteContext) => (typeof route.tit
 /* ------------------------------------------------------------------ the address */
 
 const NAVIGATE = "frontdesk:navigate"
+const SCROLL_ENTRY = "frontdeskScrollEntry"
+const scrollOrigin = { top: 0, left: 0 }
+
+function scrollEntry() {
+  const current = window.history.state?.[SCROLL_ENTRY] as string | undefined
+  if (current) return current
+  const id = crypto.getRandomValues(new Uint32Array(4)).join("-")
+  window.history.replaceState({ ...window.history.state, [SCROLL_ENTRY]: id }, "")
+  return id
+}
 const readLocation = () => window.location.pathname + window.location.search
 
 export type Router = {
@@ -87,6 +97,7 @@ export type Router = {
   /** The address inside the admin, without the base path or the query: "/crm/deals/deal-001". */
   readonly path: string
   readonly query: URLSearchParams
+  readonly pageScroller: Ref<HTMLDivElement | null>
   readonly match: Match | null
   readonly routes: RouteDef[]
   /** Goes to an address inside the admin: "/crm/deals/deal-001", "/?period=7". */
@@ -128,6 +139,11 @@ export function provideRouter({ basePath, routes, initialPath, allowRoute }: {
   const full = ref(base.value + (start === "/" ? "" : start))
   const visits = ref(0)
   const historyState = ref<unknown>(null)
+  const pageScroller = ref<HTMLDivElement | null>(null)
+  const positions = new Map<string, typeof scrollOrigin>()
+  let entry: string
+  let pathname: string
+  let pendingScroll: typeof scrollOrigin | undefined
 
   const split = computed(() => {
     const [pathname, search = ""] = full.value.split("?")
@@ -142,20 +158,37 @@ export function provideRouter({ basePath, routes, initialPath, allowRoute }: {
     full.value = readLocation()
     historyState.value = window.history.state
   }
+  const onLocation = (restore: boolean) => {
+    const el = pageScroller.value
+    if (el) positions.set(entry, { top: el.scrollTop, left: el.scrollLeft })
+    entry = scrollEntry()
+    const nextPath = window.location.pathname
+    pendingScroll = restore ? positions.get(entry) ?? scrollOrigin
+      : nextPath !== pathname ? scrollOrigin : undefined
+    pathname = nextPath
+    sync()
+  }
+  const onNavigate = () => onLocation(false)
+  watch([full, visits], () => {
+    if (pendingScroll) pageScroller.value?.scrollTo(pendingScroll)
+    pendingScroll = undefined
+  }, { flush: "post" })
   /* Back and forward count as navigations for the progress line too. */
   const onPop = () => {
-    sync()
+    onLocation(true)
     visits.value++
   }
   onMounted(() => {
+    entry = scrollEntry()
+    pathname = window.location.pathname
     sync()
     window.addEventListener("popstate", onPop)
-    window.addEventListener(NAVIGATE, sync)
+    window.addEventListener(NAVIGATE, onNavigate)
   })
   onScopeDispose(() => {
     if (typeof window === "undefined") return
     window.removeEventListener("popstate", onPop)
-    window.removeEventListener(NAVIGATE, sync)
+    window.removeEventListener(NAVIGATE, onNavigate)
   })
 
   const href = (to: string) => {
@@ -175,7 +208,7 @@ export function provideRouter({ basePath, routes, initialPath, allowRoute }: {
   }
   const go = (url: string, replace?: boolean) => {
     if (url === readLocation()) return
-    window.history[replace ? "replaceState" : "pushState"]({ frontdeskAgent: currentAgentSource() === "agent" }, "", url)
+    window.history[replace ? "replaceState" : "pushState"]({ ...(replace && window.history.state), frontdeskAgent: currentAgentSource() === "agent" }, "", url)
     window.dispatchEvent(new Event(NAVIGATE))
   }
 
@@ -183,6 +216,7 @@ export function provideRouter({ basePath, routes, initialPath, allowRoute }: {
     get basePath() { return base.value },
     get path() { return path.value },
     get query() { return query.value },
+    pageScroller,
     get match() { return match.value },
     get visits() { return visits.value },
     get openedByAgent() {

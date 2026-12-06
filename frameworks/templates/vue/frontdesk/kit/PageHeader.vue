@@ -16,9 +16,9 @@ const router = useRouter()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+  <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
     <div class="flex min-w-0 items-start gap-3">
-      <Button v-if="back && router.canOpen(back.to)" variant="ghost" size="icon" :aria-label="back.label" class="mt-0.5 shrink-0 rtl:-scale-x-100">
+      <Button v-if="back && router.canOpen(back.to)" variant="ghost" size="icon" :aria-label="back.label" class="shrink-0 rtl:-scale-x-100">
         <template #render="{ props, children }">
           <a v-bind="mergeProps(props, linkProps(router, back.to))"><component :is="children" /></a>
         </template>
@@ -27,7 +27,7 @@ const router = useRouter()
       <div class="flex min-w-0 flex-col gap-1.5">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <slot name="lead" />
-          <h1 data-page-heading tabindex="-1" class="text-[24px] leading-tight font-semibold tracking-tight outline-none">
+          <h1 data-page-heading tabindex="-1" class="text-[24px] leading-8 font-semibold tracking-tight outline-none">
             <slot name="title">{{ title }}</slot>
           </h1>
           <slot name="badges" />

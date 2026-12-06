@@ -8,12 +8,10 @@ import { useT, type Message } from "../i18n"
 import { PageHeader, pageStack } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { sections } from "../settings"
-import { useStore } from "../store"
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ section: string }>()
 const router = useRouter()
-const { state } = useStore()
 const t = useT()
 const current = computed(() => sections.find((item) => item.id === props.section) ?? sections[0])
 const visible = computed(() => sections.filter(({ id }) => router.canOpen(`/settings/${id}`)))
@@ -28,7 +26,7 @@ watch(() => current.value.id, async () => {
 <template>
   <div :class="pageStack">
     <PageHeader :title="t('Settings')" :description="t(current.description as Message)" />
-    <nav ref="nav" :aria-label="t('Settings sections')" :class="cn('-mx-1 flex gap-1 overflow-x-auto px-1 pb-1', state.appearance.layout === 'vertical' && 'lg:hidden')">
+    <nav ref="nav" :aria-label="t('Settings sections')" class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-2">
       <Button
         v-for="item in visible"
         :key="item.id"
