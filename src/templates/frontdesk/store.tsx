@@ -740,7 +740,8 @@ function useActions(apply: Apply, get: () => State) {
         if (name.length > 100 || email.length > 254 || subject.length > 120 || message.length > 2000) {
           throw new Error("Shorten your request and try again.")
         }
-        const request = { ...draft, id: newId("request"), createdAt: nowIso(), name, email, subject, message }
+        const source: SupportRequest["source"] = draft.source === "public" ? "public" : "admin"
+        const request: SupportRequest = { id: newId("request"), name, email, subject, message, source, createdAt: nowIso() }
         apply({ type: "support/request", id: request.id }, (state) => ({
           ...state, supportRequests: [request, ...state.supportRequests],
         }))
@@ -887,7 +888,7 @@ function useActions(apply: Apply, get: () => State) {
         toaster.success("Workspace plan changed")
       },
       checkoutPlan(planId: string, interval: Subscription["interval"]) {
-        const id = `LK-DEMO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
+        const id = newId("receipt")
         let receipt!: seed.BillingReceipt
         apply({ type: "billing/checkout", id, collection: "billingHistory" }, (state) => {
           const plan = requireRow(state.plans, planId, "Plan")

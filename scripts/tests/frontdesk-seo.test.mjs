@@ -29,7 +29,10 @@ const locales = ["en", "es", "ar"]
 const options = { siteUrl: "https://larkspur.example/", basePath: "/workspace/" }
 const published = articles.filter(({ published }) => published)
 const articlePath = ({ slug }) => `/front/help-center/${slug}`
-const publicPaths = ["/front", "/front/pricing", "/front/help-center", ...published.map(articlePath)]
+const listPaths = ["/front", "/front/pricing", "/front/help-center"]
+const publicPaths = [...listPaths, ...published.map(articlePath)]
+/* Help articles are written in English only. */
+const writtenIn = (input) => listPaths.includes(input) ? locales : ["en"]
 
 function routePatterns() {
   const read = (file) => fs.readFileSync(path.join(directory, file), "utf8")
@@ -84,11 +87,15 @@ test("Frontdesk metadata covers every route and respects the length and indexabi
 
 test("Frontdesk sitemap lists each public language URL with reciprocal alternate links", () => {
   const entries = frontdeskSitemap(options)
-  assert.equal(entries.length, publicPaths.length * locales.length)
+  assert.equal(entries.length, listPaths.length * locales.length + published.length)
   assert.equal(new Set(entries.map(({ url }) => url)).size, entries.length)
   for (const input of publicPaths) {
+    const written = writtenIn(input)
     for (const lang of locales) {
       const meta = frontdeskSeo(input, { ...options, lang })
+      assert.deepEqual(Object.keys(meta.alternates).sort(), [...written, "x-default"].sort(), input)
+      assert.equal(meta.alternates["x-default"], meta.alternates.en)
+      assert.equal(meta.canonical, meta.alternates[written.includes(lang) ? lang : "en"])
       const entry = entries.find(({ url }) => url === meta.canonical)
       assert.deepEqual(entry.alternates.languages, meta.alternates)
 
@@ -96,7 +103,7 @@ test("Frontdesk sitemap lists each public language URL with reciprocal alternate
         const parsed = new URL(url)
         assert.equal(parsed.origin, "https://larkspur.example")
         assert.equal(parsed.pathname, `/workspace${input}`)
-        assert.equal(parsed.searchParams.get("lang"), alternateLang === "en" ? null : alternateLang)
+        assert.equal(parsed.searchParams.get("lang"), alternateLang === "en" || alternateLang === "x-default" ? null : alternateLang)
       }
     }
   }
@@ -106,7 +113,7 @@ test("Frontdesk sitemap lists each public language URL with reciprocal alternate
 
   const alias = `/front/help-center/${published[0].id}/?q=calendar&lang=ar#details`
   const meta = frontdeskSeo(alias, options)
-  assert.equal(meta.canonical, `https://larkspur.example/workspace${articlePath(published[0])}?lang=ar`)
+  assert.equal(meta.canonical, `https://larkspur.example/workspace${articlePath(published[0])}`)
   assert.equal(frontdeskSeo("/front/checkout?plan=growth&interval=yearly", options).canonical, "https://larkspur.example/workspace/front/checkout")
   assert.equal(frontdeskSeo("/front?lang=unsupported", options).canonical, "https://larkspur.example/workspace/front")
 })
@@ -114,6 +121,9 @@ test("Frontdesk sitemap lists each public language URL with reciprocal alternate
 function validateOffer(offer) {
   assert.equal(offer["@type"], "Offer")
   assert.equal(offer.priceCurrency, "USD")
+  assert.equal(offer.availability, "https://schema.org/InStock")
+  assert.match(offer.priceValidUntil, /^\d{4}-\d{2}-\d{2}$/)
+  assert.ok(Date.parse(offer.priceValidUntil) > Date.parse("2026-12-31"))
   const url = new URL(offer.url)
   const plan = plans.find(({ id }) => url.searchParams.get("plan") === id)
   const interval = url.searchParams.get("interval")
@@ -171,7 +181,6 @@ test("Every emitted Frontdesk JSON-LD block parses and has its type’s fields",
     "/front": ["Organization", "WebSite", "SoftwareApplication"],
     "/front/pricing": ["Product"],
     "/front/help-center": ["FAQPage"],
-    "/faq": ["FAQPage"],
   }
   for (const lang of locales) {
     const patterns = Object.keys(frontdeskSeoEntries).map((pattern) => pattern.replace(":id", "unknown"))
@@ -182,11 +191,32 @@ test("Every emitted Frontdesk JSON-LD block parses and has its type’s fields",
     for (const input of paths) {
       const meta = frontdeskSeo(input, { ...options, lang })
       const blocks = meta.jsonLd.map((block) => JSON.parse(serializeFrontdeskJsonLd(block)))
-      const article = published.some((entry) => input === articlePath(entry) || input === `/help-center/${entry.id}`)
-        || posts.some(({ status, id }) => status === "published" && input === `/team/blog/${id}`)
+      // Structured data only on indexable pages: the in-app FAQ, help articles and blog posts are noindex.
+      const article = published.some((entry) => input === articlePath(entry))
+      assert.equal(blocks.length > 0, meta.robots === "index, follow", input)
+      for (const block of blocks) {
+        if (block["@type"] === "Article") assert.ok(!("datePublished" in block), "help articles have no createdAt")
+        assert.ok(!("image" in block), "no image unless one is passed")
+      }
       assert.deepEqual(blocks.map((block) => block["@type"]), article ? ["Article", "BreadcrumbList"] : expected[input] ?? [])
       blocks.forEach(validateBlock)
     }
+  }
+
+  const image = "https://larkspur.example/og.png"
+  for (const input of ["/front", "/front/pricing", articlePath(published[0])]) {
+    const typed = frontdeskSeo(input, { ...options, image }).jsonLd.filter((block) => ["SoftwareApplication", "Product", "Article"].includes(block["@type"]))
+    assert.equal(typed.length, 1, input)
+    assert.equal(typed[0].image, image)
+  }
+  // An article with a first-published date carries it as datePublished (the sample data has none).
+  const index = articles.indexOf(published[0])
+  const original = articles[index]
+  articles[index] = { ...original, createdAt: "2026-03-02T09:00:00.000Z" }
+  try {
+    assert.equal(frontdeskSeo(articlePath(original), options).jsonLd[0].datePublished, "2026-03-02T09:00:00.000Z")
+  } finally {
+    articles[index] = original
   }
 
   const malicious = { headline: "</script><script>alert(1)</script>" }

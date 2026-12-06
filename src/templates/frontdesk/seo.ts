@@ -168,7 +168,14 @@ const helpArticleDescriptions: Record<string, string> = {
   "two-step-verification": "Add an authenticator to your Larkspur account so sign-in requires a one-time code, and check that you can access your workspace with it enabled.",
 }
 
-type SeoOptions = { siteUrl: string; basePath: string; lang?: Language }
+type SeoOptions = {
+  siteUrl: string
+  basePath: string
+  lang?: Language
+  /** An absolute URL of your product's image (a screenshot or a social card). Product, SoftwareApplication and Article
+      structured data carry it; without one the field is left out rather than pointing at a picture that isn't yours. */
+  image?: string
+}
 type JsonLd = Record<string, unknown>
 type PathInfo = {
   pathname: string
@@ -224,6 +231,9 @@ function publicPattern(pattern?: RoutePattern) {
   return pattern === "/front" || !!pattern?.startsWith("/front/")
 }
 
+/* Help articles are written in English only, so they have no Spanish or Arabic address in hreflang or the sitemap. */
+const englishOnly = new Set<RoutePattern>(["/front/help-center/:id"])
+
 /* Checkout is public so links to it work, but a payment form is no search result: it stays out of the index and the sitemap. */
 const unlisted = new Set<RoutePattern>(["/front/checkout"])
 
@@ -261,13 +271,18 @@ function siteAddress({ siteUrl, basePath }: Omit<SeoOptions, "lang">, path: stri
   return url.toString()
 }
 
-function languageAddresses(path: string, options: Omit<SeoOptions, "lang">) {
-  return {
-    en: siteAddress(options, path, "en"),
-    es: siteAddress(options, path, "es"),
-    ar: siteAddress(options, path, "ar"),
-  }
+type Alternates = Partial<Record<Language, string>> & { en: string; "x-default": string }
+
+/** The page's address in each language it is written in, plus x-default (English) for every other visitor. */
+function languageAddresses(path: string, options: Omit<SeoOptions, "lang">, written: readonly Language[] = languages): Alternates {
+  const en = siteAddress(options, path, "en")
+  const alternates: Alternates = { en, "x-default": en }
+  for (const lang of written) alternates[lang] = siteAddress(options, path, lang)
+  return alternates
 }
+
+/* Offers need an end date for their price; a constant, so the markup does not change on every build. */
+const PRICE_VALID_UNTIL = "2027-12-31"
 
 const schema = (type: string, properties: JsonLd): JsonLd => ({ "@context": "https://schema.org", "@type": type, ...properties })
 
@@ -286,6 +301,8 @@ function offer(plan: (typeof plans)[number], yearly: boolean, url: (path: string
     name: `Larkspur ${plan.name} (${yearly ? "annual" : "monthly"})`,
     price: (yearly ? plan.yearlyPrice : plan.price) / 100,
     priceCurrency: "USD",
+    priceValidUntil: PRICE_VALID_UNTIL,
+    availability: "https://schema.org/InStock",
     url: checkout.toString(),
   }
 }
@@ -297,6 +314,7 @@ function structuredData(info: PathInfo, options: SeoOptions & { lang: Language }
   const canonical = url(info.pathname)
   const homepage = url("/front")
   const organization = { "@type": "Organization", "@id": `${url("/front")}#organization`, name: "Larkspur", url: homepage }
+  const image = options.image ? { image: options.image } : {}
 
   if (pattern === "/front") {
     return [
@@ -304,13 +322,13 @@ function structuredData(info: PathInfo, options: SeoOptions & { lang: Language }
       schema("WebSite", { "@id": `${homepage}#website`, name: "Larkspur", url: homepage, description, publisher: organization, inLanguage: lang }),
       schema("SoftwareApplication", {
         name: "Larkspur", url: homepage, description, applicationCategory: "BusinessApplication", operatingSystem: "Web browser",
-        publisher: organization, inLanguage: lang, offers: offer(plans[0], false, url),
+        publisher: organization, inLanguage: lang, offers: offer(plans[0], false, url), ...image,
       }),
     ]
   }
   if (pattern === "/front/pricing") {
     return [schema("Product", {
-      name: "Larkspur", url: canonical, description, brand: { "@type": "Brand", name: "Larkspur" },
+      name: "Larkspur", url: canonical, description, brand: { "@type": "Brand", name: "Larkspur" }, ...image,
       offers: plans.flatMap((plan) => [offer(plan, false, url), offer(plan, true, url)]),
     })]
   }
@@ -329,7 +347,8 @@ function structuredData(info: PathInfo, options: SeoOptions & { lang: Language }
     return [
       schema("Article", {
         headline: record.title, description: helpArticle?.summary ?? post?.excerpt, url: canonical,
-        mainEntityOfPage: canonical, dateModified: record.updatedAt, datePublished: post?.publishedAt,
+        mainEntityOfPage: canonical, dateModified: record.updatedAt, ...image,
+        ...(post?.publishedAt ?? helpArticle?.createdAt ? { datePublished: post?.publishedAt ?? helpArticle?.createdAt } : {}),
         author: author ? { "@type": "Person", name: author.name } : organization,
         publisher: organization, inLanguage: "en",
       }),
@@ -349,8 +368,9 @@ export function frontdeskSeo(path: string, options: SeoOptions) {
   const title = titleFor(info, lang)
   const description = (info.helpArticle && helpArticleDescriptions[info.helpArticle.slug]) || localized(blurb, lang)
   const index = indexable(info)
-  const alternates = languageAddresses(info.pathname, options)
-  const canonical = alternates[lang]
+  const written = info.pattern && englishOnly.has(info.pattern) ? ["en" as const] : languages
+  const alternates = languageAddresses(info.pathname, options, written)
+  const canonical = alternates[lang] ?? alternates.en
   const type = info.helpArticle || info.post ? "article" as const : "website" as const
   return {
     title,
@@ -359,7 +379,8 @@ export function frontdeskSeo(path: string, options: SeoOptions) {
     canonical,
     alternates,
     openGraph: { title, description, url: canonical, siteName: "Larkspur", locale: locale[lang], alternateLocale: languages.filter((language) => language !== lang).map((language) => locale[language]), type },
-    jsonLd: structuredData(info, { ...options, lang }, description),
+    /* Structured data only where search engines may index the page, the same rule as robots. */
+    jsonLd: index ? structuredData(info, { ...options, lang }, description) : [],
   }
 }
 
@@ -369,13 +390,13 @@ export function serializeFrontdeskJsonLd(block: JsonLd) {
 
 export function frontdeskSitemap(options: Omit<SeoOptions, "lang">) {
   const paths = (Object.keys(frontdeskSeoEntries) as RoutePattern[]).filter((path) => publicPattern(path) && !unlisted.has(path) && !path.includes("/:"))
-  const publicPages: { path: string; lastModified?: string }[] = paths.map((path) => ({ path }))
+  const publicPages: { path: string; lastModified?: string; written: readonly Language[] }[] = paths.map((path) => ({ path, written: languages }))
   for (const article of articles) {
-    if (article.published) publicPages.push({ path: `/front/help-center/${encodeURIComponent(article.slug)}`, lastModified: article.updatedAt })
+    if (article.published) publicPages.push({ path: `/front/help-center/${encodeURIComponent(article.slug)}`, lastModified: article.updatedAt, written: ["en"] })
   }
-  return publicPages.flatMap(({ path, lastModified }) => {
-    const alternates = languageAddresses(path, options)
-    return languages.map((lang) => ({ url: alternates[lang], lastModified, alternates: { languages: alternates } }))
+  return publicPages.flatMap(({ path, lastModified, written }) => {
+    const alternates = languageAddresses(path, options, written)
+    return written.map((lang) => ({ url: alternates[lang]!, lastModified, alternates: { languages: alternates } }))
   })
 }
 

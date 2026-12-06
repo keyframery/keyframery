@@ -43,11 +43,15 @@ export async function generateMetadata({ params }: Props) {
   if (slug === "frontdesk") {
     const basePath = "/templates/frontdesk"
     const seo = frontdeskSeo(templatePath(path), { siteUrl: SITE, basePath, lang: "en" })
+    // The site's metadata first (social image, Twitter card), then Frontdesk's own words and addresses on top.
+    const site = pageMetadata({ absolute: seo.title, description: seo.description, path: `${basePath}${templatePath(path) === "/" ? "" : templatePath(path)}` })
     return {
+      ...site,
       title: { absolute: seo.title },
       description: seo.description,
       alternates: { canonical: seo.canonical, languages: seo.alternates },
-      openGraph: seo.openGraph,
+      openGraph: { ...site.openGraph, ...seo.openGraph },
+      twitter: { ...site.twitter, title: seo.title, description: seo.description },
       robots: { index: false, follow: true },
     }
   }

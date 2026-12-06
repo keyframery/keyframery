@@ -194,7 +194,7 @@ function CheckoutOrder({ plan, interval, pricingPath, publicPage }: {
               {order.receiptId && (
                 <div className="flex flex-col gap-1">
                   <p className="text-muted-foreground">{t("Your workspace plan is updated and a demo receipt is in billing history.")}</p>
-                  <bdi className="w-fit font-mono text-xs font-medium">{order.receiptId}</bdi>
+                  <bdi className="w-fit font-mono text-xs font-medium break-all">{order.receiptId}</bdi>
                 </div>
               )}
               <Button className="self-start" variant="primary" render={<a {...linkProps(router, publicPage ? pricingPath : "/settings/billing")} />}>

@@ -92,6 +92,8 @@ export type HelpArticle = {
   published: boolean
   helpful: number
   unhelpful: number
+  /** When the article was first published; the Article structured data leaves datePublished out without it. */
+  createdAt?: Iso
   updatedAt: Iso
 }
 export const helpCategories: HelpCategory[] = [
