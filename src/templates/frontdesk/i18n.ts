@@ -11,6 +11,7 @@ import { mailStrings } from "./mail-strings"
 import { notesStrings } from "./notes-strings"
 import { frontStrings } from "./front-strings"
 import { pricingStrings } from "./pricing-strings"
+import { peopleTitles } from "./people-titles"
 import { settingsStrings } from "./settings-strings"
 import { storeStrings } from "./store-strings"
 import { useStore } from "./store"
@@ -23,7 +24,6 @@ const shellStrings = {
   "CRM / Sales": ["CRM / Ventas", "المبيعات وإدارة العملاء"],
   "Revenue": ["Ingresos", "الإيرادات"],
   "Projects dashboard": ["Panel de proyectos", "لوحة المشاريع"],
-  "Support dashboard": ["Panel de soporte", "لوحة الدعم"],
   "Files dashboard": ["Panel de archivos", "لوحة الملفات"],
   "Dashboards": ["Paneles", "لوحات المعلومات"],
   "Apps": ["Aplicaciones", "التطبيقات"],
@@ -57,25 +57,10 @@ const shellStrings = {
   "Activities": ["Actividades", "الأنشطة"],
   "Activity": ["Actividad", "نشاط"],
   "Billing": ["Facturación", "الفوترة"],
-  "Invoices": ["Facturas", "الفواتير"],
-  "Invoice": ["Factura", "فاتورة"],
-  "Create invoice": ["Crear factura", "إنشاء فاتورة"],
-  "Edit invoice": ["Editar factura", "تحرير الفاتورة"],
-  "Invoice preview": ["Vista previa de factura", "معاينة الفاتورة"],
-  "Subscriptions": ["Suscripciones", "الاشتراكات"],
-  "Subscription": ["Suscripción", "اشتراك"],
   "Support": ["Soporte", "الدعم"],
-  "Tickets": ["Solicitudes", "التذاكر"],
-  "Ticket": ["Solicitud", "تذكرة"],
   "Help center": ["Centro de ayuda", "مركز المساعدة"],
   "Article": ["Artículo", "مقال"],
   "Team": ["Equipo", "الفريق"],
-  "Users": ["Usuarios", "المستخدمون"],
-  "User": ["Usuario", "مستخدم"],
-  "Create user": ["Crear usuario", "إنشاء مستخدم"],
-  "Edit user": ["Editar usuario", "تحرير المستخدم"],
-  "Roles": ["Roles", "الأدوار"],
-  "Role": ["Rol", "دور"],
   "Hiring": ["Contratación", "التوظيف"],
   "Job": ["Vacante", "وظيفة"],
   "Candidate": ["Candidato", "مرشح"],
@@ -237,7 +222,7 @@ const shellStrings = {
 
 const strings = {
   ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...storeStrings, ...askStrings,
-  ...mailStrings, ...chatStrings, ...notesStrings, ...frontStrings, ...pricingStrings, ...crmStrings,
+  ...mailStrings, ...chatStrings, ...notesStrings, ...frontStrings, ...pricingStrings, ...crmStrings, ...peopleTitles,
 }
 
 export type Message = keyof typeof strings

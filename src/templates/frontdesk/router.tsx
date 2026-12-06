@@ -195,6 +195,7 @@ export function RouterProvider({
         }
       },
       setQuery: (next, options) => {
+        // A control can update multiple query keys before React renders again.
         const params = new URLSearchParams(window.location.search)
         for (const [key, v] of Object.entries(next)) {
           if (v === null || v === "") params.delete(key)
@@ -261,11 +262,19 @@ export function PageEffects({ title, workspaceName, documentTitle }: { title: st
   const { path, visits } = useRouter()
   React.useEffect(() => {
     const before = document.title
-    document.title = documentTitle ?? `${title} · ${workspaceName}`
-    return () => {
-      document.title = before
+    const next = documentTitle ?? `${title} · ${workspaceName}`
+    const applyTitle = () => {
+      if (document.title !== next) document.title = next
     }
-  }, [title, workspaceName, documentTitle])
+    applyTitle()
+    // The host may stream its preview title after the embedded route has hydrated.
+    const head = documentTitle ? new MutationObserver(applyTitle) : null
+    head?.observe(document.head, { childList: true, characterData: true, subtree: true })
+    return () => {
+      head?.disconnect()
+      if (document.title === next) document.title = before
+    }
+  }, [path, title, workspaceName, documentTitle])
   React.useEffect(() => {
     if (visits === 0) return
     const marked = document.querySelector<HTMLElement>("[data-page-autofocus]")

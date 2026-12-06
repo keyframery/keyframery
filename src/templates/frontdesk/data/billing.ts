@@ -22,6 +22,7 @@ export type Invoice = {
   dueAt: Iso
   paidAt?: Iso
   sentAt?: Iso
+  sentTo?: string
   voidedAt?: Iso
   status: "draft" | "sent" | "overdue" | "paid" | "void"
   lineItems: InvoiceLine[]
@@ -68,6 +69,15 @@ export const plans: Plan[] = [
 ]
 export const workspacePlanId = "growth"
 
+export function monthlyPlanRevenue(plan: Plan, interval: Subscription["interval"]): Cents {
+  return interval === "yearly" ? Math.round(plan.yearlyPrice / 12) : plan.price
+}
+
+/** Trials and subscriptions that are no longer billing do not contribute to live MRR. */
+export function subscriptionMrr(subscription: Subscription): Cents {
+  return subscription.status === "active" ? subscription.mrr : 0
+}
+
 export const paymentMethods: PaymentMethod[] = [
   { id: "payment-visa", brand: "Visa", last4: "4242", expiry: "08/28", primary: true },
   { id: "payment-mc", brand: "Mastercard", last4: "0386", expiry: "11/29", primary: false },
@@ -91,7 +101,7 @@ export const subscriptions: Subscription[] = companies.slice(0, 26).map((company
   return {
     id: recordId("subscription", i), companyId: company.id, planId: plan.id, interval,
     status: i === 21 ? "canceled" : i === 18 ? "paused" : i >= 24 ? "trialing" : "active",
-    seats: Math.min(plan.seats, 4 + (i * 7) % 44), mrr: interval === "monthly" ? plan.price : Math.round(plan.yearlyPrice / 12),
+    seats: Math.min(plan.seats, 4 + (i * 7) % 44), mrr: monthlyPlanRevenue(plan, interval),
     startedAt: onDay(i >= 24 ? -3 : -90 - (i * 23 % 600)), renewsAt: onDay(1 + i % 26),
     endedAt: i === 21 ? onDay(-2) : undefined,
   }
@@ -122,7 +132,7 @@ export const invoices: Invoice[] = Array.from({ length: 56 }, (_, i) => {
 /* Working backwards from the portfolio means the latest snapshot agrees with the live December
    subscriptions. Each month's close is its prior close plus additions and expansions less losses. */
 const active = subscriptions.filter((subscription) => subscription.status === "active")
-let mrr = active.reduce((sum, subscription) => sum + subscription.mrr, 0)
+let mrr = subscriptions.reduce((sum, subscription) => sum + subscriptionMrr(subscription), 0)
 export const mrrHistory: MrrMonth[] = Array.from({ length: 24 }, (_, reverseIndex) => {
   const monthIndex = 23 - reverseIndex
   const month = iso(Date.UTC(2025, monthIndex, 1))

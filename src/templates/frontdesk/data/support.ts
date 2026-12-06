@@ -24,11 +24,12 @@ export type Ticket = {
   mergedIntoId?: string
 }
 
-export type SavedReply = { id: string; title: string; body: string }
+/** A saved reply. With `status` it is a macro: sending it also moves the ticket to that status. */
+export type SavedReply = { id: string; title: string; body: string; status?: Ticket["status"] }
 export const savedReplies: SavedReply[] = [
-  { id: "reply-001", title: "Calendar sync check", body: "Could you share the affected appointment time and the name of the calendar it should appear on? We’ll review the sync on our side." },
+  { id: "reply-001", title: "Calendar sync check", body: "Could you share the affected appointment time and the name of the calendar it should appear on? We’ll review the sync on our side.", status: "pending" },
   { id: "reply-002", title: "Intake import", body: "Please attach the import template with a few test rows. Use fictional patient information for the test so we can review the format safely." },
-  { id: "reply-003", title: "Resolved follow-up", body: "We’ve made the update. Please try the same steps again and let us know if the issue continues." },
+  { id: "reply-003", title: "Resolved follow-up", body: "We’ve made the update. Please try the same steps again and let us know if the issue continues.", status: "resolved" },
 ]
 
 const subjects = [
@@ -41,8 +42,8 @@ export const tickets: Ticket[] = Array.from({ length: 36 }, (_, i) => {
   const company = companies[i % 24]
   const contact = contacts[(i % 24) * 2]
   const status = (["open", "pending", "resolved", "closed", "open", "resolved", "closed", "pending", "resolved"] as const)[i % 9]
-  const day = -Math.floor(i * 1.5)
-  const createdAt = onDay(day, 7, i * 9 % 60)
+  const day = i === 4 ? 0 : -Math.floor(i * 1.5)
+  const createdAt = i === 4 ? onDay(day, 13, 47) : onDay(day, 7, i * 9 % 60)
   const assigneeId = i % 7 === 6 ? undefined : memberId([3, 7, 11, 16][i % 4])
   const responded = i === 0 || status !== "open" || i % 3 === 0
   const firstResponseAt = responded ? onDay(day, 8 + i % 7, i * 11 % 60) : undefined
@@ -52,7 +53,8 @@ export const tickets: Ticket[] = Array.from({ length: 36 }, (_, i) => {
     id: recordId("ticket", i), number: 1042 - i, subject, companyId: company.id, contactId: contact.id, assigneeId, status,
     priority: (["high", "normal", "low", "normal", "urgent"] as const)[i % 5],
     channel: (["email", "chat", "web", "email"] as const)[i % 4],
-    createdAt, updatedAt: i === 0 ? onDay(0, 13, 38) : resolvedAt ?? firstResponseAt ?? createdAt, firstResponseAt, resolvedAt, slaDueAt: onDay(day, 14, 30),
+    createdAt, updatedAt: i === 0 ? onDay(0, 13, 38) : resolvedAt ?? firstResponseAt ?? createdAt, firstResponseAt, resolvedAt,
+    slaDueAt: i === 4 ? onDay(day, 15, 15) : onDay(day, 14, 30),
     csat: resolvedAt && i % 4 !== 3 ? [5, 4, 5, 3][i % 4] : undefined,
     tags: [(["Scheduling", "Reminders", "Accounts", "Imports", "Billing", "Intake"] as const)[i % 6]],
     messages: [
