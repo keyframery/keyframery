@@ -12,7 +12,7 @@
   import AuthFrame from "./auth-frame.svelte"
   import AuthLink from "./auth-link.svelte"
   import { auth, checkSecondFactor, DEMO_CODE, DEMO_MODE } from "./auth-service"
-  import { demoMember } from "./data"
+  import { demoMember, type Member } from "./data"
   import { useT } from "./i18n"
   import { icon, LabelledField } from "./kit"
   import LinkButton from "./link-button.svelte"
@@ -26,21 +26,23 @@
   let challenge = $derived(router.query.get("challenge") ?? "")
   let preview = $derived(!challenge && store.state.session?.memberId === demoMember.id && !store.state.session.locked)
   let challengeRevision = $state(0)
+  let verification = $state.raw<{ challenge: string; kind: typeof kind; member: Member } | null>(null)
   let member = $derived.by(() => {
     void challengeRevision
+    if (verification?.challenge === challenge && verification.kind === kind) return verification.member
     return preview ? demoMember : auth.challengeMember(store.state, challenge, kind)
   })
   let emailCode = $derived(kind === "verify-email")
   let code = $state("")
   let error = $state<string | null>(null)
-  let busy = $state(false)
+  let busy = $derived(verification !== null)
   let resendIn = $state(30)
   let resending = $state(false)
 
   $effect(() => {
     code = ""
     error = null
-    busy = false
+    verification = null
     resending = false
     resendIn = 30
     if (challenge) return auth.watchChallenge(challenge, () => { challengeRevision = untrack(() => challengeRevision) + 1 })
@@ -60,18 +62,27 @@
       else error = t("That code isn't right. Check it and try again.")
       return
     }
-    busy = true
+    // A successful code revokes its challenge before the verified session is written.
+    // Keep the approved button connected until that write has completed.
+    const attempt = { challenge, kind, member }
+    verification = attempt
     const source = currentAgentSource()
-    const token = challenge
-    const result = await auth.verifyCode(store.state, token, value, kind)
-    if (token !== challenge) return
-    busy = false
-    if (!result.ok) {
-      error = t(result.error)
-      code = ""
+    try {
+      const result = await auth.verifyCode(store.state, attempt.challenge, value, attempt.kind)
+      if (verification !== attempt || attempt.challenge !== challenge || attempt.kind !== kind) return
+      if (!result.ok) {
+        error = t(result.error)
+        code = ""
+        return
+      }
+      withSource(source, () => attempt.kind === "verify-email" ? store.actions.verifyEmail(result.memberId) : store.actions.signIn(result.memberId))
+    } catch (failure) {
+      if (!(failure instanceof Error)) throw failure
+      if (verification === attempt) error = failure.message
       return
+    } finally {
+      if (verification === attempt) verification = null
     }
-    withSource(source, () => emailCode ? store.actions.verifyEmail(result.memberId) : store.actions.signIn(result.memberId))
     router.navigate(authDestination(router))
   }
 
