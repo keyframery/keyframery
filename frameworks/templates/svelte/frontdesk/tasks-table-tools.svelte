@@ -2,6 +2,7 @@
   import { Settings2 } from "@lucide/svelte"
   import { Button } from "$lib/components/keyframery/button"
   import { DataTableFilters, DataTableReset, DataTableSearch, useDataTable } from "$lib/components/keyframery/data-table"
+  import { parts } from "$lib/components/keyframery/data-table/parts"
   import { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuItemIndicator, MenuTrigger } from "$lib/components/keyframery/menu"
   import { Pagination, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from "$lib/components/keyframery/pagination"
   import { Select, SelectContent, SelectItems, SelectTrigger, SelectValue } from "$lib/components/keyframery/select"
@@ -10,7 +11,6 @@
   import { useLanguage, useT } from "./i18n"
   import { icon } from "./kit"
   import { useTaskText } from "./tasks-strings"
-  import { parts } from "./tasks-table-parts"
 
   let { toolbar, mine, toggleMine }: { toolbar?: boolean; mine?: boolean; toggleMine?: () => void } = $props()
   const api = useDataTable()

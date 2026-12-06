@@ -3,10 +3,11 @@
   import { Badge } from "$lib/components/keyframery/badge"
   import { Button } from "$lib/components/keyframery/button"
   import { Checkbox } from "$lib/components/keyframery/checkbox"
-  import { DataTable, type DataTableColumnDef } from "$lib/components/keyframery/data-table"
+  import { DataTable, DataTableContent, type DataTableColumnDef, type DataTableColumnLabels } from "$lib/components/keyframery/data-table"
 
   import { boardColumns, TODAY, type Task } from "./data"
-  import { useT } from "./i18n"
+  import { fill } from "./format"
+  import { useLanguage, useT } from "./i18n"
   import { icon, InlineLink, pageStack, PageHeader } from "./kit"
   import { useRouter } from "./router.svelte"
   import { can, me, useStore } from "./store.svelte"
@@ -14,8 +15,6 @@
   import { boardPath, taskAddress, taskPath } from "./tasks-paths"
   import TaskSheet from "./tasks-sheet.svelte"
   import { useStageTitle, useTaskText } from "./tasks-strings"
-  import { parts } from "./tasks-table-parts"
-  import TableContent from "./tasks-table-content.svelte"
   import TableTools from "./tasks-table-tools.svelte"
   import TaskViews from "./tasks-views.svelte"
 
@@ -23,6 +22,7 @@
   const store = useStore()
   const router = useRouter()
   const t = useT()
+  const language = useLanguage()
   const taskText = useTaskText()
   const stage = useStageTitle()
   const todoFilters = ["status", "board", "due"] as const
@@ -41,6 +41,15 @@
   let rows = $derived(mine ? store.state.tasks.filter((task) => !!member && task.assigneeIds.includes(member.id)) : store.state.tasks)
   let board = $derived(detail ? store.state.boards.find((item) => item.id === detail.boardId) : store.state.boards[0])
   let filters = $derived(Object.fromEntries(todoFilters.map((key) => [key, query.get(key)?.split(",").filter(Boolean) ?? []])))
+  let columnLabels: DataTableColumnLabels | undefined = $derived(language() === "en" ? undefined : {
+    trigger: (column, direction) => fill(t("{column}, {sort}. Column options"), {
+      column,
+      sort: t(direction === "ascending" ? "Sorted ascending" : direction === "descending" ? "Sorted descending" : "Not sorted"),
+    }),
+    ascending: t("Asc"),
+    descending: t("Desc"),
+    hide: t("Hide"),
+  })
   let columns: DataTableColumnDef<Task>[] = $derived([
     ...(writable ? [{
       id: "complete", header: taskText("Done"), hideable: false, sortable: false,
@@ -114,11 +123,7 @@
     onPageChange={(next) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })}
     defaultPageSize={12} {pageSizes}>
     <TableTools toolbar {mine} toggleMine={() => router.setQuery({ assignee: mine ? null : "me", page: null })} />
-    <parts.Content class="overflow-hidden rounded-[var(--data-table-radius,14px)] bg-[var(--data-table-surface,var(--card))] shadow-[0_0_0_1px_var(--data-table-border,rgb(0_0_0/0.07)),0_1px_2px_rgb(0_0_0/0.04)] dark:shadow-[0_0_0_1px_var(--data-table-border,rgb(255_255_255/0.08))] [--table-height:var(--data-table-row-height,2.75rem)] [--table-accent:var(--data-table-accent,var(--foreground))] @max-[40rem]/data-table:[&_[data-slot=table-container]]:[mask-image:none]">
-      {#snippet children(state)}
-        <TableContent {state} emptyTitle={taskText("No tasks match")} emptyDescription={taskText("Clear a filter or search for another task.")} />
-      {/snippet}
-    </parts.Content>
+    <DataTableContent {columnLabels} emptyTitle={taskText("No tasks match")} emptyDescription={taskText("Clear a filter or search for another task.")} />
     <TableTools />
   </DataTable>
   {#if creating && board}<TaskSheet {board} onClose={() => (creating = false)} />{/if}
