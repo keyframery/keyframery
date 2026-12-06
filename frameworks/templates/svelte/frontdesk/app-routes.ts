@@ -13,6 +13,7 @@ import { placeholder, records } from "./placeholder"
 import { projectsRoutes } from "./projects-routes"
 import { rolesRoutes } from "./roles-routes"
 import { page, type RouteDef } from "./router.svelte"
+import { subscriptionsRoutes } from "./subscriptions-routes"
 import { tasksRoutes } from "./tasks-routes"
 import { ticketsRoutes } from "./tickets-routes"
 
@@ -35,7 +36,6 @@ export const invoicesRoutes: RouteDef[] = [
   placeholder(invoicesPath, "Invoices", { permission: "billing:read" }),
   placeholder(`${invoicesPath}/:id`, "Invoice", { permission: "billing:read", crumbs: () => [{ label: "Invoices", to: invoicesPath }, { label: "Invoice" }] }),
 ]
-export const subscriptionsRoutes: RouteDef[] = records("/billing/subscriptions", "Subscriptions", "Subscription", "billing:read")
 
 const usersPath = "/team/users"
 export const usersRoutes: RouteDef[] = [
