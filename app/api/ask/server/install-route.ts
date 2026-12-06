@@ -10,4 +10,5 @@ const model: LanguageModel | undefined = undefined
 
 // Before going live, authenticate this endpoint and authorise every write on your server for the
 // signed-in user, including Undo if backed by your API. Ask's approvals let the user review changes.
+// The download includes the default template for this route.
 export const { GET, POST } = createAskHandlers(model)

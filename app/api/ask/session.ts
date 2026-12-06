@@ -2,6 +2,7 @@ import { createHmac, randomBytes } from "node:crypto"
 import { z } from "zod"
 
 import { readSignedPayload, signPayload } from "./server/continuation"
+import type { AskTemplate } from "./server/contract"
 
 const DEV_SITE_KEY = "1x00000000000000000000AA"
 const DEV_SECRET_KEY = "1x0000000000000000000000000000000AA"
@@ -47,7 +48,7 @@ export function askConfig() {
 }
 
 type Config = NonNullable<ReturnType<typeof askConfig>>
-type Purpose = "session" | "continuation"
+type Purpose = "session" | "continuation" | AskTemplate["taskPurpose"]
 
 export function sign(config: Config, purpose: Purpose, value: unknown) {
   return signPayload(config.signingKey, purpose, value)

@@ -79,7 +79,7 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
       <AskSlot endpoint={askEndpoint}>
         <PageErrorBoundary resetKey={router.path}>{page}</PageErrorBoundary>
       </AskSlot>
-      <ToastRegion toaster={toaster} side="bottom" className="max-w-[calc(100vw-24px)]" />
+      <ToastRegion toaster={toaster} side="bottom" className="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!" />
     </Direction>
   )
 }

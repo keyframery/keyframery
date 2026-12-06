@@ -1,9 +1,8 @@
 import { agentTools } from "@ui-sdk/core/agent"
 import { convertToModelMessages, jsonSchema, tool, type JSONSchema7, type ModelMessage, type UIMessage } from "ai"
 
-import { ASK_MAX_MESSAGE_LENGTH, type AskMetadata } from "@/templates/backroom/ask-contract"
-
-import { guardAnswer, MAX_HISTORY, MAX_PROMPT_BYTES, MAX_REQUEST_BYTES, SYSTEM } from "./policy"
+import type { AskMetadata, AskTemplate } from "./contract"
+import { guardAnswer, MAX_HISTORY, MAX_PROMPT_BYTES, MAX_REQUEST_BYTES } from "./policy"
 
 export const cacheControl: NonNullable<ModelMessage["providerOptions"]> = { anthropic: { cacheControl: { type: "ephemeral" } } }
 export const tools = Object.fromEntries(agentTools.map(({ name, description, inputSchema }) => [
@@ -43,13 +42,13 @@ function isAssistantPart(value: unknown): value is TextPart | ToolPart | { type:
     (value.errorText === undefined || typeof value.errorText === "string" && value.errorText.length <= 1000)
 }
 
-function isMessage(value: unknown): value is Message {
+function isMessage(value: unknown, messageLength: number): value is Message {
   if (!isObject(value) || typeof value.id !== "string" || !value.id || value.id.length > 128 || !Array.isArray(value.parts)) return false
   if (value.metadata !== undefined && (!isObject(value.metadata) ||
       (value.metadata.continuation !== undefined && (typeof value.metadata.continuation !== "string" || value.metadata.continuation.length > 1024)))) return false
   if (value.role === "assistant") return value.parts.length <= 128 && value.parts.every(isAssistantPart)
   return value.role === "user" && value.parts.length > 0 && value.parts.length <= 4 &&
-    value.parts.every(isTextPart) && value.parts.reduce((length, part) => length + part.text.length, 0) <= ASK_MAX_MESSAGE_LENGTH
+    value.parts.every(isTextPart) && value.parts.reduce((length, part) => length + part.text.length, 0) <= messageLength
 }
 
 export async function readBody(request: Request, signal: AbortSignal): Promise<unknown> {
@@ -80,12 +79,17 @@ export async function readBody(request: Request, signal: AbortSignal): Promise<u
   }
 }
 
-export function readChat(body: unknown) {
+export function requestedTemplate(body: unknown) {
+  return isObject(body) ? body.template : undefined
+}
+
+export function readChat(body: unknown, template: AskTemplate) {
   if (!isObject(body) || !Array.isArray(body.messages)) return
+  if (body.template !== undefined && body.template !== template.id) return
   const { context } = body
   if (context !== undefined && (typeof context !== "string" || context.length > 768)) return
   const entries = body.messages.slice(-MAX_HISTORY)
-  if (!entries.length || !entries.every(isMessage)) return
+  if (!entries.length || !entries.every((entry): entry is Message => isMessage(entry, template.messageLength))) return
 
   const last = entries.at(-1)!
   const lastUser = entries.findLast((entry) => entry.role === "user")
@@ -96,18 +100,19 @@ export function readChat(body: unknown) {
   if (followUp && !last.parts.some((part) => "state" in part && part.state.startsWith("output-"))) return
 
   return {
-    entries, lastUser, userText, context, followUp,
+    entries, lastUser, userText, context, followUp, template,
     continuation: followUp ? last.metadata?.continuation : undefined,
   }
 }
 
 type Chat = NonNullable<ReturnType<typeof readChat>>
-const FIXED_BYTES = Buffer.byteLength(JSON.stringify({ system: SYSTEM, tools: agentTools })) + 1800
 const omittedOutput = { notice: "An older view was omitted. Refresh the page state if needed." }
 
 /** Keep the latest tool observations and the earlier requests/answers within the prompt byte ceiling. */
 export async function modelInput(input: Chat) {
-  let space = MAX_PROMPT_BYTES - FIXED_BYTES - 8000
+  const { systemPrompt, refusal } = input.template
+  const fixedBytes = Buffer.byteLength(JSON.stringify({ system: systemPrompt, tools: agentTools })) + 1800
+  let space = MAX_PROMPT_BYTES - fixedBytes - 8000
   const originals: UIMessage<AskMetadata>[] = []
   const prepared: UIMessage[] = []
   for (const message of input.entries.toReversed()) {
@@ -125,7 +130,7 @@ export async function modelInput(input: Chat) {
     const parts: UIMessage["parts"] = []
     for (const part of message.parts.toReversed()) {
       if (part.type === "text") {
-        const text = guardAnswer(part.text)
+        const text = guardAnswer(part.text, refusal)
         if (text) parts.unshift({ type: "text", text })
       } else if (current && part.type === "step-start") {
         parts.unshift({ type: "step-start" })
@@ -152,7 +157,7 @@ export async function modelInput(input: Chat) {
   // Cache completed chat turns between tasks and the growing tool transcript within a task.
   if (latestUser > 0) modelMessages[latestUser - 1].providerOptions = cacheControl
   if (input.followUp) modelMessages[modelMessages.length - 1].providerOptions = cacheControl
-  const inputBytes = Buffer.byteLength(JSON.stringify(modelMessages)) + FIXED_BYTES
+  const inputBytes = Buffer.byteLength(JSON.stringify(modelMessages)) + fixedBytes
   if (inputBytes > MAX_PROMPT_BYTES) return
-  return { modelMessages, originals, inputBytes }
+  return { modelMessages, originals, inputBytes, systemPrompt, refusal }
 }

@@ -2,7 +2,16 @@
 
 import type { ReactNode } from "react"
 
-/** Stage 2C supplies its provider and launcher here. Mounted inside the store, router and direction. */
-export function AskSlot({ children }: { endpoint: string | null; children: ReactNode }) {
-  return children
+import { AskProvider } from "./ask"
+import { AskWidget } from "./ask-panel"
+import { AskPointer } from "./ask-pointer"
+
+export function AskSlot({ endpoint, children }: { endpoint: string | null; children: ReactNode }) {
+  return (
+    <AskProvider endpoint={endpoint}>
+      {children}
+      <AskWidget />
+      <AskPointer />
+    </AskProvider>
+  )
 }

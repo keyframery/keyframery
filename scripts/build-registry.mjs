@@ -195,11 +195,15 @@ for (const slug of templateSlugs) {
   const templateDir = path.join(templatesDir, slug)
   const sources = fs.readdirSync(templateDir)
   const serverDir = path.join(root, "app/api/ask/server")
-  if (slug === "backroom") sources.push(...fs.readdirSync(serverDir).map((file) => `server/${file}`))
+  if (fs.existsSync(path.join(serverDir, "templates", `${slug}.ts`))) {
+    const shared = fs.readdirSync(serverDir, { withFileTypes: true }).filter((entry) => entry.isFile())
+    sources.push(...shared.map(({ name }) => `server/${name}`), `server/templates/${slug}.ts`)
+  }
   for (const file of sources.sort()) {
     if (!/\.(tsx|ts|css)$/.test(file)) continue
     const server = file.startsWith("server/")
-    const code = fs.readFileSync(server ? path.join(serverDir, path.basename(file)) : path.join(templateDir, file), "utf8")
+    const name = server ? file.slice("server/".length) : file
+    const code = fs.readFileSync(path.join(server ? serverDir : templateDir, name), "utf8")
     if (!file.endsWith(".css")) {
       npmDeps(code).forEach((d) => deps.add(d))
       localDeps(code, slug).forEach((d) => reg.add(`@keyframery/${d}`))
@@ -207,9 +211,11 @@ for (const slug of templateSlugs) {
     const rewritten = rewrite(code)
     if (server) {
       // Keep the Node modules with the route so client-only Vite projects skip them together.
-      const name = path.basename(file)
       const target = `app/api/ask/${name === "install-route.ts" ? "route.ts" : name}`
-      addFile(target, rewritten.replaceAll('from "@/templates/backroom/', 'from "@/components/backroom/'), target)
+      const installed = name === "default-template.ts"
+        ? rewritten.replace('"./templates/backroom"', `"./templates/${slug}"`)
+        : rewritten
+      addFile(`templates/${slug}/${target}`, installed.replaceAll(`from "@/templates/${slug}/`, `from "@/components/${slug}/`), target)
     } else {
       // The photos stay on keyframery.com until a project swaps in its own. A path can open with any
       // quote: data.ts builds each print's photo in a template string.

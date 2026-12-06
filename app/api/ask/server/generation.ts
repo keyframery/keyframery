@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto"
 import { createUIMessageStreamResponse, stepCountIs, streamText, type LanguageModel, type LanguageModelUsage, type UIMessageChunk } from "ai"
 
-import type { AskMetadata, AskUsage } from "@/templates/backroom/ask-contract"
+import type { AskMetadata, AskUsage } from "./contract"
 import { cacheControl, toolOrder, tools, type modelInput } from "./messages"
-import { guardTextStream, MAX_OUTPUT_TOKENS, SYSTEM } from "./policy"
+import { guardTextStream, MAX_OUTPUT_TOKENS } from "./policy"
 
 const unavailable = "Live Ask is unavailable right now."
 
@@ -81,7 +81,7 @@ export function generateAsk({
 }) {
   const stream = retryGeneration((attempt) => streamText({
     model,
-    system: { role: "system", content: SYSTEM, providerOptions: cacheControl },
+    system: { role: "system", content: input.systemPrompt, providerOptions: cacheControl },
     messages: input.modelMessages,
     tools,
     toolOrder,
@@ -90,7 +90,7 @@ export function generateAsk({
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 0,
     abortSignal: signal,
-    experimental_transform: guardTextStream<typeof tools>,
+    experimental_transform: () => guardTextStream<typeof tools>(input.refusal),
     onError: () => {}, // Provider errors can include credentials.
     onFinish({ totalUsage, finishReason }) {
       const usage = usageOf(totalUsage)

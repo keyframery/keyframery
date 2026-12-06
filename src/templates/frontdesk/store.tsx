@@ -121,6 +121,13 @@ export { storeToaster as toaster }
 export type Action = { type: string; id?: string; collection?: Collection }
 export type StoreCheckpoint = { state: State; edits: number }
 export type StoreWrite = { action: Action; state: State; confirmation?: string }
+
+export function sameRestoreScope(before: State, current: State) {
+  const sessionId = (state: State) => state.account.sessions.find((session) => session.current)?.id
+  return before.workspace === current.workspace && before.session?.memberId === current.session?.memberId &&
+    before.session?.locked === current.session?.locked && sessionId(before) === sessionId(current) &&
+    before.viewAs === current.viewAs && me(before)?.role === me(current)?.role
+}
 type Apply = (action: Action, update: (state: State) => State, permission?: Permission) => void
 
 const nowIso = () => seed.iso(Math.max(Date.now(), seed.NOW))
@@ -1039,7 +1046,7 @@ type Store = {
   state: State
   actions: Actions
   checkpoint(): StoreCheckpoint
-  restore(checkpoint: StoreCheckpoint): void
+  restore(checkpoint: StoreCheckpoint, expected?: StoreCheckpoint): void
   editedSince(checkpoint: StoreCheckpoint): boolean
   subscribeAskWrites(listener: (write: StoreWrite) => void): () => void
 }
@@ -1074,11 +1081,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const actions = useActions(apply, get)
   const checkpoint = React.useCallback(() => latest.current, [])
   const editedSince = React.useCallback((checkpoint: StoreCheckpoint) => checkpoint.edits !== latest.current.edits, [])
-  const restore = React.useCallback((checkpoint: StoreCheckpoint) => {
-    if (editedSince(checkpoint)) throw new Error(t(get().appearance.language, "The workspace changed after this task."))
+  const restore = React.useCallback((checkpoint: StoreCheckpoint, expected = checkpoint) => {
+    if (editedSince(expected) || !sameRestoreScope(checkpoint.state, get())) {
+      throw new Error(t(get().appearance.language, "The workspace changed after this task."))
+    }
     apply({ type: "store/restore" }, (state) => ({
       ...checkpoint.state, appearance: state.appearance, session: state.session, lastMemberId: state.lastMemberId,
-      workspace: state.workspace, viewAs: state.viewAs,
+      workspace: state.workspace, viewAs: state.viewAs, period: state.period,
     }))
   }, [apply, editedSince, get])
   const subscribeAskWrites = React.useCallback((listener: (write: StoreWrite) => void) => {
