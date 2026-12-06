@@ -7,6 +7,7 @@ import { crmDealsRoutes } from "./crm-deals-routes"
 import FilesDashboard from "./dashboard-files.svelte"
 import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
+import { dealWizardRoutes } from "./deal-wizard-routes"
 import { faqRoutes } from "./faq-routes"
 import { filesRoutes } from "./files-routes"
 import { helpCenterRoutes } from "./help-center-routes"
@@ -55,7 +56,7 @@ export const pricingRoutes: RouteDef[] = [
   placeholder("/checkout", "Checkout", { permission: "billing:write" }),
 ]
 export const wizardsRoutes: RouteDef[] = [
-  placeholder("/wizards/deal", "Create deal", { permission: "crm:write", crumbs: () => [{ label: "Deals", to: "/crm/deals" }, { label: "Create deal" }] }),
+  ...dealWizardRoutes,
   placeholder("/wizards/onboarding", "Onboarding", { permission: "settings:write" }),
 ]
 export const profilesRoutes: RouteDef[] = [
