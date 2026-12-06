@@ -29,6 +29,7 @@ function overviewData(state: State, period: Period) {
       amount: sum(rows, (deal) => deal.value),
       open: sum(rows.filter((deal) => stages.get(deal.stageId) === "open"), (deal) => deal.value),
       won: sum(rows.filter((deal) => stages.get(deal.stageId) === "won"), (deal) => deal.value),
+      lost: sum(rows.filter((deal) => stages.get(deal.stageId) === "lost"), (deal) => deal.value),
     }
   })
   const activeSubscriptions = state.subscriptions.filter(({ status }) => status === "active")
@@ -43,19 +44,24 @@ function overviewData(state: State, period: Period) {
   const tickets = state.tickets.filter((ticket) => ticket.status === "open" || ticket.status === "pending")
     .sort((a, b) => a.slaDueAt.localeCompare(b.slaDueAt))
   const openTasks = tasks.filter((task) => task.status !== "done")
+  const taskBuckets = [0, 0, 0, 0]
+  for (const task of openTasks) {
+    const due = task.dueAt ? Date.parse(task.dueAt) : Infinity
+    const bucket = due < TODAY ? 0 : due < TODAY + DAY ? 1 : due < TODAY + 8 * DAY ? 2 : 3
+    taskBuckets[bucket] += 1
+  }
   const daily = Array.from({ length: period }, (_, i) => {
     const day = current[0] + i * DAY
     const bounds: [number, number] = [day, day + DAY]
     return {
       day,
-      tasksDue: openTasks.filter((task) => inRange(task.dueAt, bounds)).length,
       ticketsOpened: state.tickets.filter((ticket) => inRange(ticket.createdAt, bounds)).length,
     }
   })
   return {
     deals, before, buckets, daily, history, tasks, meetings, tickets, activeSubscriptions, mrr,
     pipeline: sum(deals, ({ value }) => value),
-    remaining: openTasks.length,
+    remaining: openTasks.length, taskBuckets,
   }
 }
 
@@ -105,7 +111,10 @@ export function OverviewDashboard({ period }: { period: Period }) {
   })
   if (tasks) stats.push({
     label: t("My open tasks"), value: data.remaining, format: format.number, icon: ListChecks, comparison: t("Assigned to you"),
-    series: { label: t("Open tasks due per day"), labels: days, data: data.daily.map(({ tasksDue }) => tasksDue) },
+    series: {
+      type: "bar", label: t("Open tasks by due date"),
+      labels: [t("Overdue"), t("Today"), t("Next 7 days"), t("Later or undated")], data: data.taskBuckets,
+    },
   })
   if (support) stats.push({
     label: t("Open tickets"), value: data.tickets.length, format: format.number, icon: Ticket, comparison: t("Open and pending"),
@@ -127,8 +136,13 @@ export function OverviewDashboard({ period }: { period: Period }) {
               title={t("New deal value")}
               type="bar"
               stacked
-              data={data.buckets.map((bucket, i) => ({ period: stages[i], open: bucket.open, won: bucket.won }))}
-              config={{ open: { label: t("Open"), color: "var(--chart-2)" }, won: { label: t("Won"), color: "var(--chart-1)" } }}
+              className="[--chart-height:14rem] sm:[--chart-height:16.75rem]"
+              data={data.buckets.map((bucket, i) => ({ period: stages[i], open: bucket.open, won: bucket.won, lost: bucket.lost }))}
+              config={{
+                open: { label: t("Open"), color: "color-mix(in oklab, var(--chart-1) 46%, var(--card))" },
+                won: { label: t("Won"), color: "var(--chart-1)" },
+                lost: { label: t("Lost"), color: "var(--chart-4)" },
+              }}
               formatValue={format.money}
               formatTick={format.compactMoney}
             />
@@ -149,7 +163,7 @@ export function OverviewDashboard({ period }: { period: Period }) {
                 config={{ mrr: { label: t("Monthly recurring revenue"), color: "var(--chart-1)" } }}
                 formatValue={format.money}
                 formatTick={format.compactMoney}
-                className="[--chart-height:11.75rem]"
+                className="[--chart-height:12.5rem] sm:[--chart-height:14.25rem]"
               /> : <NoRecords>{t("No data in this period.")}</NoRecords>}
             </div>
           </Panel>

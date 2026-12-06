@@ -2,7 +2,8 @@
 
 import { Activity, BanknoteArrowUp, CalendarDays, ChartNoAxesCombined, FileText, Phone, Trophy } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
+import { ChartBar } from "@/components/primitives/chart"
+import { ChartCursor, ChartGrid, ChartMarks, ChartPlot, ChartTooltip, ChartXAxis, ChartYAxis } from "@/components/ui/chart"
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 
 import { TODAY } from "./data"
@@ -102,14 +103,39 @@ export function SalesDashboard({ period }: { period: Period }) {
             title={t("Deals by stage")}
             type="bar"
             orientation="horizontal"
+            className="[--chart-height:12.5rem] sm:[--chart-height:15rem]"
+            categoryGap={0.44}
             data={data.stages.map((stage) => ({ period: translate(state.appearance.language, stage.name), total: stage.total }))}
             config={{ total: { label: t("Open value"), color: "var(--chart-1)" } }}
             formatValue={format.money}
+            formatCategory={(label, index) => {
+              const stage = data.stages[index]
+              return stage ? `${label} · ${format.number(stage.deals)}` : label
+            }}
             formatTick={format.compactMoney}
-          />
-          <ul aria-label={t("Deal counts by stage")} className="mt-3 flex flex-wrap gap-1.5">
-            {data.stages.map((stage) => <li key={stage.id}><Badge variant="outline">{translate(state.appearance.language, stage.name)} <span className="tabular-nums">{format.number(stage.deals)}</span></Badge></li>)}
-          </ul>
+          >
+            <ChartYAxis />
+            <ChartPlot className="me-12 sm:me-16">
+              <ChartGrid />
+              <ChartCursor />
+              <ChartMarks>
+                {(chart) => chart.barKeys.map((key, index) => {
+                  const stage = data.stages[index]
+                  if (!stage) return null
+                  return (
+                    <ChartBar key={key} value={key} className="bg-[color:var(--fd-stage-color)]!"
+                      style={{ "--fd-stage-color": `color-mix(in oklab, var(--chart-1) ${55 + index * 15}%, var(--card))` } as React.CSSProperties}>
+                      <bdi aria-hidden className="absolute start-full top-1/2 ms-2 -translate-y-1/2 whitespace-nowrap text-xs font-medium tabular-nums">
+                        {format.compactMoney(stage.total)}
+                      </bdi>
+                    </ChartBar>
+                  )
+                })}
+              </ChartMarks>
+              <ChartTooltip />
+            </ChartPlot>
+            <ChartXAxis className="me-12 sm:me-16" />
+          </SeriesChart>
         </Panel>
         <Panel title={t("Sales leaderboard")} description={t("Booked revenue by owner in this period")}>
           {data.leaders.length ? (

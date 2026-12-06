@@ -63,7 +63,7 @@ export type Metric = {
   delta?: number | null
   comparison?: string
   downIsGood?: boolean
-  series?: { data: number[]; labels: string[]; label?: string }
+  series?: { data: number[]; labels: string[]; label?: string; type?: "area" | "bar" }
 }
 
 export function Metrics({ label, items }: { label: string; items: Metric[] }) {
@@ -88,7 +88,7 @@ export function Metrics({ label, items }: { label: string; items: Metric[] }) {
           {item.comparison && <StatComparison className="whitespace-normal">{item.comparison}</StatComparison>}
           {item.series && (
             <StatChart>
-              <Sparkline type="area" data={item.series.data} labels={item.series.labels} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} />
+              <Sparkline type={item.series.type ?? "area"} data={item.series.data} labels={item.series.labels} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} />
             </StatChart>
           )}
         </Stat>
