@@ -6,12 +6,13 @@ import { useEffect, useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Chart, type ChartConfig } from "@/components/ui/chart"
+import type { ChartConfig } from "@/components/ui/chart"
 import { Progress, ProgressIndicator, ProgressTrack } from "@/components/ui/progress"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Roll, Stat, StatComparison, StatGroup, StatIcon, StatLabel, StatValue } from "@/components/ui/stat"
 
 import { DAY, NOW, type Language, type Ticket } from "./data"
+import { SeriesChart } from "./dashboard-widgets"
 import { count, day, localeForLanguage, when } from "./format"
 import { icon, InlineLink, pageStack, PageHeader } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -144,8 +145,8 @@ function SupportDashboard() {
             <CardDescription>{t("Opened and resolved in the last {days} days", { days: integer(period) })}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Chart
-              aria-label={t("Tickets opened and resolved over time")}
+            <SeriesChart
+              title={t("Tickets opened and resolved over time")}
               dir="ltr"
               type="bar"
               data={data.volume}
@@ -175,7 +176,7 @@ function SupportDashboard() {
                     <span className="ms-auto tabular-nums">{integer(total)}</span>
                     <span className="min-w-9 text-end text-xs text-muted-foreground tabular-nums">{percent(share)}</span>
                   </div>
-                  <Progress aria-label={t("{channel} share of opened tickets", { channel: t(name) })} value={share * 100} className="[--progress-fill:var(--chart-1)]">
+                  <Progress aria-label={t("{channel} share of opened tickets", { channel: t(name) })} value={share * 100} locale={localeForLanguage(language)} className="[--progress-fill:var(--chart-1)]">
                     <ProgressTrack><ProgressIndicator /></ProgressTrack>
                   </Progress>
                   <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">

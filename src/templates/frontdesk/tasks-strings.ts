@@ -1,4 +1,5 @@
 import { useLanguage } from "./i18n"
+import { count } from "./format"
 
 const messages = {
   "New task": ["Nueva tarea", "مهمة جديدة"],
@@ -33,6 +34,11 @@ const messages = {
   "High": ["Alta", "عالية"],
   "Urgent": ["Urgente", "عاجلة"],
   "Stage": ["Etapa", "المرحلة"],
+  "Move {task}": ["Mover {task}", "نقل {task}"],
+  "Cards in {stage}": ["Tarjetas en {stage}", "بطاقات مرحلة {stage}"],
+  "{count} card": ["{count} tarjeta", "بطاقة واحدة"],
+  "{count} cards": ["{count} tarjetas", "عدد البطاقات: {count}"],
+  "{cards}, limit {limit}": ["{cards}, límite de {limit}", "{cards}، الحد الأقصى {limit}"],
   "Backlog": ["Pendientes", "قائمة الانتظار"],
   "To do": ["Por hacer", "للإنجاز"],
   "In progress": ["En curso", "قيد التنفيذ"],
@@ -42,8 +48,10 @@ const messages = {
   "No task boards yet": ["Todavía no hay tableros", "لا توجد لوحات مهام بعد"],
   "Use the task grip to move a card. Press Space to pick up a card, use the arrow keys to move it, and press Space to drop.": ["Usa el asa de la tarea para moverla. Pulsa Espacio para tomar una tarjeta, muévela con las flechas y pulsa Espacio para soltarla.", "استخدم مقبض المهمة لنقل البطاقة. اضغط مسافة لالتقاط البطاقة، ثم انقلها بمفاتيح الأسهم، واضغط مسافة لإفلاتها."],
   "{done} of {total} checklist items complete": ["{done} de {total} elementos completados", "اكتمل {done} من {total} من عناصر قائمة التحقق"],
-  "{count} comments": ["{count} comentarios", "{count} تعليقات"],
-  "{count} attachments": ["{count} adjuntos", "{count} مرفقات"],
+  "{count} comment": ["{count} comentario", "تعليق واحد"],
+  "{count} comments": ["{count} comentarios", "عدد التعليقات: {count}"],
+  "{count} attachment": ["{count} adjunto", "مرفق واحد"],
+  "{count} attachments": ["{count} adjuntos", "عدد المرفقات: {count}"],
   "Complete {task}": ["Completar {task}", "إكمال {task}"],
   "Reopen {task}": ["Reabrir {task}", "إعادة فتح {task}"],
   "Overdue": ["Vencida", "متأخرة"],
@@ -86,7 +94,10 @@ export function useTaskText() {
   const language = useLanguage()
   return (key: TaskMessage, values?: Record<string, string | number>) => {
     const text: string = language === "en" ? key : messages[key][language === "es" ? 0 : 1]
-    return values ? text.replace(/\{(\w+)\}/g, (match, name: string) => name in values ? String(values[name]) : match) : text
+    return values ? text.replace(/\{(\w+)\}/g, (match, name: string) => {
+      const value = values[name]
+      return typeof value === "number" ? count(value, language) : value ?? match
+    }) : text
   }
 }
 

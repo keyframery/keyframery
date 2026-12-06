@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 import { currentAgentSource } from "./agent"
 import { auth, checkPassword, checkSecondFactor, DEMO_CODE, DEMO_MODE, DEMO_PASSWORD, isEmail, passwordRules } from "./auth-service"
 import { demoMember } from "./data"
+import { count, fill } from "./format"
 import { DayViewShot } from "./front-shots"
 import { useT } from "./i18n"
 import { icon, LabelledField, linkLook, PersonAvatar, WorkspaceMark } from "./kit"
@@ -74,7 +75,7 @@ export function AuthFrame({ title, description, children, footer, layouts = fals
           {children}
           {footer && <div className="text-[13px] text-muted-foreground">{footer}</div>}
         </div>
-        <p className="text-[12px] text-muted-foreground"><bdi dir="ltr">© 2026 {state.settings.legalName}</bdi></p>
+        <p className="text-[12px] text-muted-foreground"><bdi dir="ltr">{fill(t("© 2026 {company}"), { company: state.settings.legalName })}</bdi></p>
       </main>
       {split && <SchedulePreview />}
     </div>
@@ -348,7 +349,7 @@ function CodePage({ kind }: { kind: "two-step" | "verify-email" }) {
             toaster.success(t("A new code is on its way"), { description: t("Use the sample code on this screen.") })
           }}
         >
-          {resendIn > 0 ? t("Resend in {seconds}s").replace("{seconds}", String(resendIn)) : t("Resend code")}
+          {resendIn > 0 ? fill(t("Resend in {seconds}s"), { seconds: count(resendIn, t.language) }) : t("Resend code")}
         </Button>
       </div>
     </AuthFrame>

@@ -5,7 +5,8 @@ import { Activity, Eye, MousePointer2, UserRoundPlus } from "lucide-react"
 import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "@/components/ui/meter"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
-import { summarizeTraffic } from "./data"
+import { summarizeTraffic, type Language } from "./data"
+import { analyticsDimensionStrings } from "./dashboard-strings"
 import { change, dashboardGrid, dashboardStack, Metrics, MixChart, NoRecords, Panel, RankedList, type ReportRow, SeriesChart, share, sum, useDashboardFormat } from "./dashboard-widgets"
 import { useT } from "./i18n"
 import { inRange, type Period, range, type State, useStore } from "./store"
@@ -24,6 +25,11 @@ const DIMENSIONS = [
   { key: "devices", label: "Devices" },
   { key: "countries", label: "Countries" },
 ] as const
+
+function dimensionLabel(label: string, language: Language) {
+  if (language === "en" || !Object.hasOwn(analyticsDimensionStrings, label)) return label
+  return analyticsDimensionStrings[label as keyof typeof analyticsDimensionStrings][language === "es" ? 0 : 1]
+}
 
 function analyticsData(state: State, period: Period) {
   const lookback = range(period)
@@ -111,7 +117,7 @@ export function AnalyticsDashboard({ period }: { period: Period }) {
               const value = totals[key]
               return (
                 <li key={key}>
-                  <Meter value={value} max={Math.max(1, totals.visitors, value)} aria-label={t(label)} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+                  <Meter value={value} max={Math.max(1, totals.visitors, value)} aria-label={t(label)} locale={format.locale} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
                     <MeterLabel className="text-[13px] font-medium"><span aria-hidden className="me-2 text-muted-foreground">{format.number(i + 1)}</span>{t(label)}</MeterLabel>
                     <span className="flex items-baseline gap-2 text-[12px] tabular-nums">
                       <bdi className="text-muted-foreground">{format.number(value)}</bdi>
@@ -127,11 +133,14 @@ export function AnalyticsDashboard({ period }: { period: Period }) {
       </div>
       <Retention rows={data.cohorts} />
       <div className="grid gap-[var(--fd-gap)] lg:grid-cols-2">
-        {data.dimensions.map(({ key, label, rows }) => (
-          <Panel key={key} title={t(label)} description={t(key === "pages" ? "Page views in this period" : "Visits in this period")}>
-            {key === "devices" ? <MixChart title={t(label)} items={rows} /> : <RankedList items={rows} total={sum(rows, (row) => row.value)} />}
-          </Panel>
-        ))}
+        {data.dimensions.map(({ key, label, rows }) => {
+          const items = rows.map((row) => ({ ...row, label: dimensionLabel(row.label, t.language) }))
+          return (
+            <Panel key={key} title={t(label)} description={t(key === "pages" ? "Page views in this period" : "Visits in this period")}>
+              {key === "devices" ? <MixChart title={t(label)} items={items} /> : <RankedList items={items} total={sum(items, (row) => row.value)} />}
+            </Panel>
+          )
+        })}
       </div>
     </section>
   )

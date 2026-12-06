@@ -19,7 +19,7 @@ import { NOW, type Ticket } from "./data"
 import { ErrorPage } from "./errors"
 import { count, when } from "./format"
 import { Choice, csvCell, downloadText, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
-import { countKey, duration, usePeopleT, type PeopleMessage, type PeopleT } from "./people-strings"
+import { countKey, duration, peopleTextOrSelf, usePeopleT, type PeopleMessage, type PeopleT } from "./people-strings"
 import { useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore } from "./store"
 import { isTicketActive, ticketNow, ticketSla } from "./ticket-metrics"
@@ -252,7 +252,7 @@ function TicketDetail({ ticket }: { ticket: Ticket }) {
                           <AttachmentMedia><FileImage {...icon} /></AttachmentMedia>
                           <AttachmentContent>
                             <AttachmentTitle>{file.name}</AttachmentTitle>
-                            <AttachmentDescription>{t("{size} KB", { size: Math.ceil(file.size / 1024) })}</AttachmentDescription>
+                            <AttachmentDescription>{t("{size} KB", { size: count(Math.ceil(file.size / 1024), readerLanguage) })}</AttachmentDescription>
                           </AttachmentContent>
                         </Attachment>
                       ))}
@@ -302,7 +302,7 @@ function TicketDetail({ ticket }: { ticket: Ticket }) {
                 {ticket.tags.length > 0 && (
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-muted-foreground">{t("Tags")}</dt>
-                    <dd className="flex flex-wrap justify-end gap-1">{ticket.tags.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}</dd>
+                    <dd className="flex flex-wrap justify-end gap-1">{ticket.tags.map((tag) => <Badge key={tag} variant="secondary">{peopleTextOrSelf(readerLanguage, tag)}</Badge>)}</dd>
                   </div>
                 )}
               </dl>

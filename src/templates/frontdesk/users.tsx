@@ -8,8 +8,9 @@ import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent,
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTableEmpty, DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "@/components/ui/data-table"
+import type { DataTableColumnDef } from "@/components/ui/data-table"
 import { DataTable, DataTableContent, DataTableFooter, DataTableToolbar } from "./table"
+import { DataTableEmpty } from "./table-content"
 import { Input } from "@/components/ui/input"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "@/components/ui/tabs"
@@ -23,6 +24,7 @@ import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonA
 import { canEditMember, canGrantRole, permissionAreas } from "./people-access"
 import { countKey, usePeopleLabel, usePeopleT } from "./people-strings"
 import { linkProps, type RouteDef, useRouter } from "./router"
+import { memberTitle } from "./team-kit"
 import { can, useStore } from "./store"
 
 const usersPath = "/team/users"
@@ -70,7 +72,7 @@ function UsersPage() {
     },
     {
       id: "department", header: t("Department"), searchable: true, hideBelow: "md",
-      cell: (row) => <span className="text-muted-foreground">{row.department || "—"}</span>,
+      cell: (row) => <span className="text-muted-foreground">{row.department ? translate(language, row.department) : "—"}</span>,
     },
     {
       id: "status", header: t("Status"),
@@ -97,7 +99,7 @@ function UsersPage() {
 
   return (
     <div className={pageStack}>
-      <PageHeader title={t("Users")} description={<bdi>{`${t(countKey(rows.length, "1 member", "{count} members"), { count: count(rows.length, readerLanguage) })} · ${t("{count} active in {workspace}", { count: rows.filter((row) => row.status === "active").length, workspace: state.settings.name })}`}</bdi>}
+      <PageHeader title={t("Users")} description={<bdi>{`${t(countKey(rows.length, "1 member", "{count} members"), { count: count(rows.length, readerLanguage) })} · ${t("{count} active in {workspace}", { count: count(rows.filter((row) => row.status === "active").length, readerLanguage), workspace: state.settings.name })}`}</bdi>}
         actions={router.canOpen(`${usersPath}/new`) && (
           <Button variant="primary" render={<a {...linkProps(router, `${usersPath}/new`)} />}>
             <UserPlus {...icon} />{t("Create user")}
@@ -109,14 +111,7 @@ function UsersPage() {
         defaultPageSize={12} pageSizes={[12, 24, 48]}
         className="[--data-table-row-height:var(--fd-row-tall)]"
       >
-        {cards ? (
-          <div className="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-            <DataTableSearch placeholder={t("Search people…")} />
-            <DataTableFilters />
-            <DataTableReset />
-            <div className="ms-auto">{view}</div>
-          </div>
-        ) : <DataTableToolbar searchPlaceholder={t("Search people…")}>{view}</DataTableToolbar>}
+        <DataTableToolbar searchPlaceholder={t("Search people…")} showView={!cards}>{view}</DataTableToolbar>
         {cards ? (
           <TableRows>
             {({ entries }) => entries.length ? (
@@ -133,13 +128,14 @@ function UsersPage() {
 }
 
 function UserCard({ user }: { user: UserRow }) {
+  const language = useLanguage()
   return (
     <Card className="gap-3">
       <CardHeader className="flex min-w-0 items-center gap-3">
         <PersonAvatar person={user} size="lg" />
         <div className="min-w-0">
           <CardTitle render={<h2 />}><InlineLink to={`${usersPath}/${user.id}`} className="text-[15px]">{user.name}</InlineLink></CardTitle>
-          <CardDescription className="truncate">{user.title || user.roleName}</CardDescription>
+          <CardDescription className="truncate">{user.title ? memberTitle(user, language) : user.roleName}</CardDescription>
         </div>
       </CardHeader>
       <CardContent>
@@ -171,7 +167,7 @@ function UserPage({ id }: { id: string }) {
   const account = state.session?.memberId === member.id || can(state, "team:write") ? state.accounts[member.id] : undefined
   const roleName = role && translate(language, role.name)
   const roleLink = role && <InlineLink to={`/team/roles/${role.id}`}>{roleName}</InlineLink>
-  const description = [member.title, member.department].filter(Boolean).join(" · ") || member.email
+  const description = [memberTitle(member, language), member.department && translate(language, member.department)].filter(Boolean).join(" · ") || member.email
   const activity: (SecurityEvent & { to?: string })[] = [
     ...state.feed.filter((entry) => entry.authorId === id && router.canOpen(`/team/feed/${entry.id}`)).map((entry) => ({
       id: entry.id, title: entry.title, detail: entry.body, at: entry.at, to: `/team/feed/${entry.id}`,
@@ -214,7 +210,7 @@ function UserPage({ id }: { id: string }) {
               ]} />
               <ProfileSection title={t("Workspace access")} items={[
                 [t("Role"), roleLink],
-                [t("Department"), member.department],
+                [t("Department"), member.department && translate(language, member.department)],
                 [t("Last active"), member.status !== "invited" && <bdi key="last-active">{when(member.lastActive, readerLanguage)}</bdi>],
               ]} />
             </div>

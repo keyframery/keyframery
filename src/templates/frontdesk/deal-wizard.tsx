@@ -7,17 +7,19 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Combobox, ComboboxContent, ComboboxControl, ComboboxEmpty, ComboboxInput, ComboboxItems, ComboboxList, ComboboxTrigger } from "@/components/ui/combobox"
 import { Input } from "@/components/ui/input"
-import { Stepper, StepperList, StepperPanel } from "@/components/ui/stepper"
+import { Stepper, StepperPanel } from "@/components/ui/stepper"
 import { Textarea } from "@/components/ui/textarea"
 
-import { closeDateError, CrmDatePicker } from "./crm-fields"
-import { fill } from "./crm-strings"
-import { amountMessages, closeDateAt, parseUsd, today } from "./crm-values"
+import { closeDateError } from "./crm-fields"
+import { dealLineName, fill } from "./crm-strings"
+import { amountMessages, asciiDigits, closeDateAt, parseUsd, today } from "./crm-values"
 import { iso, NOW, type DealLine } from "./data"
-import { date, money } from "./format"
-import { useLanguage, useT, type Message } from "./i18n"
+import { FrontdeskDatePicker } from "./date-picker"
+import { count, date, money } from "./format"
+import { translate, useLanguage, useListAnnouncement, useT, type Message } from "./i18n"
 import { Choice, icon, LabelledField, pageStack, PageHeader } from "./kit"
 import { linkProps, useRouter } from "./router"
+import { StepperList } from "./stepper-list"
 import { can, me, newId, useStore } from "./store"
 
 const STEPS = [
@@ -43,6 +45,7 @@ export function CreateDealWizard() {
   const { state, actions } = useStore()
   const router = useRouter()
   const t = useT()
+  const announcement = useListAnnouncement()
   const activeMembers = state.team.filter((person) => person.status === "active")
   const openStages = state.dealStages.filter((stage) => stage.kind === "open")
 
@@ -61,7 +64,8 @@ export function CreateDealWizard() {
   const [lines, setLines] = React.useState<DealLine[]>([])
   const [quote, setQuote] = React.useState("")
   const [planId, setPlanId] = React.useState(state.plans[0]?.id ?? "")
-  const [quantity, setQuantity] = React.useState("1")
+  const [quantity, setQuantity] = React.useState<string | null>(null)
+  const quantityText = quantity ?? count(1, readerLanguage)
   const [errors, setErrors] = React.useState<Errors>({})
   const form = React.useRef<HTMLFormElement>(null)
   const headings = React.useRef<Partial<Record<Step, HTMLHeadingElement | null>>>({})
@@ -82,7 +86,7 @@ export function CreateDealWizard() {
   const owner = activeMembers.find((person) => person.id === details.ownerId)
   const stage = openStages.find((record) => record.id === details.stageId)
   const plan = state.plans.find((record) => record.id === planId)
-  const quoted = parseUsd(quote)
+  const quoted = parseUsd(quote, readerLanguage)
   const value = lines.length ? lines.reduce((total, line) => total + line.price * line.quantity, 0) : quoted.cents ?? 0
   const priced = Number.isSafeInteger(value) && value > 0
   const index = STEPS.findIndex((entry) => entry.value === step)
@@ -101,7 +105,7 @@ export function CreateDealWizard() {
       if (!stage) next.stageId = t("Choose an open stage.")
       // The picker preserves its last committed value while the user corrects invalid text.
       const dateInput = step === "details" ? form.current?.querySelector<HTMLInputElement>("[data-close-date] input") : null
-      const dateError = closeDateError(details.closeDate, dateInput)
+      const dateError = closeDateError(details.closeDate, dateInput, readerLanguage)
       if (dateError) next.closeDate = t(dateError)
     }
     if (at === "items" && !priced) {
@@ -128,21 +132,22 @@ export function CreateDealWizard() {
 
   function addPlan() {
     if (!plan) return
-    const count = Number(quantity)
-    if (!/^\d+$/.test(quantity.trim()) || !Number.isSafeInteger(count) || count < 1) {
+    const digits = asciiDigits(quantityText.trim())
+    const quantityCount = Number(digits)
+    if (!/^\d+$/.test(digits) || !Number.isSafeInteger(quantityCount) || quantityCount < 1) {
       setErrors((previous) => ({ ...previous, quantity: t("Enter a whole quantity greater than zero.") }))
       return
     }
     const existing = lines.find((line) => line.planId === plan.id)
-    const added = count * (existing?.price ?? plan.yearlyPrice)
+    const added = quantityCount * (existing?.price ?? plan.yearlyPrice)
     if (!Number.isSafeInteger(added + (lines.length ? value : 0))) {
       setErrors((previous) => ({ ...previous, quantity: t("This quantity makes the deal value too large.") }))
       return
     }
     setLines(existing
-      ? lines.map((line) => line.id === existing.id ? { ...line, quantity: line.quantity + count } : line)
-      : [...lines, { id: newId("deal-line"), name: `${plan.name} annual plan`, planId: plan.id, quantity: count, price: plan.yearlyPrice }])
-    setQuantity("1")
+      ? lines.map((line) => line.id === existing.id ? { ...line, quantity: line.quantity + quantityCount } : line)
+      : [...lines, { id: newId("deal-line"), name: `${plan.name} annual plan`, planId: plan.id, quantity: quantityCount, price: plan.yearlyPrice }])
+    setQuantity(null)
     setErrors({})
   }
 
@@ -196,7 +201,7 @@ export function CreateDealWizard() {
                       <Input value={details.name} onChange={(event) => update("name", event.target.value)} placeholder={t("e.g. Birchline clinic rollout")} dir="auto" />
                     </LabelledField>
                     <LabelledField label={t("Company")} error={errors.companyId}>
-                      <Combobox items={companyOptions} value={details.companyId} onValueChange={(value) => update("companyId", typeof value === "string" ? value : null)}>
+                      <Combobox announcement={announcement} items={companyOptions} value={details.companyId} onValueChange={(value) => update("companyId", typeof value === "string" ? value : null)}>
                         <ComboboxControl className="w-full">
                           <ComboboxInput aria-label={t("Company")} aria-invalid={!!errors.companyId} placeholder={t("Search companies")} />
                           <ComboboxTrigger aria-label={t("Show companies")} />
@@ -218,11 +223,11 @@ export function CreateDealWizard() {
                     </LabelledField>
                     <LabelledField label={t("Stage")} error={errors.stageId}>
                       <Choice label={t("Stage")} value={details.stageId} onChange={(value) => update("stageId", value)}
-                        options={openStages.map((record) => ({ value: record.id, label: record.name }))} placeholder={t("Choose a stage")} />
+                        options={openStages.map((record) => ({ value: record.id, label: translate(readerLanguage, record.name) }))} placeholder={t("Choose a stage")} />
                     </LabelledField>
                     <LabelledField label={t("Expected close date")} error={errors.closeDate}>
                       <div data-close-date className="contents">
-                        <CrmDatePicker label={t("Expected close date")} min={today()} value={details.closeDate} onChange={(value) => update("closeDate", value)} />
+                        <FrontdeskDatePicker label={t("Expected close date")} min={today()} value={details.closeDate} onChange={(value) => update("closeDate", value)} />
                       </div>
                     </LabelledField>
                     <LabelledField label={t("Notes")} name="notes" className="sm:col-span-2">
@@ -241,11 +246,11 @@ export function CreateDealWizard() {
                         {lines.map((line) => (
                           <li key={line.id} className="flex items-center gap-2.5 py-2.5">
                             <div className="min-w-0 flex-1">
-                              <p className="text-[13px] font-medium">{line.name}</p>
-                              <p className="text-[12px] text-muted-foreground" dir="auto">{line.quantity} × {money(line.price, readerLanguage)}</p>
+                              <p className="text-[13px] font-medium">{dealLineName(line, state.plans.find((record) => record.id === line.planId)?.name, t)}</p>
+                              <p className="text-[12px] text-muted-foreground" dir="auto">{count(line.quantity, readerLanguage)} × {money(line.price, readerLanguage)}</p>
                             </div>
                             <bdi className="text-[13px] font-medium tabular-nums">{money(line.price * line.quantity, readerLanguage)}</bdi>
-                            <Button type="button" size="icon" variant="ghost" aria-label={fill(t("Remove {item}"), { item: line.name })} onClick={() => setLines((previous) => previous.filter((item) => item.id !== line.id))}>
+                            <Button type="button" size="icon" variant="ghost" aria-label={fill(t("Remove {item}"), { item: dealLineName(line, state.plans.find((record) => record.id === line.planId)?.name, t) })} onClick={() => setLines((previous) => previous.filter((item) => item.id !== line.id))}>
                               <Trash2 {...icon} />
                             </Button>
                           </li>
@@ -259,7 +264,7 @@ export function CreateDealWizard() {
                             options={state.plans.map((record) => ({ value: record.id, label: `${record.name} · ${money(record.yearlyPrice, readerLanguage)}` }))} />
                         </LabelledField>
                         <LabelledField label={t("Quantity")} name="quantity" error={errors.quantity}>
-                          <Input dir="ltr" inputMode="numeric" value={quantity} onChange={(event) => { setQuantity(event.target.value); setErrors({}) }}
+                          <Input dir="ltr" inputMode="numeric" value={quantityText} onChange={(event) => { setQuantity(event.target.value); setErrors({}) }}
                             onKeyDown={(event) => {
                               // Enter adds the plan here; it never submits the step.
                               if (event.key !== "Enter" || event.nativeEvent.isComposing) return
@@ -272,7 +277,7 @@ export function CreateDealWizard() {
                     )}
                     {lines.length === 0 && (
                       <LabelledField label={t("Quoted value (USD)")} name="value" error={errors.value}>
-                        <Input dir="ltr" inputMode="decimal" placeholder="0.00" value={quote} onChange={(event) => { setQuote(event.target.value); setErrors({}) }} className="sm:max-w-48" />
+                        <Input dir="ltr" inputMode="decimal" placeholder={t("0.00")} value={quote} onChange={(event) => { setQuote(event.target.value); setErrors({}) }} className="sm:max-w-48" />
                       </LabelledField>
                     )}
                     {lines.length > 0 && errors.value && <p role="alert" className="text-[13px] text-destructive">{errors.value}</p>}
@@ -289,7 +294,7 @@ export function CreateDealWizard() {
                       <ReviewField label={t("Company")}>{company?.name}</ReviewField>
                       <ReviewField label={t("Contact")}>{contact?.name ?? t("No contact")}</ReviewField>
                       <ReviewField label={t("Owner")}>{owner?.name}</ReviewField>
-                      <ReviewField label={t("Stage")}>{stage?.name}</ReviewField>
+                      <ReviewField label={t("Stage")}>{stage && translate(readerLanguage, stage.name)}</ReviewField>
                       <ReviewField label={t("Expected close date")}>{details.closeDate && date(details.closeDate, readerLanguage)}</ReviewField>
                       {!!details.notes.trim() && <ReviewField label={t("Notes")} wide>{details.notes.trim()}</ReviewField>}
                     </dl>
@@ -297,7 +302,7 @@ export function CreateDealWizard() {
                       <ul aria-label={t("Line items")} className="divide-y divide-border border-y border-border text-[13px]">
                         {lines.map((line) => (
                           <li key={line.id} className="flex items-baseline justify-between gap-2.5 py-2.5">
-                            <span>{line.name} <span className="text-muted-foreground">× {line.quantity}</span></span>
+                            <span>{line.name} <span className="text-muted-foreground">× {count(line.quantity, readerLanguage)}</span></span>
                             <bdi className="shrink-0 font-medium tabular-nums">{money(line.price * line.quantity, readerLanguage)}</bdi>
                           </li>
                         ))}
@@ -327,8 +332,8 @@ export function CreateDealWizard() {
             {stage && (
               <CardContent className="border-t border-border pt-4 text-[13px]">
                 <dl className="grid gap-2">
-                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Stage")}</dt><dd>{stage.name}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Win probability")}</dt><dd className="tabular-nums">{stage.probability}%</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Stage")}</dt><dd>{translate(readerLanguage, stage.name)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Win probability")}</dt><dd className="tabular-nums">{fill(t("{number}%"), { number: count(stage.probability, readerLanguage) })}</dd></div>
                 </dl>
               </CardContent>
             )}

@@ -45,7 +45,7 @@ export function AskWidget() {
     launcher.current?.focus({ preventScroll: true })
   }
 
-  useShortcut(ask.enabled ? "mod+j" : null, () => ask.show(), { description: "Ask Larkspur" })
+  useShortcut(ask.enabled ? "mod+j" : null, () => ask.show(), { description: t("Ask Larkspur") })
   useShortcut(ask.open && !ask.undoWarning && !pointer.scope && !pointer.request ? "escape" : null, close, { allowInInput: true })
 
   if (!ask.enabled) return null
@@ -62,7 +62,8 @@ export function AskWidget() {
   })
   const status = decision ? t("Approval needed") : ask.working ? t("Working…") : ask.unread ? t("New reply") : ""
   const label = status ? `${t("Ask Larkspur")}, ${status}` : t("Ask Larkspur")
-  const launcherWidth = decision ? 168 : ask.unread || ask.working ? 132 : 76
+  const spanish = t.language === "es"
+  const launcherWidth = decision ? (spanish ? 196 : 168) : ask.unread || ask.working ? 132 : spanish ? 108 : 76
   const fit = full || compact || (width > 24 && height > 24 && placeAsk(viewport, frame, false, {
     width: launcherWidth, height: launcherSize, minWidth: launcherWidth, minHeight: launcherSize,
   }))

@@ -14,8 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { isEmail } from "./auth-service"
 import type { Member, RoleId } from "./data"
-import { date } from "./format"
-import { translate, useT } from "./i18n"
+import { count, date } from "./format"
+import { translate, useLanguage, useT } from "./i18n"
 import { Choice, csvCell, downloadText, icon, LabelledField, PersonAvatar } from "./kit"
 import { readMemberCsv } from "./settings-csv"
 import { RemovalDialog } from "./settings-kit"
@@ -35,7 +35,7 @@ function availableSeats(state: State) {
 export function TeamSettings() {
   const { state, actions } = useStore()
   const t = useT()
-  const language = state.appearance.language
+  const language = useLanguage()
   const person = me(state)
   const writable = can(state, "team:write")
   const seats = availableSeats(state)
@@ -49,8 +49,8 @@ export function TeamSettings() {
         <CardHeader className="max-sm:has-data-[slot=card-action]:grid-cols-1">
           <CardTitle>{t("Members")}</CardTitle>
           <CardDescription>
-            {t("{count} members").replace("{count}", String(state.team.length))}
-            {Number.isFinite(seats) && <> · {t("{count} seats available").replace("{count}", String(seats))}</>}
+            {t("{count} members").replace("{count}", count(state.team.length, language))}
+            {Number.isFinite(seats) && <> · {t("{count} seats available").replace("{count}", count(seats, language))}</>}
           </CardDescription>
           {writable && (
             <CardAction className="flex flex-wrap gap-2 max-sm:col-start-1 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-self-start">
@@ -256,6 +256,7 @@ function validateCsv(result: ReturnType<typeof readMemberCsv>, state: State) {
 function ImportDialog({ onClose }: { onClose: () => void }) {
   const { state, actions } = useStore()
   const t = useT()
+  const language = useLanguage()
   const [files, setFiles] = React.useState<File[]>([])
   const [loaded, setLoaded] = React.useState<{ file: File; parsed: ReturnType<typeof readMemberCsv> | null } | null>(null)
   const [fileError, setFileError] = React.useState("")
@@ -276,7 +277,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
   const options = roleOptions(state)
   const ready = !!preview?.validHeader && preview.malformedRow === undefined && preview.errors.length === 0 && preview.rows.length > 0 && preview.rows.length <= availableSeats(state)
   const error = fileError || (parsed === null ? t("This file could not be read.")
-    : preview?.malformedRow ? t("Row {row} has an invalid quoted field.").replace("{row}", String(preview.malformedRow))
+    : preview?.malformedRow ? t("Row {row} has an invalid quoted field.").replace("{row}", count(preview.malformedRow, language))
     : preview && !preview.validHeader ? t("Include an email column and use unique column headers.")
     : preview && !preview.rows.length && !preview.errors.length ? t("Add at least one member below the header.")
     : preview && preview.rows.length > availableSeats(state) ? t("Your plan does not have enough seats for this import.")
@@ -335,14 +336,14 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
             <div role="alert" className="rounded-[9px] border border-destructive/30 px-3 py-2 text-[13px]">
               <p className="font-medium text-destructive">{t("Fix these rows and upload the file again.")}</p>
               <ul className="mt-1.5 max-h-28 space-y-1 overflow-y-auto text-xs text-muted-foreground">
-                {preview.errors.map(({ row, issue }) => <li key={row}>{t("Row {row}").replace("{row}", String(row))} · {t(rowIssues[issue])}</li>)}
+                {preview.errors.map(({ row, issue }) => <li key={row}>{t("Row {row}").replace("{row}", count(row, language))} · {t(rowIssues[issue])}</li>)}
               </ul>
             </div>
           )}
           {!!preview?.rows.length && (
             <div className="min-w-0">
               <p className="mb-1.5 text-[13px] font-medium">
-                {preview.rows.length === 1 ? t("Preview · 1 valid row") : t("Preview · {count} valid rows").replace("{count}", String(preview.rows.length))}
+                {preview.rows.length === 1 ? t("Preview · {count} valid row").replace("{count}", count(1, language)) : t("Preview · {count} valid rows").replace("{count}", count(preview.rows.length, language))}
               </p>
               <div className="max-h-44 overflow-auto rounded-[9px] border border-border">
                 <Table aria-label={t("Import preview")} className="w-full">

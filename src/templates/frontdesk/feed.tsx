@@ -196,6 +196,7 @@ function FeedItem({ entry, expanded = false }: { entry: FeedEntry; expanded?: bo
   const { state, actions } = useStore()
   const router = useRouter()
   const t = useT()
+  const { number } = useDashboardFormat()
   const language = useLanguage()
   const author = state.team.find((member) => member.id === entry.authorId)
   const actor = me(state)
@@ -262,11 +263,11 @@ function FeedItem({ entry, expanded = false }: { entry: FeedEntry; expanded?: bo
             return (
               <Button
                 key={reaction.emoji} size="sm" variant="ghost" disabled={!writable} aria-pressed={mine}
-                title={names} aria-label={fill(t("{emoji} reactions: {count}"), { emoji: reaction.emoji, count: reaction.memberIds.length })}
+                title={names} aria-label={fill(t("{emoji} reactions: {count}"), { emoji: reaction.emoji, count: number(reaction.memberIds.length) })}
                 onClick={() => react(reaction.emoji)}
                 className={cn("h-7 gap-1 rounded-full px-2.5 tabular-nums shadow-[0_0_0_1px_var(--border)]", mine && "bg-[color-mix(in_oklab,var(--chart-1)_14%,transparent)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--chart-1)_45%,transparent)]")}
               >
-                <span aria-hidden>{reaction.emoji}</span>{reaction.memberIds.length}
+                <span aria-hidden>{reaction.emoji}</span>{number(reaction.memberIds.length)}
               </Button>
             )
           })}

@@ -10,6 +10,8 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor"
 
 import { AttachmentInput, attachmentFromFile } from "./comms-attachments"
 import type { Attachment } from "./data"
+import { frontdeskEditorLabels } from "./editor-strings"
+import { localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, LabelledField } from "./kit"
 import { mailText } from "./mail-data"
@@ -109,7 +111,7 @@ export function MailCompose({ initial, onClose, onSave }: {
             <div className="text-[13px] font-medium">{t("Message")}</div>
             <RichTextEditor
               label={t("Message")}
-              locale={language}
+              locale={localeForLanguage(language)}
               dir={state.appearance.dir}
               layout="composer"
               format="html"
@@ -119,7 +121,7 @@ export function MailCompose({ initial, onClose, onSave }: {
               starterKit={{ heading: false }}
               counts="none"
               placeholder={t("Write a message…")}
-              labels={{ emptyDocument: t("Write a message…") }}
+              labels={frontdeskEditorLabels(language, { emptyDocument: t("Write a message…") })}
               invalid={!!errors.body}
               describedBy={errors.body ? "mail-message-error" : undefined}
               floatingToolbar={false}

@@ -1,5 +1,3 @@
-import type { Language } from "./data"
-
 export const notesStrings = {
   "Handoffs, checklists and working documents.": ["Traspasos, listas y documentos de trabajo.", "التسليمات وقوائم التحقق ومستندات العمل."],
   "New note": ["Nueva nota", "ملاحظة جديدة"],
@@ -24,25 +22,3 @@ export const notesStrings = {
   "Note content": ["Contenido de la nota", "محتوى الملاحظة"],
   "Start writing…": ["Empieza a escribir…", "ابدأ الكتابة…"],
 } as const
-
-const editorLabels = {
-  en: {},
-  es: {
-    "save-saving": "Guardando…", "save-saved": "Guardado", "save-error": "No se pudo guardar",
-    retry: "Reintentar", word: "palabra", words: "palabras", bold: "Negrita", italic: "Cursiva",
-    underline: "Subrayado", link: "Enlace", insert: "Insertar", more: "Más", undo: "Deshacer",
-    redo: "Rehacer", heading: "Convertir en", paragraph: "Texto", find: "Buscar y reemplazar",
-    "heading-2": "Encabezado 2", "heading-3": "Encabezado 3", toolbar: "Formato",
-  },
-  ar: {
-    "save-saving": "جارٍ الحفظ…", "save-saved": "تم الحفظ", "save-error": "تعذر الحفظ",
-    retry: "إعادة المحاولة", word: "كلمة", words: "كلمات", bold: "عريض", italic: "مائل",
-    underline: "تسطير", link: "رابط", insert: "إدراج", more: "المزيد", undo: "تراجع",
-    redo: "إعادة", heading: "تحويل إلى", paragraph: "نص", find: "بحث واستبدال",
-    "heading-2": "عنوان ٢", "heading-3": "عنوان ٣", toolbar: "التنسيق",
-  },
-} satisfies Record<Language, Record<string, string>>
-
-export function noteEditorLabels(language: Language): Readonly<Record<string, string>> {
-  return editorLabels[language]
-}

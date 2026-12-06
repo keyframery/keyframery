@@ -9,8 +9,10 @@ import { eventCivilRange } from "@/components/core/event-calendar-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { EventCalendar, type CalendarEvent, type CalendarChange, type View } from "@/components/ui/event-calendar"
+import { EventCalendarRoot, type CalendarEvent, type CalendarChange, type View } from "@/components/primitives/event-calendar"
 
+import { calendarName, calendarText } from "./calendar-strings"
+import { calendarFrame, FrontdeskCalendarView } from "./calendar-view"
 import { iso, NOW, type Calendar, type CalendarEvent as EventRecord } from "./data"
 import { ErrorPage } from "./errors"
 import { count, fill, localeForLanguage } from "./format"
@@ -19,25 +21,9 @@ import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, me, useStore } from "./store"
 
-const calendarStrings = {
-  "Schedule clinic calls and team events.": ["Programa llamadas con clínicas y eventos del equipo.", "جدول مكالمات العيادات وفعاليات الفريق."],
-  "Calendars": ["Calendarios", "التقاويم"],
-  "All calendars": ["Todos los calendarios", "جميع التقاويم"],
-  "more": ["más", "أخرى"],
-  "Open day view for {date}, {count} more event": ["Abrir la vista del {date}, {count} evento más", "عرض يوم {date}، فعالية أخرى ({count})"],
-  "Open day view for {date}, {count} more events": ["Abrir la vista del {date}, {count} eventos más", "عرض يوم {date}، فعاليات أخرى ({count})"],
-  "Upcoming": ["Próximos eventos", "الفعاليات القادمة"],
-  "No upcoming events.": ["No hay próximos eventos.", "لا توجد فعاليات قادمة."],
-  "Show in calendar": ["Ver en el calendario", "عرض في التقويم"],
-  "Details": ["Detalles", "التفاصيل"],
-  "All day": ["Todo el día", "طوال اليوم"],
-  "Attendees": ["Asistentes", "الحاضرون"],
-  "No attendees.": ["No hay asistentes.", "لا يوجد حاضرون."],
-} as const
-
 function useCalendarCopy() {
   const language = useLanguage()
-  return (key: keyof typeof calendarStrings) => language === "en" ? key : calendarStrings[key][language === "es" ? 0 : 1]
+  return (key: string) => calendarText(language, key)
 }
 
 const views: readonly View[] = ["month", "week", "day", "agenda"]
@@ -71,14 +57,6 @@ function eventColorStyles(calendars: Calendar[], events: readonly CalendarEvent[
   }).join("\n")
 }
 
-/* The bundled editor also renders fields that have no matching Frontdesk record fields. */
-const calendarEditorStyles = `
-body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
-  :is(div:has(> [aria-label="Category"]), label:has(> input[name="url"])) { display: none }
-body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
-  div:has(> [aria-label="Calendar"]) { grid-column: 1 / -1 }
-`
-
 const monthStyles = `
 [data-fd-schedule] [data-view="month"] {
   [data-slot="event-calendar-cell"]:has(> [aria-current="date"]) {
@@ -98,7 +76,7 @@ const monthStyles = `
   [data-slot="event-calendar-event"][aria-pressed="true"] {
     background: var(--ec-c);
   }
-  [data-slot="event-calendar-event"] > :is([aria-hidden], [dir="auto"]) {
+  [data-slot="event-calendar-event"] > :is([aria-hidden], [data-ec-time]) {
     display: none;
   }
   [data-slot="event-calendar-event"] > span:last-child {
@@ -151,7 +129,7 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
     .filter((item) => !calendarId || item.calendarId === calendarId)
     .map((item) => asCalendarEvent(item, people)), [calendarId, people, state.events])
   const removed = React.useRef<EventRecord>(undefined)
-  const calendarChoices = calendars.map(({ id, name, color }) => ({ id, label: name, color }))
+  const calendarChoices = calendars.map((item) => ({ id: item.id, label: calendarName(item, language), color: item.color }))
   const upcoming = events.filter((item) => Date.parse(item.end) > NOW)
     .sort((left, right) => Date.parse(left.start) - Date.parse(right.start)).slice(0, 3)
   const when = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: zone })
@@ -208,15 +186,16 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
   if (calendarId && !calendar) return <ErrorPage code="404" />
   return (
     <div className={pageStack}>
-      <PageHeader title={calendar ? <bdi>{calendar.name}</bdi> : t("Calendar")}
+      <PageHeader title={calendar ? <bdi>{calendarName(calendar, language)}</bdi> : t("Calendar")}
         description={calendar ? undefined : copy("Schedule clinic calls and team events.")}
         back={calendar ? { to: "/calendar", label: t("Calendar") } : undefined} />
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_12.5rem]">
         <Card className="min-w-0 [--card-padding:0.875rem] sm:[--card-padding:1rem]">
           <CardContent ref={calendarRegion} className="min-w-0 pt-0" data-fd-schedule="">
-            <style>{calendarEditorStyles + monthStyles + eventColorStyles(calendars, events)}</style>
-            <EventCalendar
+            <style>{monthStyles + eventColorStyles(calendars, events)}</style>
+            <EventCalendarRoot
               key={`${calendarId ?? "all"}/${anchor}/${view}`}
+              aria-label={copy("Event calendar")}
               events={events} calendars={calendarChoices} onEventsChange={saveEvent}
               visibleCalendarIds={visibleCalendarIds} onVisibleCalendarIdsChange={setCalendarFilter}
               defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false}
@@ -224,8 +203,10 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
               locale={localeForLanguage(language)} timeZone={zone} initialScrollTime="08:00"
               density={state.appearance.density} editable={can(state, "calendar:write") && calendars.length > 0}
               getEventId={() => `event-${crypto.randomUUID()}`}
-              className="rounded-lg [--event-calendar-accent:var(--fd-swatch,var(--primary))] [--event-calendar-surface:var(--card)] dark:[--event-calendar-accent:var(--fd-accent,var(--primary))]"
-            />
+              className={calendarFrame}
+            >
+              {(calendarState) => <FrontdeskCalendarView state={calendarState} />}
+            </EventCalendarRoot>
           </CardContent>
         </Card>
         <aside className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-1" aria-label={copy("Calendars")}>
@@ -233,7 +214,7 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
             <CardHeader><CardTitle render={<h2 />}>{copy("Calendars")}</CardTitle></CardHeader>
             <CardContent>
               <nav aria-label={copy("Calendars")} className="flex flex-col gap-0.5">
-                {[{ id: "", name: copy("All calendars"), color: "" }, ...state.calendars].map((item) => {
+                {[{ id: "", name: copy("All calendars"), color: "" }, ...state.calendars.map((item) => ({ ...item, name: calendarName(item, language) }))].map((item) => {
                   const active = (calendarId ?? "") === item.id
                   const to = item.id ? `/calendar/calendars/${item.id}` : "/calendar"
                   return <Button key={item.id} variant={active ? "default" : "ghost"} size="sm"
@@ -336,8 +317,9 @@ function EventPage({ id }: { id: string }) {
 }
 
 function CalendarName({ calendar }: { calendar: Calendar }) {
+  const language = useLanguage()
   return <Badge variant="secondary" className="gap-1.5">
-    <span aria-hidden className="size-1.5 rounded-full" style={{ background: calendar.color }} /><bdi>{calendar.name}</bdi>
+    <span aria-hidden className="size-1.5 rounded-full" style={{ background: calendar.color }} /><bdi>{calendarName(calendar, language)}</bdi>
   </Badge>
 }
 

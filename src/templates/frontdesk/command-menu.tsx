@@ -24,7 +24,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { usePreference } from "@ui-sdk/react/preferences"
 
 import { frontdeskMotion, type MotionStyleValue } from "./appearance"
-import { translate, useLanguage, useT, type Message } from "./i18n"
+import { translate, useLanguage, useListAnnouncement, useT, type Message } from "./i18n"
 import { nav } from "./routes"
 import { titleOf, useRouter } from "./router"
 import { searchRecords } from "./search-records"
@@ -45,6 +45,7 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
   const { value: motion } = usePreference(frontdeskMotion)
   const language = useLanguage()
   const t = useT()
+  const announcement = useListAnnouncement()
 
   /* Records join the list once a search is typed, at most RECORDS_PER_GROUP a kind. Drawing every record on
      open (700+ rows, each with its entrance) froze the first frames. */
@@ -114,7 +115,7 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
       <DialogBackdrop />
       <DialogContent className="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px]">
         <DialogTitle className="sr-only">{t("Search and commands")}</DialogTitle>
-        <Command aria-label={t("Search and commands")} onAction={run} className="rounded-none bg-transparent shadow-none dark:shadow-none">
+        <Command announcement={announcement} aria-label={t("Search and commands")} onAction={run} className="rounded-none bg-transparent shadow-none dark:shadow-none">
           <CommandSearch>
             <Search {...icon} />
             <CommandInput onChange={(event) => setQuery(event.currentTarget.value)} aria-label={t("Search and commands")} placeholder={t("Search pages, records and commands…")} />

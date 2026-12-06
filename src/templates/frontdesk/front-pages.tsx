@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { CheckoutPage } from "./checkout"
+import { fill } from "./format"
 import { FrontLandingPage } from "./front-landing"
 import { HelpArticlePage, HelpCenterPage } from "./help-center"
 import { useLanguage, useT } from "./i18n"
@@ -120,7 +121,7 @@ function FrontFrame({ children }: { children: ReactNode }) {
           ))}
         </div>
         <div className={width}><div className="flex flex-col-reverse gap-4 border-t border-border py-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13px] text-muted-foreground"><bdi>© 2026 Larkspur</bdi> · {t("A sample company for the Frontdesk template.")}</p>
+          <p className="text-[13px] text-muted-foreground"><bdi dir="ltr">{fill(t("© 2026 {company}"), { company: "Larkspur" })}</bdi> · {t("A sample company for the Frontdesk template.")}</p>
           <nav aria-label={t("Choose a language")} className="-ms-2 flex flex-wrap gap-1">
             {languageLinks.map(([locale, name]) => {
               const query = new URLSearchParams(router.query)

@@ -5,11 +5,11 @@ import { Activity, BanknoteArrowUp, CalendarDays, ChartNoAxesCombined, FileText,
 
 import { chart } from "@/components/core/chart"
 import { ChartBar, ChartTick } from "@/components/primitives/chart"
-import { ChartCursor, ChartGrid, ChartMarks, ChartPlot, ChartTooltip, ChartXAxis } from "@/components/ui/chart"
+import { ChartCursor, ChartGrid, ChartMarks, ChartXAxis } from "@/components/ui/chart"
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 
 import { TODAY } from "./data"
-import { change, currencyUnits, dashboardGrid, dashboardStack, Metrics, NoRecords, Panel, PanelLink, RecordLink, type ReportRow, SeriesChart, share, sum, useDashboardFormat } from "./dashboard-widgets"
+import { change, currencyUnits, dashboardGrid, dashboardStack, DashboardChartPlot, DashboardChartTooltip, Metrics, NoRecords, Panel, PanelLink, RecordLink, type ReportRow, SeriesChart, share, sum, useDashboardFormat } from "./dashboard-widgets"
 import { translate, useT } from "./i18n"
 import { icon, PersonAvatar } from "./kit"
 import { can, inRange, type Period, range, type State, useStore } from "./store"
@@ -119,7 +119,7 @@ export function SalesDashboard({ period }: { period: Period }) {
             formatTick={state.appearance.language === "ar" ? (cents) => format.compact(cents / 100) : format.compactMoney}
           >
             <StageAxis />
-            <ChartPlot className={stageLabelGutter}>
+            <DashboardChartPlot className={stageLabelGutter}>
               <ChartGrid />
               <ChartCursor />
               <ChartMarks>
@@ -136,8 +136,8 @@ export function SalesDashboard({ period }: { period: Period }) {
                   )
                 })}
               </ChartMarks>
-              <ChartTooltip />
-            </ChartPlot>
+              <DashboardChartTooltip />
+            </DashboardChartPlot>
             <ChartXAxis className={stageLabelGutter} />
           </SeriesChart>
           <ul role="list" aria-label={t("Deal counts by stage")} className="sr-only">

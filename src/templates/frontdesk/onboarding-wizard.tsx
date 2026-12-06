@@ -11,18 +11,20 @@ import {
 } from "@/components/ui/file-input"
 import { Input } from "@/components/ui/input"
 import { Radio, RadioGroup } from "@/components/ui/radio"
-import { Stepper, StepperList, StepperPanel } from "@/components/ui/stepper"
+import { Stepper, StepperPanel } from "@/components/ui/stepper"
 import { cn } from "@/lib/utils"
 
 import { isEmail } from "./auth-service"
 import type { Contact, RoleId } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
-import { useT, type Message } from "./i18n"
+import { translate, useLanguage, useT, type Message } from "./i18n"
 import { Choice, downloadText, icon, LabelledField, PageHeader, pageStack } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { readMemberCsv } from "./settings-csv"
+import { StepperList } from "./stepper-list"
 import { can, me, storageUsed, toaster, useStore, type State } from "./store"
 import { useDataText } from "./team-kit"
+import { count } from "./format"
 import { counted, fill } from "./team-strings"
 
 const STEPS = [
@@ -51,6 +53,7 @@ export function OnboardingWizard() {
   const { state, actions } = useStore()
   const router = useRouter()
   const t = useT()
+  const language = useLanguage()
   const [step, setStep] = React.useState<Step>("workspace")
   const [done, setDone] = React.useState<Set<Step>>(new Set())
   const [skipped, setSkipped] = React.useState<Set<Step>>(new Set())
@@ -213,7 +216,7 @@ export function OnboardingWizard() {
                       <ul className="flex flex-col gap-3">
                         {invites.map((invite, i) => (
                           <li key={invite.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto]">
-                            <LabelledField label={<span className="sr-only">{fill(t("Email for invitation {number}"), { number: i + 1 })}</span>} error={inviteErrors[invite.key]} className="col-span-2 gap-0 sm:col-span-1">
+                            <LabelledField label={<span className="sr-only">{fill(t("Email for invitation {number}"), { number: count(i + 1, language) })}</span>} error={inviteErrors[invite.key]} className="col-span-2 gap-0 sm:col-span-1">
                               <Input
                                 type="email" dir="ltr" placeholder="name@clinic.example" value={invite.email}
                                 onChange={(event) => {
@@ -222,13 +225,13 @@ export function OnboardingWizard() {
                                 }}
                               />
                             </LabelledField>
-                            <LabelledField label={<span className="sr-only">{fill(t("Role for invitation {number}"), { number: i + 1 })}</span>} className="gap-0">
-                              <Choice label={fill(t("Role for invitation {number}"), { number: i + 1 })} value={invite.role} options={roleChoices}
+                            <LabelledField label={<span className="sr-only">{fill(t("Role for invitation {number}"), { number: count(i + 1, language) })}</span>} className="gap-0">
+                              <Choice label={fill(t("Role for invitation {number}"), { number: count(i + 1, language) })} value={invite.role} options={roleChoices}
                                 onChange={(value) => setInvites(invites.map((row) => row.key === invite.key ? { ...row, role: value as RoleId } : row))} />
                             </LabelledField>
                             <Button
                               type="button" size="icon" variant="ghost" disabled={invites.length === 1}
-                              aria-label={fill(t("Remove invitation {number}"), { number: i + 1 })}
+                              aria-label={fill(t("Remove invitation {number}"), { number: count(i + 1, language) })}
                               onClick={() => setInvites(invites.filter((row) => row.key !== invite.key))}
                             ><Trash2 {...icon} /></Button>
                           </li>
@@ -286,7 +289,7 @@ export function OnboardingWizard() {
                     data-agent-confirm={step === "plan" && planChanges ? `Changes the workspace plan to ${chosenPlan?.name ?? planId} and finishes setup`
                       : step === "team" && invites.some((invite) => invite.email.trim()) ? "Sends the workspace invitations" : undefined}
                   >
-                    {step === "plan" ? (planChanges ? fill(t("Switch to {plan} and finish"), { plan: chosenPlan?.name ?? "" }) : t("Finish setup"))
+                    {step === "plan" ? (planChanges ? fill(t("Switch to {plan} and finish"), { plan: translate(language, chosenPlan?.name ?? "") }) : t("Finish setup"))
                       : step === "team" && invites.some((invite) => invite.email.trim()) ? t("Send invitations")
                       : step === "contacts" && contacts?.length ? counted(t, contacts.length, "Import {count} contact", "Import {count} contacts")
                       : t("Continue")}
@@ -298,7 +301,7 @@ export function OnboardingWizard() {
           <Card render={<aside aria-labelledby="setup-progress" />}>
             <CardHeader>
               <CardTitle render={<h2 id="setup-progress" />}>{t("Your setup")}</CardTitle>
-              <CardDescription>{fill(t("{done} of {total} done"), { done: done.size, total: STEPS.length })}</CardDescription>
+              <CardDescription>{fill(t("{done} of {total} done"), { done: count(done.size, language), total: count(STEPS.length, language) })}</CardDescription>
             </CardHeader>
             <CardContent>
               <ol className="flex flex-col gap-2.5 text-[13px]">
@@ -392,7 +395,7 @@ function ContactImport({ onRows }: { onRows: (rows: ContactRow[] | null) => void
 
   React.useEffect(() => { onRows(preview?.rows.length && !preview.problem ? preview.rows : null) }, [preview, onRows])
 
-  const problem = fileError || (unreadable ? t("This file could not be read.") : preview?.problem ? t(preview.problem.message as Message).replace("{row}", String(preview.problem.row ?? "")) : "")
+  const problem = fileError || (unreadable ? t("This file could not be read.") : preview?.problem ? t(preview.problem.message as Message).replace("{row}", preview.problem.row === undefined ? "" : format.number(preview.problem.row)) : "")
 
   return (
     <div className="flex flex-col gap-3">

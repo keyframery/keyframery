@@ -8,7 +8,7 @@ import { type DataTableColumnDef } from "@/components/ui/data-table"
 import { DataTable } from "./table"
 import {
   Kanban, KanbanCard, KanbanCardHandle, KanbanCardMeta, KanbanCardTitle, KanbanColumn, KanbanColumnBody,
-  KanbanColumnCount, KanbanColumnHeader, KanbanColumnPicker, KanbanColumnTitle, KanbanEmpty, KanbanList,
+  KanbanColumnHeader, KanbanColumnPicker, KanbanColumnTitle, KanbanEmpty, KanbanList,
   KanbanViewport, useKanban, useKanbanState, type KanbanValue,
 } from "@/components/ui/kanban"
 import { Menu, MenuContent, MenuTrigger } from "@/components/ui/menu"
@@ -18,8 +18,9 @@ import { DealDetail } from "./crm-deal-detail"
 import { DealStageBadge, DealStageMenuItems, useDealStageMove } from "./crm-deal-stage"
 import type { Company, Deal, DealStage, Member } from "./data"
 import { counted, fill } from "./crm-strings"
-import { date, day, money, moneyWhole } from "./format"
-import { useLanguage, useT } from "./i18n"
+import { count, date, day, money, moneyWhole } from "./format"
+import { translate, useLanguage, useT } from "./i18n"
+import { PipelineColumnCount } from "./kanban-labels"
 import { Choice, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, useStore } from "./store"
@@ -74,7 +75,7 @@ function DealsPage() {
           aria-label={t("Deal view")} value={table ? "table" : "pipeline"} className="self-start"
           onValueChange={(view) => { if (view) router.setQuery({ view: view === "table" ? "table" : null }, { replace: false }) }}
         >
-          <SegmentedControlItem value="pipeline"><LayoutGrid {...icon} className="size-3.5" />{t("Pipeline")}</SegmentedControlItem>
+          <SegmentedControlItem value="pipeline"><LayoutGrid {...icon} className="size-3.5" />{t("Sales pipeline")}</SegmentedControlItem>
           <SegmentedControlItem value="table"><List {...icon} className="size-3.5" />{t("Table")}</SegmentedControlItem>
         </SegmentedControl>
         {table
@@ -132,7 +133,7 @@ function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
   const t = useT()
   const board = useBoardHeight()
   const { value, dealById, stageTotals } = React.useMemo(() => {
-    const columns = Object.fromEntries(stages.map((stage) => [stage.id, { id: stage.id, title: stage.name }]))
+    const columns = Object.fromEntries(stages.map((stage) => [stage.id, { id: stage.id, title: translate(readerLanguage, stage.name) }]))
     const cards: KanbanValue["cards"] = {}
     const cardOrder: KanbanValue["cardOrder"] = Object.fromEntries(stages.map((stage) => [stage.id, []]))
     const stageTotals: Record<string, number> = Object.fromEntries(stages.map((stage) => [stage.id, 0]))
@@ -148,7 +149,7 @@ function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
       dealById: new Map(deals.map((deal) => [deal.id, deal])),
       stageTotals,
     }
-  }, [deals, stages])
+  }, [deals, readerLanguage, stages])
 
   return (
     <div ref={board} className="min-w-0 [--kanban-list-height:34rem]">
@@ -180,12 +181,12 @@ function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
                   <div className="flex w-full min-w-0 items-center gap-2">
                     <span data-kanban-status-icon aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: stage.color }} />
                     <KanbanColumnTitle value={stage.id} render={<h2 />} />
-                    <KanbanColumnCount value={stage.id} className="ms-auto" />
+                    <PipelineColumnCount value={stage.id} total={ids.length} className="ms-auto" />
                   </div>
                   <bdi className="text-xs font-medium tabular-nums text-muted-foreground">{moneyWhole(stageTotals[stage.id], readerLanguage)}</bdi>
                 </KanbanColumnHeader>
                 <PipelineColumnBody value={stage.id}>
-                  <KanbanList value={stage.id}>
+                  <KanbanList value={stage.id} aria-label={fill(t("{stage} cards"), { stage: translate(readerLanguage, stage.name) })}>
                     {ids.map((id) => (
                       <PipelineCard key={id} deal={dealById.get(id)!} stages={stages} editable={editable} move={move} />
                     ))}
@@ -233,7 +234,7 @@ function PipelinePicker({ stages }: { stages: DealStage[] }) {
       <Choice
         label={t("Pipeline stage")}
         value={active || stages[0]?.id || null}
-        options={stages.map((stage) => ({ value: stage.id, label: stage.name }))}
+        options={stages.map((stage) => ({ value: stage.id, label: translate(t.language, stage.name) }))}
         onChange={(stage) => board.showColumn(stage)}
       />
     </KanbanColumnPicker>
@@ -252,7 +253,7 @@ function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit
           </InlineLink>
         </KanbanCardTitle>
         {editable && (
-          <KanbanCardHandle value={deal.id} className="-mt-0.5 -me-1 shrink-0">
+          <KanbanCardHandle value={deal.id} aria-label={fill(t("Move {name}"), { name: deal.name })} className="-mt-0.5 -me-1 shrink-0">
             <GripVertical {...icon} className="size-3.5" />
           </KanbanCardHandle>
         )}
@@ -303,7 +304,7 @@ function DealsTable({ deals, stages, editable, move }: DealViewProps) {
     {
       id: "stage", header: t("Stage"), accessor: (deal) => deal.stageId, hideBelow: "sm",
       sortValue: (deal) => stages.findIndex((stage) => stage.id === deal.stageId),
-      filter: { options: stages.map((stage) => ({ value: stage.id, label: stage.name })) },
+      filter: { options: stages.map((stage) => ({ value: stage.id, label: translate(t.language, stage.name) })) },
       cell: (deal) => <DealStageBadge stage={stages.find((stage) => stage.id === deal.stageId)} />,
     },
     {
@@ -316,7 +317,7 @@ function DealsTable({ deals, stages, editable, move }: DealViewProps) {
     },
     {
       id: "probability", header: t("Probability"), align: "end", hideBelow: "lg",
-      cell: (deal) => <span className="tabular-nums text-muted-foreground">{deal.probability}%</span>,
+      cell: (deal) => <span className="tabular-nums text-muted-foreground">{fill(t("{number}%"), { number: count(deal.probability, readerLanguage) })}</span>,
     },
     {
       id: "value", header: t("Value"), align: "end",

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
 import { approveAskTask, isRiskyChange, pointer, taskCanApproveAll } from "./agent"
 import { useAsk } from "./ask"
 import { placeAsk } from "./ask-placement"
-import { useT } from "./i18n"
+import { translate, useLanguage, useT } from "./i18n"
 import { useStore } from "./store"
 
 type PointerState = Parameters<Parameters<AgentPointerController["attach"]>[1]>[0]
@@ -51,6 +51,7 @@ function approvalVerb(request: ApprovalRequest) {
 
 export function AskDecision({ request, closeOnEscape = true }: { request: ApprovalRequest; closeOnEscape?: boolean }) {
   const t = useT()
+  const language = useLanguage()
   const destructive = isRiskyChange(request.step) || /^Archives\b/.test(request.title)
   return (
     <Approval
@@ -69,7 +70,7 @@ export function AskDecision({ request, closeOnEscape = true }: { request: Approv
         </ApprovalDescription>
       </div>
       <DecisionActions
-        label={approvalVerb(request)} destructive={destructive} onEscape={closeOnEscape ? request.deny : undefined}
+        label={translate(language, approvalVerb(request))} destructive={destructive} onEscape={closeOnEscape ? request.deny : undefined}
         approveAll={taskCanApproveAll(request) ? () => approveAskTask(request) : undefined}
       />
     </Approval>
@@ -260,7 +261,7 @@ function PointerPresentation({ state }: { state: PointerState }) {
   )
   const status = (
     <div className="pointer-events-auto flex min-w-0 items-center justify-between gap-2 text-[12px] text-muted-foreground">
-      <p className="min-w-0 wrap-anywhere">{message || "Working…"}</p>
+      <p className="min-w-0 wrap-anywhere">{message || t("Working…")}</p>
       <AskRunControls includeStop held={state.held} />
     </div>
   )
@@ -295,8 +296,9 @@ function PointerPresentation({ state }: { state: PointerState }) {
 
 /** One mounted pointer follows Frontdesk across shell and bare routes. */
 export function AskPointer() {
+  const t = useT()
   return (
-    <AgentPointerRoot dir={useStore().state.appearance.dir} pointerController={pointer} label="Ask Larkspur" className="pointer-events-none fixed end-3 bottom-3 z-[71]">
+    <AgentPointerRoot dir={useStore().state.appearance.dir} pointerController={pointer} label={t("Ask Larkspur")} className="pointer-events-none fixed end-3 bottom-3 z-[71]">
       {(state) => (
         <>
           <style href="kf-agent-pointer" precedence="default">{agentPointerKeyframes}</style>

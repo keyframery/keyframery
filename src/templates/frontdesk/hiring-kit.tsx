@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Kanban, KanbanCard, KanbanCardHandle, KanbanCardMeta, KanbanCardTitle, KanbanColumn, KanbanColumnBody,
-  KanbanColumnCount, KanbanColumnHeader, KanbanColumnPicker, KanbanColumnTitle, KanbanEmpty, KanbanList,
+  KanbanColumnHeader, KanbanColumnPicker, KanbanColumnTitle, KanbanEmpty, KanbanList,
   KanbanViewport, useKanban, useKanbanState, type KanbanValue,
 } from "@/components/ui/kanban"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
@@ -23,6 +23,7 @@ import { candidateStages, iso, NOW, type Candidate, type CandidateStage, type Jo
 import { useDashboardFormat } from "./dashboard-widgets"
 import type { Message } from "./i18n"
 import { useT } from "./i18n"
+import { PipelineColumnCount } from "./kanban-labels"
 import { Choice, icon, InlineLink, PersonAvatar } from "./kit"
 import { can, toaster, useStore } from "./store"
 import { fill } from "./team-strings"
@@ -183,10 +184,10 @@ export function CandidatePipeline({ candidates, jobs, editable, move, showJob = 
               <KanbanColumnHeader value={stage.id} className="pe-2 @max-[36.25rem]/kf-kanban:min-h-0 @max-[36.25rem]/kf-kanban:h-0 @max-[36.25rem]/kf-kanban:overflow-hidden @max-[36.25rem]/kf-kanban:py-0">
                 <span data-kanban-status-icon aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: stageColor[stage.id] }} />
                 <KanbanColumnTitle value={stage.id} render={<h3 />} />
-                <KanbanColumnCount value={stage.id} className="ms-auto" />
+                <PipelineColumnCount value={stage.id} total={ids.length} className="ms-auto" />
               </KanbanColumnHeader>
               <KanbanColumnBody value={stage.id}>
-                <KanbanList value={stage.id}>
+                <KanbanList value={stage.id} aria-label={fill(t("{stage} cards"), { stage: t(stageName(stage.id)) })}>
                   {ids.map((id) => (
                     <CandidateCard key={id} candidate={byId.get(id)!} job={showJob ? jobTitle.get(byId.get(id)!.jobId) : undefined} editable={editable} move={move} />
                   ))}
@@ -228,7 +229,7 @@ function CandidateCard({ candidate, job, editable, move }: { candidate: Candidat
           <InlineLink to={candidatePath(candidate.id)} className="text-start whitespace-normal">{candidate.name}</InlineLink>
         </KanbanCardTitle>
         {editable && (
-          <KanbanCardHandle value={candidate.id} className="-mt-0.5 -me-1 shrink-0">
+          <KanbanCardHandle value={candidate.id} aria-label={fill(t("Move {name}"), { name: candidate.name })} className="-mt-0.5 -me-1 shrink-0">
             <GripVertical {...icon} className="size-3.5" />
           </KanbanCardHandle>
         )}

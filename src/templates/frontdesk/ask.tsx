@@ -10,6 +10,7 @@ import { AskAccessProvider, unavailableMessage, type AskAccess } from "./ask-acc
 import { askConfig, type AskPermissionMode, type AskSuggestion } from "./ask-config"
 import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskMetadata } from "./ask-contract"
 import { compactObservation } from "./ask-observation"
+import { translate, useT } from "./i18n"
 import { useRouter } from "./router"
 import { sameRestoreScope, toaster, useStore, type StoreCheckpoint, type StoreWrite } from "./store"
 
@@ -127,6 +128,7 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
   setOpen(open: boolean): void
   children: React.ReactNode
 }) {
+  const t = useT()
   const { state, checkpoint, restore, editedSince, subscribeAskWrites } = useStore()
   const router = useRouter()
   const { enabled } = access
@@ -194,8 +196,8 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
       try { detail = JSON.parse(error.message) ?? undefined } catch { /* The model can fail while streaming. */ }
       const described = access.describeError?.(detail)
       const message = described ?? (detail?.code === "limit"
-        ? "Ask reached this task’s limit. Changes so far are kept."
-        : unavailableMessage)
+        ? t("Ask reached this task’s limit. Changes so far are kept.")
+        : t(unavailableMessage))
       setNotice({ message, detail, fallback: !described || detail?.code === "limit" })
       if (active.current) active.current.answer = ""
     },
@@ -282,7 +284,7 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
     const unsubscribe = subscribeAskWrites((write) => {
       if (write.action.type === "period/set") return
       task.writes.push(write.action.type)
-      record(changeLine(write))
+      record(translate(state.appearance.language, changeLine(write)))
     })
     const unsubscribeMotion = frontdeskMotion.subscribe(({ value }) => {
       if (isAskAgentChange()) record(`Motion style set to ${value}`)
@@ -300,7 +302,7 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
     } catch {
       if (!task.controller.signal.aborted) {
         task.answer = ""
-        setNotice({ message: unavailableMessage, fallback: true })
+        setNotice({ message: t(unavailableMessage), fallback: true })
       }
     } finally {
       unsubscribe()
@@ -309,7 +311,7 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
       const after = checkpoint()
       const label = task.writes.some(reversible) && sameRestoreScope(before.state, after.state) ? "Undo changes" : undefined
       if (label) undoable.current = { id: task.id, before, after, editedDuring: editedSince(before), toastIds }
-      const answer = task.answer ?? (task.writes.length ? "" : "Ask couldn't complete that request.")
+      const answer = task.answer ?? (task.writes.length ? "" : t("Ask couldn't complete that request."))
       updateTurn(task.id, (turn) => ({ ...turn, answer, refused: isAskRefusal(answer), undoLabel: label }))
       active.current = null
       setWorking(false)
@@ -325,7 +327,7 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
         await sendMessage({ id: task.id, role: "user", parts: [{ type: "text", text: pending }] })
         if (task.answer === undefined && !task.controller.signal.aborted) {
           task.answer = ""
-          setNotice({ message: "Live Ask couldn't finish this request.", fallback: true })
+          setNotice({ message: t("Live Ask couldn't finish this request."), fallback: true })
         }
       })
     }
@@ -341,7 +343,7 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
   function interrupt(takeOver: boolean) {
     const task = active.current
     if (task) {
-      task.answer = takeOver ? "You took over. Changes so far are kept." : "Stopped. Changes so far are kept."
+      task.answer = takeOver ? t("You took over. Changes so far are kept.") : t("Stopped. Changes so far are kept.")
       task.controller.abort()
       void stopChat()
     }
@@ -386,7 +388,7 @@ function AskSession({ access, endpoint, open, setOpen, children }: {
       })
     },
   } : undefined
-  const fallbackNotice = access.status === "unavailable" ? unavailableMessage : pending ? access.waitMessage : undefined
+  const fallbackNotice = access.status === "unavailable" ? t(unavailableMessage) : pending ? access.waitMessage : undefined
 
   return (
     <AskContext value={{

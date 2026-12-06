@@ -6,7 +6,7 @@
 import * as React from "react"
 
 import { Direction } from "@/components/ui/direction"
-import { ToastRegion } from "@/components/ui/toast"
+import { Toast, ToastAction, ToastClose, ToastDescription, ToastIcon, ToastRegion, ToastTitle } from "@/components/ui/toast"
 
 import { startAgent } from "./agent"
 import { useApplyAppearance, useRememberAppearance } from "./appearance"
@@ -93,7 +93,19 @@ function App({ askEndpoint, siteUrl }: { askEndpoint: string | null; siteUrl?: s
           <PageErrorBoundary resetKey={router.path}>{page}</PageErrorBoundary>
         </AskSlot>
       </LanguageOverride.Provider>
-      <ToastRegion toaster={toaster} side="bottom" className="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!" />
+      <ToastRegion toaster={toaster} side="bottom" aria-label={translate(language, "Notifications")} className="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!">
+        {(item) => (
+          <Toast>
+            <ToastIcon type={item.type} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
+              <ToastTitle />
+              <ToastDescription />
+            </div>
+            {item.action && <ToastAction />}
+            {item.dismissible !== false && <ToastClose aria-label={translate(language, "Dismiss")} />}
+          </Toast>
+        )}
+      </ToastRegion>
     </Direction>
   )
 }
