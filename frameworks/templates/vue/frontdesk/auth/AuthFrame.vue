@@ -17,7 +17,10 @@ defineSlots<{ default(): unknown; description?(): unknown; footer?(): unknown }>
 const { state } = useStore()
 const router = useRouter()
 const t = useT()
-const split = computed(() => props.layouts && router.query.get("variant") === "split")
+const split = computed(() => {
+  const variant = router.query.get("variant")
+  return props.layouts && (variant === "split" || (variant !== "centered" && router.path === "/sign-in"))
+})
 </script>
 
 <template>
@@ -28,7 +31,7 @@ const split = computed(() => props.layouts && router.query.get("variant") === "s
           <WorkspaceMark size="md" />
           <span class="text-[14px] font-semibold tracking-tight">{{ state.settings.name }}</span>
         </div>
-        <Button v-if="layouts" variant="ghost" size="sm" class="hidden lg:inline-flex" @click="router.setQuery({ variant: split ? null : 'split' })">
+        <Button v-if="layouts" variant="ghost" size="sm" class="hidden lg:inline-flex" @click="router.setQuery({ variant: split ? 'centered' : 'split' })">
           <Square v-if="split" v-bind="icon" />
           <Columns2 v-else v-bind="icon" />
           {{ split ? t("Centered view") : t("Split view") }}

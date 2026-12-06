@@ -16,12 +16,13 @@ export { default as SignUpPage } from "./auth/SignUpPage.vue"
 export const TwoStepPage: FunctionalComponent = () => h(CodePage, { kind: "two-step" })
 export const VerifyPage: FunctionalComponent = () => h(CodePage, { kind: "verify-email" })
 
-/** Preserve the split preview across links and form redirects. */
+/** Preserve the explicit layout across links and form redirects. */
 export function authAddress(router: Router, to: string) {
-  if (router.query.get("variant") !== "split") return to
+  const variant = router.query.get("variant")
+  if (variant !== "split" && variant !== "centered") return to
   const [path, search = ""] = to.split("?")
   const params = new URLSearchParams(search)
-  params.set("variant", "split")
+  params.set("variant", variant)
   return `${path}?${params}`
 }
 
