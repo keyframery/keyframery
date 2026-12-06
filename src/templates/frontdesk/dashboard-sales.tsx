@@ -140,6 +140,11 @@ export function SalesDashboard({ period }: { period: Period }) {
             </ChartPlot>
             <ChartXAxis className={stageLabelGutter} />
           </SeriesChart>
+          <ul role="list" aria-label={t("Deal counts by stage")} className="sr-only">
+            {data.stages.map((stage) => (
+              <li key={stage.id}><bdi>{translate(state.appearance.language, stage.name)} · {format.number(stage.deals)}</bdi></li>
+            ))}
+          </ul>
         </Panel>
         <Panel title={t("Sales leaderboard")} description={t("Booked revenue by owner in this period")}>
           {data.leaders.length ? (
