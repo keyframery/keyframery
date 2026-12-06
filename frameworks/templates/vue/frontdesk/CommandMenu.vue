@@ -113,10 +113,10 @@ function run(value: string) {
     <DialogBackdrop />
     <DialogContent class="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px]">
       <DialogTitle class="sr-only">{{ t("Search and commands") }}</DialogTitle>
-      <Command :aria-label="t('Search and commands')" :on-action="run" class="rounded-none bg-transparent shadow-none dark:shadow-none">
+      <Command v-model:query="query" :aria-label="t('Search and commands')" @action="run" class="rounded-none bg-transparent shadow-none dark:shadow-none">
         <CommandSearch>
           <Search v-bind="icon" />
-          <CommandInput :aria-label="t('Search and commands')" :placeholder="t('Search pages, records and commands…')" @input="(event: Event) => query = (event.target as HTMLInputElement).value" />
+          <CommandInput :aria-label="t('Search and commands')" :placeholder="t('Search pages, records and commands…')" />
         </CommandSearch>
         <CommandEmpty>{{ t("No results found.") }}</CommandEmpty>
         <CommandList class="max-h-[min(400px,60vh)]">
