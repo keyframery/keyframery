@@ -57,7 +57,7 @@
         </LinkButton>
       {/if}
     </div>
-    <p class="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {code} · <bdi class="break-all">{router.basePath}{router.path === "/" ? "" : router.path}</bdi></p>
+    <p class="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {code}</p>
   </section>
 {/snippet}
 
