@@ -32,16 +32,17 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault()
     if (busy) return
+    const { name, email: address, password } = form
     const next: Record<string, string> = {}
-    if (!form.name.trim()) next.name = t("Enter your name.")
-    if (!isEmail(form.email)) next.email = t("Enter your email, like you@example.com.")
-    const failed = passwordRules.find((rule) => !rule.test(form.password))
+    if (!name.trim()) next.name = t("Enter your name.")
+    if (!isEmail(address)) next.email = t("Enter your email, like you@example.com.")
+    const failed = passwordRules.find((rule) => !rule.test(password))
     if (failed) next.password = t("Your password doesn't meet the requirements below.")
     if (!agreed) next.terms = t("Agree to the terms to continue.")
     errors = next
     if (Object.keys(next).length) return
     busy = true
-    const email = form.email.trim().toLowerCase()
+    const email = address.trim().toLowerCase()
     const source = currentAgentSource()
     const result = await auth.register(store.state, email)
     busy = false
@@ -50,7 +51,7 @@
       return
     }
     try {
-      const member = withSource(source, () => store.actions.registerMember({ name: form.name.trim(), email, password: form.password }))
+      const member = withSource(source, () => store.actions.registerMember({ name: name.trim(), email, password }))
       router.navigate(authAddress(router, `/verify-email?challenge=${auth.issueVerification(member.id)}`))
     } catch (error) {
       if (!(error instanceof Error)) throw error
