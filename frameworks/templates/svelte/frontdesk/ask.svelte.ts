@@ -4,7 +4,7 @@
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai"
 import { getContext, onDestroy, onMount, setContext, untrack } from "svelte"
 
-import { isAskAgentChange, isFrontdeskRef, pointer, runAskPointerTask, runAskSteps, startAgent, type AskPermission } from "./agent"
+import { getAgent, isAskAgentChange, isFrontdeskRef, pointer, runAskPointerTask, runAskSteps, type AskPermission } from "./agent"
 import { frontdeskMotion } from "./appearance-effects.svelte"
 import { type AskAccess, unavailableMessage } from "./ask-access"
 import { createAskAccess } from "./ask-access.svelte"
@@ -156,7 +156,7 @@ export function provideAsk(endpoint: () => string | null): Ask {
 
   $effect(() => {
     if (!enabled) return
-    return startAgent()?.subscribe((change) => {
+    return getAgent()?.subscribe((change) => {
       if (!isFrontdeskRef(change.ref) || active || change.source === "agent" || !change.label || change.value === "[redacted]") return
       const value = change.value
       if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") return
@@ -195,7 +195,7 @@ export function provideAsk(endpoint: () => string | null): Ask {
     },
     async onToolCall({ toolCall }) {
       const task = active
-      const bridge = startAgent()
+      const bridge = getAgent()
       if (!task || !bridge) return
       const { signal } = task.controller
       const { toolName, input, toolCallId } = toolCall
@@ -249,7 +249,7 @@ export function provideAsk(endpoint: () => string | null): Ask {
   async function runTask(request: string, work: (task: Task) => Promise<void>) {
     if (active) return
     const before = checkpoint()
-    const nav = startAgent()?.snapshot().filter(({ ref, label, component, section, offPage }) =>
+    const nav = getAgent()?.snapshot().filter(({ ref, label, component, section, offPage }) =>
       isFrontdeskRef(ref) && !offPage && !section && (component === "sidebar" || component === "button" && /^(?:Toggle the sidebar|Overview|Analytics|CRM \/ Sales|Revenue|Settings|Billing & plans)$/.test(label ?? "")))
     const context = [
       `Page: ${router.path}`,
@@ -370,7 +370,7 @@ export function provideAsk(endpoint: () => string | null): Ask {
   const fallbackAction = $derived(example ? {
     label: example.label,
     run() {
-      const bridge = startAgent()
+      const bridge = getAgent()
       if (!bridge) return
       void runTask(example.request, async (task) => {
         const answer = await example.run(bridge, router.path, task.controller.signal, task.permission)

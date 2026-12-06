@@ -156,9 +156,15 @@ export function startAgent(): Agent | null {
   return agent
 }
 
+/** Ask shares the mounted bridge without registering another Frontdesk mount. */
+export function getAgent(): Agent | null {
+  return mounts > 0 ? agent : null
+}
+
 /** The last Frontdesk to unmount takes its WebMCP tools away again. */
 export function stopAgent() {
   if (mounts === 0 || --mounts > 0) return
+  for (const request of approvals.pending()) request.deny()
   unregister?.()
   unregister = null
   if (window.__kfAgent === agent) delete window.__kfAgent
