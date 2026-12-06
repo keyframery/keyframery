@@ -74,8 +74,8 @@ export function Notifications() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ScrollArea className="min-h-0 overflow-hidden [--scroll-area-fade:8px] [--notification-rows:6] [@media(max-height:660px)]:[--notification-rows:5] [@media(max-height:530px)]:[--notification-rows:4] [@media(max-height:440px)]:[--notification-rows:3]">
-            <ScrollAreaViewport className="h-auto max-h-[calc(var(--notification-rows)*4rem+0.375rem)] snap-y snap-proximity scroll-pt-1.5">
+          <ScrollArea className="flex min-h-0 flex-col overflow-hidden [--scroll-area-fade:8px] [--notification-rows:6] [@media(max-height:660px)]:[--notification-rows:5] [@media(max-height:530px)]:[--notification-rows:4] [@media(max-height:440px)]:[--notification-rows:3]">
+            <ScrollAreaViewport className="h-auto min-h-0 flex-auto max-h-[calc(var(--notification-rows)*4rem+0.375rem)] snap-y snap-proximity scroll-pt-1.5">
               <ScrollAreaContent>
                 <ul className="flex flex-col px-1.5 pt-1.5" aria-label={t("Notifications")}>
                   {list.map((n) => {
