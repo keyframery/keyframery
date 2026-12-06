@@ -26,13 +26,14 @@
   const router = useRouter()
   const t = useT()
   let a = $derived(store.state.appearance)
+  let layout = $derived(a.layout)
 
   /* A rail by default between tablet and laptop widths; a column above. Nothing is remembered. */
   let collapsed = $state(store.state.appearance.layout === "compact")
   $effect(() => {
-    const layout = a.layout
+    const currentLayout = layout
     const query = window.matchMedia("(min-width: 768px) and (max-width: 1099px)")
-    const follow = () => (collapsed = layout === "compact" || (layout !== "horizontal" && query.matches))
+    const follow = () => (collapsed = currentLayout === "compact" || (currentLayout !== "horizontal" && query.matches))
     follow()
     query.addEventListener("change", follow)
     return () => query.removeEventListener("change", follow)
