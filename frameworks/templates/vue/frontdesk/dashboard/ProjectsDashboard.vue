@@ -12,6 +12,7 @@ import { counted, fill } from "../format"
 import { useT } from "../i18n"
 import { pageStack, PeopleStack } from "../kit"
 import { useStore } from "../store"
+import { boardPath, detailPath } from "../tasks"
 import StandaloneDashboardHeader from "./StandaloneDashboardHeader.vue"
 
 const { state } = useStore()
@@ -21,8 +22,10 @@ const period = usePeriod()
 const data = computed(() => projectsData(state, period.value))
 const stats = computed(() => {
   const { active, onHold, open, overdue, completed, completedBefore, onTimeRate, onTimeRateBefore } = data.value
+  const projects = { label: t("Active projects"), value: active, format: format.number, comparison: counted(t, onHold, "{count} on hold", "{count} on hold"), icon: FolderKanban }
+  if (!data.value.showTasks) return [projects]
   return [
-    { label: t("Active projects"), value: active, format: format.number, comparison: counted(t, onHold, "{count} on hold", "{count} on hold"), icon: FolderKanban },
+    projects,
     { label: t("Open tasks"), value: open.length, format: format.number, comparison: counted(t, overdue.length, "{count} overdue", "{count} overdue"), downIsGood: true, icon: ListTodo },
     { label: t("Tasks completed"), value: completed.length, format: format.number, delta: change(completed.length, completedBefore.length), comparison: t("vs previous period"), icon: CircleCheckBig },
     { label: t("On-time completion"), value: onTimeRate, format: format.percent, delta: change(onTimeRate, onTimeRateBefore), comparison: t("vs previous period"), icon: CalendarClock },
@@ -43,8 +46,8 @@ const upcoming = computed(() => data.value.upcoming.slice(0, 10).map((task) => (
     <StandaloneDashboardHeader :title="t('Projects dashboard')" :period="period" :report="() => projectsReport(state, period)" name="projects" />
     <section :aria-label="t('Projects dashboard')" :class="dashboardStack">
       <Metrics :label="t('Project metrics')" :items="stats" />
-      <div :class="dashboardGrid">
-        <Panel :title="t('Project progress')" :description="t('Share of each project’s tasks that are done')" class="lg:col-span-2">
+      <div :class="data.showTasks ? dashboardGrid : undefined">
+        <Panel :title="t(data.showTasks ? 'Project progress' : 'Projects')" :description="data.showTasks ? t('Share of each project’s tasks that are done') : undefined" class="lg:col-span-2">
           <template #action><PanelLink to="/projects">{{ t("All projects") }}</PanelLink></template>
           <ul class="divide-y divide-border">
             <li v-for="{ project, tasks, done, progress, lead } in data.projects" :key="project.id" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto]">
@@ -57,19 +60,19 @@ const upcoming = computed(() => data.value.upcoming.slice(0, 10).map((task) => (
                   </p>
                 </div>
               </div>
-              <Meter :value="done" :max="Math.max(1, tasks)" :aria-label="fill(t('{name} progress'), { name: project.name })" class="col-span-2 row-start-2 flex items-center gap-3 sm:col-span-1 sm:row-start-auto">
+              <Meter v-if="data.showTasks" :value="done" :max="Math.max(1, tasks)" :aria-label="fill(t('{name} progress'), { name: project.name })" class="col-span-2 row-start-2 flex items-center gap-3 sm:col-span-1 sm:row-start-auto">
                 <MeterTrack class="flex-1" :style="{ '--meter-fill': project.color }"><MeterIndicator /></MeterTrack>
                 <span class="w-20 shrink-0 text-end text-[12px] text-muted-foreground tabular-nums">{{ format.number(done) }}/{{ format.number(tasks) }} · {{ format.percent(progress) }}</span>
               </Meter>
-              <Badge :variant="project.status === 'active' ? 'success' : project.status === 'on-hold' ? 'outline' : 'secondary'" class="justify-self-end">{{ t(projectStatusName[project.status]) }}</Badge>
+              <Badge :variant="project.status === 'active' ? 'success' : project.status === 'on-hold' ? 'outline' : 'secondary'" class="justify-self-end" :class="{ 'col-start-2 sm:col-start-3': !data.showTasks }">{{ t(projectStatusName[project.status]) }}</Badge>
             </li>
           </ul>
         </Panel>
-        <Panel :title="t('Tasks by status')" :description="t('Every task across the workspace')">
+        <Panel v-if="data.showTasks" :title="t('Tasks by status')" :description="t('Every task across the workspace')">
           <MixChart :title="t('Tasks')" :items="data.statuses.map((status) => ({ label: t(status.label), value: status.value }))" />
         </Panel>
       </div>
-      <div :class="dashboardGrid">
+      <div v-if="data.showTasks" :class="dashboardGrid">
         <Panel :title="t('Open tasks over time')" :description="period === 7 ? t('Open at the end of each day, with tasks created and completed') : t('Open at the end of each week, with tasks created and completed')" class="lg:col-span-2">
           <SeriesChart
             :title="t('Open tasks over time')"
@@ -84,12 +87,12 @@ const upcoming = computed(() => data.value.upcoming.slice(0, 10).map((task) => (
           <RankedList :items="data.workload.map(({ member, value }) => ({ label: member.name, value }))" :total="data.open.length" />
         </Panel>
       </div>
-      <Panel :title="t('Upcoming deadlines')" :description="t('Open tasks due in the next two weeks, overdue first')">
+      <Panel v-if="data.showTasks" :title="t('Upcoming deadlines')" :description="t('Open tasks due in the next two weeks, overdue first')">
         <ul v-if="upcoming.length" class="grid gap-x-8 md:grid-cols-2">
           <li v-for="{ task, due, late, project, people, status } in upcoming" :key="task.id" class="flex min-w-0 items-center gap-3 border-b border-border py-2.5">
             <span class="w-14 shrink-0 text-[12px] tabular-nums" :class="late ? 'font-medium text-destructive' : 'text-muted-foreground'"><bdi>{{ due }}</bdi></span>
             <div class="min-w-0 flex-1">
-              <RecordLink :to="`/tasks?task=${encodeURIComponent(task.id)}`">{{ task.title }}</RecordLink>
+              <RecordLink :to="detailPath(task, boardPath(task.boardId))">{{ task.title }}</RecordLink>
               <p class="truncate text-[12px] text-muted-foreground">{{ project?.name ?? t("No project") }} · {{ t(status) }}</p>
             </div>
             <PeopleStack :people="people" />

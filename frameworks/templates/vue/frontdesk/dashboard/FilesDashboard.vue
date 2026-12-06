@@ -63,7 +63,7 @@ const peopleById = computed(() => new Map(state.team.map((member) => [member.id,
         </Panel>
       </div>
       <div :class="dashboardGrid">
-        <Panel :title="t('Uploads')" :description="period === 7 ? t('Files added each day') : t('Files added each week')" class="lg:col-span-2">
+        <Panel :title="t('Uploads')" :description="period === 7 ? t('Files added each day') : t('Files added each week')" :class="data.showProjects ? 'lg:col-span-2' : 'lg:col-span-3'">
           <SeriesChart
             :title="t('Uploads')"
             type="bar"
@@ -72,7 +72,7 @@ const peopleById = computed(() => new Map(state.team.map((member) => [member.id,
             :format-value="format.number"
           />
         </Panel>
-        <Panel :title="t('Storage by project')" :description="t('Largest projects first')">
+        <Panel v-if="data.showProjects" :title="t('Storage by project')" :description="t('Largest projects first')">
           <template #action><PanelLink to="/projects">{{ t("All projects") }}</PanelLink></template>
           <RankedList :items="data.byProject.map((row) => ({ label: row.projectId ? row.name : t('No project'), value: row.value }))" :total="data.used" :format="size" />
         </Panel>
