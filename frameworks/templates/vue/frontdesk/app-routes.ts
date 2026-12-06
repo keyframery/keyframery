@@ -10,13 +10,8 @@ import { notesRoutes } from "./notes"
 import { placeholder, records } from "./placeholder"
 import { projectsRoutes } from "./projects"
 import type { RouteDef } from "./router"
+import { tasksRoutes } from "./tasks"
 
-const tasksRoutes: RouteDef[] = [
-  placeholder("/tasks", "Tasks", { permission: "tasks:read" }),
-  placeholder("/tasks/todo", "Todo", { permission: "tasks:read" }),
-  placeholder("/tasks/boards/:id", "Board", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Board" }] }),
-  placeholder("/tasks/:id", "Task", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Task" }] }),
-]
 const crmContactsRoutes = records("/crm/contacts", "Contacts", "Contact", "crm:read")
 const crmCompaniesRoutes = records("/crm/companies", "Companies", "Company", "crm:read")
 const crmDealsRoutes = records("/crm/deals", "Deals", "Deal", "crm:read")
