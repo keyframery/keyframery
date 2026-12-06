@@ -7,6 +7,8 @@ import type { ReactNode } from "react"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
+import { translate, useLanguage } from "./i18n"
+
 /** A record's facts as label and value rows. */
 export function Facts({ children, className }: { children: ReactNode; className?: string }) {
   return <dl className={cn("grid gap-3 text-[13px]", className)}>{children}</dl>
@@ -45,4 +47,10 @@ export function Section({ title, description, action, children, className, conte
 
 export function Quiet({ children }: { children: ReactNode }) {
   return <p className="py-2 text-[13px] text-muted-foreground">{children}</p>
+}
+
+/** Translates sample data (a department, a role, an industry) when the dictionary has it, and keeps it as written otherwise. */
+export function useDataText() {
+  const language = useLanguage()
+  return (text: string) => translate(language, text)
 }

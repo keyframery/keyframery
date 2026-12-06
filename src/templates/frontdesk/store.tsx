@@ -188,9 +188,17 @@ function checkSeats(state: State, seatsAdded: number) {
   if (state.team.length + seatsAdded > plan.seats) throw new Error("The workspace has reached its plan’s seat limit.")
 }
 
+function checkFeedEdit(row: FeedEntry, state: State) {
+  const actor = activeMember(state)
+  const role = effectiveRole(state)?.id
+  if (row.authorId === actor.id) return
+  if ((actor.role === "owner" || actor.role === "admin") && (role === "owner" || role === "admin")) return
+  throw new Error("You can only manage your own feed posts.")
+}
+
 function useActions(apply: Apply, get: () => State) {
   return React.useMemo(() => {
-    function crud<K extends Collection>(key: K, domain: Domain, singular: string, prefix: string, quiet = false) {
+    function crud<K extends Collection>(key: K, domain: Domain | "feed", singular: string, prefix: string, quiet = false) {
       const write: Permission = `${domain}:write`
       const save = (type: string, id: string, edit: (row: Row<K>, state: State) => Row<K>, message?: string) => {
         let result!: Row<K>
@@ -253,7 +261,7 @@ function useActions(apply: Apply, get: () => State) {
     const job = crud("jobs", "hiring", "Job", "job")
     const candidate = crud("candidates", "hiring", "Candidate", "candidate")
     const post = crud("posts", "blog", "Post", "post")
-    const feed = crud("feed", "team", "Feed entry", "feed")
+    const feed = crud("feed", "feed", "Feed entry", "feed")
     const article = crud("articles", "support", "Help article", "article")
     const category = crud("helpCategories", "support", "Help category", "help-category")
     const faq = crud("faqs", "support", "Question", "faq")
@@ -702,10 +710,31 @@ function useActions(apply: Apply, get: () => State) {
       createFeedEntry(draft: Pick<FeedEntry, "title" | "body" | "kind" | "to">) {
         return feed.create({ ...draft, at: nowIso(), authorId: authorId(), comments: [], reactions: [] })
       },
-      updateFeedEntry: feed.update, deleteFeedEntry: feed.remove,
+      updateFeedEntry(id: string, patch: Partial<Pick<FeedEntry, "title" | "body" | "kind" | "to">>) {
+        return feed.save("update", id, (row, state) => {
+          checkFeedEdit(row, state)
+          return { ...row, ...patch }
+        }, "Feed entry saved")
+      },
+      deleteFeedEntry(id: string) {
+        apply({ type: "feed/delete", id, collection: "feed" }, (state) => {
+          checkFeedEdit(requireRow(state.feed, id, "Feed entry"), state)
+          return { ...state, feed: state.feed.filter((row) => row.id !== id) }
+        }, "feed:write")
+        toaster.success("Feed entry deleted")
+      },
       commentOnFeed(id: string, body: string) {
         const comment = appendComment(body)
         return feed.save("comment", id, (row) => ({ ...row, comments: [...row.comments, comment] }), "Comment added")
+      },
+      reactToFeed(id: string, emoji: string) {
+        const memberId = authorId()
+        return feed.save("react", id, (row) => {
+          const members = row.reactions.find((reaction) => reaction.emoji === emoji)?.memberIds ?? []
+          const next = members.includes(memberId) ? members.filter((id) => id !== memberId) : [...members, memberId]
+          const reactions = [...row.reactions.filter((reaction) => reaction.emoji !== emoji), ...(next.length ? [{ emoji, memberIds: next }] : [])]
+          return { ...row, reactions }
+        })
       },
       createArticle: article.create, updateArticle: article.update, deleteArticle: article.remove,
       voteOnArticle(id: string, helpful: boolean) {

@@ -18,8 +18,8 @@ export const DOMAINS = [
   "crm", "billing", "support", "team", "hiring", "blog", "settings",
 ] as const
 export type Domain = (typeof DOMAINS)[number]
-export type Permission = `${Domain}:${"read" | "write"}` | "export:read"
-export const PERMISSIONS: Permission[] = [...DOMAINS.flatMap((domain) => [`${domain}:read` as const, `${domain}:write` as const]), "export:read"]
+export type Permission = `${Domain}:${"read" | "write"}` | "export:read" | "feed:write"
+export const PERMISSIONS: Permission[] = [...DOMAINS.flatMap((domain) => [`${domain}:read` as const, `${domain}:write` as const]), "export:read", "feed:write"]
 
 export type Role = {
   id: RoleId
