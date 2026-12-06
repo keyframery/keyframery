@@ -1,5 +1,6 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
 import { calendarRoutes } from "./calendar-routes"
+import FilesDashboard from "./dashboard-files.svelte"
 import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
 import { placeholder, records } from "./placeholder"
@@ -101,7 +102,7 @@ export const frontPagesRoutes: RouteDef[] = [
 ]
 export const dashboardProjectsRoutes: RouteDef[] = [{ pattern: "/dashboards/projects", title: "Projects dashboard", permission: "projects:read", render: page(ProjectsDashboard) }]
 export const dashboardSupportRoutes: RouteDef[] = [{ pattern: "/dashboards/support", title: "Support dashboard", permission: "support:read", render: page(SupportDashboard) }]
-export const dashboardFilesRoutes: RouteDef[] = [placeholder("/dashboards/files", "Files dashboard", { permission: "files:read" })]
+export const dashboardFilesRoutes: RouteDef[] = [{ pattern: "/dashboards/files", title: "Files dashboard", permission: "files:read", render: page(FilesDashboard) }]
 
 export const appRoutes = [
   ...mailRoutes,
