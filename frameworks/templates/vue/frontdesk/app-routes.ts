@@ -2,6 +2,7 @@
    in-preparation page so the navigation, ⌘K, permissions and page titles are complete; phases (b) and (c) swap each
    group for its module's own routes (mail.ts, chat.ts, ...), as React imports them. */
 import { dashboardProjectsRoutes } from "./dashboard-projects"
+import { dashboardSupportRoutes } from "./dashboard-support"
 import { placeholder, records } from "./placeholder"
 import type { RouteDef } from "./router"
 
@@ -94,7 +95,6 @@ const frontPagesRoutes: RouteDef[] = [
   placeholder("/front/help-center/:id", "Article", { layout: "bare" }),
   placeholder("/front/checkout", "Checkout", { layout: "bare" }),
 ]
-const dashboardSupportRoutes = [placeholder("/dashboards/support", "Support dashboard", { permission: "support:read" })]
 const dashboardFilesRoutes = [placeholder("/dashboards/files", "Files dashboard", { permission: "files:read" })]
 
 export const appRoutes = [
