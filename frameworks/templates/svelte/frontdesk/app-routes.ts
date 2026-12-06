@@ -1,6 +1,7 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
 import { calendarRoutes } from "./calendar-routes"
 import { chatRoutes } from "./chat-routes"
+import { crmContactsRoutes } from "./crm-contacts-routes"
 import FilesDashboard from "./dashboard-files.svelte"
 import ProjectsDashboard from "./dashboard-projects.svelte"
 import SupportDashboard from "./dashboard-support.svelte"
@@ -23,7 +24,6 @@ const jobPath = (id: string) => `${hiringPath}/${encodeURIComponent(id)}`
 const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
 
-export const crmContactsRoutes: RouteDef[] = records("/crm/contacts", "Contacts", "Contact", "crm:read")
 export const crmCompaniesRoutes: RouteDef[] = records("/crm/companies", "Companies", "Company", "crm:read")
 export const crmDealsRoutes: RouteDef[] = records("/crm/deals", "Deals", "Deal", "crm:read")
 export const crmLeadsRoutes: RouteDef[] = records("/crm/leads", "Leads", "Lead", "crm:read")
