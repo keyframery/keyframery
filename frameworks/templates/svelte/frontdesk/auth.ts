@@ -10,12 +10,13 @@ export { default as ResetPasswordPage } from "./reset-password-page.svelte"
 export { default as LockScreenPage } from "./lock-screen-page.svelte"
 export { default as SignedOutPage } from "./signed-out-page.svelte"
 
-/** Preserve the split preview across links and form redirects. */
+/** Preserve the explicit layout across links and form redirects. */
 export function authAddress(router: Router, to: string) {
-  if (router.query.get("variant") !== "split") return to
+  const variant = router.query.get("variant")
+  if (variant !== "split" && variant !== "centered") return to
   const [path, search = ""] = to.split("?")
   const params = new URLSearchParams(search)
-  params.set("variant", "split")
+  params.set("variant", variant)
   return `${path}?${params}`
 }
 
