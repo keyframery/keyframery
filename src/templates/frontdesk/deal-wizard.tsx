@@ -11,7 +11,7 @@ import { Stepper, StepperPanel } from "@/components/ui/stepper"
 import { Textarea } from "@/components/ui/textarea"
 
 import { closeDateError } from "./crm-fields"
-import { fill } from "./crm-strings"
+import { dealLineName, fill } from "./crm-strings"
 import { amountMessages, asciiDigits, closeDateAt, parseUsd, today } from "./crm-values"
 import { iso, NOW, type DealLine } from "./data"
 import { FrontdeskDatePicker } from "./date-picker"
@@ -146,7 +146,7 @@ export function CreateDealWizard() {
     }
     setLines(existing
       ? lines.map((line) => line.id === existing.id ? { ...line, quantity: line.quantity + quantityCount } : line)
-      : [...lines, { id: newId("deal-line"), name: fill(t("{plan} annual plan"), { plan: plan.name }), planId: plan.id, quantity: quantityCount, price: plan.yearlyPrice }])
+      : [...lines, { id: newId("deal-line"), name: `${plan.name} annual plan`, planId: plan.id, quantity: quantityCount, price: plan.yearlyPrice }])
     setQuantity(null)
     setErrors({})
   }
@@ -246,11 +246,11 @@ export function CreateDealWizard() {
                         {lines.map((line) => (
                           <li key={line.id} className="flex items-center gap-2.5 py-2.5">
                             <div className="min-w-0 flex-1">
-                              <p className="text-[13px] font-medium">{line.name}</p>
+                              <p className="text-[13px] font-medium">{dealLineName(line, state.plans.find((record) => record.id === line.planId)?.name, t)}</p>
                               <p className="text-[12px] text-muted-foreground" dir="auto">{count(line.quantity, readerLanguage)} × {money(line.price, readerLanguage)}</p>
                             </div>
                             <bdi className="text-[13px] font-medium tabular-nums">{money(line.price * line.quantity, readerLanguage)}</bdi>
-                            <Button type="button" size="icon" variant="ghost" aria-label={fill(t("Remove {item}"), { item: line.name })} onClick={() => setLines((previous) => previous.filter((item) => item.id !== line.id))}>
+                            <Button type="button" size="icon" variant="ghost" aria-label={fill(t("Remove {item}"), { item: dealLineName(line, state.plans.find((record) => record.id === line.planId)?.name, t) })} onClick={() => setLines((previous) => previous.filter((item) => item.id !== line.id))}>
                               <Trash2 {...icon} />
                             </Button>
                           </li>

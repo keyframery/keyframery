@@ -519,7 +519,7 @@ function DetailsActions({ state, model, event, input, copy }: {
     {can("update") && <Button type="button" variant="primary" size="sm" onClick={() => state.api.edit(event.id)}>{copy("Edit")}</Button>}
     {can("move") && <Button type="button" size="sm" onClick={() => state.api.editOnGrid(event.id, "move")}>{copy("Move")}</Button>}
     {hasMore && <Menu>
-      <MenuTrigger ref={more} aria-label={copy("More actions for {title}", { title: event.title })} className="ms-auto h-7 w-7 px-0"><span aria-hidden className="text-base leading-none">⋯</span></MenuTrigger>
+      <MenuTrigger ref={more} data-ec-more="" aria-label={copy("More actions for {title}", { title: event.title })} className="ms-auto h-7 w-7 px-0"><span aria-hidden className="text-base leading-none">⋯</span></MenuTrigger>
       <MenuContent align="end" className="w-48">
         {can("resize") && <MenuItem value="start" onSelect={() => state.api.editOnGrid(event.id, "start")}>{copy("Change start")}</MenuItem>}
         {can("resize") && <MenuItem value="end" onSelect={() => state.api.editOnGrid(event.id, "end")}>{copy("Change end")}</MenuItem>}
@@ -634,7 +634,7 @@ function SheetRemove({ state, model, copy }: { state: EventCalendarState; model:
     <RemoveBody state={state} model={model} copy={copy} cancel={cancel} onCancel={() => {
       const sheet = cancel.current?.closest<HTMLElement>('[data-slot="popover-content"]')
       state.api.cancelRemove()
-      requestAnimationFrame(() => sheet?.querySelector<HTMLElement>('[aria-label^="More actions"]')?.focus())
+      requestAnimationFrame(() => sheet?.querySelector<HTMLElement>("[data-ec-more]")?.focus())
     }}
       Title={({ children }) => <h2 id={id + "-title"} className="text-[14px] leading-5 font-semibold tracking-tight break-words">{children}</h2>}
       Description={({ children }) => <p id={id + "-time"} className="mt-1 text-[12.5px] leading-[1.35] text-muted-foreground tabular-nums" dir="auto">{children}</p>} />

@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 
 import { CrmActivityTimeline } from "./crm-activities"
 import { DealStageBadge, useDealStageMove } from "./crm-deal-stage"
-import { fill } from "./crm-strings"
+import { dealLineName, fill } from "./crm-strings"
 import type { Deal, DealStage } from "./data"
 import { ErrorPage } from "./errors"
 import { count, date, money } from "./format"
@@ -205,7 +205,7 @@ function DealProducts({ deal }: { deal: Deal }) {
               {deal.lineItems.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell className="ps-0 whitespace-normal">
-                    <div className="font-medium wrap-anywhere">{item.name}</div>
+                    <div className="font-medium wrap-anywhere">{dealLineName(item, state.plans.find((plan) => plan.id === item.planId)?.name, t)}</div>
                     {item.planId && <div className="text-xs text-muted-foreground">{state.plans.find((plan) => plan.id === item.planId)?.name}</div>}
                   </TableCell>
                   <TableCell className="text-end tabular-nums">{count(item.quantity, readerLanguage)}</TableCell>

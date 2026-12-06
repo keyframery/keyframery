@@ -103,8 +103,8 @@ function TaskCard({ task, writable, origin }: { task: Task; writable: boolean; o
         <div className="flex flex-wrap items-center gap-2">
           {task.dueAt && <span className="inline-flex items-center gap-1"><CalendarDays size={13} aria-hidden /><TaskDate task={task} /></span>}
           {task.checklist.length > 0 && <span aria-label={taskText("{done} of {total} checklist items complete", { done: checked, total: task.checklist.length })} className="inline-flex items-center gap-1"><ListChecks size={13} aria-hidden /><bdi dir="ltr">{count(checked, language)}/{count(task.checklist.length, language)}</bdi></span>}
-          {task.comments.length > 0 && <span aria-label={taskText("{count} comments", { count: task.comments.length })} className="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden />{count(task.comments.length, language)}</span>}
-          {task.attachments.length > 0 && <span aria-label={taskText("{count} attachments", { count: task.attachments.length })} className="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden />{count(task.attachments.length, language)}</span>}
+          {task.comments.length > 0 && <span aria-label={taskText(task.comments.length === 1 ? "{count} comment" : "{count} comments", { count: task.comments.length })} className="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden />{count(task.comments.length, language)}</span>}
+          {task.attachments.length > 0 && <span aria-label={taskText(task.attachments.length === 1 ? "{count} attachment" : "{count} attachments", { count: task.attachments.length })} className="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden />{count(task.attachments.length, language)}</span>}
         </div>
         <PeopleStack people={people} className="ms-auto" />
       </KanbanCardMeta>

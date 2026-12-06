@@ -18,7 +18,7 @@ import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, me, useStore } from "./store"
-import { Fact, Facts, Quiet, Section, useDataText } from "./team-kit"
+import { Fact, Facts, memberTitle, Quiet, Section, useDataText } from "./team-kit"
 import { counted, fill } from "./team-strings"
 
 export const userProfilePath = (id: string) => `/profiles/user/${encodeURIComponent(id)}`
@@ -81,7 +81,7 @@ function UserProfilePage({ id }: { id?: string }) {
           {role && <Badge variant={roleBadge(role.id)}>{dt(role.name)}</Badge>}
           {member.status !== "active" && <Badge variant="outline">{t(member.status === "invited" ? "Invited" : "Unverified")}</Badge>}
         </>}
-        description={<>{dt(member.title)}{member.department && <> · {dt(member.department)}</>}</>}
+        description={<>{memberTitle(member, language)}{member.department && <> · {dt(member.department)}</>}</>}
         actions={<>
           <Button render={<a href={`mailto:${member.email}`} />}><Mail {...icon} />{t("Email")}</Button>
           {own && router.canOpen("/settings/profile") && <Button render={<a {...linkProps(router, "/settings/profile")} />}><Pencil {...icon} />{t("Edit profile")}</Button>}
@@ -375,13 +375,14 @@ function TeamProfilePage() {
   const router = useRouter()
   const t = useT()
   const dt = useDataText()
+  const language = useLanguage()
   const idBase = React.useId()
   const query = router.query.get("q") ?? ""
   const [search, setSearch] = React.useState(query)
   const department = router.query.get("department") ?? "all"
   const departments = departmentsOf(state.team)
   const needle = search.trim().toLowerCase()
-  const matches = (member: Member) => !needle || [member.name, member.title, member.email, member.department ?? ""].some((value) => value.toLowerCase().includes(needle))
+  const matches = (member: Member) => !needle || [member.name, member.title, memberTitle(member, language), member.email, member.department ?? "", member.department ? dt(member.department) : ""].some((value) => value.toLowerCase().includes(needle))
   const groups = departments
     .filter(([name]) => department === "all" || name === department)
     .map(([name, members]) => [name, members.filter(matches)] as const)
@@ -429,7 +430,7 @@ function TeamProfilePage() {
                   <PersonAvatar person={member} size="md" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[13px] font-semibold">{member.name}</span>
-                    <span className="truncate text-[12px] text-muted-foreground">{dt(member.title)}</span>
+                    <span className="truncate text-[12px] text-muted-foreground">{memberTitle(member, language)}</span>
                   </span>
                   {member.status === "invited" && <Badge variant="outline" className="shrink-0">{t("Invited")}</Badge>}
                 </a>

@@ -93,6 +93,9 @@ function CompaniesPage() {
     {
       id: "industry", header: t("Specialty"), searchable: true, hideBelow: "md",
       filter: { options: [...new Set(rows.map((row) => row.industry))].sort().map((value) => ({ value, label: translate(t.language, value) })) },
+      /* The stored specialty filters; search also matches the name the reader sees. */
+      accessor: (row) => [row.industry, translate(t.language, row.industry)],
+      sortValue: (row) => translate(t.language, row.industry),
       cell: (row) => translate(t.language, row.industry),
     },
     {

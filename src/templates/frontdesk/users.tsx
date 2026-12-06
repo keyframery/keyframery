@@ -24,6 +24,7 @@ import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonA
 import { canEditMember, canGrantRole, permissionAreas } from "./people-access"
 import { countKey, usePeopleLabel, usePeopleT } from "./people-strings"
 import { linkProps, type RouteDef, useRouter } from "./router"
+import { memberTitle } from "./team-kit"
 import { can, useStore } from "./store"
 
 const usersPath = "/team/users"
@@ -134,7 +135,7 @@ function UserCard({ user }: { user: UserRow }) {
         <PersonAvatar person={user} size="lg" />
         <div className="min-w-0">
           <CardTitle render={<h2 />}><InlineLink to={`${usersPath}/${user.id}`} className="text-[15px]">{user.name}</InlineLink></CardTitle>
-          <CardDescription className="truncate">{user.title ? translate(language, user.title) : user.roleName}</CardDescription>
+          <CardDescription className="truncate">{user.title ? memberTitle(user, language) : user.roleName}</CardDescription>
         </div>
       </CardHeader>
       <CardContent>
@@ -166,7 +167,7 @@ function UserPage({ id }: { id: string }) {
   const account = state.session?.memberId === member.id || can(state, "team:write") ? state.accounts[member.id] : undefined
   const roleName = role && translate(language, role.name)
   const roleLink = role && <InlineLink to={`/team/roles/${role.id}`}>{roleName}</InlineLink>
-  const description = [translate(language, member.title), member.department && translate(language, member.department)].filter(Boolean).join(" · ") || member.email
+  const description = [memberTitle(member, language), member.department && translate(language, member.department)].filter(Boolean).join(" · ") || member.email
   const activity: (SecurityEvent & { to?: string })[] = [
     ...state.feed.filter((entry) => entry.authorId === id && router.canOpen(`/team/feed/${entry.id}`)).map((entry) => ({
       id: entry.id, title: entry.title, detail: entry.body, at: entry.at, to: `/team/feed/${entry.id}`,
