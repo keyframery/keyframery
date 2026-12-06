@@ -23,19 +23,13 @@ import { page, type RouteDef } from "./router.svelte"
 import { subscriptionsRoutes } from "./subscriptions-routes"
 import { tasksRoutes } from "./tasks-routes"
 import { ticketsRoutes } from "./tickets-routes"
+import { usersRoutes } from "./users-routes"
 
 const hiringPath = "/team/hiring"
 const jobPath = (id: string) => `${hiringPath}/${encodeURIComponent(id)}`
 const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
 
-const usersPath = "/team/users"
-export const usersRoutes: RouteDef[] = [
-  placeholder(`${usersPath}/new`, "Create user", { permission: "team:write", crumbs: () => [{ label: "Users", to: usersPath }, { label: "Create user" }] }),
-  placeholder(`${usersPath}/:id/edit`, "Edit user", { permission: "team:write", crumbs: ({ params }) => [{ label: "Users", to: usersPath }, { label: "User", to: `${usersPath}/${params.id}` }, { label: "Edit user" }] }),
-  placeholder(usersPath, "Users", { permission: "team:read" }),
-  placeholder(`${usersPath}/:id`, "User", { permission: "team:read", crumbs: () => [{ label: "Users", to: usersPath }, { label: "User" }] }),
-]
 export const hiringRoutes: RouteDef[] = [
   placeholder(hiringPath, "Hiring", { permission: "hiring:read" }),
   placeholder(`${hiringPath}/new`, "Create job", { permission: "hiring:write", crumbs: () => [{ label: "Hiring", to: hiringPath }, { label: "Create job" }] }),
