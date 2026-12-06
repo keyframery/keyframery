@@ -80,7 +80,7 @@ const reload = () => window.location.reload()
         </Button>
       </header>
       <PageHeader :title="t('Workspace terms')" :description="t('Effective December 1, 2026')" />
-      <article class="flex flex-col gap-7 border-t pt-7">
+      <article class="flex flex-col gap-7 border-t border-border pt-7">
         <section v-for="term in terms" :key="term.title" class="grid gap-2">
           <h2 class="text-[16px] font-semibold tracking-tight">{{ t(term.title) }}</h2>
           <p class="max-w-prose text-[14px] leading-relaxed text-muted-foreground">{{ t(term.text) }}</p>
