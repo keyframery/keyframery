@@ -147,7 +147,7 @@ export function AskRunControls({ includeStop = false, held = false }: { includeS
         onClick={() => held ? pointer.resume() : ask.working ? ask.takeOver() : pointer.takeOver()}
         className="text-muted-foreground hover:text-foreground"
       >
-        {held ? "Let Ask Larkspur continue" : t("Take over")}
+        {held ? t("Let Ask Larkspur continue") : t("Take over")}
       </Button>
     </div>
   )
@@ -230,6 +230,7 @@ function ScopedMenuApproval({ scope, request, frame, rtl }: {
 }
 
 function PointerPresentation({ state }: { state: PointerState }) {
+  const t = useT()
   const ask = useAsk()
   const rtl = useStore().state.appearance.dir === "rtl"
   const { request, message, frame } = state
@@ -250,7 +251,7 @@ function PointerPresentation({ state }: { state: PointerState }) {
           <AgentPointerHighlight className={cn(agentPointerMotion.ring, "rounded-lg outline-2 outline-primary")} />
           <AgentPointerCursor className={agentPointerMotion.cursor}>
             <MousePointer2 size={23} fill="var(--primary)" stroke="var(--background)" strokeWidth={1.4} className="drop-shadow-sm" />
-            <span className="absolute start-5 top-[15px] whitespace-nowrap rounded-md bg-primary px-2 py-1 text-[11px] leading-none font-semibold text-primary-foreground group-data-flip/pointer:start-auto group-data-flip/pointer:end-2">Ask</span>
+            <span className="absolute start-5 top-[15px] whitespace-nowrap rounded-md bg-primary px-2 py-1 text-[11px] leading-none font-semibold text-primary-foreground group-data-flip/pointer:start-auto group-data-flip/pointer:end-2">{t("Ask")}</span>
           </AgentPointerCursor>
         </>
       )}

@@ -1,4 +1,8 @@
 export const askStrings = {
+  "Undo this task?": ["¿Deshacer esta tarea?", "هل تريد التراجع عن هذه المهمة؟"],
+  "This also removes the changes you made since.": ["También elimina los cambios que hiciste después.", "سيؤدي هذا أيضاً إلى إزالة التغييرات التي أجريتها بعد ذلك."],
+  "Completed changes": ["Cambios completados", "التغييرات المكتملة"],
+  "Let Ask Larkspur continue": ["Dejar que el asistente continúe", "دع المساعد يتابع"],
   "Ask": ["Preguntar", "اسأل"],
   "Ask Larkspur": ["Pregunta a Larkspur", "اسأل لاركسبير"],
   "Ask settings": ["Ajustes del asistente", "إعدادات المساعد"],

@@ -62,7 +62,7 @@ export function AskWidget() {
   }
 
   useShortcut(ask.enabled ? "mod+j" : null, () => ask.show(), { description: "Ask Larkspur" })
-  useShortcut(ask.open && !ask.undoWarning && !pointer.scope ? "escape" : null, close, { allowInInput: true })
+  useShortcut(ask.open && !ask.undoWarning && !pointer.scope && !pointer.request ? "escape" : null, close, { allowInInput: true })
 
   if (!ask.enabled) return null
   const viewport = { left, top, width, height }
@@ -133,12 +133,12 @@ export function AskWidget() {
           <AlertDialogBackdrop />
           <AlertDialogContent data-agent-hidden="">
             <AlertDialogHeader>
-              <AlertDialogTitle>Undo this task?</AlertDialogTitle>
-              <AlertDialogDescription>This also removes the changes you made since.</AlertDialogDescription>
+              <AlertDialogTitle>{t("Undo this task?")}</AlertDialogTitle>
+              <AlertDialogDescription>{t("This also removes the changes you made since.")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogClose>Cancel</AlertDialogClose>
-              <AlertDialogClose variant="destructive" onClick={() => ask.undoWarning?.confirm()}>Undo changes</AlertDialogClose>
+              <AlertDialogClose>{t("Cancel")}</AlertDialogClose>
+              <AlertDialogClose variant="destructive" onClick={() => ask.undoWarning?.confirm()}>{t("Undo changes")}</AlertDialogClose>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -263,7 +263,7 @@ function AskThread({
                 <p className="ms-auto w-fit max-w-[90%] rounded-[10px] bg-muted px-2.5 py-1.5 whitespace-pre-wrap wrap-anywhere" dir="auto">{turn.request}</p>
                 {index === ask.turns.length - 1 && current}
                 {!!turn.changes.length && (
-                  <ul aria-label="Completed changes" className="space-y-0.5 border-s border-border ps-2.5">
+                  <ul aria-label={t("Completed changes")} className="space-y-0.5 border-s border-border ps-2.5">
                     {turn.changes.map((change, changeIndex) => (
                       <li key={changeIndex} className="flex min-w-0 items-start gap-2 text-muted-foreground">
                         <Check className="mt-[3px] size-3.5 shrink-0 text-foreground" aria-hidden />
