@@ -13,7 +13,7 @@ import { EventCalendar, type CalendarEvent, type CalendarChange, type View } fro
 
 import { iso, NOW, type Calendar, type CalendarEvent as EventRecord } from "./data"
 import { ErrorPage } from "./errors"
-import { localeForLanguage } from "./format"
+import { count, fill, localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -23,6 +23,9 @@ const calendarStrings = {
   "Schedule clinic calls and team events.": ["Programa llamadas con clínicas y eventos del equipo.", "جدول مكالمات العيادات وفعاليات الفريق."],
   "Calendars": ["Calendarios", "التقاويم"],
   "All calendars": ["Todos los calendarios", "جميع التقاويم"],
+  "more": ["más", "أخرى"],
+  "Open day view for {date}, {count} more event": ["Abrir la vista del {date}, {count} evento más", "عرض يوم {date}، فعالية أخرى ({count})"],
+  "Open day view for {date}, {count} more events": ["Abrir la vista del {date}, {count} eventos más", "عرض يوم {date}، فعاليات أخرى ({count})"],
   "Upcoming": ["Próximos eventos", "الفعاليات القادمة"],
   "No upcoming events.": ["No hay próximos eventos.", "لا توجد فعاليات قادمة."],
   "Show in calendar": ["Ver en el calendario", "عرض في التقويم"],
@@ -130,6 +133,18 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
   const date = query.get("date") ?? ""
   const view = views.find((item) => item === query.get("view")) ?? "month"
   const anchor = isISODate(date) ? date : civilAt(NOW, zone)
+  const [calendarFilter, setCalendarFilter] = React.useState<readonly string[] | null>()
+  const visibleCalendarIds = calendarFilter !== undefined ? calendarFilter : calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id)
+  const calendarRegion = React.useRef<HTMLDivElement>(null)
+  const focusDay = React.useRef(false)
+  React.useLayoutEffect(() => {
+    if (view !== "day" || !focusDay.current) return
+    focusDay.current = false
+    const frame = requestAnimationFrame(() => {
+      calendarRegion.current?.querySelector<HTMLElement>('[data-view="day"] [role="gridcell"][tabindex="0"]')?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [anchor, view])
   const member = me(state)
   const people = React.useMemo(() => new Map(state.team.map(({ id, name }) => [id, name])), [state.team])
   const events = React.useMemo(() => state.events
@@ -142,6 +157,21 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
   const when = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: zone })
   const time = new Intl.DateTimeFormat(localeForLanguage(language), { timeStyle: "short", timeZone: zone })
   const allDayDate = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: "UTC" })
+  const dayLabel = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "long", timeZone: "UTC" })
+
+  const monthOverflow = {
+    open(day: string) {
+      focusDay.current = true
+      router.setQuery({ date: day, view: "day" }, { replace: false })
+    },
+    format(total: number, day: string) {
+      const amount = count(total, language)
+      const label = fill(copy(total === 1 ? "Open day view for {date}, {count} more event" : "Open day view for {date}, {count} more events"), {
+        date: `\u2068${dayLabel.format(new Date(day))}\u2069`, count: `\u2068${amount}\u2069`,
+      })
+      return { count: `+${amount}`, more: copy("more"), label }
+    },
+  }
 
   function saveEvent(_: readonly CalendarEvent[], details: CalendarChange) {
     const { mutation } = details
@@ -183,21 +213,14 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
         back={calendar ? { to: "/calendar", label: t("Calendar") } : undefined} />
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_12.5rem]">
         <Card className="min-w-0 [--card-padding:0.875rem] sm:[--card-padding:1rem]">
-          <CardContent className="min-w-0 pt-0" data-fd-schedule="" onClickCapture={(event) => {
-            if (!(event.target instanceof Element)) return
-            const more = event.target.closest('[data-slot="event-calendar-more"]')
-            if (!more?.closest('[data-view="month"]')) return
-            const day = more.closest<HTMLElement>('[data-slot="event-calendar-cell"]')?.dataset.date
-            if (!day) return
-            event.stopPropagation()
-            router.setQuery({ date: day, view: "day" }, { replace: false })
-          }}>
+          <CardContent ref={calendarRegion} className="min-w-0 pt-0" data-fd-schedule="">
             <style>{calendarEditorStyles + monthStyles + eventColorStyles(calendars, events)}</style>
             <EventCalendar
               key={`${calendarId ?? "all"}/${anchor}/${view}`}
               events={events} calendars={calendarChoices} onEventsChange={saveEvent}
-              defaultVisibleCalendarIds={calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id)}
-              defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false} eventLimit={2}
+              visibleCalendarIds={visibleCalendarIds} onVisibleCalendarIdsChange={setCalendarFilter}
+              defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false}
+              monthEventLimit={2} monthOverflow={monthOverflow}
               locale={localeForLanguage(language)} timeZone={zone} initialScrollTime="08:00"
               density={state.appearance.density} editable={can(state, "calendar:write") && calendars.length > 0}
               getEventId={() => `event-${crypto.randomUUID()}`}
@@ -322,7 +345,7 @@ const calendarCrumb = { label: "Calendar", to: "/calendar" }
 export const calendarRoutes: RouteDef[] = [
   { pattern: "/calendar", title: "Calendar", permission: "calendar:read", render: ({ query }) => <CalendarPage query={query} /> },
   { pattern: "/calendar/calendars/:id", title: "Calendar", permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Calendar" }],
-    render: ({ params, query }) => <CalendarPage calendarId={params.id} query={query} /> },
+    render: ({ params, query }) => <CalendarPage key={params.id} calendarId={params.id} query={query} /> },
   { pattern: "/calendar/:id", title: "Event", permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Event" }],
     render: ({ params }) => <EventPage id={params.id} /> },
 ]

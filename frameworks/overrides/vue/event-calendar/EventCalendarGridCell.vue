@@ -19,6 +19,8 @@ const cell = computed(() => {
   const { value, row, col, date, instant, unavailable } = props.item
   return { value, row, col, date, instant, unavailable }
 })
+const more = computed(() => props.month && props.item.more.length
+  ? props.state.options.monthOverflow?.format(props.item.more.length, props.item.date) : undefined)
 const color = computed(() => props.ghost ? props.state.options.categories?.find((choice) => choice.id === props.ghost?.after.categoryId)?.color : undefined)
 const tone = computed(() => {
   const { item } = props
@@ -65,7 +67,7 @@ const readoutPlace = computed(() => props.ghost && (props.ghost.keyboard || prop
         month ? 'inset-s-1 bottom-1' : 'inset-e-1 bottom-0 border border-border bg-background shadow-xs',
         month && '@max-[660px]:leading-3', eventCalendarPress,
       )"
-    >+{{ item.more.length }}<span class="max-sm:sr-only"> more</span></EventCalendarMore>
+    ><bdi v-if="more" dir="ltr">{{ more.count }}</bdi><template v-else>+{{ item.more.length }}</template><span class="max-sm:sr-only">{{ " " + (more?.more ?? "more") }}</span></EventCalendarMore>
     <span
       v-if="item.ghost" aria-hidden="true" data-slot="event-calendar-ghost" :data-invalid="ghost?.message ? 'true' : 'false'"
       :class="cn(

@@ -16,6 +16,7 @@
     ghost: Ghost | null; anchor: boolean; weekendDay?: boolean; bandStart?: boolean
   } = $props()
   const cell = $derived({ value: item.value, row: item.row, col: item.col, date: item.date, instant: item.instant, unavailable: item.unavailable })
+  const more = $derived(month && item.more.length ? state.options.monthOverflow?.format(item.more.length, item.date) : undefined)
   const color = $derived(ghost ? state.options.categories?.find((choice) => choice.id === ghost.after.categoryId)?.color : undefined)
   const tone = $derived((item.unavailable || item.background) ? cn(offHours, hatch) : item.outside ? muted : weekendDay ? weekend : item.offHours && offHours)
   /* At the edge that moves: above for a move or a new start, below for a new end and for keyboard moves,
@@ -55,7 +56,7 @@
       month ? "inset-s-1 bottom-1" : "inset-e-1 bottom-0 border border-border bg-background shadow-xs",
       month && "@max-[660px]:leading-3", eventCalendarPress,
     )}
-  >+{item.more.length}<span class="max-sm:sr-only"> more</span></EventCalendarMore>{/if}
+  >{#if more}<bdi dir="ltr">{more.count}</bdi>{:else}+{item.more.length}{/if}<span class="max-sm:sr-only"> {more?.more ?? "more"}</span></EventCalendarMore>{/if}
   {#if item.ghost}<span aria-hidden="true" data-slot="event-calendar-ghost" data-invalid={ghost?.message ? "true" : "false"}
     class={cn(
       "pointer-events-none absolute inset-s-[2px] z-[15] w-[calc(100%-8px)] rounded-[var(--event-calendar-event-radius,6px)] border-[1.5px] border-dashed",
