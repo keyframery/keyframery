@@ -1,9 +1,11 @@
 "use client"
 
-import { useCallback } from "react"
+import { createContext, useCallback, useContext } from "react"
 
 import { authStrings } from "./auth-strings"
 import { dashboardStrings } from "./dashboard-strings"
+import { frontStrings } from "./front-strings"
+import { pricingStrings } from "./pricing-strings"
 import { settingsStrings } from "./settings-strings"
 import { useStore } from "./store"
 
@@ -219,7 +221,11 @@ const shellStrings = {
   "Play preview": ["Reproducir vista previa", "تشغيل المعاينة"],
 } as const
 
-const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings }
+const strings = {
+  ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings,
+  ...frontStrings,
+  ...pricingStrings,
+}
 
 export type Message = keyof typeof strings
 
@@ -232,8 +238,12 @@ export function translate(language: Language, text: string): string {
   return Object.hasOwn(strings, text) ? t(language, text as Message) : text
 }
 
+export const LanguageOverride = createContext<Language | null>(null)
+
 export function useLanguage(): Language {
-  return useStore().state.appearance.language
+  const provided = useContext(LanguageOverride)
+  const { state } = useStore()
+  return provided ?? state.appearance.language
 }
 
 export function useT() {

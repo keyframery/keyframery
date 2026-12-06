@@ -109,14 +109,69 @@ const articleRows: [string, string, string, string][] = [
   ["download-an-invoice", "Download an invoice", "Find each invoice, payment status and due date in billing history.", "account-billing"],
   ["two-step-verification", "Set up two-step verification", "Use an authenticator to add a second step when you sign in.", "account-billing"],
 ]
-export const articles: HelpArticle[] = articleRows.map(([slug, title, summary, categoryId], i) => ({
-  id: recordId("article", i), slug, title, summary, body: `<p>${summary}</p><h2>Before you start</h2><p>Make sure you can sign in and have access to the workspace you want to update.</p><h2>Check your changes</h2><p>Ask another teammate to confirm the settings before sharing them with the clinic.</p>`,
-  categoryId, authorId: memberId(3 + i % 6), published: true, helpful: 23 + i * 11, unhelpful: i % 3, updatedAt: onDay(-i * 2),
-}))
+const articleGuides: Record<string, { steps: string[]; verify: string }> = {
+  "set-up-your-clinic": {
+    steps: ["Open Settings → Profile and confirm the workspace name and timezone.", "In Calendar, add a calendar for each location or scheduling resource that needs separate availability.", "Invite the front desk team and check that each staff member can see the calendars they use."],
+    verify: "Create a test appointment at opening time and ask a teammate to confirm it displays at the same local time.",
+  },
+  "invite-your-team": {
+    steps: ["Open Settings → Team & members and choose Invite member.", "Enter your teammate’s work email and select the role that matches their job.", "Send the invitation. For several staff members, use Import CSV and review the preview before importing."],
+    verify: "The teammate appears as invited in the member list. Confirm they can accept the invitation and see their assigned workspace.",
+  },
+  "create-a-booking-link": {
+    steps: ["Decide which clinic and appointment type should appear on the booking page.", "Set the earliest and latest times a patient can book, and reserve time between visits if your team needs it.", "Review the confirmation instructions and share the booking address with your front desk team first."],
+    verify: "Open the link in a private window and check that the clinic, time slots and instructions are correct before sharing it with patients.",
+  },
+  "connect-a-calendar": {
+    steps: ["Open Settings → Connections and select your calendar provider.", "Review and approve the requested access, then choose the calendar used by your front desk.", "Check the timezones in Larkspur and your external calendar before syncing availability."],
+    verify: "Add a test appointment in a free slot and check its start and end times in both calendars.",
+  },
+  "update-reminders": {
+    steps: ["List the appointment types that need a reminder and agree how much notice patients need.", "Write the arrival instructions and a way to contact the front desk if the patient needs to reschedule.", "Send a test reminder to a staff member and review how it looks on a phone."],
+    verify: "Check the time, clinic address and contact details against the test booking before using the reminder for real appointments.",
+  },
+  "change-your-plan": {
+    steps: ["Open Pricing and compare the seat limits and features with what your team uses.", "Choose monthly or annual billing and select a plan. A workspace with more than ten members needs Growth or Scale.", "In Checkout, review the billing interval and total before confirming the demo order."],
+    verify: "Go to Settings → Billing & plans to check the active plan and find the receipt for the demo order.",
+  },
+  "download-an-invoice": {
+    steps: ["Open Settings → Billing & plans.", "Find the transaction in Billing history by date, amount or reference number.", "Choose Download receipt. For customer invoices, go to Billing → Invoices and open the individual invoice."],
+    verify: "Check the plan and billing period on the download before sharing it with your finance team.",
+  },
+  "two-step-verification": {
+    steps: ["Open Settings → Security and select Set up under Two-step verification.", "Scan the QR code with your authenticator app.", "Enter the six-digit code shown in your app and confirm setup."],
+    verify: "The Security page shows two-step verification as enabled. Keep access to your authenticator before signing out.",
+  },
+}
+
+export const articles: HelpArticle[] = articleRows.map(([slug, title, summary, categoryId], i) => {
+  const { steps, verify } = articleGuides[slug]
+  return {
+    id: recordId("article", i), slug, title, summary,
+    body: `<h2>Steps</h2><ol>${steps.map((step) => `<li>${step}</li>`).join("")}</ol><h2>Check your changes</h2><p>${verify}</p>`,
+    categoryId, authorId: memberId(3 + i % 6), published: true, helpful: 23 + i * 11, unhelpful: i % 3, updatedAt: onDay(-i * 2),
+  }
+})
 
 export type Faq = { id: string; question: string; answer: string; categoryId: string }
 export const faqs: Faq[] = [
   { id: "faq-001", question: "Can I use Larkspur for more than one clinic?", answer: "Growth and Scale support multiple clinic locations in the same workspace. You can set each location’s availability separately.", categoryId: "getting-started" },
   { id: "faq-002", question: "Which calendars can I connect?", answer: "Larkspur supports Google Calendar and Microsoft Outlook. You can connect them from Settings under Connections.", categoryId: "scheduling" },
-  { id: "faq-003", question: "What happens if I change plans?", answer: "Your new plan applies at the next billing date. Your existing scheduling records remain available.", categoryId: "account-billing" },
+  { id: "faq-003", question: "What happens if I change plans?", answer: "Your schedule and booking history stay in place when you change plans. In the demo, Checkout updates the plan immediately and adds a receipt to Billing history.", categoryId: "account-billing" },
+  { id: "faq-004", question: "How long does it take to get started?", answer: "Most clinics are taking online bookings within an afternoon: set your hours, add a calendar for each clinician and share your booking link.", categoryId: "getting-started" },
+  { id: "faq-005", question: "Can my team have different permissions?", answer: "Yes. Each member has a role, such as Administrator, Support, Member or Viewer, that decides which pages they can open and which changes they can make.", categoryId: "getting-started" },
+  { id: "faq-006", question: "When are appointment reminders sent?", answer: "By default a reminder goes out 24 hours before each visit. You can change the timing per appointment type and add a second reminder on the day.", categoryId: "scheduling" },
+  { id: "faq-007", question: "Can patients reschedule or cancel online?", answer: "Yes. The confirmation and reminder include a link to change the booking, within the notice period your clinic sets.", categoryId: "scheduling" },
+  { id: "faq-008", question: "Is there a discount for yearly billing?", answer: "Yearly billing costs ten times the monthly price, so you get two months free. You can switch between monthly and yearly billing at any time.", categoryId: "account-billing" },
+  { id: "faq-009", question: "Which payment methods do you accept?", answer: "Larkspur accepts major credit and debit cards. The demo checkout uses the test card 4242 4242 4242 4242 and never charges it.", categoryId: "account-billing" },
 ]
+
+export type SupportRequest = {
+  id: string
+  name: string
+  email: string
+  subject: string
+  message: string
+  createdAt: Iso
+  source: "admin" | "public"
+}

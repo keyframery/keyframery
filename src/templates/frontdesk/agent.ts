@@ -12,7 +12,7 @@ export function currentAgentSource(): ChangeSource {
   return source
 }
 
-const unmarkedWrites = new Set(["appearance/set", "period/set", "notifications/read"])
+const unmarkedWrites = new Set(["appearance/set", "period/set", "notifications/read", "article/vote"])
 type Agent = ReturnType<typeof createAgent>
 
 declare global {
