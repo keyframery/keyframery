@@ -190,11 +190,11 @@ function latin1(text: string) {
 /** Keep identical totals in the printable view and the downloadable invoice. */
 export function invoiceSummary(invoice: Pick<Invoice, "subtotal" | "discount" | "taxRate" | "tax" | "total">) {
   return [
-    { label: "Subtotal", value: invoice.subtotal },
-    { label: "Discount", value: invoice.discount ? -invoice.discount : 0 },
-    { label: `Tax (${invoice.taxRate}%)`, value: invoice.tax },
-    { label: "Total (USD)", value: invoice.total },
-  ]
+    { id: "subtotal", label: "Subtotal", value: invoice.subtotal },
+    { id: "discount", label: "Discount", value: invoice.discount ? -invoice.discount : 0 },
+    { id: "tax", label: `Tax (${invoice.taxRate}%)`, value: invoice.tax },
+    { id: "total", label: "Total (USD)", value: invoice.total },
+  ] as const
 }
 
 export function addressLines(address?: Address) {
