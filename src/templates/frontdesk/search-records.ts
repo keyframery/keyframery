@@ -1,3 +1,4 @@
+import { canViewConversation } from "./chat-data"
 import type { Message } from "./i18n"
 import { inMailbox } from "./mail-data"
 import type { State } from "./store"
@@ -21,7 +22,9 @@ function records<T extends { id: string }>(group: Message, path: string, rows: T
 export function searchRecords(state: State) {
   const company = (id?: string) => state.companies.find((entry) => entry.id === id)?.name ?? id ?? ""
   const plan = (id: string) => state.plans.find((entry) => entry.id === id)?.name ?? id
+  const visibleChat = (row: Parameters<typeof canViewConversation>[0]) => canViewConversation(row, state.session?.memberId)
   const email = state.team.find((member) => member.id === state.session?.memberId)?.email
+  const chatKeywords = (row: Parameters<typeof canViewConversation>[0]) => row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])
   return [
     ...records("Contacts", "/crm/contacts", state.contacts, (row) => row.name, (row) => [row.email, row.title, company(row.companyId)]),
     ...records("Companies", "/crm/companies", state.companies, (row) => row.name, (row) => [row.domain, row.industry]),
@@ -34,8 +37,8 @@ export function searchRecords(state: State) {
     ...records("Mail", "/mail", state.mailThreads.filter((row) => inMailbox(row, email)), (row) => row.subject, (row) => [...row.participants, ...row.messages.flatMap((message) => [message.body, ...message.attachments.map((file) => file.name)])]),
     ...records("Mail", "/mail", state.mailFolders, (row) => row.name, undefined, (row) => `/mail?folder=${encodeURIComponent(row.id)}`),
     ...records("Mail", "/mail", state.mailLabels, (row) => row.name, undefined, (row) => `/mail?label=${encodeURIComponent(row.id)}`),
-    ...records("Chat", "/chat/channels", state.channels, (row) => `#${row.name}`, (row) => [row.description, ...row.messages.map((m) => m.body)]),
-    ...records("Chat", "/chat/dm", state.directMessages, (row) => row.name, (row) => row.messages.map((m) => m.body)),
+    ...records("Chat", "/chat/channels", state.channels.filter(visibleChat), (row) => `#${row.name}`, (row) => [row.description, ...chatKeywords(row)]),
+    ...records("Chat", "/chat/dm", state.directMessages.filter(visibleChat), (row) => row.name, chatKeywords),
     ...records("Calendar", "/calendar", state.events, (row) => row.title),
     ...records("Calendar", "/calendar/calendars", state.calendars, (row) => row.name),
     ...records("Projects", "/projects", state.projects, (row) => row.name),

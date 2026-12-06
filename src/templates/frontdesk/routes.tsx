@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 
 import { appRoutes } from "./app-routes"
+import { canViewConversation } from "./chat-data"
 import {
   ForgotPasswordPage, LockScreenPage, ResetPasswordPage, SignInPage, SignedOutPage,
   SignUpPage, TwoStepPage, VerifyPage,
@@ -105,7 +106,7 @@ export const nav: NavGroup[] = [
   ] },
   { label: "Apps", icon: Blocks, items: [
     { to: "/mail", label: "Mail", icon: Mail, badge: (s) => s.mailThreads.filter((thread) => thread.folder === "inbox" && thread.unread && inMailbox(thread, me(s)?.email)).length },
-    { to: "/chat", label: "Chat", icon: MessageCircle, badge: (s) => s.channels.reduce((sum, channel) => sum + channel.unread, 0) + s.directMessages.reduce((sum, dm) => sum + dm.unread, 0) },
+    { to: "/chat", label: "Chat", icon: MessageCircle, badge: (s) => [...s.channels, ...s.directMessages].reduce((sum, row) => sum + (canViewConversation(row, me(s)?.id) ? row.unread : 0), 0) },
     { to: "/calendar", label: "Calendar", icon: CalendarDays },
     { to: "/tasks", label: "Tasks", icon: ListChecks },
     { to: "/projects", label: "Projects", icon: FolderKanban },
