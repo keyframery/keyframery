@@ -155,7 +155,16 @@ export function RouterProvider({
     const href = (to: string) => {
       const [p, q] = to.split("?")
       const target = clean(p)
-      return `${base}${target === "/" ? "" : target}${q ? `?${q}` : ""}` || "/"
+      // Public pages keep the reader's language from link to link; `lang=en` names the default, which has no parameter.
+      let search = q
+      if (target === "/front" || target.startsWith("/front/")) {
+        const locale = query.get("lang")
+        const params = new URLSearchParams(q)
+        if (!params.has("lang") && (locale === "es" || locale === "ar")) params.set("lang", locale)
+        if (params.get("lang") === "en") params.delete("lang")
+        search = params.toString()
+      }
+      return `${base}${target === "/" ? "" : target}${search ? `?${search}` : ""}` || "/"
     }
     const go = (url: string, replace?: boolean) => {
       if (url === readLocation()) return
@@ -247,15 +256,15 @@ export function linkProps(router: Router, to: string, onNavigate?: () => void) {
 
 /** Sets the document title, and on each new page moves focus to its heading, or to the field marked
     `data-page-autofocus` on a page whose point is typing (sign in, the two-step code). Render it once inside the page area. */
-export function PageEffects({ title, storeName }: { title: string; storeName: string }) {
+export function PageEffects({ title, storeName, seoTitle }: { title: string; storeName: string; seoTitle?: string }) {
   const { path, visits } = useRouter()
   React.useEffect(() => {
     const before = document.title
-    document.title = `${title} · ${storeName}`
+    document.title = seoTitle ?? `${title} · ${storeName}`
     return () => {
       document.title = before
     }
-  }, [title, storeName])
+  }, [title, storeName, seoTitle])
   React.useEffect(() => {
     if (visits === 0) return
     const marked = document.querySelector<HTMLElement>("[data-page-autofocus]")
