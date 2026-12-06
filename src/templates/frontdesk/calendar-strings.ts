@@ -1,7 +1,11 @@
+import { calendars as sampleCalendars } from "./data/apps"
 import type { Language } from "./data"
 import { count, fill, localeForLanguage } from "./format"
 
 const calendarStrings = {
+  "Personal": ["Personal", "شخصي"],
+  "Larkspur team": ["Equipo de Larkspur", "فريق Larkspur"],
+  "Clinic calls": ["Llamadas con clínicas", "مكالمات العيادات"],
   "Schedule clinic calls and team events.": ["Programa llamadas con clínicas y eventos del equipo.", "جدول مكالمات العيادات وفعاليات الفريق."],
   "Calendars": ["Calendarios", "التقاويم"],
   "All calendars": ["Todos los calendarios", "جميع التقاويم"],
@@ -106,4 +110,9 @@ export function calendarText(language: Language, message: string, values?: Reado
         : value,
   ]))
   return fill(text, localized)
+}
+
+/** A calendar's name in the reader's language while it is still a sample name; a calendar someone named shows as written. */
+export function calendarName(calendar: { id: string; name: string }, language: Language) {
+  return sampleCalendars.some((seed) => seed.id === calendar.id && seed.name === calendar.name) ? calendarText(language, calendar.name) : calendar.name
 }

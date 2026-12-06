@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { EventCalendarRoot, type CalendarEvent, type CalendarChange, type View } from "@/components/primitives/event-calendar"
 
-import { calendarText } from "./calendar-strings"
+import { calendarName, calendarText } from "./calendar-strings"
 import { calendarFrame, FrontdeskCalendarView } from "./calendar-view"
 import { iso, NOW, type Calendar, type CalendarEvent as EventRecord } from "./data"
 import { ErrorPage } from "./errors"
@@ -76,7 +76,7 @@ const monthStyles = `
   [data-slot="event-calendar-event"][aria-pressed="true"] {
     background: var(--ec-c);
   }
-  [data-slot="event-calendar-event"] > :is([aria-hidden], [dir="auto"]) {
+  [data-slot="event-calendar-event"] > :is([aria-hidden], [data-ec-time]) {
     display: none;
   }
   [data-slot="event-calendar-event"] > span:last-child {
@@ -129,7 +129,7 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
     .filter((item) => !calendarId || item.calendarId === calendarId)
     .map((item) => asCalendarEvent(item, people)), [calendarId, people, state.events])
   const removed = React.useRef<EventRecord>(undefined)
-  const calendarChoices = calendars.map(({ id, name, color }) => ({ id, label: name, color }))
+  const calendarChoices = calendars.map((item) => ({ id: item.id, label: calendarName(item, language), color: item.color }))
   const upcoming = events.filter((item) => Date.parse(item.end) > NOW)
     .sort((left, right) => Date.parse(left.start) - Date.parse(right.start)).slice(0, 3)
   const when = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: zone })
@@ -186,7 +186,7 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
   if (calendarId && !calendar) return <ErrorPage code="404" />
   return (
     <div className={pageStack}>
-      <PageHeader title={calendar ? <bdi>{calendar.name}</bdi> : t("Calendar")}
+      <PageHeader title={calendar ? <bdi>{calendarName(calendar, language)}</bdi> : t("Calendar")}
         description={calendar ? undefined : copy("Schedule clinic calls and team events.")}
         back={calendar ? { to: "/calendar", label: t("Calendar") } : undefined} />
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_12.5rem]">
@@ -214,7 +214,7 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
             <CardHeader><CardTitle render={<h2 />}>{copy("Calendars")}</CardTitle></CardHeader>
             <CardContent>
               <nav aria-label={copy("Calendars")} className="flex flex-col gap-0.5">
-                {[{ id: "", name: copy("All calendars"), color: "" }, ...state.calendars].map((item) => {
+                {[{ id: "", name: copy("All calendars"), color: "" }, ...state.calendars.map((item) => ({ ...item, name: calendarName(item, language) }))].map((item) => {
                   const active = (calendarId ?? "") === item.id
                   const to = item.id ? `/calendar/calendars/${item.id}` : "/calendar"
                   return <Button key={item.id} variant={active ? "default" : "ghost"} size="sm"
@@ -317,8 +317,9 @@ function EventPage({ id }: { id: string }) {
 }
 
 function CalendarName({ calendar }: { calendar: Calendar }) {
+  const language = useLanguage()
   return <Badge variant="secondary" className="gap-1.5">
-    <span aria-hidden className="size-1.5 rounded-full" style={{ background: calendar.color }} /><bdi>{calendar.name}</bdi>
+    <span aria-hidden className="size-1.5 rounded-full" style={{ background: calendar.color }} /><bdi>{calendarName(calendar, language)}</bdi>
   </Badge>
 }
 

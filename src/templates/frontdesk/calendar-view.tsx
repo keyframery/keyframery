@@ -123,9 +123,9 @@ function Card({ item, cell, state, copy }: { item: CalendarCard; cell?: Schedule
         style={style}
       >
         {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--ec-c)] group-aria-pressed:bg-white @max-[660px]:hidden" />}
-        {dot && <span dir="auto" className="shrink-0 text-[10.5px] tabular-nums opacity-70 @max-[660px]:sr-only">{item.time}</span>}
+        {dot && <span dir="auto" data-ec-time="" className="shrink-0 text-[10.5px] tabular-nums opacity-70 @max-[660px]:sr-only">{item.time}</span>}
         {timed ? <TimedText item={item} short={short} /> : <>
-          <span className={cn("block max-w-full min-w-0 truncate text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]",
+          <span dir="auto" className={cn("block max-w-full min-w-0 truncate text-start text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]",
             span && "text-[11px] leading-5", dot && "font-medium", agenda && "text-[13px]", span && month && "@max-[660px]:sr-only")}>{item.event.title}</span>
           {agenda && <span dir="auto" className="block min-w-0 truncate text-start text-[11px] leading-[1.3] tabular-nums opacity-75">
             {item.event.allDay ? copy("All day") : item.range}{category ? " · " + category : ""}
@@ -160,11 +160,11 @@ function keepTimesWhole(range: string) {
    The time never clips; the title gives way first. */
 function TimedText({ item, short }: { item: CalendarCard; short: boolean }) {
   if (short) return <span className="flex min-w-0 items-baseline gap-1">
-    <span className="min-w-0 truncate text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]">{item.event.title}</span>
+    <span dir="auto" className="min-w-0 truncate text-start text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]">{item.event.title}</span>
     <span dir="auto" className="shrink-0 text-[11px] leading-[1.3] whitespace-nowrap tabular-nums opacity-75"><span aria-hidden className="me-1">·</span>{item.time}</span>
   </span>
   return <span className="flex min-w-0 flex-col gap-px">
-    <span className="min-w-0 line-clamp-2 text-[12px] leading-[1.25] font-semibold tracking-[-0.005em] break-words @max-[6rem]/ev:line-clamp-1 @max-[6rem]/ev:break-all">{item.event.title}</span>
+    <span dir="auto" className="min-w-0 line-clamp-2 text-start text-[12px] leading-[1.25] font-semibold tracking-[-0.005em] break-words @max-[6rem]/ev:line-clamp-1 @max-[6rem]/ev:break-all">{item.event.title}</span>
     <span dir="auto" className="text-start text-[11px] leading-[1.3] tabular-nums opacity-75">
       <span className="@max-[6rem]/ev:hidden">{keepTimesWhole(item.range)}</span>
       <span className="hidden whitespace-nowrap @max-[6rem]/ev:inline">{item.time}</span>
