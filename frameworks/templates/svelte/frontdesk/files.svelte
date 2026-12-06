@@ -26,7 +26,7 @@
   import { can, storageQuota, storageUsed, storedItems, useStore } from "./store.svelte"
 
   type FileRow = { kind: "folder"; item: Folder } | { kind: "file"; item: WorkspaceFile }
-  type SelectedFile = { id: string; operation: FileOperation }
+  type SelectedFile = { file: WorkspaceFile; operation: FileOperation }
 
   let { folderId }: { folderId?: string } = $props()
   const store = useStore()
@@ -40,7 +40,7 @@
   let folder = $derived(store.state.folders.find(({ id }) => id === folderId))
   let search = $state("")
   let dialog = $state<"folder" | "upload" | null>(null)
-  let selected = $state<SelectedFile | null>(null)
+  let selected = $state.raw<SelectedFile | null>(null)
   let query = $derived(search.trim().toLocaleLowerCase())
   const matches = (name: string) => name.toLocaleLowerCase().includes(query)
   let folders = $derived(store.state.folders.filter((item) => item.parentId === folderId && matches(item.name)))
@@ -49,12 +49,14 @@
     ...folders.map((item) => ({ kind: "folder" as const, item })),
     ...files.map((item) => ({ kind: "file" as const, item })),
   ])
-  let selectedFile = $derived(selected && store.state.files.find(({ id }) => id === selected?.id))
+  let selectedFile = $derived(selected && (
+    store.state.files.find(({ id }) => id === selected?.file.id) ?? (selected.operation === "delete" ? selected.file : undefined)
+  ))
   let used = $derived(storageUsed(store.state))
   let quota = $derived(storageQuota(store.state))
   const withView = (path: string) => display === "grid" ? `${path}?view=grid` : path
   const rowPath = (row: FileRow) => withView(row.kind === "folder" ? folderPath(row.item.id) : filePath(row.item.id))
-  const manage = (id: string, operation: FileOperation) => { selected = { id, operation } }
+  const manage = (file: WorkspaceFile, operation: FileOperation) => { selected = { file, operation } }
 </script>
 
 {#snippet title()}
@@ -125,7 +127,7 @@
                     <TableCell class="hidden text-muted-foreground sm:table-cell">{file ? f(mimeInfo(file.type).label) : t("Folder")}</TableCell>
                     <TableCell class="hidden text-xs text-muted-foreground md:table-cell"><bdi>{date(file?.updatedAt ?? row.item.createdAt, language())}</bdi></TableCell>
                     <TableCell class="text-end text-xs text-muted-foreground"><bdi>{file ? formatFileSize(file.size) : "—"}</bdi></TableCell>
-                    {#if writable}<TableCell class="px-1 text-end">{#if file}<FileMenu {file} onAction={(operation) => manage(file.id, operation)} />{/if}</TableCell>{/if}
+                    {#if writable}<TableCell class="px-1 text-end">{#if file}<FileMenu {file} onAction={(operation) => manage(file, operation)} />{/if}</TableCell>{/if}
                   </TableRow>
                 {/each}
               </TableBody>
@@ -139,7 +141,7 @@
                 <Card class="relative h-full gap-2 p-3.5">
                   <div class="flex items-center justify-between gap-2">
                     <FileMark {file} />
-                    {#if writable && file}<div class="relative z-[1]"><FileMenu {file} onAction={(operation) => manage(file.id, operation)} /></div>{/if}
+                    {#if writable && file}<div class="relative z-[1]"><FileMenu {file} onAction={(operation) => manage(file, operation)} /></div>{/if}
                   </div>
                   <LinkButton variant="ghost" link={linkProps(router, rowPath(row))} class="h-auto min-w-0 justify-start rounded-sm bg-none! p-0 text-start shadow-none! [&_[data-slot=button-label]]:min-w-0 after:absolute after:inset-0">
                     <bdi class="min-w-0 truncate">{row.item.name}</bdi>

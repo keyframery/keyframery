@@ -2,6 +2,7 @@
   import { Button } from "$lib/components/keyframery/button"
   import { Card, CardContent, CardHeader, CardTitle } from "$lib/components/keyframery/card"
 
+  import type { WorkspaceFile } from "./data"
   import { ErrorPage } from "./errors"
   import FileDialogs from "./files-actions.svelte"
   import { folderPath, mimeInfo, type FileOperation } from "./files-kit"
@@ -23,7 +24,8 @@
   const formatFileSize = useFileSize()
   const language = useLanguage()
   let operation = $state<FileOperation | null>(null)
-  let file = $derived(store.state.files.find((item) => item.id === id))
+  let removalFile = $state.raw<WorkspaceFile>()
+  let file = $derived(store.state.files.find((item) => item.id === id) ?? removalFile)
   let folder = $derived(store.state.folders.find(({ id }) => id === file?.folderId))
   let owner = $derived(store.state.team.find(({ id }) => id === file?.ownerId))
   let writable = $derived(can(store.state, "files:write"))
@@ -32,6 +34,16 @@
     const destination = to
     return () => router.navigate(destination)
   })
+
+  function manage(row: WorkspaceFile, next: FileOperation) {
+    if (next === "delete") removalFile = row
+    operation = next
+  }
+
+  function closeDialog() {
+    operation = null
+    removalFile = undefined
+  }
 </script>
 
 {#if !file}
@@ -46,7 +58,7 @@
       {#snippet actions()}
         {#if writable}
           <Button onclick={() => { operation = "share" }}>{f("Share")}</Button>
-          <FileMenu file={row} includeShare={false} onAction={(value) => { operation = value }} />
+          <FileMenu file={row} includeShare={false} onAction={(value) => manage(row, value)} />
         {/if}
       {/snippet}
     </PageHeader>
@@ -71,7 +83,7 @@
       </Card>
     </div>
     {#if writable && operation}
-      <FileDialogs file={row} {operation} onClose={() => { operation = null }} onDelete={returnAfterDelete} />
+      <FileDialogs file={row} {operation} onClose={closeDialog} onDelete={returnAfterDelete} />
     {/if}
   </div>
 {/if}

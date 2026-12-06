@@ -8,11 +8,23 @@
   import { useT } from "./i18n"
   import type { Removal } from "./settings-kit"
 
-  let { removal, onClose }: { removal: Removal | null; onClose: () => void } = $props()
+  let { removal, onClose, waitForExit = false }: { removal: Removal | null; onClose: () => void; waitForExit?: boolean } = $props()
   const t = useT()
+  let closing = $state(false)
+  const requested = $derived(!!removal)
+  $effect(() => { if (!requested) closing = false })
 </script>
 
-<AlertDialog open={!!removal} onOpenChange={(open) => { if (!open) onClose() }}>
+<AlertDialog open={requested && !closing}
+  onOpenChange={(open) => {
+    if (open) return
+    if (waitForExit) closing = true
+    else onClose()
+  }}
+  onOpenChangeComplete={(open) => {
+    if (!open && closing) onClose()
+  }}
+>
   <AlertDialogBackdrop />
   <AlertDialogContent>
     <AlertDialogHeader>

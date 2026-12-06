@@ -14,7 +14,7 @@
   import { useStore } from "./store.svelte"
 
   let { file, operation, onClose, onDelete }: {
-    file: WorkspaceFile; operation: FileOperation; onClose: () => void; onDelete?: () => void
+    file: WorkspaceFile; operation: FileOperation; onClose: () => void; onDelete?: () => boolean | Promise<boolean>
   } = $props()
   const store = useStore()
   const t = useT()
@@ -24,11 +24,18 @@
   let destination = $state(untrack(() => file.folderId ?? root))
   // The confirm dialog stays mounted for its exit after the file leaves the store.
   const removalTarget = untrack(() => ({ id: file.id, name: file.name }))
+  let finishDeletion: typeof onDelete
 
   function deleteFile() {
     const navigateAfterDeletion = onDelete
     store.actions.deleteFile(removalTarget.id)
-    navigateAfterDeletion?.()
+    finishDeletion = navigateAfterDeletion
+  }
+
+  async function closeRemoval() {
+    const navigate = finishDeletion
+    finishDeletion = undefined
+    if (!navigate || !await navigate()) onClose()
   }
 
   function folderLabel(folder: Folder) {
@@ -48,7 +55,7 @@
 {#if operation === "share"}
   <FileShare {file} {onClose} />
 {:else if operation === "delete"}
-  <RemovalDialog {onClose} removal={{
+  <RemovalDialog waitForExit onClose={closeRemoval} removal={{
     title: f("Delete this file?"),
     description: `${removalTarget.name} · ${f("The file and its sharing settings will be removed.")}`,
     label: f("Delete file"),
