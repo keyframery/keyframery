@@ -36,6 +36,8 @@ const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true } as const
 type Row = { value: string; label: string; keywords?: string[]; icon?: React.ReactNode; shortcut?: string; current?: boolean; detail?: string; run: () => void }
 type Group = { label: string; rows: Row[] }
 
+const RECORDS_PER_GROUP = 8
+
 export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { open, setOpen } = useShellState()
   const router = useRouter()
@@ -43,6 +45,11 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
   const { value: motion } = usePreference(frontdeskMotion)
   const language = useLanguage()
   const t = useT()
+
+  /* Records join the list once a search is typed, at most RECORDS_PER_GROUP a kind. Drawing every record on
+     open (700+ rows, each with its entrance) froze the first frames. */
+  const [query, setQuery] = React.useState("")
+  React.useEffect(() => { if (!open.command) setQuery("") }, [open.command])
 
   const groups = React.useMemo<Group[]>(() => {
     if (!open.command) return []
@@ -56,8 +63,12 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
     })
 
     const byType = new Map<Message, Row[]>()
-    for (const row of searchRecords(state)) {
+    const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
+    for (const row of words.length ? searchRecords(state) : []) {
       if (!router.canOpen(row.to)) continue
+      const haystack = [row.label, ...(row.keywords ?? [])].join(" ").toLocaleLowerCase()
+      if (!words.every((word) => haystack.includes(word))) continue
+      if ((byType.get(row.group)?.length ?? 0) >= RECORDS_PER_GROUP) continue
       const rows = byType.get(row.group) ?? []
       rows.push({ value: `${row.group}:${row.id}`, label: row.label, keywords: row.keywords, run: go(row.to) })
       byType.set(row.group, rows)
@@ -89,7 +100,7 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
       { label: tr("Theme"), rows: themes },
       { label: tr("Motion style"), rows: motions },
     ]
-  }, [open.command, language, router, state, actions, motion, onToggleSidebar, setOpen])
+  }, [open.command, query, language, router, state, actions, motion, onToggleSidebar, setOpen])
 
   const run = (value: string) => {
     const row = groups.flatMap((g) => g.rows).find((r) => r.value === value)
@@ -106,7 +117,7 @@ export function CommandMenu({ onToggleSidebar }: { onToggleSidebar: () => void }
         <Command aria-label={t("Search and commands")} onAction={run} className="rounded-none bg-transparent shadow-none dark:shadow-none">
           <CommandSearch>
             <Search {...icon} />
-            <CommandInput aria-label={t("Search and commands")} placeholder={t("Search pages, records and commands…")} />
+            <CommandInput onChange={(event) => setQuery(event.currentTarget.value)} aria-label={t("Search and commands")} placeholder={t("Search pages, records and commands…")} />
           </CommandSearch>
           <CommandEmpty>{t("No results found.")}</CommandEmpty>
           <CommandList className="max-h-[min(400px,60vh)]">
