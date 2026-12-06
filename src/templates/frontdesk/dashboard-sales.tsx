@@ -7,7 +7,7 @@ import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/comp
 
 import { TODAY } from "./data"
 import { change, currencyUnits, dashboardGrid, dashboardStack, Metrics, NoRecords, Panel, PanelLink, RecordLink, type ReportRow, SeriesChart, share, sum, useDashboardFormat } from "./dashboard-widgets"
-import { useT } from "./i18n"
+import { translate, useT } from "./i18n"
 import { icon, PersonAvatar } from "./kit"
 import { can, inRange, type Period, range, type State, useStore } from "./store"
 
@@ -102,13 +102,13 @@ export function SalesDashboard({ period }: { period: Period }) {
             title={t("Deals by stage")}
             type="bar"
             orientation="horizontal"
-            data={data.stages.map((stage) => ({ period: stage.name, total: stage.total }))}
+            data={data.stages.map((stage) => ({ period: translate(state.appearance.language, stage.name), total: stage.total }))}
             config={{ total: { label: t("Open value"), color: "var(--chart-1)" } }}
             formatValue={format.money}
             formatTick={format.compactMoney}
           />
           <ul aria-label={t("Deal counts by stage")} className="mt-3 flex flex-wrap gap-1.5">
-            {data.stages.map((stage) => <li key={stage.id}><Badge variant="outline">{stage.name} <span className="tabular-nums">{format.number(stage.deals)}</span></Badge></li>)}
+            {data.stages.map((stage) => <li key={stage.id}><Badge variant="outline">{translate(state.appearance.language, stage.name)} <span className="tabular-nums">{format.number(stage.deals)}</span></Badge></li>)}
           </ul>
         </Panel>
         <Panel title={t("Sales leaderboard")} description={t("Booked revenue by owner in this period")}>

@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { TODAY } from "./data"
 import { change, currencyUnits, dashboardGrid, dashboardStack, Metrics, MixChart, NoRecords, Panel, PanelLink, RecordLink, type ReportRow, SeriesChart, share, sum, useDashboardFormat } from "./dashboard-widgets"
-import { useT } from "./i18n"
+import { translate, useT } from "./i18n"
 import { can, type State, useStore } from "./store"
 
 export type RevenuePeriod = 3 | 12 | 24
@@ -73,6 +73,7 @@ export function RevenueDashboard({ months }: { months: RevenuePeriod }) {
   const { state } = useStore()
   const format = useDashboardFormat()
   const data = revenueData(state, months)
+  const plans = data.plans.map((plan) => ({ ...plan, label: translate(state.appearance.language, plan.label) }))
   const timeline = data.rows.map((row) => ({ ...row, period: format.month(row.month) }))
   const stats = [
     { label: t("Monthly recurring revenue"), value: data.mrr, format: format.money, delta: change(data.mrr, data.priorMrr), comparison: t("vs prior month"), icon: CircleDollarSign, series: { data: data.rows.map((row) => row.mrr), labels: timeline.map((row) => row.period) } },
@@ -97,10 +98,10 @@ export function RevenueDashboard({ months }: { months: RevenuePeriod }) {
           />
         </Panel>
         <Panel title={t("Plan mix")} description={t("Recurring revenue by active plan")} action={<PanelLink to="/billing/subscriptions">{t("Subscriptions")}</PanelLink>}>
-          <MixChart title={t("Plan mix")} items={data.plans} format={format.money} />
-          {data.plans.some((plan) => plan.accounts > 0) && (
+          <MixChart title={t("Plan mix")} items={plans} format={format.money} />
+          {plans.some((plan) => plan.accounts > 0) && (
             <ul className="mt-3 divide-y divide-border" aria-label={t("Active accounts by plan")}>
-              {data.plans.map((plan) => (
+              {plans.map((plan) => (
                 <li key={plan.label} className="flex justify-between gap-3 py-2 first:pt-0 last:pb-0">
                   <span className="flex-1 truncate font-medium">{plan.label}</span>
                   <span className="text-muted-foreground tabular-nums">{format.number(plan.accounts)} {t(plan.accounts === 1 ? "account" : "accounts")}</span>

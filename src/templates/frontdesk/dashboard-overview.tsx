@@ -27,11 +27,14 @@ function overviewData(state: State, period: Period) {
     return {
       day: start,
       amount: sum(rows, (deal) => deal.value),
+      open: sum(rows.filter((deal) => stages.get(deal.stageId) === "open"), (deal) => deal.value),
       won: sum(rows.filter((deal) => stages.get(deal.stageId) === "won"), (deal) => deal.value),
     }
   })
-  const history = [...state.mrrHistory].sort((a, b) => a.month.localeCompare(b.month)).slice(-6)
   const activeSubscriptions = state.subscriptions.filter(({ status }) => status === "active")
+  const mrr = sum(activeSubscriptions, (subscription) => subscription.mrr)
+  const snapshots = [...state.mrrHistory].sort((a, b) => a.month.localeCompare(b.month)).slice(-6)
+  const history = snapshots.map((row, i) => i === snapshots.length - 1 ? { ...row, mrr } : row)
   const tasks = state.tasks.filter((task) => member && task.assigneeIds.includes(member.id)).sort((a, b) =>
     Number(a.status === "done") - Number(b.status === "done") || (a.dueAt ?? "~").localeCompare(b.dueAt ?? "~"),
   )
@@ -39,11 +42,20 @@ function overviewData(state: State, period: Period) {
     .sort((a, b) => a.start.localeCompare(b.start))
   const tickets = state.tickets.filter((ticket) => ticket.status === "open" || ticket.status === "pending")
     .sort((a, b) => a.slaDueAt.localeCompare(b.slaDueAt))
+  const openTasks = tasks.filter((task) => task.status !== "done")
+  const daily = Array.from({ length: period }, (_, i) => {
+    const day = current[0] + i * DAY
+    const bounds: [number, number] = [day, day + DAY]
+    return {
+      day,
+      tasksDue: openTasks.filter((task) => inRange(task.dueAt, bounds)).length,
+      ticketsOpened: state.tickets.filter((ticket) => inRange(ticket.createdAt, bounds)).length,
+    }
+  })
   return {
-    deals, before, buckets, history, tasks, meetings, tickets, activeSubscriptions,
-    mrr: sum(activeSubscriptions, ({ mrr }) => mrr),
+    deals, before, buckets, daily, history, tasks, meetings, tickets, activeSubscriptions, mrr,
     pipeline: sum(deals, ({ value }) => value),
-    remaining: tasks.filter((task) => task.status !== "done").length,
+    remaining: openTasks.length,
   }
 }
 
@@ -57,7 +69,7 @@ export function overviewReport(state: State, period: Period): ReportRow[] {
     ...(can(state, "billing:read") ? [
       ["Revenue", "Current MRR", "", currencyUnits(data.mrr), "USD"] as ReportRow,
       ["Revenue", "Active subscriptions", "", data.activeSubscriptions.length, "subscriptions"] as ReportRow,
-      ...data.history.map(({ month, mrr }): ReportRow => ["Revenue", "Historical MRR", month, currencyUnits(mrr), "USD"]),
+      ...data.history.map(({ month, mrr }): ReportRow => ["Six-month MRR trend", "Monthly recurring revenue", month.slice(0, 7), currencyUnits(mrr), "USD"]),
     ] : []),
     ...(can(state, "tasks:read") ? data.tasks.map((task): ReportRow => ["My tasks", "Task status", task.title, task.status, ""]) : []),
     ...(can(state, "calendar:read") ? data.meetings.map((event): ReportRow => ["Meetings today", "Starts at", event.title, event.start, "UTC"]) : []),
@@ -79,6 +91,7 @@ export function OverviewDashboard({ period }: { period: Period }) {
   const projectNames = new Map(can(state, "projects:read") ? state.projects.map((project) => [project.id, project.name]) : [])
   const stages = data.buckets.map((bucket) => format.day(bucket.day))
   const months = data.history.map((row) => format.month(row.month))
+  const days = data.daily.map((row) => format.day(row.day))
   const stats: Metric[] = []
   if (crm) stats.push({
     label: t("Pipeline created"), value: data.pipeline, format: format.money, icon: TrendingUp,
@@ -90,8 +103,14 @@ export function OverviewDashboard({ period }: { period: Period }) {
     delta: change(data.mrr, data.history.at(-2)?.mrr ?? 0), comparison: t("vs prior month"),
     series: { labels: months, data: data.history.map(({ mrr }) => mrr) },
   })
-  if (tasks) stats.push({ label: t("My open tasks"), value: data.remaining, format: format.number, icon: ListChecks, comparison: t("Assigned to you") })
-  if (support) stats.push({ label: t("Open tickets"), value: data.tickets.length, format: format.number, icon: Ticket, comparison: t("Open and pending") })
+  if (tasks) stats.push({
+    label: t("My open tasks"), value: data.remaining, format: format.number, icon: ListChecks, comparison: t("Assigned to you"),
+    series: { label: t("Open tasks due per day"), labels: days, data: data.daily.map(({ tasksDue }) => tasksDue) },
+  })
+  if (support) stats.push({
+    label: t("Open tickets"), value: data.tickets.length, format: format.number, icon: Ticket, comparison: t("Open and pending"),
+    series: { label: t("Tickets opened per day"), labels: days, data: data.daily.map(({ ticketsOpened }) => ticketsOpened) },
+  })
 
   return (
     <section aria-label={t("Overview")} className={dashboardStack}>
@@ -108,8 +127,8 @@ export function OverviewDashboard({ period }: { period: Period }) {
               title={t("New deal value")}
               type="bar"
               stacked
-              data={data.buckets.map((bucket, i) => ({ period: stages[i], remaining: bucket.amount - bucket.won, won: bucket.won }))}
-              config={{ remaining: { label: t("Other deals"), color: "var(--chart-1)" }, won: { label: t("Won"), color: "var(--chart-2)" } }}
+              data={data.buckets.map((bucket, i) => ({ period: stages[i], open: bucket.open, won: bucket.won }))}
+              config={{ open: { label: t("Open"), color: "var(--chart-2)" }, won: { label: t("Won"), color: "var(--chart-1)" } }}
               formatValue={format.money}
               formatTick={format.compactMoney}
             />
