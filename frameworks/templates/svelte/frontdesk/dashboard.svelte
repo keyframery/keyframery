@@ -6,6 +6,8 @@
   import DashboardPending from "./dashboard-pending.svelte"
   import OverviewDashboard from "./dashboard-overview.svelte"
   import { overviewReport } from "./dashboard-overview"
+  import SalesDashboard from "./dashboard-sales.svelte"
+  import { salesReport } from "./dashboard-sales"
   import type { ReportRow } from "./dashboard-widgets"
   import type { Period, State } from "./store"
 
@@ -23,7 +25,7 @@
   const VIEWS: Record<DashboardView, { component: Component<any>; report: (state: State, period: Period, months: RevenuePeriod) => ReportRow[] }> = {
     overview: { component: OverviewDashboard, report: (state, period) => overviewReport(state, period) },
     analytics: { component: AnalyticsDashboard, report: analyticsReport },
-    sales: { component: DashboardPending, report: () => [] },
+    sales: { component: SalesDashboard, report: salesReport },
     revenue: { component: DashboardPending, report: () => [] },
   }
 
