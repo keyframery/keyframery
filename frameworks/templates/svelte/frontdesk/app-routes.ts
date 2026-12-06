@@ -1,4 +1,5 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
+import { helpCenterRoutes } from "./help-center-routes"
 import { ticketsRoutes } from "./tickets-routes"
 import { calendarRoutes } from "./calendar-routes"
 import { chatRoutes } from "./chat-routes"
@@ -34,10 +35,6 @@ export const invoicesRoutes: RouteDef[] = [
   placeholder(`${invoicesPath}/:id`, "Invoice", { permission: "billing:read", crumbs: () => [{ label: "Invoices", to: invoicesPath }, { label: "Invoice" }] }),
 ]
 export const subscriptionsRoutes: RouteDef[] = records("/billing/subscriptions", "Subscriptions", "Subscription", "billing:read")
-export const helpCenterRoutes: RouteDef[] = [
-  placeholder("/help-center", "Help center"),
-  placeholder("/help-center/:id", "Article", { crumbs: () => [{ label: "Help center", to: "/help-center" }, { label: "Article" }] }),
-]
 
 const usersPath = "/team/users"
 export const usersRoutes: RouteDef[] = [
