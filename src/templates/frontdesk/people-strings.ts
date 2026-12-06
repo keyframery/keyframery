@@ -168,7 +168,56 @@ const users = {
   "The user could not be removed.": ["No se pudo quitar al usuario.", "تعذّرت إزالة المستخدم."],
 } as const
 
-const strings = { ...support, ...users } as const
+const roles = {
+  "Manage what teammates can see and change in the workspace.": ["Gestiona qué puede ver y cambiar cada persona del equipo.", "تحكّم فيما يمكن لأعضاء الفريق رؤيته وتغييره في مساحة العمل."],
+  "Create role": ["Crear rol", "إنشاء دور"],
+  "Duplicate role": ["Duplicar rol", "تكرار الدور"],
+  "Delete role": ["Eliminar rol", "حذف الدور"],
+  "Built-in": ["Predefinido", "مدمج"],
+  "Custom": ["Personalizado", "مخصص"],
+  "1 permission": ["1 permiso", "إذن واحد"],
+  "{count} permissions": ["{count} permisos", "{count} أذونات"],
+  "{name} copy": ["Copia de {name}", "نسخة من {name}"],
+  "Enter a role name.": ["Escribe un nombre para el rol.", "أدخل اسم الدور."],
+  "Choose a name that isn’t already in use.": ["Elige un nombre que no esté en uso.", "اختر اسمًا غير مستخدم."],
+  "The role could not be saved.": ["No se pudo guardar el rol.", "تعذّر حفظ الدور."],
+  "Copy the permissions from {name} into a new role.": ["Copia los permisos de {name} en un rol nuevo.", "انسخ أذونات {name} إلى دور جديد."],
+  "Name the role, then choose its permissions.": ["Pon nombre al rol y elige sus permisos.", "سمِّ الدور ثم اختر أذوناته."],
+  "Role name": ["Nombre del rol", "اسم الدور"],
+  "Description": ["Descripción", "الوصف"],
+  "The role could not be deleted.": ["No se pudo eliminar el rol.", "تعذّر حذف الدور."],
+  "Assigned users": ["Usuarios asignados", "المستخدمون المُسندون"],
+  "Assign member": ["Asignar miembro", "إسناد عضو"],
+  "Delete {name}?": ["¿Eliminar {name}?", "حذف {name}؟"],
+  "This role will be removed from the workspace.": ["Este rol se quitará del espacio de trabajo.", "ستتم إزالة هذا الدور من مساحة العمل."],
+  "Permission matrix": ["Matriz de permisos", "مصفوفة الأذونات"],
+  "Manage includes permission to view.": ["Gestionar incluye permiso para ver.", "الإدارة تتضمن إذن العرض."],
+  "Access granted to this role.": ["Acceso concedido a este rol.", "الوصول الممنوح لهذا الدور."],
+  "Area": ["Área", "المجال"],
+  "{action} {area}": ["{action}: {area}", "{action}: {area}"],
+  "Allowed": ["Permitido", "مسموح"],
+  "Not available": ["No disponible", "غير متاح"],
+  "Discard changes": ["Descartar cambios", "تجاهل التغييرات"],
+  "Save permissions": ["Guardar permisos", "حفظ الأذونات"],
+  "Save these permissions?": ["¿Guardar estos permisos?", "حفظ هذه الأذونات؟"],
+  "The changes apply immediately to {members} with the {role} role.": ["Los cambios se aplican de inmediato a {members} con el rol {role}.", "تُطبَّق التغييرات فورًا على {members} لديهم دور {role}."],
+  "These permissions apply when someone is assigned the {role} role.": ["Estos permisos se aplican cuando alguien recibe el rol {role}.", "تُطبَّق هذه الأذونات عند إسناد دور {role} لأحد الأعضاء."],
+  "The permissions could not be saved.": ["No se pudieron guardar los permisos.", "تعذّر حفظ الأذونات."],
+  "The role could not be assigned.": ["No se pudo asignar el rol.", "تعذّر إسناد الدور."],
+  "Assign {role}": ["Asignar {role}", "إسناد {role}"],
+  "Choose a teammate. Their access changes immediately.": ["Elige a alguien del equipo. Su acceso cambia de inmediato.", "اختر عضوًا من الفريق. يتغير وصوله فورًا."],
+  "Choose a user": ["Elige un usuario", "اختر مستخدمًا"],
+  "Assign role": ["Asignar rol", "إسناد الدور"],
+  // Built-in role descriptions (sample data, translated with the role names)
+  "Full access to Larkspur and its workspace settings.": ["Acceso total a Larkspur y a los ajustes del espacio de trabajo.", "وصول كامل إلى Larkspur وإعدادات مساحة العمل."],
+  "Manages workspace operations, access and billing.": ["Gestiona las operaciones, el acceso y la facturación.", "يدير عمليات مساحة العمل والوصول والفوترة."],
+  "Manages the pipeline and works across shared apps.": ["Gestiona el embudo de ventas y trabaja en las apps compartidas.", "يدير مسار المبيعات ويعمل عبر التطبيقات المشتركة."],
+  "Manages support conversations and sees customer records.": ["Gestiona las conversaciones de soporte y ve los registros de clientes.", "يدير محادثات الدعم ويطّلع على سجلات العملاء."],
+  "Works in the team's shared apps and project spaces.": ["Trabaja en las apps y proyectos compartidos del equipo.", "يعمل في تطبيقات الفريق المشتركة ومساحات المشاريع."],
+  "Reads shared work and sales reports.": ["Consulta el trabajo compartido y los informes de ventas.", "يطّلع على العمل المشترك وتقارير المبيعات."],
+} as const
+
+const strings = { ...support, ...users, ...roles } as const
 
 export type PeopleMessage = keyof typeof strings | Message
 export type PeopleVars = Record<string, string | number>

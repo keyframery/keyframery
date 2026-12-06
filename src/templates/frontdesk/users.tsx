@@ -251,7 +251,7 @@ function UserPage({ id }: { id: string }) {
             <Card className="max-w-3xl gap-3">
               <CardHeader>
                 <CardTitle render={<h2 />}>{t("Permissions")}</CardTitle>
-                <CardDescription>{role?.description || t("This user has no permissions.")}</CardDescription>
+                <CardDescription>{role?.description ? <bdi>{label(role.description)}</bdi> : t("This user has no permissions.")}</CardDescription>
               </CardHeader>
               <CardContent>
                 {roleLink && <p className="mb-3 text-[13px] text-muted-foreground">{t("Role")} · {roleLink}</p>}
