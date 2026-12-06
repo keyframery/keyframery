@@ -44,7 +44,7 @@ let askPermission: AskPermission | undefined
 const grantedWithoutCard = new WeakSet<AgentAction>()
 let permission: { signal: AbortSignal; mark: Element | undefined; text: string; version: number } | undefined
 
-const unmarkedWrites = new Set(["period/set", "appearance/set", "notifications/read"])
+const unmarkedWrites = new Set(["period/set", "appearance/set", "notifications/read", "article/vote"])
 
 export function isAskAgentChange() {
   return !!askSignal && currentAgentSource() === "agent"

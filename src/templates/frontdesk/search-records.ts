@@ -69,8 +69,12 @@ export function searchRecords(state: State) {
     ...records("Hiring", "/team/hiring/candidates", state.candidates, (row) => row.name),
     ...records("Blog", "/team/blog", state.posts, (row) => row.title),
     ...records("Feed", "/team/feed", state.feed, (row) => row.title, (row) => [row.body, ...row.comments.map((c) => c.body)]),
-    ...records("Help center", "/help-center", state.articles, (row) => row.title),
+    ...records("Help center", "/help-center", state.articles.filter((row) => row.published), (row) => row.title, (row) => [row.summary]),
+    ...records("Help center", "/help-center", state.helpCategories, (row) => row.name, (row) => [row.description], (row) => `/help-center?topic=${encodeURIComponent(row.id)}`),
+    ...records("FAQ", "/faq", state.faqs, (row) => row.question, (row) => [row.answer], (row) => `/faq?question=${encodeURIComponent(row.id)}`),
     ...records("Notifications", "/notifications", notices, (row) => row.title, (row) => [row.body], (row) => row.to ?? "/notifications"),
     ...records("Pricing", "/pricing", state.plans, (row) => planName(row.name), (row) => [row.name, ...row.features], () => "/pricing"),
+    ...records("Billing & plans", "/settings/billing", state.billingHistory, (row) => row.id,
+      (row) => [plan(row.planId), row.status], () => "/settings/billing"),
   ]
 }

@@ -25,6 +25,7 @@ export function BillingSettings() {
   const language = state.appearance.language
   const readable = can(state, "billing:read")
   const writable = can(state, "billing:write")
+  const yearly = state.workspacePlanInterval === "yearly"
   const plan = state.plans.find(({ id }) => id === state.workspacePlanId)
   const [changing, setChanging] = React.useState(false)
   const [adding, setAdding] = React.useState(false)
@@ -52,7 +53,7 @@ export function BillingSettings() {
         <Card>
           <CardHeader>
             <CardTitle>{t("{name} plan").replace("{name}", translate(language, plan.name))}</CardTitle>
-            <CardDescription>{t("{amount} per month").replace("{amount}", money(plan.price, language))}</CardDescription>
+            <CardDescription>{t(yearly ? "{amount} per year" : "{amount} per month").replace("{amount}", money(yearly ? plan.yearlyPrice : plan.price, language))}</CardDescription>
             <CardAction>
               <Button disabled={!writable} onClick={() => setChanging(true)}>{t("Change plan")}</Button>
             </CardAction>
@@ -75,7 +76,7 @@ export function BillingSettings() {
       <Card>
         <CardHeader>
           <CardTitle>{t("Payment methods")}</CardTitle>
-          <CardDescription>{t("The default card is used for monthly billing.")}</CardDescription>
+          <CardDescription>{t("The default card is used for recurring billing.")}</CardDescription>
           <CardAction>
             <Button disabled={!writable} onClick={() => setAdding(true)}><Plus {...icon} />{t("Add card")}</Button>
           </CardAction>
@@ -169,6 +170,7 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
   const language = state.appearance.language
   const [selected, setSelected] = React.useState(state.workspacePlanId)
   const plan = state.plans.find(({ id }) => id === selected)
+  const yearly = state.workspacePlanInterval === "yearly"
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogBackdrop />
@@ -188,7 +190,7 @@ function PlanDialog({ onClose }: { onClose: () => void }) {
                     <span className="font-medium">{translate(language, item.name)}</span>
                     <span className="text-xs text-muted-foreground">{tooSmall ? t("Your team needs more seats.") : item.description}</span>
                   </span>
-                  <bdi className="shrink-0 font-medium tabular-nums">{money(item.price, language)}</bdi>
+                  <bdi className="shrink-0 font-medium tabular-nums">{money(yearly ? item.yearlyPrice : item.price, language)}</bdi>
                 </label>
               )
             })}

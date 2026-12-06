@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { createContext, useCallback, useContext } from "react"
 
 import { askStrings } from "./ask-strings"
 import { authStrings } from "./auth-strings"
@@ -8,6 +8,8 @@ import { chatStrings } from "./chat-strings"
 import { dashboardStrings } from "./dashboard-strings"
 import { mailStrings } from "./mail-strings"
 import { notesStrings } from "./notes-strings"
+import { frontStrings } from "./front-strings"
+import { pricingStrings } from "./pricing-strings"
 import { settingsStrings } from "./settings-strings"
 import { storeStrings } from "./store-strings"
 import { useStore } from "./store"
@@ -229,7 +231,10 @@ const shellStrings = {
   "Play preview": ["Reproducir vista previa", "تشغيل المعاينة"],
 } as const
 
-const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...storeStrings, ...askStrings, ...mailStrings, ...chatStrings, ...notesStrings }
+const strings = {
+  ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...storeStrings, ...askStrings,
+  ...mailStrings, ...chatStrings, ...notesStrings, ...frontStrings, ...pricingStrings,
+}
 
 export type Message = keyof typeof strings
 
@@ -242,8 +247,12 @@ export function translate(language: Language, text: string): string {
   return Object.hasOwn(strings, text) ? t(language, text as Message) : text
 }
 
+export const LanguageOverride = createContext<Language | null>(null)
+
 export function useLanguage(): Language {
-  return useStore().state.appearance.language
+  const provided = useContext(LanguageOverride)
+  const { state } = useStore()
+  return provided ?? state.appearance.language
 }
 
 export function useT() {

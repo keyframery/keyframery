@@ -13,43 +13,46 @@ import { useApplyAppearance, useRememberAppearance } from "./appearance"
 import { AskSlot } from "./ask-slot"
 import { LockScreenPage, SignedOutPage } from "./auth"
 import { ErrorPage, PageErrorBoundary } from "./errors"
-import { translate } from "./i18n"
+import { LanguageOverride, translate } from "./i18n"
 import { PageEffects, RouterProvider, titleOf, useRouter, type RouteDef } from "./router"
 import { routes } from "./routes"
-import { frontdeskSeoTitle } from "./seo"
+import { frontdeskLanguage, frontdeskPageTitle, frontdeskSeo, serializeFrontdeskJsonLd } from "./seo"
 import { Shell } from "./shell"
 import { can, me, StoreProvider, toaster, useStore } from "./store"
 
-export function Frontdesk({ basePath = "/admin", initialPath, askEndpoint = "/api/ask" }: {
+export function Frontdesk({ basePath = "/admin", initialPath, askEndpoint = "/api/ask", siteUrl }: {
   basePath?: string
   initialPath?: string
   askEndpoint?: string | null
+  siteUrl?: string
 }) {
   if (typeof window !== "undefined") startAgent()
   return (
     <StoreProvider>
-      <FrontdeskRouter basePath={basePath} initialPath={initialPath} askEndpoint={askEndpoint} />
+      <FrontdeskRouter basePath={basePath} initialPath={initialPath} askEndpoint={askEndpoint} siteUrl={siteUrl} />
     </StoreProvider>
   )
 }
 
-function FrontdeskRouter({ basePath, initialPath, askEndpoint }: { basePath: string; initialPath?: string; askEndpoint: string | null }) {
+function FrontdeskRouter({ basePath, initialPath, askEndpoint, siteUrl }: { basePath: string; initialPath?: string; askEndpoint: string | null; siteUrl?: string }) {
   const { state } = useStore()
   const allowRoute = React.useCallback((route: RouteDef) => !route.permission || can(state, route.permission), [state])
   return (
     <RouterProvider basePath={basePath} routes={routes} initialPath={initialPath} allowRoute={allowRoute}>
-      <App askEndpoint={askEndpoint} />
+      <App askEndpoint={askEndpoint} siteUrl={siteUrl} />
     </RouterProvider>
   )
 }
 
-function App({ askEndpoint }: { askEndpoint: string | null }) {
+function App({ askEndpoint, siteUrl }: { askEndpoint: string | null; siteUrl?: string }) {
   const { state, actions } = useStore()
   const router = useRouter()
-  const { language, dir } = state.appearance
-  useApplyAppearance(state.appearance)
-  useRememberAppearance()
   const route = router.match?.route
+  const publicPage = router.path === "/front" || router.path.startsWith("/front/")
+  const language = publicPage ? frontdeskLanguage(router.query.get("lang")) : state.appearance.language
+  const dir = publicPage ? language === "ar" ? "rtl" : "ltr" : state.appearance.dir
+  useApplyAppearance({ ...state.appearance, language, dir })
+  useRememberAppearance()
   const ctx = { params: router.match?.params ?? {}, query: router.query }
   const bare = route?.layout === "bare"
   const needsAuth = route ? route.auth ?? !bare : true
@@ -58,8 +61,9 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   const denied = route?.permission && !can(state, route.permission)
   const publicError = !me(state) && (router.path === "/errors/403" ? "403" : router.path === "/errors/404" ? "404" : null)
   const title = translate(language, signedOut ? "Signed out" : locked ? "Lock screen" : denied ? "Error 403" : route ? titleOf(route, ctx) : "Page not found")
-  const seoTitle = !signedOut && !locked && !denied ? frontdeskSeoTitle(router.path, language) : undefined
   const crumbs = (route?.crumbs?.(ctx) ?? [{ label: title }]).map((crumb) => ({ ...crumb, label: translate(language, crumb.label) }))
+  const seoPath = signedOut ? "/signed-out" : locked ? "/lock-screen" : denied ? "/errors/403" : router.path
+  const seo = siteUrl ? frontdeskSeo(seoPath, { siteUrl, basePath: router.basePath, lang: language }) : null
 
   let page: React.ReactNode
   if (publicError) page = <ErrorPage code={publicError} standalone />
@@ -77,10 +81,15 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   return (
     <Direction dir={dir} onDirChange={(next) => actions.setAppearance({ dir: next })} data-frontdesk="" lang={language} className="min-h-svh bg-background [font-family:var(--font-sans,ui-sans-serif,system-ui,sans-serif)] text-foreground antialiased">
       <style href="fd-appearance" precedence="default">{appearanceStyles}</style>
-      <PageEffects title={title} workspaceName={state.settings.name} documentTitle={seoTitle} />
-      <AskSlot endpoint={askEndpoint}>
-        <PageErrorBoundary resetKey={router.path}>{page}</PageErrorBoundary>
-      </AskSlot>
+      <PageEffects title={title} workspaceName={state.settings.name} documentTitle={frontdeskPageTitle(seoPath, language)} />
+      {seo?.jsonLd.map((block, index) => (
+        <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeFrontdeskJsonLd(block) }} />
+      ))}
+      <LanguageOverride.Provider value={publicPage ? language : null}>
+        <AskSlot endpoint={publicPage ? null : askEndpoint}>
+          <PageErrorBoundary resetKey={router.path}>{page}</PageErrorBoundary>
+        </AskSlot>
+      </LanguageOverride.Provider>
       <ToastRegion toaster={toaster} side="bottom" className="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!" />
     </Direction>
   )

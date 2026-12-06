@@ -14,7 +14,7 @@ import type {
   Account, AccountSession, ApiScope, Attachment, ChatMessage, Comment, Company, Contact,
   Deal, Domain, FeedEntry, Invoice, Iso, Language, MailFolderId, MailMessage, MailThread, Member,
   NotificationChannel, NotificationEvent, PaymentMethod, Permission, RoleId, Subscription, TaskStatus,
-  Ticket, WorkspaceFile, WorkspaceSettings,
+  SupportRequest, Ticket, WorkspaceFile, WorkspaceSettings,
 } from "./data"
 import { count } from "./format"
 import { t, translate, type Message } from "./i18n"
@@ -65,6 +65,7 @@ export type State = typeof collections & {
   settings: WorkspaceSettings
   workspace: string
   workspacePlanId: string
+  workspacePlanInterval: Subscription["interval"]
   mrrHistory: seed.MrrMonth[]
   analytics: seed.Analytics
   mailFolders: seed.MailFolder[]
@@ -77,6 +78,8 @@ export type State = typeof collections & {
   accounts: Record<string, Account>
   appearance: Appearance
   period: Period
+  articleVotes: Partial<Record<string, boolean>>
+  supportRequests: SupportRequest[]
 }
 
 export const initialState = (): State => ({
@@ -84,6 +87,7 @@ export const initialState = (): State => ({
   settings: seed.settings,
   workspace: seed.workspaces[0].id,
   workspacePlanId: seed.workspacePlanId,
+  workspacePlanInterval: "monthly",
   mrrHistory: seed.mrrHistory,
   analytics: seed.analytics,
   mailFolders: seed.mailFolders,
@@ -95,6 +99,8 @@ export const initialState = (): State => ({
   accounts: { [seed.demoMember.id]: seed.demoAccount },
   appearance: DEFAULT_APPEARANCE,
   period: 30,
+  articleVotes: {},
+  supportRequests: [],
 })
 
 export const me = (state: State) => state.team.find((member) => member.id === state.session?.memberId) ?? null
@@ -814,9 +820,35 @@ function useActions(apply: Apply, get: () => State) {
       voteOnArticle(id: string, helpful: boolean) {
         apply({ type: "article/vote", id, collection: "articles" }, (state) => {
           const row = requireRow(state.articles, id, "Article")
-          return withRow(state, "articles", { ...row, helpful: row.helpful + Number(helpful), unhelpful: row.unhelpful + Number(!helpful) })
+          if (!row.published) throw new Error("This article is no longer available.")
+          const previous = state.articleVotes[id]
+          if (previous === helpful) return state
+          return {
+            ...withRow(state, "articles", {
+              ...row,
+              helpful: row.helpful + Number(helpful) - Number(previous === true),
+              unhelpful: row.unhelpful + Number(!helpful) - Number(previous === false),
+            }),
+            articleVotes: { ...state.articleVotes, [id]: helpful },
+          }
         })
-        toaster.success("Thanks for your feedback")
+      },
+      sendSupportRequest(draft: Omit<SupportRequest, "id" | "createdAt">) {
+        const name = draft.name.trim()
+        const email = emailAddress(draft.email)
+        const subject = draft.subject.trim()
+        const message = draft.message.trim()
+        if (!name || !subject || !message) throw new Error("Complete every field before sending.")
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.")
+        if (name.length > 100 || email.length > 254 || subject.length > 120 || message.length > 2000) {
+          throw new Error("Shorten your request and try again.")
+        }
+        const source: SupportRequest["source"] = draft.source === "public" ? "public" : "admin"
+        const request: SupportRequest = { id: newId("request"), name, email, subject, message, source, createdAt: nowIso() }
+        apply({ type: "support/request", id: request.id }, (state) => ({
+          ...state, supportRequests: [request, ...state.supportRequests],
+        }))
+        return request
       },
       createHelpCategory: category.create, updateHelpCategory: category.update,
       deleteHelpCategory(id: string) {
@@ -957,6 +989,24 @@ function useActions(apply: Apply, get: () => State) {
           return { ...state, workspacePlanId: plan.id, workspaces }
         }, "billing:write")
         toaster.success("Workspace plan changed")
+      },
+      checkoutPlan(planId: string, interval: Subscription["interval"]) {
+        const id = newId("receipt")
+        let receipt!: seed.BillingReceipt
+        apply({ type: "billing/checkout", id, collection: "billingHistory" }, (state) => {
+          const plan = requireRow(state.plans, planId, "Plan")
+          if (plan.seats < state.team.length) throw new Error("Choose a plan with enough seats for the team.")
+          if (interval !== "monthly" && interval !== "yearly") throw new Error("Choose a billing cycle.")
+          receipt = { id, date: nowIso(), amount: interval === "yearly" ? plan.yearlyPrice : plan.price, status: "paid", planId }
+          return {
+            ...state,
+            workspacePlanId: planId,
+            workspacePlanInterval: interval,
+            workspaces: state.workspaces.map((row) => row.id === state.workspace ? { ...row, plan: plan.name } : row),
+            billingHistory: [receipt, ...state.billingHistory],
+          }
+        }, "billing:write")
+        return receipt
       },
       addPaymentMethod(draft: Pick<PaymentMethod, "brand" | "last4" | "expiry">) {
         const id = newId("payment")

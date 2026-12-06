@@ -155,8 +155,17 @@ export function RouterProvider({
     const href = (to: string) => {
       const [p, q] = to.split("?")
       const target = clean(p)
+      // Public pages keep the reader's language from link to link; `lang=en` names the default, which has no parameter.
+      let search = q
+      if (target === "/front" || target.startsWith("/front/")) {
+        const locale = query.get("lang")
+        const params = new URLSearchParams(q)
+        if (!params.has("lang") && (locale === "es" || locale === "ar")) params.set("lang", locale)
+        if (params.get("lang") === "en") params.delete("lang")
+        search = params.toString()
+      }
       const pathname = target === "/" ? base || "/" : base + target
-      return q ? `${pathname}?${q}` : pathname
+      return search ? `${pathname}?${search}` : pathname
     }
     const go = (url: string, replace?: boolean) => {
       if (url === readLocation()) return
