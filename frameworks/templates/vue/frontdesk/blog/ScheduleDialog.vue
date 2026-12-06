@@ -54,7 +54,7 @@ function submit() {
           </LabelledField>
         </div>
         <DialogFooter>
-          <DialogClose variant="ghost">{{ t("Cancel") }}</DialogClose>
+          <DialogClose>{{ t("Cancel") }}</DialogClose>
           <Button type="submit" variant="primary" :data-agent-confirm="`Schedules “${post.title}” to publish on ${day ?? 'the chosen day'} at ${time} UTC`">{{ t("Schedule") }}</Button>
         </DialogFooter>
       </form>

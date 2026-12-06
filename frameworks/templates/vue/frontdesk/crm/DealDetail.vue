@@ -56,8 +56,8 @@ function changeStage(id: string) {
   <ErrorPage v-if="!deal" code="404" />
   <div v-else :class="pageStack">
       <PageHeader :title="deal.name" :back='{ to: dealsPath, label: t("Deals") }' :description="company?.name"><template #badges><DealStageBadge :stage="stage" /></template><template #actions><template v-if='editable && stage?.kind === "open"'>
-            <template v-if="lost"><Button @click="() => move(deal, lost)">{{ t("Mark lost") }}</Button></template>
-            <template v-if="won"><Button variant="primary" @click="() => move(deal, won)">{{ t("Mark won") }}</Button></template>
+            <template v-if="lost"><Button @click="() => move(deal!, lost!)">{{ t("Mark lost") }}</Button></template>
+            <template v-if="won"><Button variant="primary" @click="() => move(deal!, won!)">{{ t("Mark won") }}</Button></template>
           </template></template></PageHeader>
 
       <template v-if="!!steps.length"><Card class="py-4">

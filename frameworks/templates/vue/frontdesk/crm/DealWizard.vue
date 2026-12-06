@@ -254,7 +254,7 @@ const dealValue = computed(() => priced.value ? money(value.value, readerLanguag
                           <Choice :label='t("Annual plan")' :value="planId" @change="planId = $event" :options="state.plans.map((record) => ({ value: record.id, label: `${record.name} · ${money(record.yearlyPrice, readerLanguage)}` }))" />
                         </LabelledField>
                         <LabelledField :label='t("Quantity")' name="quantity" :error="errors.quantity">
-                          <Input dir="ltr" inputmode="numeric" :value="quantityText" @input="(event) => { quantity = (event.target as HTMLInputElement).value; errors = {} }" @key-down='(event) => {
+                          <Input dir="ltr" inputmode="numeric" :value="quantityText" @input="(event) => { quantity = (event.target as HTMLInputElement).value; errors = {} }" @key-down='(event: KeyboardEvent) => {
                               if (event.key !== "Enter" || event.isComposing) return
                               event.preventDefault()
                               addPlan()

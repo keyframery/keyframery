@@ -68,7 +68,7 @@ function submit() {
         </div>
         <p v-if="errors.save" role="alert" class="text-[13px] text-destructive">{{ errors.save }}</p>
         <DialogFooter>
-          <DialogClose variant="ghost">{{ t("Cancel") }}</DialogClose>
+          <DialogClose>{{ t("Cancel") }}</DialogClose>
           <Button type="submit" variant="primary" :data-agent-confirm="`Adds ${draft.name.trim() || 'a candidate'} to the ${job.title} pipeline`">{{ t("Add candidate") }}</Button>
         </DialogFooter>
       </form>
