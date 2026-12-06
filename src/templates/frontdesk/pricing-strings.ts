@@ -51,6 +51,7 @@ export const pricingStrings = {
   "Use the demo card number or fill the test card above.": ["Usa el número de demostración o completa los datos con el botón superior.", "استخدم رقم البطاقة التجريبية أو اضغط على زر التعبئة أعلاه."],
   "Total today": ["Total de hoy", "الإجمالي اليوم"],
   "USD": ["USD", "دولار أمريكي"],
+  "MM/YY": ["MM/AA", "شهر/سنة"],
   "Review order": ["Revisar pedido", "مراجعة الطلب"],
   "Confirm demo payment": ["Confirmar pago de prueba", "تأكيد الدفع التجريبي"],
   "Confirm the {plan} plan and add a demo receipt for {amount} to billing history.": ["Confirma el plan {plan} y añade un recibo de prueba por {amount} al historial de facturación.", "أكّد خطة {plan} وأضف إيصالًا تجريبيًا بقيمة {amount} إلى سجل الفوترة."],

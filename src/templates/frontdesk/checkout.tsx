@@ -135,7 +135,7 @@ function CheckoutOrder({ plan, interval, pricingPath, publicPage }: {
     { key: "company", label: t("Clinic or company"), placeholder: "Northside Clinic", length: 120 },
     { key: "holder", label: t("Name on card"), placeholder: "Jamie Morgan", length: 80 },
     { key: "number", label: t("Card number"), placeholder: "4242 4242 4242 4242", length: 23 },
-    { key: "expiry", label: t("Expiry"), placeholder: "MM/YY", length: 7 },
+    { key: "expiry", label: t("Expiry"), placeholder: t("MM/YY"), length: 7 },
     { key: "cvc", label: t("Security code"), placeholder: "123", length: 4 },
   ] as const
 

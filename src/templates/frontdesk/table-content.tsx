@@ -175,24 +175,7 @@ function ContentTable({
         ) : state.empty ? (
           <TableRow className="hover:bg-transparent">
             <TableCell colSpan={span} className="h-auto p-0 whitespace-normal">
-              <EmptyPrimitive>
-                {({ search, filtered }) => (
-                  <Empty className="py-12">
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon"><SearchX {...icon} className="size-5" /></EmptyMedia>
-                      <EmptyTitle>{emptyTitle}</EmptyTitle>
-                      <EmptyDescription>{emptyDescription ?? (search.trim()
-                        ? fill(t("Nothing matches “{query}”."), { query: search.trim() })
-                        : t("No rows match these filters."))}</EmptyDescription>
-                    </EmptyHeader>
-                    {filtered && (
-                      <EmptyContent>
-                        <Button size="sm" data-data-table-clear="" onClick={(event) => api.resetFilters(event.nativeEvent)}>{t("Clear filters")}</Button>
-                      </EmptyContent>
-                    )}
-                  </Empty>
-                )}
-              </EmptyPrimitive>
+              <DataTableEmpty title={emptyTitle} description={emptyDescription} />
             </TableCell>
           </TableRow>
         ) : (
@@ -247,5 +230,30 @@ function ContentTable({
         )}
       </TableBody>
     </Table>
+  )
+}
+
+export function DataTableEmpty({ title, description }: { title: string; description?: string }) {
+  const api = useDataTable()
+  const t = useT()
+  return (
+    <EmptyPrimitive>
+      {({ search, filtered }) => (
+        <Empty className="py-12">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><SearchX {...icon} className="size-5" /></EmptyMedia>
+            <EmptyTitle>{title}</EmptyTitle>
+            <EmptyDescription>{description ?? (search.trim()
+              ? fill(t("Nothing matches “{query}”."), { query: search.trim() })
+              : t("No rows match these filters."))}</EmptyDescription>
+          </EmptyHeader>
+          {filtered && (
+            <EmptyContent>
+              <Button size="sm" data-data-table-clear="" onClick={(event) => api.resetFilters(event.nativeEvent)}>{t("Clear filters")}</Button>
+            </EmptyContent>
+          )}
+        </Empty>
+      )}
+    </EmptyPrimitive>
   )
 }

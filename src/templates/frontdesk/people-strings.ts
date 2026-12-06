@@ -5,7 +5,7 @@
 
 import { useCallback } from "react"
 
-import { count } from "./format"
+import { count, decimal } from "./format"
 import { t as sharedT, translate, useLanguage, type Language, type Message } from "./i18n"
 import { isolate } from "./store-messages"
 
@@ -60,6 +60,9 @@ const support = {
   "Ticket context": ["Contexto de la solicitud", "سياق التذكرة"],
   "Ticket details": ["Detalles de la solicitud", "تفاصيل التذكرة"],
   "Tags": ["Etiquetas", "الوسوم"],
+  "Reminders": ["Recordatorios", "التذكيرات"],
+  "Imports": ["Importaciones", "عمليات الاستيراد"],
+  "Intake": ["Admisión", "الاستقبال"],
   "Created": ["Creada", "تاريخ الإنشاء"],
   "Opened": ["Abiertas", "مفتوحة"],
   "Requester": ["Solicitante", "مقدّم الطلب"],
@@ -275,17 +278,17 @@ const invoices = {
   "Keep draft": ["Conservar borrador", "الإبقاء على المسودة"],
   "Subtotal": ["Subtotal", "المجموع الفرعي"],
   "Discount": ["Descuento", "الخصم"],
-  "Tax ({rate}%)": ["Impuesto ({rate} %)", "الضريبة ({rate}%)"],
+  "Tax ({rate}%)": ["Impuesto ({rate} %)", "الضريبة ({rate}٪)"],
   "Total (USD)": ["Total (USD)", "الإجمالي (دولار أمريكي)"],
   // Editor
   "Paid and void invoices can’t be changed. Void an unpaid invoice to cancel it, or duplicate this one to start a new draft.": ["Las facturas pagadas y anuladas no se pueden cambiar. Anula una factura sin pagar para cancelarla o duplica esta para empezar un borrador.", "لا يمكن تغيير الفواتير المدفوعة أو الملغاة. ألغِ الفاتورة غير المدفوعة لإبطالها، أو كرّر هذه الفاتورة لبدء مسودة جديدة."],
   "Choose a company.": ["Elige una empresa.", "اختر شركة."],
   "Choose a date on or after the issue date.": ["Elige una fecha igual o posterior a la de emisión.", "اختر تاريخًا في يوم الإصدار أو بعده."],
-  "Enter a tax rate from 0 to 100.": ["Escribe un impuesto entre 0 y 100.", "أدخل نسبة ضريبة من 0 إلى 100."],
+  "Enter a tax rate from 0 to 100.": ["Escribe un impuesto entre 0 y 100.", "أدخل نسبة ضريبة من ٠ إلى ١٠٠."],
   "Enter a discount between zero and the subtotal.": ["Escribe un descuento entre cero y el subtotal.", "أدخل خصمًا بين الصفر والمجموع الفرعي."],
   "Enter a description.": ["Escribe una descripción.", "أدخل وصفًا."],
-  "Enter a quantity from 0.01 to 10,000.": ["Escribe una cantidad entre 0,01 y 10.000.", "أدخل كمية من 0.01 إلى 10,000."],
-  "Enter a price from $0 to $1,000,000.": ["Escribe un precio entre 0 $ y 1.000.000 $.", "أدخل سعرًا من 0 إلى 1,000,000 دولار."],
+  "Enter a quantity from 0.01 to 10,000.": ["Escribe una cantidad entre 0,01 y 10.000.", "أدخل كمية من ٠٫٠١ إلى ١٠٬٠٠٠."],
+  "Enter a price from $0 to $1,000,000.": ["Escribe un precio entre 0 $ y 1.000.000 $.", "أدخل سعرًا من ٠ إلى ١٬٠٠٠٬٠٠٠ دولار."],
   "The invoice could not be saved.": ["No se pudo guardar la factura.", "تعذّر حفظ الفاتورة."],
   "Prepare a bill before sending it to a client.": ["Prepara una factura antes de enviarla a un cliente.", "جهّز الفاتورة قبل إرسالها إلى العميل."],
   "Client and payment terms": ["Cliente y condiciones de pago", "العميل وشروط الدفع"],
@@ -318,8 +321,8 @@ const invoices = {
 } as const
 
 /** The totals rows of `invoiceSummary`, in the reader's language. */
-export function summaryLabel(t: (key: PeopleMessage, vars?: PeopleVars) => string, id: "subtotal" | "discount" | "tax" | "total", rate: number) {
-  return id === "subtotal" ? t("Subtotal") : id === "discount" ? t("Discount") : id === "tax" ? t("Tax ({rate}%)", { rate }) : t("Total (USD)")
+export function summaryLabel(t: (key: PeopleMessage, vars?: PeopleVars) => string, id: "subtotal" | "discount" | "tax" | "total", rate: number, language: Language) {
+  return id === "subtotal" ? t("Subtotal") : id === "discount" ? t("Discount") : id === "tax" ? t("Tax ({rate}%)", { rate: decimal(rate, language) }) : t("Total (USD)")
 }
 
 export const invoiceStatuses = { draft: "Draft", sent: "Sent", overdue: "Overdue", paid: "Paid", void: "Void" } as const

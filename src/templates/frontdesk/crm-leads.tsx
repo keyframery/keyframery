@@ -17,15 +17,16 @@ import {
 import { Input } from "@/components/ui/input"
 import { MenuItem, MenuSeparator } from "@/components/ui/menu"
 
-import { closeDateError, CrmDatePicker, CrmDeleteDialog } from "./crm-fields"
+import { closeDateError, CrmDeleteDialog } from "./crm-fields"
 import { LeadSheet, leadSources, leadStatuses } from "./crm-lead-sheet"
 import { counted, fill } from "./crm-strings"
 import { useTableQuery } from "./crm-table-query"
 import { addDays, amountMessages, closeDateAt, parseUsd, today } from "./crm-values"
 import type { Lead } from "./data"
+import { FrontdeskDatePicker } from "./date-picker"
 import { ErrorPage } from "./errors"
 import { date } from "./format"
-import { useLanguage, useT } from "./i18n"
+import { translate, useLanguage, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore, type State } from "./store"
@@ -196,7 +197,7 @@ function LeadPage({ id }: { id: string }) {
         back={{ to: leadPath, label: t("Leads") }}
         lead={<PersonAvatar person={lead} size="lg" />}
         badges={<LeadStatus status={lead.status} />}
-        description={[lead.title, lead.company].filter(Boolean).join(" · ")}
+        description={[lead.title && translate(readerLanguage, lead.title), lead.company].filter(Boolean).join(" · ")}
         actions={writable && lead.status !== "converted" && (
           lead.status === "qualified"
             ? <Button variant="primary" onClick={() => setConverting(true)}><ArrowUpRight {...icon} className="rtl:-scale-x-100" />{t("Convert lead")}</Button>
@@ -264,7 +265,7 @@ function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead; open: boo
   const [dateError, setDateError] = React.useState("")
   const [error, setError] = React.useState("")
   const cleanName = name.trim()
-  const amountValue = parseUsd(amount)
+  const amountValue = parseUsd(amount, t.language)
 
   // Each opening starts from the suggested deal.
   React.useEffect(() => {
@@ -281,7 +282,7 @@ function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead; open: boo
     event.preventDefault()
     setAttempted(true)
     const dateInput = event.currentTarget.querySelector<HTMLInputElement>("[data-close-date] input")
-    const problem = closeDateError(closeDate, dateInput)
+    const problem = closeDateError(closeDate, dateInput, t.language)
     setDateError(problem ? t(problem) : "")
     if (!cleanName || amountValue.error || !closeDate || problem) return
     try {
@@ -306,11 +307,11 @@ function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead; open: boo
               <Input value={name} onChange={(event) => setName(event.currentTarget.value)} required />
             </LabelledField>
             <LabelledField label={t("Deal value (USD)")} error={attempted && amountValue.error ? t(amountMessages[amountValue.error]) : undefined}>
-              <Input inputMode="decimal" dir="ltr" className="text-start" value={amount} placeholder="0.00" onChange={(event) => setAmount(event.currentTarget.value)} required />
+              <Input inputMode="decimal" dir="ltr" className="text-start" value={amount} placeholder={t("0.00")} onChange={(event) => setAmount(event.currentTarget.value)} required />
             </LabelledField>
             <LabelledField label={t("Expected close")} error={dateError || undefined}>
               <div data-close-date className="contents">
-                <CrmDatePicker label={t("Expected close")} min={today()} value={closeDate} onChange={(value) => {
+                <FrontdeskDatePicker label={t("Expected close")} min={today()} value={closeDate} onChange={(value) => {
                   setCloseDate(value)
                   setDateError("")
                 }} />

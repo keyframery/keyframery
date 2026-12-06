@@ -1,4 +1,5 @@
 import { useLanguage } from "./i18n"
+import { count } from "./format"
 
 const messages = {
   "New task": ["Nueva tarea", "مهمة جديدة"],
@@ -33,6 +34,11 @@ const messages = {
   "High": ["Alta", "عالية"],
   "Urgent": ["Urgente", "عاجلة"],
   "Stage": ["Etapa", "المرحلة"],
+  "Move {task}": ["Mover {task}", "نقل {task}"],
+  "Cards in {stage}": ["Tarjetas en {stage}", "بطاقات مرحلة {stage}"],
+  "{count} card": ["{count} tarjeta", "بطاقة واحدة"],
+  "{count} cards": ["{count} tarjetas", "{count} بطاقات"],
+  "{cards}, limit {limit}": ["{cards}, límite de {limit}", "{cards}، الحد الأقصى {limit}"],
   "Backlog": ["Pendientes", "قائمة الانتظار"],
   "To do": ["Por hacer", "للإنجاز"],
   "In progress": ["En curso", "قيد التنفيذ"],
@@ -86,7 +92,10 @@ export function useTaskText() {
   const language = useLanguage()
   return (key: TaskMessage, values?: Record<string, string | number>) => {
     const text: string = language === "en" ? key : messages[key][language === "es" ? 0 : 1]
-    return values ? text.replace(/\{(\w+)\}/g, (match, name: string) => name in values ? String(values[name]) : match) : text
+    return values ? text.replace(/\{(\w+)\}/g, (match, name: string) => {
+      const value = values[name]
+      return typeof value === "number" ? count(value, language) : value ?? match
+    }) : text
   }
 }
 

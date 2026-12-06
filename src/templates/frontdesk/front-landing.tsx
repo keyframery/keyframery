@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 
 import { articles, plans } from "./data"
-import { count, moneyWhole } from "./format"
+import { count, localeForLanguage, moneyWhole } from "./format"
 import { BookingShot, DayViewShot, IntakeShot, LocationsShot, ReminderShot } from "./front-shots"
 import { translate, useLanguage, useT, type Message } from "./i18n"
 import { icon } from "./kit"
@@ -34,6 +34,7 @@ export function FrontLandingPage() {
   const t = useT()
   const router = useRouter()
   const [priceBefore, priceAfter] = t("Plans from {price} a month.").split("{price}")
+  const stepNumber = new Intl.NumberFormat(localeForLanguage(readerLanguage), { minimumIntegerDigits: 2 }).format
   return (
     <div className="flex flex-col gap-20 sm:gap-28">
       <section aria-labelledby="fd-landing-heading" className="grid items-center gap-8 sm:gap-12 lg:min-h-[29rem] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-10 xl:gap-14">
@@ -64,7 +65,7 @@ export function FrontLandingPage() {
         <ol className="grid gap-3 sm:grid-cols-3">
           {steps.map(({ title, copy }, index) => (
             <li key={title} className="flex flex-col gap-2 border-t border-border pt-4">
-              <span className="text-[13px] font-medium text-muted-foreground tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+              <span className="text-[13px] font-medium text-muted-foreground tabular-nums">{stepNumber(index + 1)}</span>
               <h3 className="text-[16px] font-semibold tracking-tight">{t(title)}</h3>
               <p className="text-[14px] leading-relaxed text-muted-foreground">{t(copy)}</p>
             </li>

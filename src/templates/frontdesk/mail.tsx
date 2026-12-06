@@ -1,7 +1,5 @@
 "use client"
 
-import { localeForLanguage } from "./format"
-
 import { Archive, Ellipsis, Flag, Inbox, MailOpen, Paperclip, PenLine, Reply, Send, Star, Tag, Trash2 } from "lucide-react"
 import * as React from "react"
 
@@ -19,7 +17,9 @@ import { cn } from "@/lib/utils"
 
 import { AttachmentLinks } from "./comms-attachments"
 import type { MailFolderId, MailLabel, MailMessage, MailThread } from "./data"
+import { frontdeskEditorLabels } from "./editor-strings"
 import { ErrorPage } from "./errors"
+import { count, localeForLanguage } from "./format"
 import { type Message, translate, useLanguage, useT } from "./i18n"
 import { Choice, icon, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { type ComposeMail, escapeMailText, MailCompose, mailText } from "./mail-compose"
@@ -164,7 +164,7 @@ function MailPage({ id }: { id?: string }) {
                     render={<a {...linkProps(router, mailPath(row.id))} />}
                   >
                     <Glyph {...icon} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{t(folderNames[row.id])}</span>
-                    {row.id === "inbox" && unread > 0 && <bdi className="text-[11px] font-medium tabular-nums">{unread}</bdi>}
+                    {row.id === "inbox" && unread > 0 && <bdi className="text-[11px] font-medium tabular-nums">{count(unread, language)}</bdi>}
                   </Item>
                 </li>
               )
@@ -206,7 +206,7 @@ function MailPage({ id }: { id?: string }) {
             </div>
             {visibleSelected.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Conversation actions")}>
-                <span className="me-auto text-xs text-muted-foreground" role="status">{t("{count} selected").replace("{count}", new Intl.NumberFormat(localeForLanguage(language)).format(visibleSelected.length))}</span>
+                <span className="me-auto text-xs text-muted-foreground" role="status">{t("{count} selected").replace("{count}", count(visibleSelected.length, language))}</span>
                 <Button size="sm" variant="ghost" onClick={() => setSelected([])}>{t("Clear selection")}</Button>
                 {folder !== "trash" && folder !== "archive" && folder !== "drafts" && (
                   <Button size="sm" data-agent-confirm="Archives the selected conversations" onClick={() => move(visibleSelected, "archive")}><Archive {...icon} />{t("Archive")}</Button>
@@ -445,6 +445,7 @@ function MailThreadView({ thread, onCompose, onMove, onDelete }: MailOperations 
               </time>
             </header>
             <RichTextEditor
+              labels={frontdeskEditorLabels(language)}
               readOnly dir="auto" label={t("Message")} format="html" value={message.body} layout="composer"
               starterKit={{ heading: false }}
               className="border-0! [--rich-text-editor-body-size:0.875rem] [--rich-text-editor-surface:transparent]"

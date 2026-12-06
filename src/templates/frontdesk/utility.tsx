@@ -9,6 +9,7 @@ import { Timeline, TimelineConnector, TimelineDescription, TimelineItem, Timelin
 
 import { AuthFrame, authAddress } from "./auth"
 import type { AuthMessage } from "./auth-strings"
+import { date, time } from "./format"
 import { useT } from "./i18n"
 import { icon, PageHeader, pageStack, WorkspaceMark } from "./kit"
 import { linkProps, useRouter } from "./router"
@@ -32,8 +33,7 @@ export function UtilityPage({ page }: { page: "coming-soon" | "maintenance" | "t
   const { state } = useStore()
   const t = useT()
   const home = linkProps(router, "/")
-  const locale = state.appearance.language === "ar" ? "ar" : state.appearance.language === "es" ? "es" : "en-US"
-  const localDate = (day: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day))
+  const localDate = (day: string) => date(day, t.language)
 
   if (page === "timeline") {
     return (
@@ -101,7 +101,7 @@ export function UtilityPage({ page }: { page: "coming-soon" | "maintenance" | "t
           <CalendarClock {...icon} className="mt-0.5 shrink-0 text-muted-foreground" />
           <div className="grid gap-1">
             <p className="font-medium">{t("Maintenance window")}</p>
-            <p className="text-muted-foreground"><time dateTime="2026-12-12T03:00:00Z">{localDate("2026-12-12")}</time> · <bdi>03:00–03:30 UTC</bdi></p>
+            <p className="text-muted-foreground"><time dateTime="2026-12-12T03:00:00Z">{localDate("2026-12-12")}</time> · <bdi dir="ltr">{time("2026-12-12T03:00:00Z", t.language)}–{time("2026-12-12T03:30:00Z", t.language)} UTC</bdi></p>
             <p className="mt-1 text-muted-foreground">{t("Patient booking stays available during the update.")}</p>
           </div>
         </div>

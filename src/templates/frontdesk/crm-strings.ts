@@ -4,6 +4,15 @@
 export { counted, fill, type Translate } from "./format"
 
 export const crmStrings = {
+  "{stage} cards": ["Tarjetas de {stage}", "بطاقات مرحلة {stage}"],
+  "{count} card": ["{count} tarjeta", "بطاقة واحدة"],
+  "{count} cards": ["{count} tarjetas", "عدد البطاقات: {count}"],
+  "Move {name}": ["Mover {name}", "انقل {name}"],
+  "{plan} annual plan": ["Plan anual {plan}", "الخطة السنوية {plan}"],
+  "0.00": ["0,00", "٠٫٠٠"],
+  "{number}%": ["{number} %", "{number}٪"],
+  "Contact deleted": ["Contacto eliminado", "تم حذف جهة الاتصال"],
+  "One or more contacts could not be found.": ["No se encontraron uno o más contactos.", "تعذّر العثور على جهة اتصال واحدة أو أكثر."],
   "No contacts match these filters": ["Ningún contacto coincide con estos filtros", "لا توجد جهات اتصال تطابق هذه الفلاتر"],
   "No company": ["Sin empresa", "بلا شركة"],
   "Unlinked": ["Sin vincular", "غير مرتبطة"],
@@ -225,7 +234,7 @@ export const crmStrings = {
   "{minutes} min": ["{minutes} min", "{minutes} د"],
   "Enter a title.": ["Escribe un título.", "أدخل عنوانًا."],
   "Enter a valid activity date.": ["Escribe una fecha de actividad válida.", "أدخل تاريخ نشاط صالحًا."],
-  "Enter 1 to 1,440 minutes.": ["Escribe entre 1 y 1.440 minutos.", "أدخل من 1 إلى 1440 دقيقة."],
+  "Enter 1 to 1,440 minutes.": ["Escribe entre 1 y 1.440 minutos.", "أدخل من ١ إلى ١٬٤٤٠ دقيقة."],
   "Could not log the activity.": ["No se pudo registrar la actividad.", "تعذّر تسجيل النشاط."],
   "None": ["Ninguno", "لا شيء"],
   "Record a call, meeting or note and link it to your CRM records.": ["Registra una llamada, reunión o nota y vincúlala a tus registros del CRM.", "سجّل مكالمة أو اجتماعًا أو ملاحظة واربطها بسجلات العملاء."],
@@ -272,7 +281,7 @@ export const crmStrings = {
   "Continue": ["Continuar", "متابعة"],
   "Win probability": ["Probabilidad de éxito", "احتمالية الفوز"],
   "Review": ["Revisión", "المراجعة"],
-  "Enter an amount up to $1,000,000,000.": ["Escribe un importe de hasta 1.000.000.000 $.", "أدخل مبلغًا لا يتجاوز 1,000,000,000 دولار."],
+  "Enter an amount up to $1,000,000,000.": ["Escribe un importe de hasta 1.000.000.000 $.", "أدخل مبلغًا لا يتجاوز ١٬٠٠٠٬٠٠٠٬٠٠٠ دولار."],
   "Enter the new specialty.": ["Escribe la nueva especialidad.", "أدخل التخصص الجديد."],
   "New specialty": ["Nueva especialidad", "تخصص جديد"],
   "Other…": ["Otra…", "أخرى…"],

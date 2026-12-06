@@ -11,14 +11,12 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
-  CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious,
-  DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger,
-} from "@/components/ui/date-picker"
-import {
   Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
 
 import { DAY, iso, NOW, type Post } from "./data"
+import { FrontdeskDatePicker } from "./date-picker"
+import { time as localTime } from "./format"
 import type { Message } from "./i18n"
 import { useT } from "./i18n"
 import { Choice, LabelledField } from "./kit"
@@ -83,23 +81,10 @@ export function ScheduleDialog({ post, close }: { post: Post; close: () => void 
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
             <LabelledField label={t("Day")} error={error || null}>
-              <DatePicker value={day} min={tomorrow} onValueChange={(value) => { setDay(typeof value === "string" ? value : null); setError("") }}>
-                <DatePickerField className="w-full">
-                  <DatePickerInput aria-label={t("Day")} />
-                  <DatePickerTrigger />
-                </DatePickerField>
-                <DatePickerContent>
-                  <CalendarHeader>
-                    <CalendarPrevious />
-                    <CalendarHeading />
-                    <CalendarNext />
-                  </CalendarHeader>
-                  <CalendarGrid />
-                </DatePickerContent>
-              </DatePicker>
+              <FrontdeskDatePicker label={t("Day")} value={day} min={tomorrow} onChange={(value) => { setDay(value); setError("") }} />
             </LabelledField>
             <LabelledField label={t("Time (UTC)")}>
-              <Choice label={t("Time (UTC)")} value={time} onChange={(value) => { setTime(value); setError("") }} options={hours.map((hour) => ({ value: hour, label: hour }))} />
+              <Choice label={t("Time (UTC)")} value={time} onChange={(value) => { setTime(value); setError("") }} options={hours.map((hour) => ({ value: hour, label: localTime(`1970-01-01T${hour}:00Z`, t.language) }))} />
             </LabelledField>
           </div>
           <DialogFooter>

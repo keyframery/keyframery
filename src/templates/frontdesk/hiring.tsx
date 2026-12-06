@@ -3,10 +3,9 @@
 import { BriefcaseBusiness, CalendarClock, Handshake, Plus, UsersRound } from "lucide-react"
 import * as React from "react"
 
-import { DataTableToolbar as ToolbarRoot } from "@/components/primitives/data-table"
 import { Button } from "@/components/ui/button"
-import { DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "@/components/ui/data-table"
-import { DataTable, DataTableContent } from "./table"
+import { type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable, DataTableContent, DataTableToolbar } from "./table"
 import { MenuItem } from "@/components/ui/menu"
 import { Roll, Stat, StatComparison, StatGroup, StatIcon, StatLabel, StatValue } from "@/components/ui/stat"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
@@ -18,8 +17,7 @@ import {
 } from "./hiring-kit"
 import type { Job, Member } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
-import type { Message } from "./i18n"
-import { useT } from "./i18n"
+import { translate, useT } from "./i18n"
 import { Choice, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore } from "./store"
@@ -127,12 +125,12 @@ function JobsTable({ editable }: { editable: boolean }) {
 
   const columns = React.useMemo<DataTableColumnDef<JobRow>[]>(() => [
     {
-      id: "title", header: t("Job"), accessor: (job) => `${job.title} ${job.department} ${job.location}`, sortValue: (job) => job.title,
+      id: "title", header: t("Job"), accessor: (job) => `${job.title} ${job.department} ${job.location} ${translate(t.language, job.location)}`, sortValue: (job) => job.title,
       hideable: false, searchable: true,
       cell: (job) => (
         <div className="flex min-w-0 flex-col items-start">
           <InlineLink to={jobPath(job.id)} className="text-start break-words whitespace-normal">{job.title}</InlineLink>
-          <bdi className="text-xs text-muted-foreground">{job.location}</bdi>
+          <bdi className="text-xs text-muted-foreground">{translate(t.language, job.location)}</bdi>
         </div>
       ),
     },
@@ -145,7 +143,7 @@ function JobsTable({ editable }: { editable: boolean }) {
     {
       id: "department", header: t("Department"), accessor: (job) => job.department, hideBelow: "lg",
       filter: { options: departments.filter((name) => rows.some((job) => job.department === name)).map((name) => ({ value: name, label: t(name) })) },
-      cell: (job) => t(job.department as Message),
+      cell: (job) => translate(t.language, job.department),
     },
     {
       id: "type", header: t("Type"), accessor: (job) => job.type, hideBelow: "lg",
@@ -177,11 +175,7 @@ function JobsTable({ editable }: { editable: boolean }) {
       className="[--data-table-row-height:var(--fd-row-tall,3.5rem)]"
       defaultPageSize={20}
     >
-      <ToolbarRoot className="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-        <DataTableSearch placeholder={t("Search jobs")} />
-        <DataTableFilters />
-        <DataTableReset>{t("Reset")}</DataTableReset>
-      </ToolbarRoot>
+      <DataTableToolbar searchPlaceholder={t("Search jobs")} showView={false} />
       <DataTableContent
         emptyTitle={t("No jobs match")}
         emptyDescription={t("Try another search or clear the filters.")}
