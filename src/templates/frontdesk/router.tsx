@@ -185,7 +185,8 @@ export function RouterProvider({
         }
       },
       setQuery: (next, options) => {
-        const params = new URLSearchParams(query)
+        // A control can update multiple query keys before React renders again.
+        const params = new URLSearchParams(window.location.search)
         for (const [key, v] of Object.entries(next)) {
           if (v === null || v === "") params.delete(key)
           else params.set(key, v)
@@ -247,15 +248,23 @@ export function linkProps(router: Router, to: string, onNavigate?: () => void) {
 
 /** Sets the document title, and on each new page moves focus to its heading, or to the field marked
     `data-page-autofocus` on a page whose point is typing (sign in, the two-step code). Render it once inside the page area. */
-export function PageEffects({ title, storeName }: { title: string; storeName: string }) {
+export function PageEffects({ title, storeName, documentTitle }: { title: string; storeName: string; documentTitle?: string }) {
   const { path, visits } = useRouter()
   React.useEffect(() => {
     const before = document.title
-    document.title = `${title} · ${storeName}`
-    return () => {
-      document.title = before
+    const next = documentTitle ?? `${title} · ${storeName}`
+    const applyTitle = () => {
+      if (document.title !== next) document.title = next
     }
-  }, [title, storeName])
+    applyTitle()
+    // The host may stream its preview title after the embedded route has hydrated.
+    const head = documentTitle ? new MutationObserver(applyTitle) : null
+    head?.observe(document.head, { childList: true, characterData: true, subtree: true })
+    return () => {
+      head?.disconnect()
+      if (document.title === next) document.title = before
+    }
+  }, [path, title, storeName, documentTitle])
   React.useEffect(() => {
     if (visits === 0) return
     const marked = document.querySelector<HTMLElement>("[data-page-autofocus]")
