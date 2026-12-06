@@ -112,10 +112,10 @@
   <DialogBackdrop />
   <DialogContent class="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px]">
     <DialogTitle class="sr-only">{t("Search and commands")}</DialogTitle>
-    <Command aria-label={t("Search and commands")} onAction={run} class="rounded-none bg-transparent shadow-none dark:shadow-none">
+    <Command bind:query aria-label={t("Search and commands")} onAction={run} class="rounded-none bg-transparent shadow-none dark:shadow-none">
       <CommandSearch>
         <Search {...icon} />
-        <CommandInput oninput={(event) => (query = event.currentTarget.value)} aria-label={t("Search and commands")} placeholder={t("Search pages, records and commands…")} />
+        <CommandInput aria-label={t("Search and commands")} placeholder={t("Search pages, records and commands…")} />
       </CommandSearch>
       <CommandEmpty>{t("No results found.")}</CommandEmpty>
       <CommandList class="max-h-[min(400px,60vh)]">
