@@ -18,10 +18,10 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 
 import { CrmActivityTimeline } from "./crm-activities"
 import { ContactSheet } from "./crm-contact-sheet"
-import type { Contact, Task } from "./data"
+import { NOW, type Contact, type Task } from "./data"
 import { ErrorPage } from "./errors"
 import { counted, fill } from "./crm-strings"
-import { date, money } from "./format"
+import { count, date, money } from "./format"
 import { translate, useLanguage, useT, type Message } from "./i18n"
 import { icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
@@ -91,6 +91,20 @@ export function ContactDetailPage({ id }: { id: string }) {
   const owner = state.team.find((member) => member.id === contact.ownerId)
   const activities = state.activities.filter((row) => row.contactId === id)
   const deals = state.deals.filter((row) => row.contactId === id)
+  const stages = new Map(state.dealStages.map((stage) => [stage.id, stage]))
+  const openDeals = deals.filter((deal) => stages.get(deal.stageId)?.kind === "open")
+  const lastContact = activities.filter((activity) => activity.type !== "note" && activity.completedAt && Date.parse(activity.completedAt) <= NOW)
+    .map((activity) => activity.completedAt!).sort().at(-1)
+  const lifetime = can(state, "billing:read") ? state.invoices.reduce((total, invoice) =>
+    invoice.contactId === id && invoice.status === "paid" ? total + invoice.total : total, 0) : null
+  const dealRows: RelatedRow[] = deals.map((deal) => {
+    const stage = stages.get(deal.stageId)
+    return {
+      id: deal.id, title: deal.name, to: `/crm/deals/${encodeURIComponent(deal.id)}`,
+      description: stage ? translate(language, stage.name) : undefined,
+      detail: <bdi>{money(deal.value, language)}</bdi>,
+    }
+  })
   const canReadNotes = can(state, "notes:read")
   const canReadTasks = can(state, "tasks:read")
   const canReadMail = can(state, "mail:read")
@@ -122,6 +136,23 @@ export function ContactDetailPage({ id }: { id: string }) {
         actions={canEdit && <Button onClick={() => setEditing(true)}><Pencil {...icon} />{t("Edit contact")}</Button>}
       />
 
+      <Card className="gap-0 [--card-padding:0.875rem] sm:[--card-padding:1rem]">
+        <CardContent>
+          <dl className={`grid grid-cols-2 gap-4 sm:divide-x sm:divide-border ${lifetime !== null ? "sm:grid-cols-3" : ""}`}>
+            {[
+              { label: t("Open deals"), value: count(openDeals.length, language) },
+              { label: t("Last contact"), value: lastContact ? date(lastContact, language) : "—" },
+              ...(lifetime === null ? [] : [{ label: t("Lifetime value"), value: money(lifetime, language) }]),
+            ].map(({ label, value }) => (
+              <div key={label} className="flex min-w-0 flex-col gap-1 sm:pe-4">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="text-[15px] font-semibold tracking-tight tabular-nums"><bdi>{value}</bdi></dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
+
       <div className="grid min-w-0 items-start gap-[var(--fd-gap)] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.44fr)]">
         <Tabs
           value={tab}
@@ -150,18 +181,36 @@ export function ContactDetailPage({ id }: { id: string }) {
                 )}
               </CardContent>
             </Card>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle render={<h2 />}>{t("Deals")}</CardTitle>
+                  <CardAction><Button size="sm" variant="ghost" onClick={() => router.setQuery({ tab: "deals" })}>{t("All deals")}</Button></CardAction>
+                </CardHeader>
+                <CardContent>
+                  <RelatedRecords empty={t("No deals for this contact")} rows={dealRows.slice(0, 2)} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle render={<h2 />}>{t("Notes")}</CardTitle>
+                  <CardAction><Button size="sm" variant="ghost" onClick={() => router.setQuery({ tab: "notes" })}>{t("All notes")}</Button></CardAction>
+                </CardHeader>
+                <CardContent>
+                  {contact.notes ? <p className="line-clamp-4 text-[13px] leading-relaxed text-muted-foreground">{contact.notes}</p> : (
+                    <RelatedRecords empty={t("No notes for this contact")} rows={notes.slice(0, 1).map((note) => ({
+                      id: note.id, title: note.title, to: `/notes/${encodeURIComponent(note.id)}`, detail: date(note.updatedAt, language),
+                    }))} />
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </TabsPanel>
           <TabsPanel value="deals" className="mt-3">
             <Card>
               <CardHeader><CardTitle render={<h2 />}>{t("Deals")}</CardTitle></CardHeader>
               <CardContent>
-                <RelatedRecords empty={t("No deals for this contact")} rows={deals.map((row) => ({
-                  id: row.id,
-                  title: row.name,
-                  to: `/crm/deals/${encodeURIComponent(row.id)}`,
-                  description: state.dealStages.find((stage) => stage.id === row.stageId)?.name,
-                  detail: <bdi>{money(row.value, language)}</bdi>,
-                }))} />
+                <RelatedRecords empty={t("No deals for this contact")} rows={dealRows} />
               </CardContent>
             </Card>
           </TabsPanel>
