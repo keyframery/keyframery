@@ -329,3 +329,17 @@ test("the model marks today, splits the heading and labels hours without minutes
   assert.equal(nine.hourText.period, "AM")
   assert.equal(model.zoneLabel, "EST")
 })
+
+test("a month-only event limit leaves the timed views' all-day shelf intact", (t) => {
+  const { calendarModel } = loadCalendarModule("event-calendar")
+  const events = Array.from({ length: 3 }, (_, index) => ({
+    ...maintenance, id: `all-day-${index}`, end: "2026-12-04",
+  }))
+  for (const view of ["month", "week", "day"]) {
+    const instance = calendar(t, { defaultView: view, events, monthEventLimit: 2 })
+    const model = calendarModel(instance.get())
+    const cell = model.rows.flatMap((row) => row.cells).find((cell) => cell.date === date)
+    assert.equal(cell.cards.length, view === "month" ? 2 : 3)
+    assert.equal(cell.more.length, view === "month" ? 1 : 0)
+  }
+})

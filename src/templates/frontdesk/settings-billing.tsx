@@ -13,16 +13,20 @@ import { Radio, RadioGroup } from "@/components/ui/radio"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 import { NOW, type BillingReceipt, type PaymentMethod } from "./data"
+import { useFileSize } from "./files-strings"
 import { date, money } from "./format"
 import { translate, useT } from "./i18n"
 import { csvCell, downloadText, icon, LabelledField } from "./kit"
 import { RemovalDialog } from "./settings-kit"
-import { can, useStore } from "./store"
+import { can, storageQuota, storageUsed, useStore } from "./store"
 
 export function BillingSettings() {
   const { state, actions } = useStore()
   const t = useT()
   const language = state.appearance.language
+  const size = useFileSize()
+  const storage = storageUsed(state)
+  const quota = storageQuota(state)
   const readable = can(state, "billing:read")
   const writable = can(state, "billing:write")
   const yearly = state.workspacePlanInterval === "yearly"
@@ -66,10 +70,13 @@ export function BillingSettings() {
               </span>
               <MeterTrack><MeterIndicator /></MeterTrack>
             </Meter>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-medium">{t("Storage allowance")}</span>
-              <span className="text-xs text-muted-foreground tabular-nums">{t("{amount} GB").replace("{amount}", String(plan.storageGb))}</span>
-            </div>
+            <Meter value={Math.min(storage, quota)} max={quota} aria-label={t("Storage allowance")} aria-valuetext={`${size(storage)} / ${size(quota)}`} className="flex flex-col gap-2">
+              <span className="flex w-full items-baseline justify-between gap-2">
+                <span className="font-medium">{t("Storage allowance")}</span>
+                <span className="text-xs text-muted-foreground tabular-nums"><bdi>{size(storage)}</bdi> / <bdi>{size(quota)}</bdi></span>
+              </span>
+              <MeterTrack><MeterIndicator /></MeterTrack>
+            </Meter>
           </CardContent>
         </Card>
       )}
@@ -116,8 +123,8 @@ export function BillingSettings() {
           <CardTitle>{t("Billing history")}</CardTitle>
           <CardDescription>{t("Download invoices for your records.")}</CardDescription>
         </CardHeader>
-        <CardContent className="overflow-x-auto px-[calc(var(--card-padding,1.25rem)-0.75rem)]">
-          <Table aria-label={t("Billing history")} className="w-full">
+        <CardContent>
+          <Table aria-label={t("Billing history")} className="w-full [&_tr>*:first-child]:ps-0 [&_tr>*:last-child]:pe-0">
             <TableHeader>
               <TableRow>
                 <TableHead className="text-start">{t("Invoice")}</TableHead>

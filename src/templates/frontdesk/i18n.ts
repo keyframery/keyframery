@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext } from "react"
+import { createContext, useContext, useMemo } from "react"
 
 import { askStrings } from "./ask-strings"
 import { authStrings } from "./auth-strings"
@@ -156,6 +156,35 @@ const shellStrings = {
   "System": ["Sistema", "النظام"],
   "Appearance settings": ["Ajustes de apariencia", "إعدادات المظهر"],
   "How Frontdesk looks and moves on this device.": ["El aspecto y el movimiento de Frontdesk en este dispositivo.", "مظهر Frontdesk وحركته على هذا الجهاز."],
+  "View": ["Vista", "عرض"],
+  "Toggle columns": ["Elegir columnas", "اختيار الأعمدة"],
+  "{column}, {sort}. Column options": ["{column}, {sort}. Opciones de columna", "{column}، {sort}. خيارات العمود"],
+  "Sorted ascending": ["orden ascendente", "مرتّب تصاعديًا"],
+  "Sorted descending": ["orden descendente", "مرتّب تنازليًا"],
+  "Not sorted": ["sin ordenar", "غير مرتّب"],
+  "Asc": ["Ascendente", "تصاعدي"],
+  "Desc": ["Descendente", "تنازلي"],
+  "Hide": ["Ocultar", "إخفاء"],
+  "Selected rows": ["Filas seleccionadas", "الصفوف المحددة"],
+  "Clear selection (Escape)": ["Quitar selección (Escape)", "مسح التحديد (Escape)"],
+  "{count} row selected": ["{count} fila seleccionada", "تم تحديد {count} من الصفوف"],
+  "{count} rows selected": ["{count} filas seleccionadas", "تم تحديد {count} من الصفوف"],
+  "No results": ["Sin resultados", "لا توجد نتائج"],
+  "No rows match these filters.": ["Ninguna fila coincide con estos filtros.", "لا توجد صفوف مطابقة لهذه الفلاتر."],
+  "Rows per page": ["Filas por página", "الصفوف لكل صفحة"],
+  "Page {page} of {total}": ["Página {page} de {total}", "الصفحة {page} من {total}"],
+  "Page {page}": ["Página {page}", "الصفحة {page}"],
+  "First page": ["Primera página", "الصفحة الأولى"],
+  "Previous page": ["Página anterior", "الصفحة السابقة"],
+  "Next page": ["Página siguiente", "الصفحة التالية"],
+  "Last page": ["Última página", "الصفحة الأخيرة"],
+  "{selected} of {total} selected": ["{selected} de {total} seleccionadas", "تم تحديد {selected} من {total}"],
+  "{total} {records}": ["{total} {records}", "{total} {records}"],
+  "row": ["fila", "صف"],
+  "rows": ["filas", "صفًا"],
+  "Practice director": ["Director de la clínica", "مدير العيادة"],
+  "Clinic administrator": ["Administrador de clínica", "مسؤول إدارة العيادة"],
+  "Decision maker": ["Responsable de decisiones", "صانع القرار"],
   "Reset": ["Restablecer", "إعادة تعيين"],
   "Reset all": ["Restablecer todo", "إعادة تعيين الكل"],
   "Some settings differ from the defaults.": ["Algunos ajustes han cambiado.", "تختلف بعض الإعدادات عن القيم الافتراضية."],
@@ -247,5 +276,5 @@ export function useLanguage(): Language {
 
 export function useT() {
   const language = useLanguage()
-  return useCallback((key: Message) => t(language, key), [language])
+  return useMemo(() => Object.assign((key: Message) => t(language, key), { language }), [language])
 }

@@ -14,6 +14,7 @@ import { canViewConversation, conversationPath, isChannel } from "./chat-data"
 import { ChatMessages, ChatThread, MessageComposer } from "./chat-messages"
 import type { Conversation, Member } from "./data"
 import { ErrorPage } from "./errors"
+import { localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { Choice, LabelledField, PageHeader, PersonAvatar, icon, pageStack } from "./kit"
 import { linkProps, useLink, useRouter, type RouteDef } from "./router"
@@ -47,7 +48,7 @@ function ChatPage({ id, kind }: { id?: string; kind?: "channel" | "dm" }) {
           </Button>
         )} />
       </header>
-      <div className="grid h-[calc(100dvh-10rem)] min-h-[430px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_1px_var(--border)] md:h-[calc(100dvh-11rem)] md:min-h-[520px] md:grid-cols-[minmax(190px,24%)_minmax(0,1fr)]">
+      <div className="grid h-[calc(var(--fd-viewport-bottom,100dvh)-10rem-var(--fd-ask-dock))] min-h-[430px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl bg-card shadow-[0_0_0_1px_var(--border)] md:h-[calc(var(--fd-viewport-bottom,100dvh)-11rem-var(--fd-ask-dock))] md:min-h-[520px] md:grid-cols-[minmax(190px,24%)_minmax(0,1fr)]">
         <ChatDirectory channels={channels} dms={dms} active={active} explicit={!!id} query={query} setQuery={setQuery} />
         {active ? <ConversationPanel key={active.id} conversation={active} explicit={!!id} /> : (
           <Empty className="max-md:hidden">
@@ -113,7 +114,7 @@ function ChatDirectory({ channels, dms, active, explicit, query, setQuery }: {
                 {row.unread > 0 && (
                   <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-primary px-1 text-[10.5px] font-semibold text-primary-foreground tabular-nums">
                     <span className="sr-only">{t("Unread messages")} </span>
-                    {new Intl.NumberFormat(language).format(row.unread)}
+                    {new Intl.NumberFormat(localeForLanguage(language)).format(row.unread)}
                   </span>
                 )}
               </Item>
@@ -232,7 +233,7 @@ function ConversationPanel({ conversation, explicit }: { conversation: Conversat
         <Button aria-label={t("View members")} size="sm" onClick={() => setMembersOpen(true)}>
           <Users {...icon} />
           <span className="hidden lg:inline">{t("Members")}</span>
-          <span className="tabular-nums">{new Intl.NumberFormat(language).format(members.length)}</span>
+          <span className="tabular-nums">{new Intl.NumberFormat(localeForLanguage(language)).format(members.length)}</span>
         </Button>
       </header>
       <ChatMessages conversation={conversation} target={thread ? null : target} unread={conversation.unread} canPost={canPost} />

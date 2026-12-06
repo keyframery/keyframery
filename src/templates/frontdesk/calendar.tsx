@@ -13,6 +13,7 @@ import { EventCalendar, type CalendarEvent, type CalendarChange, type View } fro
 
 import { iso, NOW, type Calendar, type CalendarEvent as EventRecord } from "./data"
 import { ErrorPage } from "./errors"
+import { count, fill, localeForLanguage } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -22,6 +23,9 @@ const calendarStrings = {
   "Schedule clinic calls and team events.": ["Programa llamadas con clínicas y eventos del equipo.", "جدول مكالمات العيادات وفعاليات الفريق."],
   "Calendars": ["Calendarios", "التقاويم"],
   "All calendars": ["Todos los calendarios", "جميع التقاويم"],
+  "more": ["más", "أخرى"],
+  "Open day view for {date}, {count} more event": ["Abrir la vista del {date}, {count} evento más", "عرض يوم {date}، فعالية أخرى ({count})"],
+  "Open day view for {date}, {count} more events": ["Abrir la vista del {date}, {count} eventos más", "عرض يوم {date}، فعاليات أخرى ({count})"],
   "Upcoming": ["Próximos eventos", "الفعاليات القادمة"],
   "No upcoming events.": ["No hay próximos eventos.", "لا توجد فعاليات قادمة."],
   "Show in calendar": ["Ver en el calendario", "عرض في التقويم"],
@@ -75,6 +79,48 @@ body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
   div:has(> [aria-label="Calendar"]) { grid-column: 1 / -1 }
 `
 
+const monthStyles = `
+[data-fd-schedule] [data-view="month"] {
+  [data-slot="event-calendar-cell"]:has(> [aria-current="date"]) {
+    background: color-mix(in oklab, var(--ec-accent) 8%, var(--card));
+  }
+  [data-slot="event-calendar-row"]:not([data-grid-header]) {
+    min-height: 5.875rem;
+  }
+  [data-slot="event-calendar-event"] {
+    display: block;
+    top: calc(1.75rem + var(--ec-card-lane) * 1.3rem);
+    height: 1.15rem;
+    padding-inline: 0.42rem 0.25rem;
+    border-inline-start: 2px solid var(--ec-c);
+    background: var(--ec-fill);
+  }
+  [data-slot="event-calendar-event"][aria-pressed="true"] {
+    background: var(--ec-c);
+  }
+  [data-slot="event-calendar-event"] > :is([aria-hidden], [dir="auto"]) {
+    display: none;
+  }
+  [data-slot="event-calendar-event"] > span:last-child {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    clip-path: none;
+    line-height: 1.15rem;
+  }
+}
+@container (max-width: 660px) {
+  [data-fd-schedule] [data-view="month"] [data-slot="event-calendar-event"] {
+    padding-inline: 0.2rem 0.1rem;
+  }
+  [data-fd-schedule] [data-view="month"] [data-slot="event-calendar-event"] > span:last-child {
+    font-size: 10px;
+  }
+}
+`
+
 function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSearchParams }) {
   const { state, actions } = useStore()
   const router = useRouter()
@@ -87,6 +133,18 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
   const date = query.get("date") ?? ""
   const view = views.find((item) => item === query.get("view")) ?? "month"
   const anchor = isISODate(date) ? date : civilAt(NOW, zone)
+  const [calendarFilter, setCalendarFilter] = React.useState<readonly string[] | null>()
+  const visibleCalendarIds = calendarFilter !== undefined ? calendarFilter : calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id)
+  const calendarRegion = React.useRef<HTMLDivElement>(null)
+  const focusDay = React.useRef(false)
+  React.useLayoutEffect(() => {
+    if (view !== "day" || !focusDay.current) return
+    focusDay.current = false
+    const frame = requestAnimationFrame(() => {
+      calendarRegion.current?.querySelector<HTMLElement>('[data-view="day"] [role="gridcell"][tabindex="0"]')?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [anchor, view])
   const member = me(state)
   const people = React.useMemo(() => new Map(state.team.map(({ id, name }) => [id, name])), [state.team])
   const events = React.useMemo(() => state.events
@@ -96,9 +154,24 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
   const calendarChoices = calendars.map(({ id, name, color }) => ({ id, label: name, color }))
   const upcoming = events.filter((item) => Date.parse(item.end) > NOW)
     .sort((left, right) => Date.parse(left.start) - Date.parse(right.start)).slice(0, 3)
-  const when = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: zone })
-  const time = new Intl.DateTimeFormat(language, { timeStyle: "short", timeZone: zone })
-  const allDayDate = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" })
+  const when = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: zone })
+  const time = new Intl.DateTimeFormat(localeForLanguage(language), { timeStyle: "short", timeZone: zone })
+  const allDayDate = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: "UTC" })
+  const dayLabel = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "long", timeZone: "UTC" })
+
+  const monthOverflow = {
+    open(day: string) {
+      focusDay.current = true
+      router.setQuery({ date: day, view: "day" }, { replace: false })
+    },
+    format(total: number, day: string) {
+      const amount = count(total, language)
+      const label = fill(copy(total === 1 ? "Open day view for {date}, {count} more event" : "Open day view for {date}, {count} more events"), {
+        date: `\u2068${dayLabel.format(new Date(day))}\u2069`, count: `\u2068${amount}\u2069`,
+      })
+      return { count: `+${amount}`, more: copy("more"), label }
+    },
+  }
 
   function saveEvent(_: readonly CalendarEvent[], details: CalendarChange) {
     const { mutation } = details
@@ -138,16 +211,17 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
       <PageHeader title={calendar ? <bdi>{calendar.name}</bdi> : t("Calendar")}
         description={calendar ? undefined : copy("Schedule clinic calls and team events.")}
         back={calendar ? { to: "/calendar", label: t("Calendar") } : undefined} />
-      <div className="grid min-w-0 items-start gap-[var(--fd-section)] xl:grid-cols-[minmax(0,1fr)_13rem]">
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_12.5rem]">
         <Card className="min-w-0 [--card-padding:0.875rem] sm:[--card-padding:1rem]">
-          <CardContent className="min-w-0" data-fd-schedule="">
-            <style>{calendarEditorStyles + eventColorStyles(calendars, events)}</style>
+          <CardContent ref={calendarRegion} className="min-w-0 pt-0" data-fd-schedule="">
+            <style>{calendarEditorStyles + monthStyles + eventColorStyles(calendars, events)}</style>
             <EventCalendar
               key={`${calendarId ?? "all"}/${anchor}/${view}`}
               events={events} calendars={calendarChoices} onEventsChange={saveEvent}
-              defaultVisibleCalendarIds={calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id)}
+              visibleCalendarIds={visibleCalendarIds} onVisibleCalendarIdsChange={setCalendarFilter}
               defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false}
-              locale={language} timeZone={zone} initialScrollTime="08:00"
+              monthEventLimit={2} monthOverflow={monthOverflow}
+              locale={localeForLanguage(language)} timeZone={zone} initialScrollTime="08:00"
               density={state.appearance.density} editable={can(state, "calendar:write") && calendars.length > 0}
               getEventId={() => `event-${crypto.randomUUID()}`}
               className="rounded-lg [--event-calendar-accent:var(--fd-swatch,var(--primary))] [--event-calendar-surface:var(--card)] dark:[--event-calendar-accent:var(--fd-accent,var(--primary))]"
@@ -209,8 +283,8 @@ function EventPage({ id }: { id: string }) {
   const record = asCalendarEvent(event, new Map())
   const date = eventCivilRange(record, zone).start
   const attendees = state.team.filter((person) => event.attendeeIds.includes(person.id))
-  const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: "full", timeZone: event.allDay ? "UTC" : zone })
-  const dateTime = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: zone })
+  const dateFormat = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "full", timeZone: event.allDay ? "UTC" : zone })
+  const dateTime = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "medium", timeStyle: "short", timeZone: zone })
   const eventStart = new Date(event.start)
   const eventEnd = new Date(Date.parse(event.end) - (event.allDay ? 1 : 0))
   const dateLabel = event.allDay ? dateFormat.formatRange(eventStart, eventEnd) : dateTime.formatRange(eventStart, eventEnd)
@@ -271,7 +345,7 @@ const calendarCrumb = { label: "Calendar", to: "/calendar" }
 export const calendarRoutes: RouteDef[] = [
   { pattern: "/calendar", title: "Calendar", permission: "calendar:read", render: ({ query }) => <CalendarPage query={query} /> },
   { pattern: "/calendar/calendars/:id", title: "Calendar", permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Calendar" }],
-    render: ({ params, query }) => <CalendarPage calendarId={params.id} query={query} /> },
+    render: ({ params, query }) => <CalendarPage key={params.id} calendarId={params.id} query={query} /> },
   { pattern: "/calendar/:id", title: "Event", permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Event" }],
     render: ({ params }) => <EventPage id={params.id} /> },
 ]

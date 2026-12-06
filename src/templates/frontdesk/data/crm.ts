@@ -109,14 +109,34 @@ export const companies: Company[] = clinicNames.map((name, i) => {
 
 const firstNames = ["Ruth", "Max", "Darcy", "Imani", "Elsie", "Mina", "Hector", "Anita", "Evan", "Mae", "Vera", "Anil", "Erin", "Robin", "Alice", "Reed", "Myra", "Reva", "Hugo", "Mira", "Joseph", "Camille", "Penny", "Farah", "Jamie", "Eve", "Esther", "Jules"]
 const surnames = ["Hale", "Ito", "Kim", "Wells", "Tran", "Hayes", "Flores", "Frost", "Price", "Kaur", "Moss", "King", "Lam", "Cline", "Jain", "Ortiz", "Hart"]
+const primaryRoles = [
+  { title: "Practice director", tags: ["Decision maker", "Renewal"] },
+  { title: "Physician owner", tags: ["Decision maker"] },
+  { title: "Clinical lead", tags: ["Training"] },
+  { title: "Operations director", tags: ["Operations", "Multi-site"] },
+] as const
+const secondaryRoles = [
+  { title: "Clinic administrator", tags: ["Operations"] },
+  { title: "Scheduling coordinator", tags: ["Training", "Onboarding"] },
+  { title: "Billing manager", tags: ["Billing"] },
+  { title: "Front desk lead", tags: ["Operations", "Onboarding"] },
+] as const
+const contactNotes = [
+  "Prefers an email recap after calls. Review no-show rates and reminder replies at the next quarterly check-in.",
+  "Wants two weeks of booking data before opening the schedule at a second location. Include the clinic lead on the review.",
+  "Keep the Wednesday morning training slot. The team wants to rehearse same-day cancellations with test appointments.",
+  "Share the rollout checklist before the next call. New locations need separate hours, with reminders coordinated centrally.",
+]
+
 export const contacts: Contact[] = companies.flatMap((company, i) =>
   [0, 1].map((j) => {
     const name = `${firstNames[(i + 13 * j) % firstNames.length]} ${surnames[(i + 9 * j) % surnames.length]}`
+    const role = (j ? secondaryRoles : primaryRoles)[(i + j) % 4]
     return {
-      id: recordId("contact", i * 2 + j), name, companyId: company.id, title: j ? "Clinic administrator" : "Practice director",
+      id: recordId("contact", i * 2 + j), name, companyId: company.id, title: role.title,
       email: `${name.toLowerCase().replace(" ", ".")}@${company.domain}`, phone: `+1 207 555 01${String(i * 2 + j).padStart(2, "0")}`,
-      ownerId: company.ownerId, status: "active", tags: [j ? "Operations" : "Decision maker"],
-      notes: j ? "Coordinates scheduling and front desk workflows." : "Primary contact for the Larkspur rollout.",
+      ownerId: company.ownerId, status: i % 9 === 1 || (j === 1 && i % 6 === 3) ? "inactive" : "active", tags: [...role.tags],
+      notes: contactNotes[(i + j) % contactNotes.length],
       createdAt: onDay(-260 + i * 6),
     }
   }),
@@ -153,7 +173,7 @@ export const deals: Deal[] = Array.from({ length: 42 }, (_, i) => {
 
 export const leads: Lead[] = companies.slice(-8).flatMap((company, i) =>
   [0, 1].map((j) => {
-    const contact = contacts.find((person) => person.companyId === company.id && (j ? person.title === "Clinic administrator" : person.title === "Practice director"))!
+    const contact = contacts[(companies.length - 8 + i) * 2 + j]
     return {
       id: recordId("lead", i * 2 + j), name: contact.name, email: `${contact.email.split("@")[0]}.intake@${company.domain}`, company: company.name,
       companyId: company.id, title: contact.title, ownerId: owner(i), source: (["website", "referral", "outbound", "event"] as const)[i % 4],
@@ -167,10 +187,10 @@ const activityTitles = ["Renewal review", "Pilot kickoff", "Reminder preferences
 export const activities: Activity[] = Array.from({ length: 42 }, (_, i) => {
   const deal = deals[i]
   const at = onDay(-Math.floor(i / 2), 10 + i % 4, i * 13 % 60)
-  const type = (["call", "meeting", "note"] as const)[i % 3]
+  const type = i === 14 ? "meeting" : (["call", "meeting", "note"] as const)[i % 3]
   return {
-    id: recordId("activity", i), type, title: activityTitles[i % activityTitles.length], ownerId: deal.ownerId,
-    body: i === 0 ? "Darcy confirmed the renewal decision date. Shared the updated rollout summary." : "Documented next steps and sent a summary to the clinic team.",
+    id: recordId("activity", i), type, title: i === 14 ? "Pediatrics pilot review" : activityTitles[i % activityTitles.length], ownerId: deal.ownerId,
+    body: i === 0 ? "Darcy confirmed the renewal decision date. Shared the updated rollout summary." : i === 14 ? "Alice approved the new-visit booking rules. Send the front desk the test link before Wednesday’s training." : "Documented next steps and sent a summary to the clinic team.",
     createdAt: at, dueAt: type !== "note" ? at : undefined, completedAt: at, duration: type !== "note" ? [15, 30, 45][i % 3] : undefined,
     contactId: deal.contactId, companyId: deal.companyId, dealId: deal.id,
   }

@@ -1,12 +1,10 @@
 "use client"
 
 import { withSource } from "@ui-sdk/react/observe"
-import { ArrowLeft, CalendarDays, Columns2, LockKeyhole, MailCheck, Square } from "lucide-react"
+import { ArrowLeft, Columns2, LockKeyhole, MailCheck, Square } from "lucide-react"
 import * as React from "react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "@/components/ui/otp-input"
@@ -16,6 +14,7 @@ import { cn } from "@/lib/utils"
 import { currentAgentSource } from "./agent"
 import { auth, checkPassword, checkSecondFactor, DEMO_CODE, DEMO_MODE, DEMO_PASSWORD, isEmail, passwordRules } from "./auth-service"
 import { demoMember } from "./data"
+import { DayViewShot } from "./front-shots"
 import { useT } from "./i18n"
 import { icon, LabelledField, linkLook, PersonAvatar, WorkspaceMark } from "./kit"
 import { linkProps, resolve, useRouter } from "./router"
@@ -23,12 +22,13 @@ import { SeatLimitError, toaster, useStore } from "./store"
 
 /* ------------------------------------------------------------------ the frame */
 
-/** Preserve the split preview across links and form redirects. */
+/** Preserve the explicit layout across links and form redirects. */
 export function authAddress(router: ReturnType<typeof useRouter>, to: string) {
-  if (router.query.get("variant") !== "split") return to
+  const variant = router.query.get("variant")
+  if (variant !== "split" && variant !== "centered") return to
   const [path, search = ""] = to.split("?")
   const params = new URLSearchParams(search)
-  params.set("variant", "split")
+  params.set("variant", variant)
   return `${path}?${params}`
 }
 
@@ -49,7 +49,8 @@ export function AuthFrame({ title, description, children, footer, layouts = fals
   const { state } = useStore()
   const router = useRouter()
   const t = useT()
-  const split = layouts && router.query.get("variant") === "split"
+  const variant = router.query.get("variant")
+  const split = layouts && (variant === "split" || (variant !== "centered" && router.path === "/sign-in"))
   return (
     <div className={cn("grid min-h-svh bg-background", split && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]")} data-auth-variant={split ? "split" : "centered"}>
       <main className="flex min-w-0 flex-col px-6 py-8 sm:px-10">
@@ -59,7 +60,7 @@ export function AuthFrame({ title, description, children, footer, layouts = fals
             <span className="text-[14px] font-semibold tracking-tight">{state.settings.name}</span>
           </div>
           {layouts && (
-            <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => router.setQuery({ variant: split ? null : "split" })}>
+            <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={() => router.setQuery({ variant: split ? "centered" : "split" })}>
               {split ? <Square {...icon} /> : <Columns2 {...icon} />}
               {split ? t("Centered view") : t("Split view")}
             </Button>
@@ -80,44 +81,16 @@ export function AuthFrame({ title, description, children, footer, layouts = fals
   )
 }
 
-const sampleSchedule = [
-  { time: "09:00", title: "Calendar setup", clinic: "Willowmead Health", status: "Confirmed" },
-  { time: "10:15", title: "Team onboarding", clinic: "Briarstone Clinic", status: "Confirmed" },
-  { time: "11:30", title: "Reminders review", clinic: "Pinewell Family Care", status: "Awaiting reply" },
-] as const
-
 function SchedulePreview() {
   const t = useT()
   return (
-    <aside aria-label={t("Sample workspace")} className="hidden items-center justify-center border-s border-border bg-muted/60 px-8 py-12 lg:flex xl:px-14 dark:bg-card">
-      <div className="flex w-full max-w-[436px] flex-col gap-4">
-        <p className="text-[12px] font-medium text-muted-foreground">{t("Larkspur workspace preview")}</p>
-        <Card className="gap-0 [--card-face:var(--background)] [--card-padding:1.25rem]">
-          <CardHeader className="flex items-center gap-3 pb-4">
-            <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[color-mix(in_oklab,var(--chart-1)_12%,var(--background))] text-[color:var(--chart-1)]">
-              <CalendarDays {...icon} />
-            </span>
-            <div className="min-w-0">
-              <CardTitle>{t("Clinic onboarding")}</CardTitle>
-              <CardDescription>{t("Monday, December 7")}</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y border-y">
-              {sampleSchedule.map((event) => (
-                <li key={event.time} className="grid grid-cols-[3.15rem_minmax(0,1fr)_auto] items-center gap-2 py-3.5">
-                  <span className="text-[12px] text-muted-foreground tabular-nums"><bdi>{event.time}</bdi></span>
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="truncate text-[13px] font-medium">{event.title}</span>
-                    <span className="truncate text-[12px] text-muted-foreground">{event.clinic}</span>
-                  </div>
-                  <Badge variant={event.status === "Confirmed" ? "success" : "secondary"}>{t(event.status)}</Badge>
-                </li>
-              ))}
-            </ul>
-            <p className="pt-4 text-[12px] text-muted-foreground">{t("Up next: December clinic rollouts")}</p>
-          </CardContent>
-        </Card>
+    <aside aria-label={t("Sample workspace")} className="hidden min-w-0 items-center justify-center border-s border-border bg-[color-mix(in_oklab,var(--fd-swatch,#187765)_7%,var(--background))] px-8 py-12 lg:flex xl:px-12 dark:bg-[color-mix(in_oklab,var(--fd-accent,#55bdab)_8%,var(--background))]">
+      <div className="flex w-full max-w-[38rem] flex-col gap-8">
+        <div className="flex max-w-[28rem] flex-col gap-2">
+          <p className="text-[13px] font-medium text-muted-foreground">{t("Larkspur workspace preview")}</p>
+          <p className="text-[clamp(1.75rem,2.7vw,2.75rem)] leading-[1.08] font-semibold tracking-[-0.04em] text-balance">{t("Keep your clinic day on schedule.")}</p>
+        </div>
+        <DayViewShot />
       </div>
     </aside>
   )

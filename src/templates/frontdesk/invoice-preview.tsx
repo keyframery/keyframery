@@ -11,6 +11,7 @@ import { icon, WorkspaceMark } from "./kit"
 import { invoiceStatuses, summaryLabel, usePeopleT } from "./people-strings"
 import { linkProps, useRouter } from "./router"
 import { toaster, useStore } from "./store"
+import { useLanguage } from "./i18n"
 
 const printStyles = `
 @page { size: A4; margin: 14mm; }
@@ -34,6 +35,7 @@ const printStyles = `
 `
 
 export function InvoicePreviewPage({ id }: { id: string }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const router = useRouter()
   const t = usePeopleT()
@@ -106,11 +108,11 @@ export function InvoicePreviewPage({ id }: { id: string }) {
           <dl className="grid content-start gap-2 text-end tabular-nums">
             <div>
               <dt className="text-xs text-zinc-600">{t("Issued")}</dt>
-              <dd><bdi><time dateTime={invoice.issuedAt}>{date(invoice.issuedAt)}</time></bdi></dd>
+              <dd><bdi><time dateTime={invoice.issuedAt}>{date(invoice.issuedAt, readerLanguage)}</time></bdi></dd>
             </div>
             <div>
               <dt className="text-xs text-zinc-600">{t("Due")}</dt>
-              <dd className="font-medium"><bdi><time dateTime={invoice.dueAt}>{date(invoice.dueAt)}</time></bdi></dd>
+              <dd className="font-medium"><bdi><time dateTime={invoice.dueAt}>{date(invoice.dueAt, readerLanguage)}</time></bdi></dd>
             </div>
           </dl>
         </div>
@@ -133,8 +135,8 @@ export function InvoicePreviewPage({ id }: { id: string }) {
                   {line.description && <span className="text-xs text-zinc-600">{line.description}</span>}
                 </td>
                 <td className="px-1.5 py-2.5 text-end sm:px-3">{line.quantity}</td>
-                <td className="px-1.5 py-2.5 text-end sm:px-3"><bdi>{money(line.price)}</bdi></td>
-                <td className="py-2.5 pe-1.5 text-end font-medium sm:pe-3"><bdi>{money(Math.round(line.price * line.quantity))}</bdi></td>
+                <td className="px-1.5 py-2.5 text-end sm:px-3"><bdi>{money(line.price, readerLanguage)}</bdi></td>
+                <td className="py-2.5 pe-1.5 text-end font-medium sm:pe-3"><bdi>{money(Math.round(line.price * line.quantity), readerLanguage)}</bdi></td>
               </tr>
             ))}
           </tbody>
@@ -143,7 +145,7 @@ export function InvoicePreviewPage({ id }: { id: string }) {
         <dl className="mt-4 ms-auto grid max-w-64 gap-1.5 tabular-nums">
           {invoiceSummary(invoice).map(({ id, value }) => (
             <div className="flex justify-between gap-3 px-1.5 last:mt-1 last:border-t last:border-zinc-200 last:pt-2 last:font-semibold sm:px-3" key={id}>
-              <dt>{summaryLabel(t, id, invoice.taxRate)}</dt><dd><bdi dir="ltr">{money(value)}</bdi></dd>
+              <dt>{summaryLabel(t, id, invoice.taxRate)}</dt><dd><bdi dir="ltr">{money(value, readerLanguage)}</bdi></dd>
             </div>
           ))}
         </dl>

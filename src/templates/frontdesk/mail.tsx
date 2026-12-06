@@ -1,5 +1,7 @@
 "use client"
 
+import { localeForLanguage } from "./format"
+
 import { Archive, Ellipsis, Flag, Inbox, MailOpen, Paperclip, PenLine, Reply, Send, Star, Tag, Trash2 } from "lucide-react"
 import * as React from "react"
 
@@ -135,7 +137,7 @@ function MailPage({ id }: { id?: string }) {
     setSelected((previous) => checked ? [...new Set([...previous, id])] : previous.filter((value) => value !== id))
   }
 
-  const date = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" })
+  const date = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", timeZone: "UTC" })
 
   return (
     <div className={pageStack}>
@@ -204,7 +206,7 @@ function MailPage({ id }: { id?: string }) {
             </div>
             {visibleSelected.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Conversation actions")}>
-                <span className="me-auto text-xs text-muted-foreground" role="status">{t("{count} selected").replace("{count}", new Intl.NumberFormat(language).format(visibleSelected.length))}</span>
+                <span className="me-auto text-xs text-muted-foreground" role="status">{t("{count} selected").replace("{count}", new Intl.NumberFormat(localeForLanguage(language)).format(visibleSelected.length))}</span>
                 <Button size="sm" variant="ghost" onClick={() => setSelected([])}>{t("Clear selection")}</Button>
                 {folder !== "trash" && folder !== "archive" && folder !== "drafts" && (
                   <Button size="sm" data-agent-confirm="Archives the selected conversations" onClick={() => move(visibleSelected, "archive")}><Archive {...icon} />{t("Archive")}</Button>
@@ -390,8 +392,8 @@ function MailThreadView({ thread, onCompose, onMove, onDelete }: MailOperations 
   const who = useMailPeople()
   const email = me(state)?.email
   const writable = can(state, "mail:write")
-  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })
-  const shortDate = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" })
+  const date = new Intl.DateTimeFormat(localeForLanguage(language), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })
+  const shortDate = new Intl.DateTimeFormat(localeForLanguage(language), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" })
   const last = thread.messages.at(-1)
   const tags = state.mailLabels.filter((row) => thread.labelIds.includes(row.id))
 

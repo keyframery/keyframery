@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 
 import { ArrowDown, ArrowUp, ChevronsUpDown, EyeOff } from "./icons"
 import { onElement, useDataTable } from "./parts"
+import type { DataTableColumnLabels } from "./types"
 
 const props = defineProps<{
   id: string
@@ -16,6 +17,7 @@ const props = defineProps<{
   sortable: boolean
   hideable: boolean
   align?: "start" | "center" | "end"
+  labels?: DataTableColumnLabels
 }>()
 const api = useDataTable()
 const SortIcon = computed(() => (props.sort === "ascending" ? ArrowUp : props.sort === "descending" ? ArrowDown : ChevronsUpDown))
@@ -35,7 +37,7 @@ function onAction(value: string) {
   <Menu v-else @action="onAction">
     <MenuTrigger
       :data-data-table-sort="props.id"
-      :aria-label="`${props.label}, ${props.sort === 'none' ? 'not sorted' : `sorted ${props.sort}`}. Sort or hide`"
+      :aria-label="props.labels?.trigger?.(props.label, props.sort) ?? `${props.label}, ${props.sort === 'none' ? 'not sorted' : `sorted ${props.sort}`}. Sort or hide`"
       class="-mx-1.5 h-7 gap-1 bg-none px-1.5 text-[12px] font-medium text-[color:inherit] shadow-none dark:bg-none dark:shadow-none data-open:bg-accent"
     >
       <template #render="{ props: trigger }">
@@ -49,17 +51,17 @@ function onAction(value: string) {
       <template v-if="props.sortable">
         <MenuItem value="asc" data-value="asc">
           <MenuItemIcon><ArrowUp /></MenuItemIcon>
-          Asc
+          {{ props.labels?.ascending ?? "Asc" }}
         </MenuItem>
         <MenuItem value="desc" data-value="desc">
           <MenuItemIcon><ArrowDown /></MenuItemIcon>
-          Desc
+          {{ props.labels?.descending ?? "Desc" }}
         </MenuItem>
       </template>
       <MenuSeparator v-if="props.sortable && props.hideable" />
       <MenuItem v-if="props.hideable" value="hide" data-value="hide">
         <MenuItemIcon><EyeOff /></MenuItemIcon>
-        Hide
+        {{ props.labels?.hide ?? "Hide" }}
       </MenuItem>
     </MenuContent>
   </Menu>

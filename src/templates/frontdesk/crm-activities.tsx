@@ -6,18 +6,20 @@ import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
+import { type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTable } from "./table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Timeline, TimelineConnector, TimelineDescription, TimelineItem, TimelineMarker, TimelineTime, TimelineTitle } from "@/components/ui/timeline"
 
 import { CrmDatePicker } from "./crm-fields"
+import { crmNow } from "./crm-values"
 import { counted, fill, type Translate } from "./crm-strings"
 import { NOW, type Activity } from "./data"
 import { ErrorPage } from "./errors"
 import { date, when } from "./format"
-import { useT, type Message } from "./i18n"
+import { useLanguage, useT, type Message } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { useRouter, type RouteDef } from "./router"
 import { can, me, type State, useStore } from "./store"
@@ -47,6 +49,7 @@ function contextFor(state: Pick<State, "deals" | "contacts" | "companies" | "tea
 }
 
 export function CrmActivityTimeline({ rows }: { rows: Activity[] }) {
+  const readerLanguage = useLanguage()
   const t = useT()
   if (!rows.length) return <p className="py-2 text-[13px] text-muted-foreground">{t("No activity has been logged yet.")}</p>
   return (
@@ -56,7 +59,7 @@ export function CrmActivityTimeline({ rows }: { rows: Activity[] }) {
           <TimelineMarker />
           <TimelineConnector className="rtl:start-[17.5px] rtl:left-auto" />
           <TimelineTitle><InlineLink to={urlFor(activity.id)} className="max-w-full whitespace-normal text-start">{activity.title}</InlineLink></TimelineTitle>
-          <TimelineTime className="max-sm:col-start-2 max-sm:row-start-2 max-sm:text-start">{t(activityTypes[activity.type].label)} · {date(activity.createdAt)}</TimelineTime>
+          <TimelineTime className="max-sm:col-start-2 max-sm:row-start-2 max-sm:text-start">{t(activityTypes[activity.type].label)} · {date(activity.createdAt, readerLanguage)}</TimelineTime>
           {activity.body && <TimelineDescription className="max-sm:row-start-3 break-words">{activity.body}</TimelineDescription>}
         </TimelineItem>
       ))}
@@ -65,6 +68,7 @@ export function CrmActivityTimeline({ rows }: { rows: Activity[] }) {
 }
 
 function ActivitiesPage() {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const router = useRouter()
   const t = useT()
@@ -103,8 +107,8 @@ function ActivitiesPage() {
       id: "owner", header: t("Logged by"), accessor: (row) => row.owner?.name ?? "", searchable: true, hideBelow: "md",
       cell: (row) => row.owner ? <span className="flex items-center gap-2"><PersonAvatar person={row.owner} />{row.owner.name}</span> : "—",
     },
-    { id: "date", header: t("Logged"), accessor: (row) => row.createdAt, align: "end", cell: (row) => <time dateTime={row.createdAt} className="whitespace-nowrap tabular-nums">{date(row.createdAt)}</time> },
-  ], [t])
+    { id: "date", header: t("Logged"), accessor: (row) => row.createdAt, align: "end", cell: (row) => <time dateTime={row.createdAt} className="whitespace-nowrap tabular-nums">{date(row.createdAt, readerLanguage)}</time> },
+  ], [readerLanguage, t])
 
   return (
     <div className={pageStack}>
@@ -126,6 +130,7 @@ function ActivitiesPage() {
 }
 
 function ActivityPage({ id }: { id: string }) {
+  const readerLanguage = useLanguage()
   const { state } = useStore()
   const t = useT()
   const activity = state.activities.find((row) => row.id === id)
@@ -136,7 +141,7 @@ function ActivityPage({ id }: { id: string }) {
     <div className={pageStack}>
       <PageHeader
         title={<bdi>{activity.title}</bdi>}
-        description={<time dateTime={activity.createdAt}>{when(activity.createdAt)} UTC</time>}
+        description={<time dateTime={activity.createdAt}>{when(activity.createdAt, readerLanguage)} UTC</time>}
         back={{ to: path, label: t("Activities") }}
         badges={<ActivityType type={activity.type} />}
       />
@@ -211,7 +216,7 @@ function ActivityDialog({ close }: { close: () => void }) {
     const owner = me(state)
     if (!owner) return
     const at = day === today
-      ? `${day}${new Date(Math.max(Date.now(), NOW)).toISOString().slice(10)}`
+      ? `${day}${new Date(crmNow()).toISOString().slice(10)}`
       : new Date(day + "T12:00:00Z").toISOString()
     try {
       const activity = actions.logActivity({

@@ -32,6 +32,8 @@ export const pricingStrings = {
   "{amount} per year": ["{amount} al año", "{amount} سنويًا"],
   "The default card is used for recurring billing.": ["La tarjeta predeterminada se usa para los pagos recurrentes.", "تُستخدم البطاقة الافتراضية للفوترة المتكررة."],
   "Have a question about your plan?": ["¿Tienes dudas sobre tu plan?", "هل لديك سؤال عن خطتك؟"],
+  "What clinics ask before they choose a plan. Anything else is answered in the help center.": ["Lo que preguntan las clínicas antes de elegir un plan. Todo lo demás está en el centro de ayuda.", "ما تسأل عنه العيادات قبل اختيار الخطة. وتجد إجابة أي سؤال آخر في مركز المساعدة."],
+  "Browse the help center": ["Explorar el centro de ayuda", "تصفّح مركز المساعدة"],
   "Review your plan and try a test payment.": ["Revisa tu plan y prueba un pago de demostración.", "راجع خطتك وجرّب دفعًا تجريبيًا."],
   "Billing email": ["Correo de facturación", "البريد الإلكتروني للفوترة"],
   "Clinic or company": ["Clínica o empresa", "العيادة أو الشركة"],

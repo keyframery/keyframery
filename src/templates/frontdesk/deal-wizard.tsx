@@ -15,7 +15,7 @@ import { fill } from "./crm-strings"
 import { amountMessages, closeDateAt, parseUsd, today } from "./crm-values"
 import { iso, NOW, type DealLine } from "./data"
 import { date, money } from "./format"
-import { useT, type Message } from "./i18n"
+import { useLanguage, useT, type Message } from "./i18n"
 import { Choice, icon, LabelledField, pageStack, PageHeader } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { can, me, newId, useStore } from "./store"
@@ -39,6 +39,7 @@ type Details = {
 type Errors = Partial<Record<keyof Details | "value" | "quantity" | "save", string>>
 
 export function CreateDealWizard() {
+  const readerLanguage = useLanguage()
   const { state, actions } = useStore()
   const router = useRouter()
   const t = useT()
@@ -167,7 +168,7 @@ export function CreateDealWizard() {
   }
 
   const companyOptions = [...state.companies].sort((a, b) => a.name.localeCompare(b.name)).map((record) => ({ value: record.id, label: record.name }))
-  const dealValue = priced ? money(value) : "—"
+  const dealValue = priced ? money(value, readerLanguage) : "—"
 
   return (
     <div className={pageStack}>
@@ -241,9 +242,9 @@ export function CreateDealWizard() {
                           <li key={line.id} className="flex items-center gap-2.5 py-2.5">
                             <div className="min-w-0 flex-1">
                               <p className="text-[13px] font-medium">{line.name}</p>
-                              <p className="text-[12px] text-muted-foreground" dir="auto">{line.quantity} × {money(line.price)}</p>
+                              <p className="text-[12px] text-muted-foreground" dir="auto">{line.quantity} × {money(line.price, readerLanguage)}</p>
                             </div>
-                            <bdi className="text-[13px] font-medium tabular-nums">{money(line.price * line.quantity)}</bdi>
+                            <bdi className="text-[13px] font-medium tabular-nums">{money(line.price * line.quantity, readerLanguage)}</bdi>
                             <Button type="button" size="icon" variant="ghost" aria-label={fill(t("Remove {item}"), { item: line.name })} onClick={() => setLines((previous) => previous.filter((item) => item.id !== line.id))}>
                               <Trash2 {...icon} />
                             </Button>
@@ -255,7 +256,7 @@ export function CreateDealWizard() {
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto]">
                         <LabelledField label={t("Annual plan")} className="col-span-2 sm:col-span-1">
                           <Choice label={t("Annual plan")} value={planId} onChange={setPlanId}
-                            options={state.plans.map((record) => ({ value: record.id, label: `${record.name} · ${money(record.yearlyPrice)}` }))} />
+                            options={state.plans.map((record) => ({ value: record.id, label: `${record.name} · ${money(record.yearlyPrice, readerLanguage)}` }))} />
                         </LabelledField>
                         <LabelledField label={t("Quantity")} name="quantity" error={errors.quantity}>
                           <Input dir="ltr" inputMode="numeric" value={quantity} onChange={(event) => { setQuantity(event.target.value); setErrors({}) }}
@@ -289,7 +290,7 @@ export function CreateDealWizard() {
                       <ReviewField label={t("Contact")}>{contact?.name ?? t("No contact")}</ReviewField>
                       <ReviewField label={t("Owner")}>{owner?.name}</ReviewField>
                       <ReviewField label={t("Stage")}>{stage?.name}</ReviewField>
-                      <ReviewField label={t("Expected close date")}>{details.closeDate && date(details.closeDate)}</ReviewField>
+                      <ReviewField label={t("Expected close date")}>{details.closeDate && date(details.closeDate, readerLanguage)}</ReviewField>
                       {!!details.notes.trim() && <ReviewField label={t("Notes")} wide>{details.notes.trim()}</ReviewField>}
                     </dl>
                     {lines.length > 0 && (
@@ -297,7 +298,7 @@ export function CreateDealWizard() {
                         {lines.map((line) => (
                           <li key={line.id} className="flex items-baseline justify-between gap-2.5 py-2.5">
                             <span>{line.name} <span className="text-muted-foreground">× {line.quantity}</span></span>
-                            <bdi className="shrink-0 font-medium tabular-nums">{money(line.price * line.quantity)}</bdi>
+                            <bdi className="shrink-0 font-medium tabular-nums">{money(line.price * line.quantity, readerLanguage)}</bdi>
                           </li>
                         ))}
                       </ul>

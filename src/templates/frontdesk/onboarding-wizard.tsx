@@ -166,7 +166,11 @@ export function OnboardingWizard() {
       <Stepper aria-label={t("Onboarding")} steps={steps} value={step} onValueChange={(target, change) => { if (!go(target as Step)) change.cancel() }} className="gap-[var(--fd-section)]">
         <Card className="py-4">
           <CardContent>
-            <StepperList className="rtl:[&_[data-slot=stepper-item]]:pr-0 rtl:[&_[data-slot=stepper-item]]:ps-3 rtl:[&_[data-slot=stepper-connector]]:right-[calc(var(--stepper-size,1.75rem)+10px)] rtl:[&_[data-slot=stepper-connector]]:left-2.5" />
+            <StepperList className={cn(
+              "[&_[data-slot=stepper-item]]:max-w-none! [&_[data-slot=stepper-item]]:flex-[1_1_0%]! [&_[data-slot=stepper-item]]:p-0!",
+              "[&_[data-slot=stepper-step]]:items-center! [&_[data-slot=stepper-step]]:text-center! [&_[data-slot=stepper-title]]:whitespace-normal",
+              "[&_[data-slot=stepper-connector]]:start-[calc(50%+var(--stepper-size,1.75rem)/2+0.375rem)]! [&_[data-slot=stepper-connector]]:end-[calc(-50%+var(--stepper-size,1.75rem)/2+0.375rem)]!",
+            )} />
           </CardContent>
         </Card>
         <div className="grid items-start gap-[var(--fd-gap)] lg:grid-cols-[minmax(0,1fr)_300px]">

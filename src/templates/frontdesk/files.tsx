@@ -15,6 +15,7 @@ import type { Folder, WorkspaceFile } from "./data"
 import { ErrorPage } from "./errors"
 import { FileDialogs, FileMenu, FilePreview, NewFolderDialog, UploadDialog, type FileOperation } from "./files-actions"
 import { useFileSize, useFilesText, type FilesMessage } from "./files-strings"
+import { date } from "./format"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -37,9 +38,8 @@ function FileMark({ file }: { file?: WorkspaceFile }) {
 }
 
 function useFileDate() {
-  const lang = useLanguage()
-  const format = new Intl.DateTimeFormat(lang, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })
-  return (value: string) => format.format(new Date(value))
+  const language = useLanguage()
+  return (value: string) => date(value, language)
 }
 
 function StorageBreakdown({ items }: { items: { type: string; size: number }[] }) {
@@ -160,7 +160,7 @@ function FileBrowser({ folderId }: { folderId?: string }) {
           <CardContent>
             <Progress value={Math.min(used, quota)} max={quota} className="[--progress-fill:var(--chart-1)]">
               <ProgressLabel>{f("Storage")}</ProgressLabel>
-              <ProgressValue><bdi>{Math.floor(used / quota * 100)}%</bdi></ProgressValue>
+              <ProgressValue><bdi>{used > 0 && used < quota / 100 ? "<1" : Math.floor(used / quota * 100)}%</bdi></ProgressValue>
               <ProgressTrack><ProgressIndicator /></ProgressTrack>
             </Progress>
             <p className="mt-2.5 text-xs text-muted-foreground">{f("{used} of {total} used").split(/(\{used\}|\{total\})/).map((part, index) =>
@@ -190,7 +190,6 @@ function FileTable({ rows, label, rowPath, writable, onManage, showLocation }: {
       <Table aria-label={label} className="w-full table-fixed [--table-height:var(--fd-row-tall,3.5rem)]">
         <TableHeader><TableRow>
           <TableHead className="ps-3 text-start sm:ps-4">{f("File name")}</TableHead>
-          {showLocation && <TableHead className="hidden w-40 text-start xl:table-cell">{f("Location")}</TableHead>}
           <TableHead className="hidden w-28 text-start sm:table-cell">{f("Type")}</TableHead>
           <TableHead className="hidden w-28 text-start md:table-cell">{f("Modified")}</TableHead>
           <TableHead className="w-[4.5rem] text-end sm:w-24">{f("Size")}</TableHead>
@@ -200,18 +199,18 @@ function FileTable({ rows, label, rowPath, writable, onManage, showLocation }: {
           {rows.map((row) => {
             const { item } = row
             const file = row.kind === "file" ? row.item : undefined
+            const parentId = row.kind === "file" ? row.item.folderId : row.item.parentId
+            const parent = showLocation && parentId ? state.folders.find(({ id }) => id === parentId) : undefined
             return <TableRow key={item.id}>
               <TableCell className="ps-3 sm:ps-4">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <FileMark file={file} />
-                  <InlineLink to={rowPath(row)} className="min-w-0 max-w-full [&_[data-slot=button-label]]:min-w-0" label={item.name}><bdi className="min-w-0 truncate">{item.name}</bdi></InlineLink>
+                  <div className="grid min-w-0">
+                    <InlineLink to={rowPath(row)} className="w-fit min-w-0 max-w-full [&_[data-slot=button-label]]:min-w-0" label={item.name}><bdi className="min-w-0 truncate">{item.name}</bdi></InlineLink>
+                    {parent && <InlineLink to={folderPath(parent.id)} className="w-fit min-w-0 max-w-full py-0 text-xs font-normal text-muted-foreground [&_[data-slot=button-label]]:min-w-0"><bdi className="min-w-0 truncate">{parent.name}</bdi></InlineLink>}
+                  </div>
                 </div>
               </TableCell>
-              {showLocation && <TableCell className="hidden xl:table-cell">{(() => {
-                const parent = state.folders.find(({ id }) => id === (file ? file.folderId : row.kind === "folder" ? row.item.parentId : undefined))
-                return parent ? <InlineLink to={folderPath(parent.id)} className="max-w-full truncate text-[13px] font-normal text-muted-foreground"><bdi className="truncate">{parent.name}</bdi></InlineLink>
-                  : <span className="text-[13px] text-muted-foreground">{file ? f("Workspace files") : "—"}</span>
-              })()}</TableCell>}
               <TableCell className="hidden text-muted-foreground sm:table-cell">{file ? f(mimeInfo(file.type).label) : t("Folder")}</TableCell>
               <TableCell className="hidden text-xs text-muted-foreground md:table-cell"><bdi>{date(file?.updatedAt ?? item.createdAt)}</bdi></TableCell>
               <TableCell className="text-end text-xs text-muted-foreground"><bdi>{file ? formatFileSize(file.size) : "—"}</bdi></TableCell>
