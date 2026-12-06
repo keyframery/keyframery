@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless"
 
-import type { AskUsage } from "@/templates/backroom/ask-contract"
+import type { AskUsage } from "./server/contract"
 
 export const DAILY_TASKS = 20
 export const TASK_INPUT_TOKENS = 150_000
@@ -33,8 +33,8 @@ function rejection(reason: LimitReason, now: number, firstTask = now): Rejection
   return { ok: false, reason, retryAfter: Math.max(1, Math.ceil((retryAt - now) / 1000)) }
 }
 
-export function fitsTaskInput(spent: number, inputBound: number) {
-  return spent + inputBound <= TASK_INPUT_TOKENS
+export function fitsTaskInput(spent: number, inputBound: number, taskTokenCap = TASK_INPUT_TOKENS) {
+  return spent + inputBound <= taskTokenCap
 }
 
 // Neon Haiku 5.5's published USD per million token rates are also microdollars per token.

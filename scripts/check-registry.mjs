@@ -17,9 +17,9 @@ function installedAt(file) {
   return file.path.replace(/^registry\//, "")
 }
 for (const item of registry.items) for (const file of item.files ?? []) {
-  if (item.name === "backroom" && file.target && /^app\/api\/ask\/[a-z-]+\.ts$/.test(file.target)) {
+  if (["backroom", "frontdesk"].includes(item.name) && file.target && /^app\/api\/ask\/(templates\/)?[a-z-]+\.ts$/.test(file.target)) {
     assert.equal(file.type, "registry:page")
-    assert.equal(file.path, `registry/${file.target}`)
+    assert.equal(file.path, `registry/templates/${item.name}/${file.target}`)
     continue
   }
   installedAt(file)
@@ -76,12 +76,18 @@ for (const slug of templates) {
   for (const dependency of generated.registryDependencies ?? []) {
     if (dependency.startsWith("@keyframery/")) assert.ok(items.has(dependency.slice(12)), `${slug} refers to missing ${dependency}`)
   }
+  if (slug === "backroom" || slug === "frontdesk") {
+    const route = generated.files.find((file) => file.target === askRoute)
+    assert.equal(route?.type, "registry:page", `${slug} must install an App Router endpoint`)
+    assert.match(route.content, /from ["']\.\/template["']/)
+    const server = generated.files.filter((file) => file.target?.startsWith("app/api/ask/"))
+    const entries = server.filter((file) => file.target.startsWith("app/api/ask/templates/"))
+    assert.deepEqual(entries.map((file) => file.target), [`app/api/ask/templates/${slug}.ts`])
+    const defaultTemplate = server.find((file) => file.target === "app/api/ask/default-template.ts")
+    assert.ok(defaultTemplate?.content.includes(`from "./templates/${slug}"`))
+  }
 }
 const backroom = JSON.parse(fs.readFileSync(path.join(root, "public/r/backroom.json"), "utf8"))
-const route = backroom.files.find((file) => file.target === askRoute)
-assert.equal(route?.type, "registry:page", "Backroom must install an App Router endpoint")
-assert.match(route.content, /from ["']\.\/template["']/)
-assert.ok(backroom.files.filter((file) => file.target?.startsWith("app/api/ask/")).length > 1, "Backroom must put its Node modules beside the App Router endpoint")
 for (const name of ["ai", "@ai-sdk/react"]) {
   assert.ok(backroom.dependencies.includes(`${name}@${sdk[name]}`), `Backroom must pin ${name}`)
 }

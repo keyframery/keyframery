@@ -1,15 +1,14 @@
 import { randomBytes } from "node:crypto"
 import type { LanguageModel } from "ai"
 
-import { askConfig } from "@/templates/backroom/ask-config"
-import type { AskError } from "@/templates/backroom/ask-contract"
+import type { AskError, AskTemplate } from "./contract"
+import { defaultTemplate } from "./default-template"
 import { parseTask, promptCode, readSignedPayload, signPayload, TURN_MS } from "./continuation"
 import { generateAsk } from "./generation"
 import { modelInput, readBody, readChat } from "./messages"
 import { MAX_OUTPUT_TOKENS } from "./policy"
 
 const headers = { "Cache-Control": "no-store" }
-const taskPurpose = "backroom:ask:task"
 const errors = {
   invalid: [400, "Ask couldn’t read that request."],
   unavailable: [503, "Live Ask is unavailable right now."],
@@ -34,9 +33,9 @@ function sameOrigin(request: Request) {
   }
 }
 
-export function createAskHandlers(model: LanguageModel | undefined) {
+export function createAskHandlers(model: LanguageModel | undefined, template: AskTemplate = defaultTemplate) {
   const signingKey = process.env.ASK_SESSION_SECRET || randomBytes(32)
-  const { stepCap, taskTokenCap } = askConfig
+  const { stepCap, taskTokenCap, taskPurpose } = template
 
   return {
     GET(request: Request) {
@@ -47,7 +46,7 @@ export function createAskHandlers(model: LanguageModel | undefined) {
       if (!model) return errorResponse("unavailable")
       if (!sameOrigin(request)) return errorResponse("invalid")
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45_000)])
-      const chat = readChat(await readBody(request, signal))
+      const chat = readChat(await readBody(request, signal), template)
       if (!chat) return errorResponse("invalid")
 
       const now = Date.now()
