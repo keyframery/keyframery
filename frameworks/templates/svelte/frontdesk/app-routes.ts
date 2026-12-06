@@ -19,6 +19,7 @@ import { hiringRoutes } from "./hiring-routes"
 import { invoicesRoutes } from "./invoices-routes"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
+import { onboardingRoutes } from "./onboarding-routes"
 import { placeholder } from "./placeholder"
 import { profilesRoutes } from "./profiles-routes"
 import { projectsRoutes } from "./projects-routes"
@@ -35,7 +36,7 @@ export const pricingRoutes: RouteDef[] = [
 ]
 export const wizardsRoutes: RouteDef[] = [
   ...dealWizardRoutes,
-  placeholder("/wizards/onboarding", "Onboarding", { permission: "settings:write" }),
+  ...onboardingRoutes,
 ]
 export const frontPagesRoutes: RouteDef[] = [
   placeholder("/front", "Larkspur", { layout: "bare" }),
