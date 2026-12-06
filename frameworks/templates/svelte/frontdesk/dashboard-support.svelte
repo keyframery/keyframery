@@ -17,7 +17,7 @@
   import LinkButton from "./link-button.svelte"
   import { duration, usePeopleT } from "./people-strings"
   import { linkProps, useRouter } from "./router.svelte"
-  import { useStore } from "./store.svelte"
+  import { can, useStore } from "./store.svelte"
   import { ticketNow, ticketSla } from "./ticket-metrics"
 
   const store = useStore()
@@ -36,6 +36,7 @@
   })
 
   let data = $derived(supportFigures(store.state.tickets, period, now, language))
+  let companyNames = $derived(new Map(can(store.state, "crm:read") ? store.state.companies.map(({ id, name }) => [id, name]) : []))
   const integer = (value: number) => count(value, language)
   let percent = $derived(new Intl.NumberFormat(localeForLanguage(language), { style: "percent", maximumFractionDigits: 0 }).format)
   let scoreFormat = $derived(new Intl.NumberFormat(localeForLanguage(language), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format)
@@ -124,7 +125,7 @@
     {:else}
       <ul class="divide-y divide-border">
         {#each data.awaiting.slice(0, 5) as ticket (ticket.id)}
-          {@const company = store.state.companies.find((entry) => entry.id === ticket.companyId)}
+          {@const companyName = companyNames.get(ticket.companyId)}
           {@const breached = ticketSla(ticket, now) === "breached"}
           <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
             <span class="hidden w-12 shrink-0 text-xs text-muted-foreground tabular-nums sm:block"><bdi>#{ticket.number}</bdi></span>
@@ -132,7 +133,7 @@
               {#if router.isReady(`${ticketsPath}/${ticket.id}`)}
                 <InlineLink to={`${ticketsPath}/${ticket.id}`} class="max-w-full whitespace-normal text-start leading-5">{ticket.subject}</InlineLink>
               {:else}<span class="text-sm font-semibold leading-5">{ticket.subject}</span>{/if}
-              <span class="text-xs text-muted-foreground"><bdi>{company?.name}</bdi> · <bdi>{when(ticket.slaDueAt, language)}</bdi></span>
+              <span class="text-xs text-muted-foreground">{#if companyName}<bdi>{companyName}</bdi> · {/if}<bdi>{when(ticket.slaDueAt, language)}</bdi></span>
             </div>
             <Badge variant={breached ? "destructive" : "outline"}>{breached ? t("Breached") : t("Due soon")}</Badge>
           </li>

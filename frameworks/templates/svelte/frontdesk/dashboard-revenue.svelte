@@ -8,7 +8,7 @@
   import { revenueData, type RevenuePeriod } from "./dashboard-revenue"
   import { change, dashboardFormat, dashboardGrid, dashboardStack, Metrics, MixChart, NoRecords, Panel, PanelLink, RecordLink, SeriesChart } from "./dashboard-widgets"
   import { translate, useT } from "./i18n"
-  import { useStore } from "./store.svelte"
+  import { can, useStore } from "./store.svelte"
 
   let { months }: { months: RevenuePeriod } = $props()
   const t = useT()
@@ -24,7 +24,7 @@
     { label: t("Average monthly churn"), value: data.averageChurn, format: format.percent, comparison: t("Paid subscriptions lost"), icon: RefreshCcw, downIsGood: true },
     { label: t("Estimated lifetime value"), value: data.lifetimeValue ?? 0, format: data.lifetimeValue === null ? () => "—" : format.money, comparison: t("Monthly revenue per account ÷ churn"), icon: Wallet },
   ])
-  let companyNames = $derived(new Map(state.companies.map(({ id, name }) => [id, name])))
+  let companyNames = $derived(new Map(can(state, "crm:read") ? state.companies.map(({ id, name }) => [id, name]) : []))
 </script>
 
 <section aria-label={t("Revenue")} class={dashboardStack}>
@@ -110,10 +110,11 @@
         <TableBody>
           {#each data.invoiceDue.slice(0, 6) as invoice (invoice.id)}
             {@const overdue = invoice.status === "overdue" || Date.parse(invoice.dueAt) < TODAY}
+            {@const companyName = companyNames.get(invoice.companyId)}
             <TableRow>
               <TableCell>
                 <RecordLink to={`/billing/invoices/${invoice.id}`}>{invoice.number}</RecordLink>
-                <span class="block truncate text-[12px] text-muted-foreground">{companyNames.get(invoice.companyId)}</span>
+                {#if companyName}<span class="block truncate text-[12px] text-muted-foreground">{companyName}</span>{/if}
               </TableCell>
               <TableCell class="hidden text-end text-muted-foreground sm:table-cell">{format.day(invoice.dueAt)}</TableCell>
               <TableCell class="text-end"><Badge variant={overdue ? "destructive" : "outline"}>{t(overdue ? "Overdue" : "Due")}</Badge></TableCell>

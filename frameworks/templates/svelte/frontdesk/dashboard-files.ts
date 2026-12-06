@@ -36,6 +36,7 @@ export function bytes(language: Language, value: number) {
 }
 
 export function filesData(state: State, period: Period) {
+  const team = can(state, "team:read") ? state.team : []
   const current = range(period)
   const previous = range(period, 1)
   const plan = state.plans.find((row) => row.id === state.workspacePlanId)
@@ -58,7 +59,7 @@ export function filesData(state: State, period: Period) {
     return { from, files: files.length, size: sum(files, (file) => file.size) }
   })
   const recent = [...state.files].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6)
-  return { showProjects, plan, used, quota, added, addedBefore, shared, byKind, byProject, series, recent }
+  return { showProjects, team, plan, used, quota, added, addedBefore, shared, byKind, byProject, series, recent }
 }
 
 export function filesReport(state: State, period: Period): ReportRow[] {

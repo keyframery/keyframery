@@ -38,7 +38,8 @@
   <ul class="divide-y divide-border">
     {#each files as file (file.id)}
       {@const Kind = KINDS.find((kind) => kind.id === kindOf(file))!.icon}
-      {@const avatars = shared ? file.sharedWith.map(({ memberId }) => state.team.find((member) => member.id === memberId)).filter((member) => !!member) : []}
+      {@const avatars = shared ? file.sharedWith.map(({ memberId }) => data.team.find((member) => member.id === memberId)).filter((member) => !!member) : []}
+      {@const owner = !shared && data.team.find((member) => member.id === file.ownerId)}
       <li class="flex min-w-0 items-center gap-3 py-2.5 first:pt-0 last:pb-0">
         <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-[8px] bg-muted"><Kind {...icon} /></span>
         <div class="min-w-0 flex-1">
@@ -47,7 +48,7 @@
             {#if shared}
               {counted(t, file.sharedWith.length, "Shared with {count} person", "Shared with {count} people")}
             {:else}
-              {state.team.find((member) => member.id === file.ownerId)?.name} · <bdi>{ago(file.updatedAt, language())}</bdi>
+              {#if owner}{owner.name} · {/if}<bdi>{ago(file.updatedAt, language())}</bdi>
             {/if}
           </p>
         </div>

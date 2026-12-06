@@ -19,6 +19,8 @@ export const projectStatusName: Record<Project["status"], Message> = { planning:
 
 export function projectsData(state: State, period: Period) {
   const showTasks = can(state, "tasks:read")
+  const showTeam = can(state, "team:read")
+  const team = showTeam ? state.team : []
   const visibleTasks = showTasks ? state.tasks : []
   const current = range(period)
   const previous = range(period, 1)
@@ -31,7 +33,7 @@ export function projectsData(state: State, period: Period) {
   const projects = state.projects.map((project) => {
     const tasks = visibleTasks.filter((task) => task.projectId === project.id)
     const done = tasks.filter((task) => task.status === "done").length
-    return { project, tasks: tasks.length, done, progress: share(done, tasks.length), lead: state.team.find((member) => member.id === project.leadId) }
+    return { project, tasks: tasks.length, done, progress: share(done, tasks.length), lead: team.find((member) => member.id === project.leadId) }
   }).sort((a, b) => (a.project.status === "complete" ? 1 : 0) - (b.project.status === "complete" ? 1 : 0) || a.project.dueAt.localeCompare(b.project.dueAt))
   const series = showTasks ? buckets(period).map(([from, to]) => ({
     from,
@@ -39,12 +41,12 @@ export function projectsData(state: State, period: Period) {
     completed: visibleTasks.filter((task) => task.completedAt && inRange(task.completedAt, [from, to])).length,
     open: visibleTasks.filter((task) => Date.parse(task.createdAt) < to && (!task.completedAt || Date.parse(task.completedAt) >= to)).length,
   })) : []
-  const workload = state.team.map((member) => ({ member, value: open.filter((task) => task.assigneeIds.includes(member.id)).length }))
+  const workload = team.map((member) => ({ member, value: open.filter((task) => task.assigneeIds.includes(member.id)).length }))
     .filter(({ value }) => value > 0).sort((a, b) => b.value - a.value)
   const upcoming = open.filter((task) => task.dueAt && Date.parse(task.dueAt) < TODAY + 14 * DAY)
     .sort((a, b) => a.dueAt!.localeCompare(b.dueAt!))
   return {
-    showTasks, projects, series, workload, upcoming, open, overdue, completed, completedBefore,
+    showTasks, showTeam, team, projects, series, workload, upcoming, open, overdue, completed, completedBefore,
     active: state.projects.filter((project) => project.status === "active").length,
     onHold: state.projects.filter((project) => project.status === "on-hold").length,
     onTimeRate: share(onTime.length, completed.length), onTimeRateBefore: share(onTimeBefore.length, completedBefore.length),

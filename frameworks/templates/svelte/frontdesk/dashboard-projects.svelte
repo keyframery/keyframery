@@ -35,6 +35,8 @@
   ] : [activeProjects])
 </script>
 
+{#snippet allTasks()}<PanelLink to="/tasks">{t("All tasks")}</PanelLink>{/snippet}
+
 <div class={pageStack}>
   <StandaloneDashboardHeader title={t("Projects dashboard")} {period} report={() => projectsReport(state, period)} name="projects" />
   <section aria-label={t("Projects dashboard")} class={dashboardStack}>
@@ -50,7 +52,7 @@
                 <span aria-hidden="true" class="size-2 shrink-0 rounded-full" style:background={project.color}></span>
                 <div class="min-w-0">
                   <RecordLink to={`/projects/${encodeURIComponent(project.id)}`}>{project.name}</RecordLink>
-                  <p class="truncate text-[12px] text-muted-foreground">{lead?.name} · <span class:text-destructive={late}>{fill(t("Due {date}"), { date: format.day(project.dueAt) })}</span></p>
+                  <p class="truncate text-[12px] text-muted-foreground">{#if lead}{lead.name} · {/if}<span class:text-destructive={late}>{fill(t("Due {date}"), { date: format.day(project.dueAt) })}</span></p>
                 </div>
               </div>
               {#if data.showTasks}
@@ -72,7 +74,8 @@
     </div>
     {#if data.showTasks}
       <div class={dashboardGrid}>
-        <Panel title={t("Open tasks over time")} description={period === 7 ? t("Open at the end of each day, with tasks created and completed") : t("Open at the end of each week, with tasks created and completed")} class="lg:col-span-2">
+        <Panel title={t("Open tasks over time")} description={period === 7 ? t("Open at the end of each day, with tasks created and completed") : t("Open at the end of each week, with tasks created and completed")}
+          class={data.showTeam ? "lg:col-span-2" : "lg:col-span-3"} action={data.showTeam ? undefined : allTasks}>
           <SeriesChart
             title={t("Open tasks over time")}
             type="bar"
@@ -81,10 +84,11 @@
             formatValue={format.number}
           />
         </Panel>
-        <Panel title={t("Workload")} description={t("Open tasks by assignee")}>
-          {#snippet action()}<PanelLink to="/tasks">{t("All tasks")}</PanelLink>{/snippet}
-          <RankedList items={data.workload.map(({ member, value }) => ({ label: member.name, value }))} total={data.open.length} />
-        </Panel>
+        {#if data.showTeam}
+          <Panel title={t("Workload")} description={t("Open tasks by assignee")} action={allTasks}>
+            <RankedList items={data.workload.map(({ member, value }) => ({ label: member.name, value }))} total={data.open.length} />
+          </Panel>
+        {/if}
       </div>
       <Panel title={t("Upcoming deadlines")} description={t("Open tasks due in the next two weeks, overdue first")}>
         {#if data.upcoming.length}
@@ -92,14 +96,14 @@
             {#each data.upcoming.slice(0, 10) as task (task.id)}
               {@const project = state.projects.find((row) => row.id === task.projectId)}
               {@const overdue = Date.parse(task.dueAt!) < TODAY}
-              {@const people = task.assigneeIds.map((id) => state.team.find((member) => member.id === id)).filter((member) => !!member)}
+              {@const people = task.assigneeIds.map((id) => data.team.find((member) => member.id === id)).filter((member) => !!member)}
               <li class="flex min-w-0 items-center gap-3 border-b border-border py-2.5">
                 <span class={`w-14 shrink-0 text-[12px] tabular-nums ${overdue ? "font-medium text-destructive" : "text-muted-foreground"}`}><bdi>{format.day(task.dueAt!)}</bdi></span>
                 <div class="min-w-0 flex-1">
                   <RecordLink to={taskPath(task, boardPath(task.boardId))}>{task.title}</RecordLink>
                   <p class="truncate text-[12px] text-muted-foreground">{project?.name ?? t("No project")} · {t(STATUS.find((status) => status.id === task.status)!.label)}</p>
                 </div>
-                <PeopleStack {people} />
+                {#if people.length}<PeopleStack {people} />{/if}
               </li>
             {/each}
           </ul>

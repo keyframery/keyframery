@@ -40,7 +40,7 @@
 <section aria-label={t("CRM / Sales")} class={dashboardStack}>
   <Metrics label={t("Sales metrics")} items={stats} />
   <div class={dashboardGrid}>
-    <Panel title={t("Deals by stage")} description={t("Open pipeline by deal stage")} class="lg:col-span-2">
+    <Panel title={t("Deals by stage")} description={t("Open pipeline by deal stage")} class={data.showTeam ? "lg:col-span-2" : "lg:col-span-3"}>
       {#snippet action()}<PanelLink to="/crm/deals">{t("All deals")}</PanelLink>{/snippet}
       <SeriesChart
         title={t("Deals by stage")}
@@ -95,25 +95,27 @@
         {/each}
       </ul>
     </Panel>
-    <Panel title={t("Sales leaderboard")} description={t("Booked revenue by owner in this period")}>
-      {#if data.leaders.length}
-        <ol class="divide-y divide-border">
-          {#each data.leaders.slice(0, 5) as { member, won, total }, index (member.id)}
-            <li class="grid grid-cols-[1rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 py-3 first:pt-0 last:pb-0">
-              <span class="text-end text-[12px] text-muted-foreground tabular-nums">{format.number(index + 1)}</span>
-              <PersonAvatar person={member} />
-              <div class="min-w-0">
-                <span class="block truncate font-medium" title={member.name}>{member.name}</span>
-                <span class="text-[12px] text-muted-foreground tabular-nums">{format.number(won)} {t(won === 1 ? "deal won" : "deals won")}</span>
-              </div>
-              <span class="text-end font-medium tabular-nums">{format.money(total)}</span>
-            </li>
-          {/each}
-        </ol>
-      {:else}
-        <NoRecords>{t("No deals were won in this period.")}</NoRecords>
-      {/if}
-    </Panel>
+    {#if data.showTeam}
+      <Panel title={t("Sales leaderboard")} description={t("Booked revenue by owner in this period")}>
+        {#if data.leaders.length}
+          <ol class="divide-y divide-border">
+            {#each data.leaders.slice(0, 5) as { member, won, total }, index (member.id)}
+              <li class="grid grid-cols-[1rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 py-3 first:pt-0 last:pb-0">
+                <span class="text-end text-[12px] text-muted-foreground tabular-nums">{format.number(index + 1)}</span>
+                <PersonAvatar person={member} />
+                <div class="min-w-0">
+                  <span class="block truncate font-medium" title={member.name}>{member.name}</span>
+                  <span class="text-[12px] text-muted-foreground tabular-nums">{format.number(won)} {t(won === 1 ? "deal won" : "deals won")}</span>
+                </div>
+                <span class="text-end font-medium tabular-nums">{format.money(total)}</span>
+              </li>
+            {/each}
+          </ol>
+        {:else}
+          <NoRecords>{t("No deals were won in this period.")}</NoRecords>
+        {/if}
+      </Panel>
+    {/if}
   </div>
   <div class={dashboardGrid}>
     <Panel title={t("Sales forecast")} description={t("Open deals by close month, weighted by probability")} class="lg:col-span-2">
@@ -133,7 +135,7 @@
           {#each data.activities.slice(0, 5) as entry (entry.id)}
             {@const kind = ACTIVITY[entry.type]}
             {@const Glyph = kind.icon}
-            {@const owner = state.team.find((member) => member.id === entry.ownerId)}
+            {@const owner = data.team.find((member) => member.id === entry.ownerId)}
             <li>
               <Item class="px-0 py-2.5" size="sm">
                 <ItemMedia variant="icon" class="size-8"><Glyph {...icon} /></ItemMedia>

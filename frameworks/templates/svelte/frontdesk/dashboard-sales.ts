@@ -3,6 +3,8 @@ import { currencyUnits, type ReportRow, share, sum } from "./dashboard-widgets"
 import { can, inRange, type Period, range, type State } from "./store"
 
 export function salesData(state: State, period: Period) {
+  const showTeam = can(state, "team:read")
+  const team = showTeam ? state.team : []
   const stageOf = new Map(state.dealStages.map((stage) => [stage.id, stage.kind]))
   const current = range(period)
   const previous = range(period, 1)
@@ -22,14 +24,14 @@ export function salesData(state: State, period: Period) {
     const row = open.filter((deal) => inRange(deal.expectedCloseAt, [Math.max(TODAY, month), ends[index + 1]]))
     return { month, weighted: sum(row, (deal) => Math.round(deal.value * deal.probability / 100)), total: sum(row, (deal) => deal.value) }
   })
-  const leaders = state.team.map((member) => {
+  const leaders = team.map((member) => {
     const deals = won.filter((deal) => deal.ownerId === member.id)
     return { member, won: deals.length, total: sum(deals, (deal) => deal.value) }
   }).filter(({ won }) => won > 0).sort((a, b) => b.total - a.total)
   const activities = state.activities.filter((item) => inRange(item.createdAt, current)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
   return {
-    stages, leaders, activities, forecast,
+    stages, leaders, activities, forecast, showTeam, team,
     pipeline: sum(open, (deal) => deal.value),
     booked: sum(won, (deal) => deal.value),
     bookedBefore: sum(wonBefore, (deal) => deal.value),
