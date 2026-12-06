@@ -6,6 +6,7 @@
 import { useCallback } from "react"
 
 import { t as sharedT, translate, useLanguage, type Language, type Message } from "./i18n"
+import { isolate } from "./store-messages"
 
 const support = {
   // Ticket fields
@@ -164,7 +165,8 @@ const users = {
   "Save changes": ["Guardar cambios", "حفظ التغييرات"],
   "Remove user": ["Quitar usuario", "إزالة المستخدم"],
   "Remove {name}?": ["¿Quitar a {name}?", "إزالة {name}؟"],
-  "{name} loses access right away. Contacts, deals, tickets and other records they own move to you.": ["{name} pierde el acceso de inmediato. Sus contactos, negocios, solicitudes y demás registros pasan a ti.", "سيفقد {name} الوصول فورًا، وتنتقل إليك جهات الاتصال والصفقات والتذاكر وغيرها من السجلات التي يملكها."],
+  "{name} loses access right away. Records they own or are assigned to move to you, and they leave every channel, conversation, event and file share.": ["{name} pierde el acceso de inmediato. Los registros que posee o tiene asignados pasan a ti, y sale de todos los canales, conversaciones, eventos y archivos compartidos.", "سيفقد {name} الوصول فورًا. تنتقل إليك السجلات التي يملكها أو المسندة إليه، ويُزال من كل القنوات والمحادثات والأحداث ومشاركات الملفات."],
+  "The subscription could not be changed.": ["No se pudo cambiar la suscripción.", "تعذّر تغيير الاشتراك."],
   "Keep user": ["Mantener usuario", "الإبقاء على المستخدم"],
   "The user could not be removed.": ["No se pudo quitar al usuario.", "تعذّرت إزالة المستخدم."],
 } as const
@@ -409,7 +411,8 @@ export function peopleText(language: Language, key: PeopleMessage, vars?: People
   const text = language === "en" ? key
     : Object.hasOwn(strings, key) ? strings[key as keyof typeof strings][language === "es" ? 0 : 1]
     : sharedT(language, key as Message)
-  return vars ? text.replace(/\{(\w+)\}/g, (match, name: string) => name in vars ? String(vars[name]) : match) : text
+  // Text values sit in Unicode isolates, so an English name in an Arabic sentence (or the reverse) keeps its order.
+  return vars ? text.replace(/\{(\w+)\}/g, (match, name: string) => name in vars ? isolate(vars[name]) : match) : text
 }
 
 /** For labels that come from data (role names, permission areas): translated when the dictionary has them. */

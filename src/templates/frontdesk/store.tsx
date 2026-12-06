@@ -16,6 +16,7 @@ import type {
   NotificationChannel, NotificationEvent, PaymentMethod, Permission, RoleId, Subscription, TaskStatus,
   Ticket, WorkspaceFile, WorkspaceSettings,
 } from "./data"
+import { storeText, stripIsolates, type StoreMessage } from "./store-messages"
 import { ticketNow } from "./ticket-metrics"
 
 export type Theme = "light" | "dark" | "system"
@@ -159,6 +160,56 @@ function requireRow<T extends { id: string }>(rows: T[], id: string, label: stri
   return row
 }
 
+/** An error in the workspace language. */
+const fail = (state: State, key: StoreMessage, vars?: Record<string, string | number>) => new Error(storeText(state.appearance.language, key, vars))
+
+/** Copies only the listed keys that the caller actually passed. Agents can send any object. */
+function pick<T extends object, K extends keyof T>(patch: Partial<T>, keys: readonly K[]): Partial<Pick<T, K>> {
+  const out: Partial<Pick<T, K>> = {}
+  for (const key of keys) if (Object.hasOwn(patch, key)) out[key] = patch[key]
+  return out
+}
+
+export const INVOICE_FIELDS = ["companyId", "contactId", "dueAt", "lineItems", "taxRate", "discount", "notes"] as const
+export const SUBSCRIPTION_FIELDS = ["companyId", "seats", "renewsAt"] as const
+export const TICKET_FIELDS = ["subject", "priority", "channel", "tags", "companyId", "contactId", "slaDueAt", "csat"] as const
+export const ROLE_FIELDS = ["name", "description", "permissions"] as const
+
+/** Money and numbering rules every invoice write meets, from the editor, Ask or an agent. */
+function checkInvoice(state: State, invoice: Pick<Invoice, "companyId" | "lineItems" | "taxRate" | "discount" | "number"> & { id?: string }) {
+  if (!state.companies.some((company) => company.id === invoice.companyId)) throw fail(state, "Choose a company for this invoice.")
+  if (!Array.isArray(invoice.lineItems) || invoice.lineItems.length < 1) throw fail(state, "Add at least one line item.")
+  for (const line of invoice.lineItems) {
+    if (!(Number.isFinite(line.quantity) && line.quantity > 0)) throw fail(state, "Each line item needs a quantity above zero.")
+    if (!(Number.isFinite(line.price) && line.price >= 0)) throw fail(state, "Each line item needs a price of zero or more.")
+  }
+  if (!(Number.isFinite(invoice.taxRate) && invoice.taxRate >= 0 && invoice.taxRate <= 100)) throw fail(state, "Enter a tax rate from 0 to 100.")
+  const { subtotal } = seed.invoiceTotals(invoice.lineItems, invoice.taxRate, 0)
+  if (!(Number.isFinite(invoice.discount) && invoice.discount >= 0 && invoice.discount <= subtotal)) throw fail(state, "Enter a discount between zero and the subtotal.")
+  const number = invoice.number?.trim()
+  if (!number) throw fail(state, "Enter an invoice number.")
+  if (state.invoices.some((row) => row.id !== invoice.id && row.number.trim().toLowerCase() === number.toLowerCase())) throw fail(state, "Invoice number {number} is already in use.", { number })
+}
+
+function checkRoleName(state: State, name: unknown, id?: string) {
+  const trimmed = typeof name === "string" ? stripIsolates(name).trim() : ""
+  if (!trimmed) throw fail(state, "Enter a role name.")
+  if (state.roles.some((role) => role.id !== id && role.name.trim().toLowerCase() === trimmed.toLowerCase())) throw fail(state, "A role named {name} already exists.", { name: trimmed })
+  return trimmed
+}
+
+/** The actor must hold every permission a role has before changing, copying or deleting it. */
+function checkGrantable(state: State, role: seed.Role) {
+  if (!can(state, "team:write") || role.permissions.some((permission) => !can(state, permission))) throw fail(state, "You can only change roles whose access you have.")
+}
+
+function checkTicketOpen(state: State, ticket: Ticket) {
+  if (ticket.mergedIntoId) throw fail(state, "This ticket was merged into another ticket and can’t be changed.")
+}
+
+const resolvedFor = (ticket: Ticket, status: Ticket["status"], at: Iso) =>
+  status === "closed" || status === "resolved" ? ticket.resolvedAt ?? at : undefined
+
 function withRow<K extends Collection>(state: State, key: K, row: Row<K>) {
   return { ...state, [key]: state[key].map((entry) => entry.id === row.id ? row : entry) }
 }
@@ -189,7 +240,8 @@ function checkSeats(state: State, seatsAdded: number) {
   if (state.team.length + seatsAdded > plan.seats) throw new Error("The workspace has reached its plan’s seat limit.")
 }
 
-function useActions(apply: Apply, get: () => State) {
+/** Exported for the store tests; pages use `useStore().actions`. */
+export function useActions(apply: Apply, get: () => State) {
   return React.useMemo(() => {
     function crud<K extends Collection>(key: K, domain: Domain, singular: string, prefix: string, quiet = false) {
       const write: Permission = `${domain}:write`
@@ -370,20 +422,31 @@ function useActions(apply: Apply, get: () => State) {
         toaster.success(`${contacts.length} contacts imported`)
         return contacts
       },
-      createInvoice(draft: Omit<Draft<Invoice>, "number" | "subtotal" | "tax" | "total"> & { number?: string }) {
-        const number = draft.number ?? nextInvoiceNumber()
-        return invoice.create({ ...draft, ...seed.invoiceTotals(draft.lineItems, draft.taxRate, draft.discount), number })
+      /** New invoices always start as drafts. Sending, paying and voiding have their own verbs. */
+      createInvoice(draft: Omit<Draft<Invoice>, "number" | "subtotal" | "tax" | "total" | "status" | "paidAt" | "sentAt" | "sentTo" | "voidedAt"> & { number?: string }) {
+        const state = get()
+        const number = typeof draft.number === "string" && draft.number.trim() ? draft.number.trim() : nextInvoiceNumber()
+        const row = {
+          ...draft, id: undefined, number, status: "draft" as const, paidAt: undefined, sentAt: undefined, sentTo: undefined, voidedAt: undefined,
+          ...seed.invoiceTotals(draft.lineItems ?? [], draft.taxRate, draft.discount),
+        }
+        checkInvoice(state, row)
+        return invoice.create(row)
       },
-      updateInvoice(id: string, patch: Patch<Invoice>) {
-        return invoice.save("update", id, (row) => {
-          if (row.status === "paid" || row.status === "void") throw new Error("Paid and void invoices can’t be edited. Void an unpaid invoice to cancel it.")
-          const next = { ...row, ...patch }
-          return { ...next, ...seed.invoiceTotals(next.lineItems, next.taxRate, next.discount) }
-        }, "Invoice saved")
+      /** Edits the bill itself. Status, number, payment and id are left to the dedicated verbs. */
+      updateInvoice(id: string, patch: Partial<Pick<Invoice, (typeof INVOICE_FIELDS)[number]>>) {
+        return invoice.save("update", id, (row, state) => {
+          if (row.status === "paid" || row.status === "void") throw fail(state, "Paid and void invoices can’t be edited. Void an unpaid invoice to cancel it.")
+          const next = { ...row, ...pick<Invoice, (typeof INVOICE_FIELDS)[number]>(patch, INVOICE_FIELDS) }
+          checkInvoice(state, next)
+          const status = row.status === "draft" ? row.status : next.dueAt.slice(0, 10) < seed.iso(seed.NOW).slice(0, 10) ? "overdue" : "sent"
+          return { ...next, status, ...seed.invoiceTotals(next.lineItems, next.taxRate, next.discount) }
+        }, storeText(get().appearance.language, "Invoice saved"))
       },
       deleteInvoice(id: string) {
-        const row = requireRow(get().invoices, id, "Invoice")
-        if (row.status === "paid" || row.status === "void") throw new Error("Paid and void invoices are kept for the record and can’t be deleted.")
+        const state = get()
+        const row = requireRow(state.invoices, id, "Invoice")
+        if (row.status === "paid" || row.status === "void") throw fail(state, "Paid and void invoices are kept for the record and can’t be deleted.")
         invoice.remove(id)
       },
       duplicateInvoice(id: string) {
@@ -420,7 +483,29 @@ function useActions(apply: Apply, get: () => State) {
         if (state.workspacePlanId === id || state.subscriptions.some((row) => row.planId === id)) throw new Error("This plan is still in use.")
         plan.remove(id)
       },
-      createSubscription: subscription.create, updateSubscription: subscription.update, deleteSubscription: subscription.remove,
+      /** Starts active or in a trial. MRR comes from the plan, never from the caller. */
+      createSubscription(draft: Omit<Draft<Subscription>, "mrr" | "endedAt">) {
+        const state = get()
+        const status = draft.status ?? "active"
+        if (status !== "active" && status !== "trialing") throw fail(state, "New subscriptions start active or in a trial.")
+        requireRow(state.companies, draft.companyId, "Company")
+        const plan = requireRow(state.plans, draft.planId, "Plan")
+        const interval = draft.interval === "yearly" ? "yearly" : "monthly"
+        if (!(Number.isInteger(draft.seats) && draft.seats >= 1 && draft.seats <= plan.seats)) throw fail(state, "Enter between 1 and {seats} seats.", { seats: plan.seats })
+        return subscription.create({ ...draft, id: undefined, status, interval, mrr: seed.monthlyPlanRevenue(plan, interval), endedAt: undefined })
+      },
+      /** Customer, seats and renewal date. Status and MRR only change through the plan, pause, resume and cancel verbs. */
+      updateSubscription(id: string, patch: Partial<Pick<Subscription, (typeof SUBSCRIPTION_FIELDS)[number]>>) {
+        return subscription.save("update", id, (row, state) => {
+          if (row.status === "canceled") throw fail(state, "Canceled subscriptions can’t be changed.")
+          const next = { ...row, ...pick<Subscription, (typeof SUBSCRIPTION_FIELDS)[number]>(patch, SUBSCRIPTION_FIELDS) }
+          requireRow(state.companies, next.companyId, "Company")
+          const plan = requireRow(state.plans, next.planId, "Plan")
+          if (!(Number.isInteger(next.seats) && next.seats >= 1 && next.seats <= plan.seats)) throw fail(state, "Enter between 1 and {seats} seats.", { seats: plan.seats })
+          return next
+        }, storeText(get().appearance.language, "Subscription saved"))
+      },
+      deleteSubscription: subscription.remove,
       changeSubscriptionPlan(id: string, planId: string, interval?: Subscription["interval"]) {
         return subscription.save("plan", id, (row, state) => {
           if (row.status === "canceled") throw new Error("Canceled subscriptions cannot change plans.")
@@ -431,14 +516,14 @@ function useActions(apply: Apply, get: () => State) {
       },
       pauseSubscription(id: string) {
         return subscription.save("pause", id, (row) => {
-          if (row.status === "canceled") throw new Error("Canceled subscriptions can’t be paused.")
+          if (row.status === "canceled") throw fail(get(), "Canceled subscriptions can’t be paused.")
           if (row.status !== "active") throw new Error("Only active subscriptions can be paused.")
           return { ...row, status: "paused" }
         }, "Subscription paused")
       },
       resumeSubscription(id: string) {
         return subscription.save("resume", id, (row) => {
-          if (row.status === "canceled") throw new Error("Canceled subscriptions can’t be resumed. Start a new subscription instead.")
+          if (row.status === "canceled") throw fail(get(), "Canceled subscriptions can’t be resumed. Start a new subscription instead.")
           if (row.status !== "paused") throw new Error("Only paused subscriptions can be resumed.")
           return { ...row, status: "active", endedAt: undefined }
         }, "Subscription resumed")
@@ -455,38 +540,55 @@ function useActions(apply: Apply, get: () => State) {
       setAnalytics(analytics: seed.Analytics) {
         apply({ type: "analytics/set" }, (state) => ({ ...state, analytics }), "dashboard:write")
       },
-      createTicket: ticket.create, updateTicket: ticket.update, deleteTicket: ticket.remove,
+      createTicket: ticket.create, deleteTicket: ticket.remove,
+      /** Subject, priority, channel, tags and customer fields. Status, assignee, replies and merges have their own verbs. */
+      updateTicket(id: string, patch: Partial<Pick<Ticket, (typeof TICKET_FIELDS)[number]>>) {
+        return ticket.save("update", id, (row, state) => {
+          checkTicketOpen(state, row)
+          return { ...row, ...pick<Ticket, (typeof TICKET_FIELDS)[number]>(patch, TICKET_FIELDS), updatedAt: seed.iso(ticketNow()) }
+        }, storeText(get().appearance.language, "Ticket saved"))
+      },
       assignTicket(id: string, assigneeId?: string) {
         return ticket.save("assign", id, (row, state) => {
+          checkTicketOpen(state, row)
           if (assigneeId) requireRow(state.team, assigneeId, "Assignee")
           return { ...row, assigneeId, updatedAt: seed.iso(ticketNow()) }
         }, assigneeId ? "Ticket assigned" : "Ticket unassigned")
       },
       setTicketStatus(id: string, status: Ticket["status"]) {
-        return ticket.save("status", id, (row) => {
+        return ticket.save("status", id, (row, state) => {
+          checkTicketOpen(state, row)
           const at = seed.iso(ticketNow())
-          return { ...row, status, updatedAt: at, resolvedAt: status === "closed" || status === "resolved" ? row.resolvedAt ?? at : undefined }
+          return { ...row, status, updatedAt: at, resolvedAt: resolvedFor(row, status, at) }
         }, "Ticket status updated")
       },
-      /** Replies or adds an internal note. A macro passes `status` to move the ticket in the same write. */
+      /** Replies or adds an internal note. A macro passes `status` to move the ticket in the same write;
+          an internal note never changes the status. Closed tickets take notes but not replies. */
       replyToTicket(id: string, body: string, options: { internal?: boolean; attachments?: Attachment[]; status?: Ticket["status"] } = {}) {
-        const message = { ...appendComment(body), at: seed.iso(ticketNow()), internal: options.internal ?? false, attachments: options.attachments ?? [] }
-        const status = options.status
-        return ticket.save("reply", id, (row) => ({
-          ...row, messages: [...row.messages, message], updatedAt: message.at, firstResponseAt: row.firstResponseAt ?? (message.internal ? undefined : message.at),
-          ...(status && status !== row.status ? { status, resolvedAt: status === "closed" || status === "resolved" ? row.resolvedAt ?? message.at : undefined } : {}),
-        }), message.internal ? "Internal note added" : "Reply sent")
+        const internal = options.internal === true
+        const message = { ...appendComment(body), at: seed.iso(ticketNow()), internal, attachments: options.attachments ?? [] }
+        const status = internal ? undefined : options.status
+        return ticket.save("reply", id, (row, state) => {
+          checkTicketOpen(state, row)
+          if (!internal && row.status === "closed") throw fail(state, "Reopen this ticket before replying.")
+          return {
+            ...row, messages: [...row.messages, message], updatedAt: message.at, firstResponseAt: row.firstResponseAt ?? (internal ? undefined : message.at),
+            ...(status && status !== row.status ? { status, resolvedAt: resolvedFor(row, status, message.at) } : {}),
+          }
+        }, internal ? "Internal note added" : "Reply sent")
       },
       mergeTickets(fromId: string, intoId: string) {
         apply({ type: "ticket/merge", id: fromId, collection: "tickets" }, (state) => {
-          if (fromId === intoId) throw new Error("Choose a different ticket.")
+          if (fromId === intoId) throw fail(state, "Choose a different ticket.")
           const from = requireRow(state.tickets, fromId, "Source ticket")
           const into = requireRow(state.tickets, intoId, "Destination ticket")
-          if (from.mergedIntoId || into.mergedIntoId) throw new Error("Choose tickets that haven’t already been merged.")
+          if (from.mergedIntoId || into.mergedIntoId) throw fail(state, "Choose tickets that haven’t already been merged.")
+          if (into.status === "closed") throw fail(state, "Choose a destination ticket that isn’t closed.")
           const at = seed.iso(ticketNow())
+          const firstResponseAt = [from.firstResponseAt, into.firstResponseAt].filter((value): value is Iso => !!value).sort()[0]
           return { ...state, tickets: state.tickets.map((row) => {
             if (row.id === fromId) return { ...row, status: "closed", mergedIntoId: intoId, resolvedAt: at, updatedAt: at }
-            if (row.id === intoId) return { ...row, updatedAt: at, messages: [...into.messages, ...from.messages].sort((a, b) => a.at.localeCompare(b.at)) }
+            if (row.id === intoId) return { ...row, updatedAt: at, firstResponseAt, messages: [...into.messages, ...from.messages].sort((a, b) => a.at.localeCompare(b.at)) }
             return row
           }) }
         }, "support:write")
@@ -819,13 +921,32 @@ function useActions(apply: Apply, get: () => State) {
           delete accounts[member.id]
           const passwords = { ...state.passwords }
           delete passwords[member.email]
-          // Owned records move to the person who removed the member; authored history keeps its author id.
+          // Owned and assigned records move to the person who removed the member, area by area. The remover
+          // must be able to edit every area that has something to move; otherwise nothing changes.
+          // Authored history (messages, posts, notes, events created) keeps its author id.
           const to = activeMember(state).id
+          const owns = (rows: { ownerId?: string }[]) => rows.some((row) => row.ownerId === id)
+          const takeover: [StoreMessage, Domain, boolean][] = [
+            ["CRM", "crm", owns(state.contacts) || owns(state.companies) || owns(state.deals) || owns(state.leads) || owns(state.activities)],
+            ["Support", "support", state.tickets.some((row) => row.assigneeId === id)],
+            ["Hiring", "hiring", state.jobs.some((row) => row.hiringManagerId === id)],
+            ["Projects", "projects", state.projects.some((row) => row.leadId === id || row.memberIds.includes(id))],
+            ["Tasks", "tasks", state.tasks.some((row) => row.assigneeIds.includes(id))],
+            ["Files", "files", owns(state.folders) || owns(state.files)],
+            ["Calendar", "calendar", owns(state.calendars)],
+          ]
+          const missing = takeover.filter(([, domain, needed]) => needed && !can(state, `${domain}:write`)).map(([area]) => storeText(state.appearance.language, area))
+          if (missing.length) throw fail(state, "You can’t take over their {areas} records. Ask someone who can edit {areas} to remove {name}.", { areas: missing.join(", "), name: member.name })
           const swap = (value: string) => value === id ? to : value
           const swapAll = (ids: string[]) => [...new Set(ids.map(swap))]
+          const leave = <T extends { memberIds: string[] }>(row: T) => row.memberIds.includes(id) ? { ...row, memberIds: row.memberIds.filter((member) => member !== id) } : row
           return {
             ...state, accounts, passwords,
+            lastMemberId: state.lastMemberId === id ? to : state.lastMemberId,
             team: state.team.filter((row) => row.id !== id),
+            channels: state.channels.map(leave),
+            directMessages: state.directMessages.map(leave).filter((row) => row.memberIds.length >= 2),
+            events: state.events.map((row) => row.attendeeIds.includes(id) ? { ...row, attendeeIds: row.attendeeIds.filter((member) => member !== id) } : row),
             contacts: state.contacts.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
             companies: state.companies.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
             deals: state.deals.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
@@ -836,32 +957,49 @@ function useActions(apply: Apply, get: () => State) {
             projects: state.projects.map((row) => row.leadId === id || row.memberIds.includes(id) ? { ...row, leadId: swap(row.leadId), memberIds: swapAll(row.memberIds) } : row),
             tasks: state.tasks.map((row) => row.assigneeIds.includes(id) ? { ...row, assigneeIds: swapAll(row.assigneeIds) } : row),
             folders: state.folders.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
-            files: state.files.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
+            files: state.files.map((row) => {
+              if (row.ownerId !== id && !row.sharedWith.some((share) => share.memberId === id)) return row
+              const ownerId = swap(row.ownerId)
+              return { ...row, ownerId, sharedWith: row.sharedWith.filter((share) => share.memberId !== id && share.memberId !== ownerId) }
+            }),
             calendars: state.calendars.map((row) => row.ownerId === id ? { ...row, ownerId: to } : row),
           }
         }, "team:write")
-        toaster.success("Member removed. Their records are now yours.")
+        toaster.success(storeText(get().appearance.language, "Member removed. Their records moved to you."))
       },
       createRole(draft: Omit<Draft<seed.Role>, "builtIn">) {
-        if (draft.permissions.some((permission) => !can(get(), permission))) throw new Error("You can only grant access you have.")
-        return role.create({ ...draft, builtIn: false })
+        const state = get()
+        const permissions = Array.isArray(draft.permissions) ? draft.permissions : []
+        if (permissions.some((permission) => !can(state, permission))) throw new Error("You can only grant access you have.")
+        const name = checkRoleName(state, draft.name)
+        return role.create({ id: draft.id, name, description: typeof draft.description === "string" ? draft.description : "", permissions, builtIn: false })
       },
-      updateRole(id: RoleId, patch: Patch<Omit<seed.Role, "builtIn">>) {
+      /** Name, description and permissions only, and only for roles whose access the actor already holds. */
+      updateRole(id: RoleId, patch: Partial<Pick<seed.Role, (typeof ROLE_FIELDS)[number]>>) {
         return role.save("update", id, (row, state) => {
           if (row.id === "owner" || row.id === "admin") throw new Error("This role is required to manage access.")
-          if (patch.permissions?.some((permission) => !can(state, permission))) throw new Error("You can only grant access you have.")
-          return { ...row, ...patch, builtIn: row.builtIn }
+          checkGrantable(state, row)
+          const next = { ...row, ...pick<seed.Role, (typeof ROLE_FIELDS)[number]>(patch, ROLE_FIELDS), id: row.id, builtIn: row.builtIn }
+          if (next.permissions.some((permission) => !can(state, permission))) throw new Error("You can only grant access you have.")
+          return Object.hasOwn(patch, "name") ? { ...next, name: checkRoleName(state, next.name, row.id) } : next
         }, "Role saved")
       },
       duplicateRole(id: RoleId, name?: string) {
-        const source = requireRow(get().roles, id, "Role")
-        if (source.permissions.some((permission) => !can(get(), permission))) throw new Error("You can only grant access you have.")
-        return role.create({ ...source, id: undefined, name: name ?? `${source.name} copy`, builtIn: false }, "duplicate")
+        const state = get()
+        const source = requireRow(state.roles, id, "Role")
+        if (source.permissions.some((permission) => !can(state, permission))) throw new Error("You can only grant access you have.")
+        let copy = name
+        if (copy === undefined) {
+          copy = `${source.name} copy`
+          for (let n = 2; state.roles.some((row) => row.name.toLowerCase() === copy!.toLowerCase()); n++) copy = `${source.name} copy ${n}`
+        }
+        return role.create({ name: checkRoleName(state, copy), description: source.description, permissions: source.permissions, builtIn: false }, "duplicate")
       },
       deleteRole(id: RoleId) {
         const state = get()
         const row = requireRow(state.roles, id, "Role")
         if (row.builtIn || state.team.some((member) => member.role === id)) throw new Error("Choose a custom role with no members assigned.")
+        checkGrantable(state, row)
         apply({ type: "role/delete", id, collection: "roles" }, (state) => ({
           ...state, roles: state.roles.filter((row) => row.id !== id), viewAs: state.viewAs === id ? null : state.viewAs,
         }), "team:write")

@@ -275,7 +275,7 @@ function TicketDetail({ ticket }: { ticket: Ticket }) {
                     />
                   </LabelledField>
                   <LabelledField label={t("Priority")}>
-                    <Choice label={t("Priority")} value={ticket.priority} options={options(priorityLabels, t)} onChange={(value) => actions.updateTicket(ticket.id, { priority: value as Ticket["priority"], updatedAt: new Date(ticketNow()).toISOString() })} />
+                    <Choice label={t("Priority")} value={ticket.priority} options={options(priorityLabels, t)} onChange={(value) => actions.updateTicket(ticket.id, { priority: value as Ticket["priority"] })} />
                   </LabelledField>
                 </>
               ) : (
@@ -419,7 +419,7 @@ function MergeTicketDialog({ ticket, open, onOpenChange, onMerge }: { ticket: Ti
   const { state } = useStore()
   const t = usePeopleT()
   const [target, setTarget] = React.useState<string | null>(null)
-  const candidates = state.tickets.filter((row) => row.id !== ticket.id && !row.mergedIntoId).sort(activityOrder)
+  const candidates = state.tickets.filter((row) => row.id !== ticket.id && !row.mergedIntoId && row.status !== "closed").sort(activityOrder)
   const destination = candidates.find((row) => row.id === target)
 
   return (

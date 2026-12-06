@@ -286,7 +286,7 @@ function RemoveUserDialog({ member, open, onOpenChange }: { member: Member; open
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t("Remove {name}?", { name: member.name })}</AlertDialogTitle>
-          <AlertDialogDescription>{t("{name} loses access right away. Contacts, deals, tickets and other records they own move to you.", { name: member.name })}</AlertDialogDescription>
+          <AlertDialogDescription>{t("{name} loses access right away. Records they own or are assigned to move to you, and they leave every channel, conversation, event and file share.", { name: member.name })}</AlertDialogDescription>
         </AlertDialogHeader>
         {error && <p role="alert" className="mt-3 text-[13px] text-destructive">{error}</p>}
         <AlertDialogFooter>

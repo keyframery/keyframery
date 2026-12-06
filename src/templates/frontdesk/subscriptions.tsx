@@ -18,7 +18,7 @@ import { date, money } from "./format"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack } from "./kit"
 import { countKey, invoiceStatuses, usePeopleLabel, usePeopleT, type PeopleT } from "./people-strings"
 import { useRouter, type RouteDef } from "./router"
-import { can, useStore } from "./store"
+import { can, toaster, useStore } from "./store"
 
 const listPath = "/billing/subscriptions"
 const statuses = { active: "Active", trialing: "Trialing", paused: "Paused", canceled: "Canceled" } as const
@@ -341,9 +341,13 @@ function SubscriptionActions({ subscription, customer }: { subscription: Subscri
   const projected = pending === "resume" ? subscription.mrr : 0
 
   function submit() {
-    if (pending === "pause") actions.pauseSubscription(subscription.id)
-    if (pending === "resume") actions.resumeSubscription(subscription.id)
-    if (pending === "cancel") actions.cancelSubscription(subscription.id)
+    try {
+      if (pending === "pause") actions.pauseSubscription(subscription.id)
+      if (pending === "resume") actions.resumeSubscription(subscription.id)
+      if (pending === "cancel") actions.cancelSubscription(subscription.id)
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("The subscription could not be changed."))
+    }
     setPending(null)
   }
 

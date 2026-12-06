@@ -121,11 +121,8 @@ function InvoiceEditor({ invoice }: { invoice?: Invoice }) {
     }
     try {
       const saved = invoice
-        ? actions.updateInvoice(invoice.id, {
-            ...draft,
-            status: invoice.status === "draft" ? "draft" : dueAt < iso(NOW).slice(0, 10) ? "overdue" : "sent",
-          })
-        : actions.createInvoice({ ...draft, issuedAt: iso(NOW), status: "draft", currency: "USD" })
+        ? actions.updateInvoice(invoice.id, draft)
+        : actions.createInvoice({ ...draft, issuedAt: iso(NOW), currency: "USD" })
       router.navigate(`${listPath}/${saved.id}`)
     } catch (cause) {
       setSaveError(cause instanceof Error ? cause.message : t("The invoice could not be saved."))

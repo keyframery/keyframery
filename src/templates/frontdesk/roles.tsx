@@ -21,6 +21,7 @@ import { translate, useLanguage } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { canEditMember, canGrantRole, permissionAreas } from "./people-access"
 import { countKey, usePeopleLabel, usePeopleT } from "./people-strings"
+import { stripIsolates } from "./store-messages"
 import { type RouteDef, useRouter } from "./router"
 import { can, useStore } from "./store"
 
@@ -81,7 +82,7 @@ function RoleEditorDialog({ source, onClose }: { source?: Role; onClose: () => v
   const router = useRouter()
   const t = usePeopleT()
   const label = usePeopleLabel()
-  const [name, setName] = React.useState(source ? t("{name} copy", { name: label(source.name) }) : "")
+  const [name, setName] = React.useState(source ? stripIsolates(t("{name} copy", { name: label(source.name) })) : "")
   const [description, setDescription] = React.useState("")
   const [error, setError] = React.useState("")
   const [failure, setFailure] = React.useState("")
