@@ -11,10 +11,10 @@ import { cn } from "@/lib/utils"
 import type { CandidateStage } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
 import { ErrorPage } from "./errors"
-import { candidatePath, hiringPath, jobPath, sourceName, StageBadge, StageMenuItems, stageName, stamp, useCandidateMove } from "./hiring-kit"
+import { candidatePath, hiringPath, jobPath, sourceName, StageBadge, StageMenuItems, stageName, useCandidateMove } from "./hiring-kit"
 import { useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
-import { useStore } from "./store"
+import { toaster, useStore } from "./store"
 import { Fact, Facts, Quiet, Section } from "./team-kit"
 import { fill } from "./team-strings"
 
@@ -84,7 +84,11 @@ export function CandidatePage({ id }: { id: string }) {
               className="flex flex-col gap-3"
               onSubmit={(event) => {
                 event.preventDefault()
-                actions.updateCandidate(candidate.id, { notes: notes.trim(), updatedAt: stamp() })
+                try {
+                  actions.updateCandidate(candidate.id, { notes: notes.trim() })
+                } catch (error) {
+                  toaster.error(error instanceof Error ? error.message : t("Could not save these notes."))
+                }
               }}
             >
               <Textarea aria-label={t("Notes")} rows={5} value={notes} readOnly={!editable} onChange={(event) => setNotes(event.target.value)} dir="auto" />

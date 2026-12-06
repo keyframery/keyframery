@@ -13,7 +13,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { CandidatePage } from "./hiring-candidate"
 import { JobFormPage, JobPage } from "./hiring-job"
 import {
-  CandidatePipeline, departments, hiringPath, stamp, JobStatusBadge, jobPath, jobStatusName, jobTypeName, useCandidateMove,
+  CandidatePipeline, departments, hiringPath, JobStatusBadge, jobPath, jobStatusName, jobTypeName, useCandidateMove,
 } from "./hiring-kit"
 import type { Job, Member } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
@@ -21,7 +21,7 @@ import type { Message } from "./i18n"
 import { useT } from "./i18n"
 import { Choice, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
-import { can, useStore } from "./store"
+import { can, toaster, useStore } from "./store"
 import { counted, fill } from "./team-strings"
 
 export const hiringRoutes: RouteDef[] = [
@@ -109,6 +109,13 @@ function JobsTable({ editable }: { editable: boolean }) {
   const router = useRouter()
   const t = useT()
   const format = useDashboardFormat()
+  const runJob = (write: () => void) => {
+    try {
+      write()
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("Could not save this job."))
+    }
+  }
   const rows = React.useMemo<JobRow[]>(() => state.jobs.map((job) => {
     const candidates = state.candidates.filter((candidate) => candidate.jobId === job.id)
     return {
@@ -181,7 +188,7 @@ function JobsTable({ editable }: { editable: boolean }) {
           <MenuItem value="open" onClick={() => router.navigate(jobPath(job.id))}>{t("Open job")}</MenuItem>
           <MenuItem value="pipeline" onClick={() => router.navigate(`${hiringPath}?view=pipeline&job=${encodeURIComponent(job.id)}`)}>{t("View pipeline")}</MenuItem>
           {editable && <MenuItem value="edit" onClick={() => router.navigate(`${jobPath(job.id)}/edit`)}>{t("Edit job")}</MenuItem>}
-          {editable && job.status !== "open" && <MenuItem value="reopen" onClick={() => actions.updateJob(job.id, { status: "open", updatedAt: stamp() })}>{job.status === "draft" ? t("Publish job") : t("Reopen job")}</MenuItem>}
+          {editable && job.status !== "open" && <MenuItem value="reopen" data-agent-confirm={`${job.status === "draft" ? "Publishes" : "Reopens"} the ${job.title} job to applications`} onClick={() => runJob(() => actions.updateJob(job.id, { status: "open" }))}>{job.status === "draft" ? t("Publish job") : t("Reopen job")}</MenuItem>}
         </>) as (row: never) => React.ReactNode}
       />
     </DataTable>

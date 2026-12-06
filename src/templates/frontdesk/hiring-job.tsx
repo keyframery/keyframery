@@ -50,7 +50,13 @@ export function JobPage({ id }: { id: string }) {
   const candidates = state.candidates.filter((candidate) => candidate.jobId === job.id)
   const manager = state.team.find((member) => member.id === job.hiringManagerId)
   const inPipeline = candidates.filter((candidate) => candidate.stage !== "rejected")
-  const reopen = () => actions.updateJob(job.id, { status: "open", updatedAt: stamp() })
+  const reopen = () => {
+    try {
+      actions.updateJob(job.id, { status: "open" })
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("Could not save this job."))
+    }
+  }
 
   return (
     <div className={pageStack}>
@@ -63,7 +69,7 @@ export function JobPage({ id }: { id: string }) {
           <Button render={<a {...linkProps(router, `${jobPath(job.id)}/edit`)} />}><Pencil {...icon} />{t("Edit")}</Button>
           {job.status === "open"
             ? <Button onClick={() => setClosing(true)}><Archive {...icon} />{t("Close job")}</Button>
-            : <Button onClick={reopen}><RotateCcw {...icon} />{job.status === "draft" ? t("Publish job") : t("Reopen job")}</Button>}
+            : <Button data-agent-confirm={`${job.status === "draft" ? "Publishes" : "Reopens"} the ${job.title} job to applications`} onClick={reopen}><RotateCcw {...icon} />{job.status === "draft" ? t("Publish job") : t("Reopen job")}</Button>}
           <Button variant="primary" onClick={() => setAdding(true)}><Plus {...icon} />{t("Add candidate")}</Button>
           <Menu>
             <MenuTrigger aria-label={t("More job actions")} render={<Button size="icon" variant="ghost" />}><Ellipsis {...icon} /></MenuTrigger>
@@ -132,7 +138,7 @@ export function JobPage({ id }: { id: string }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose>{t("Cancel")}</AlertDialogClose>
-            <AlertDialogClose variant="destructive" data-agent-confirm={`Closes the ${job.title} job to new applications`} onClick={() => actions.updateJob(job.id, { status: "closed", updatedAt: stamp() })}>
+            <AlertDialogClose variant="destructive" data-agent-confirm={`Closes the ${job.title} job to new applications`} onClick={() => { try { actions.updateJob(job.id, { status: "closed" }) } catch (error) { toaster.error(error instanceof Error ? error.message : t("Could not save this job.")) } }}>
               {t("Close job")}
             </AlertDialogClose>
           </AlertDialogFooter>
