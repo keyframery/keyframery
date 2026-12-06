@@ -1,7 +1,8 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
 import { calendarRoutes } from "./calendar-routes"
+import ProjectsDashboard from "./dashboard-projects.svelte"
 import { placeholder, records } from "./placeholder"
-import type { RouteDef } from "./router.svelte"
+import { page, type RouteDef } from "./router.svelte"
 
 const hiringPath = "/team/hiring"
 const jobPath = (id: string) => `${hiringPath}/${encodeURIComponent(id)}`
@@ -97,7 +98,7 @@ export const frontPagesRoutes: RouteDef[] = [
   placeholder("/front/help-center/:id", "Article", { layout: "bare" }),
   placeholder("/front/checkout", "Checkout", { layout: "bare" }),
 ]
-export const dashboardProjectsRoutes: RouteDef[] = [placeholder("/dashboards/projects", "Projects dashboard", { permission: "projects:read" })]
+export const dashboardProjectsRoutes: RouteDef[] = [{ pattern: "/dashboards/projects", title: "Projects dashboard", permission: "projects:read", render: page(ProjectsDashboard) }]
 export const dashboardSupportRoutes: RouteDef[] = [placeholder("/dashboards/support", "Support dashboard", { permission: "support:read" })]
 export const dashboardFilesRoutes: RouteDef[] = [placeholder("/dashboards/files", "Files dashboard", { permission: "files:read" })]
 
