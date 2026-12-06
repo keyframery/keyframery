@@ -9,6 +9,7 @@ import { faqRoutes } from "./faq"
 import { pricingRoutes } from "./pricing"
 import { checkoutRoutes } from "./checkout"
 import { frontPagesRoutes } from "./front-pages"
+import { invoicesRoutes } from "./invoices"
 import { filesRoutes } from "./files"
 import { mailRoutes } from "./mail"
 import { notesRoutes } from "./notes"
@@ -22,13 +23,6 @@ const crmCompaniesRoutes = records("/crm/companies", "Companies", "Company", "cr
 const crmDealsRoutes = records("/crm/deals", "Deals", "Deal", "crm:read")
 const crmLeadsRoutes = records("/crm/leads", "Leads", "Lead", "crm:read")
 const crmActivitiesRoutes = records("/crm/activities", "Activities", "Activity", "crm:read")
-const invoicesPath = "/billing/invoices"
-const invoicesRoutes: RouteDef[] = [
-  placeholder(`${invoicesPath}/new`, "Create invoice", { permission: "billing:write", crumbs: () => [{ label: "Invoices", to: invoicesPath }, { label: "Create invoice" }] }),
-  placeholder(`${invoicesPath}/:id/edit`, "Edit invoice", { permission: "billing:write", crumbs: ({ params }) => [{ label: "Invoices", to: invoicesPath }, { label: "Invoice", to: `${invoicesPath}/${params.id}` }, { label: "Edit invoice" }] }),
-  placeholder(`${invoicesPath}/:id/preview`, "Invoice preview", { permission: "billing:read", layout: "bare", auth: true }),
-  ...records(invoicesPath, "Invoices", "Invoice", "billing:read"),
-]
 const subscriptionsRoutes = records("/billing/subscriptions", "Subscriptions", "Subscription", "billing:read")
 const ticketsRoutes = records("/support/tickets", "Tickets", "Ticket", "support:read")
 const usersPath = "/team/users"
