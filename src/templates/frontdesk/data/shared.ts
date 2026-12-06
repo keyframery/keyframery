@@ -69,6 +69,8 @@ export type FeedEntry = {
   reactions: { emoji: string; memberIds: string[] }[]
   comments: Comment[]
 }
+export const feedKinds: readonly FeedEntry["kind"][] = ["update", "project", "deal", "release", "member"]
+export const feedReactions: readonly string[] = ["👍", "🎉", "❤️", "👀", "👋"]
 export type Comment = { id: string; authorId: string; body: string; at: Iso }
 export type Attachment = { id: string; name: string; type: string; size: number; fileId?: string; url?: string }
 export type ChecklistItem = { id: string; title: string; done: boolean }

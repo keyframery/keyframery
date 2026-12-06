@@ -22,12 +22,11 @@ import {
 import type { Post } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
 import { ErrorPage } from "./errors"
-import { stamp } from "./hiring-kit"
 import type { Message } from "./i18n"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
-import { can, me, toaster, useStore } from "./store"
+import { can, toaster, useStore } from "./store"
 import { Fact, Facts, Section } from "./team-kit"
 import { counted, fill } from "./team-strings"
 
@@ -182,10 +181,17 @@ export function PostEditorPage({ id }: { id?: string }) {
   const [errors, setErrors] = React.useState<PostErrors>({})
   const [scheduling, setScheduling] = React.useState<Post | null>(null)
   const form = React.useRef<HTMLFormElement>(null)
+  const [fallbackSlug] = React.useState(() => `post-${(id ?? crypto.randomUUID()).replace(/[^a-z0-9]/gi, "").slice(-8).toLowerCase()}`)
+  const scheduleRequested = !!post && post.status === "draft" && router.query.get("schedule") === "1"
+  React.useEffect(() => {
+    if (!scheduleRequested || !post) return
+    setScheduling(post)
+    router.setQuery({ schedule: null }, { replace: true })
+  }, [scheduleRequested, post, router])
   if (id && !post) return <ErrorPage code="404" />
 
   const set = <K extends keyof PostDraft>(key: K, value: PostDraft[K]) => {
-    setDraft((previous) => ({ ...previous, [key]: value, ...(key === "title" && !slugTouched ? { slug: slugify(String(value)) } : {}) }))
+    setDraft((previous) => ({ ...previous, [key]: value, ...(key === "title" && !slugTouched ? { slug: String(value).trim() ? slugify(String(value)) || fallbackSlug : "" } : {}) }))
     setErrors((previous) => ({ ...previous, [key]: undefined, ...(key === "title" ? { slug: undefined } : {}), save: undefined }))
   }
 
@@ -202,29 +208,25 @@ export function PostEditorPage({ id }: { id?: string }) {
     return !Object.keys(next).length
   }
 
-  /** One store write per button: save keeps the status, publish and schedule change it too. */
+  /** Save keeps the status. Publish on a saved post is one write; a new post is created as a draft first, then published or scheduled. */
   function save(intent: "save" | "publish" | "schedule") {
     if (!validate()) return
-    const at = stamp()
-    const values = { ...draft, title: draft.title.trim(), excerpt: draft.excerpt.trim() }
-    const status = intent === "publish" ? "published" as const : post?.status ?? "draft"
+    const content = { title: draft.title.trim(), excerpt: draft.excerpt.trim(), body: draft.body, tags: draft.tags, slug: draft.slug || fallbackSlug }
     try {
       if (post) {
-        const saved = actions.updatePost(post.id, {
-          ...values, status, updatedAt: at,
-          ...(intent === "publish" ? { publishedAt: post.publishedAt ?? at, scheduledAt: undefined } : {}),
-        })
+        if (intent === "publish") {
+          actions.publishPost(post.id, undefined, content)
+          return router.navigate(postPath(post.id))
+        }
+        const saved = actions.updatePost(post.id, content)
         if (intent === "schedule") setScheduling(saved)
         else router.navigate(postPath(post.id))
       } else {
-        const created = actions.createPost({
-          ...values, authorId: me(state)?.id ?? state.team[0].id, status, createdAt: at, updatedAt: at,
-          publishedAt: intent === "publish" ? at : undefined, scheduledAt: undefined,
-        })
-        if (intent === "schedule") {
-          router.navigate(`${postPath(created.id)}/edit`, { replace: true })
-          setScheduling(created)
-        } else router.navigate(postPath(created.id))
+        const created = actions.createPost(content)
+        if (intent === "publish") actions.publishPost(created.id)
+        /* The edit page is a fresh mount, so the intent to schedule travels in the address and opens the dialog there. */
+        if (intent === "schedule") router.navigate(`${postPath(created.id)}/edit?schedule=1`, { replace: true })
+        else router.navigate(postPath(created.id))
       }
     } catch (error) {
       setErrors({ save: error instanceof Error ? error.message : t("Could not save this post.") })

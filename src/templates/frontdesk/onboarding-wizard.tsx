@@ -21,7 +21,7 @@ import { useT, type Message } from "./i18n"
 import { Choice, downloadText, icon, LabelledField, PageHeader, pageStack } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { readMemberCsv } from "./settings-csv"
-import { can, me, toaster, useStore, type State } from "./store"
+import { can, me, storageBytes, toaster, useStore, type State } from "./store"
 import { useDataText } from "./team-kit"
 import { counted, fill } from "./team-strings"
 
@@ -360,6 +360,7 @@ function CalendarChoices() {
   )
 }
 
+const MAX_CSV_BYTES = 1_000_000
 const CONTACT_TEMPLATE = "name,email,title,phone\r\nRuth Hale,ruth.hale@birchline.example,Practice director,+1 207 555 0110\r\n"
 
 /** Reads a CSV with name and email (title and phone optional), shows what will be imported and what can't be. */
@@ -368,21 +369,26 @@ function ContactImport({ onRows }: { onRows: (rows: ContactRow[] | null) => void
   const t = useT()
   const format = useDashboardFormat()
   const [files, setFiles] = React.useState<File[]>([])
-  const [text, setText] = React.useState<string | null | undefined>(undefined)
+  const [preview, setPreview] = React.useState<ReturnType<typeof readContacts> | null>(null)
+  const [unreadable, setUnreadable] = React.useState(false)
   const [fileError, setFileError] = React.useState("")
   const file = files[0]
+  /* The workspace as it is when the file is read; the file is parsed once, not again on every store change. */
+  const latest = React.useRef(state)
+  React.useEffect(() => { latest.current = state })
 
   React.useEffect(() => {
-    if (!file) { setText(undefined); return }
+    setPreview(null)
+    setUnreadable(false)
+    if (!file) return
     let active = true
-    file.text().then((content) => { if (active) setText(content) }, () => { if (active) setText(null) })
+    file.text().then((content) => { if (active) setPreview(readContacts(content, latest.current)) }, () => { if (active) setUnreadable(true) })
     return () => { active = false }
   }, [file])
 
-  const preview = React.useMemo(() => text ? readContacts(text, state) : null, [text, state])
   React.useEffect(() => { onRows(preview?.rows.length && !preview.problem ? preview.rows : null) }, [preview, onRows])
 
-  const problem = fileError || (text === null ? t("This file could not be read.") : preview?.problem ? t(preview.problem.message as Message).replace("{row}", String(preview.problem.row ?? "")) : "")
+  const problem = fileError || (unreadable ? t("This file could not be read.") : preview?.problem ? t(preview.problem.message as Message).replace("{row}", String(preview.problem.row ?? "")) : "")
 
   return (
     <div className="flex flex-col gap-3">
@@ -392,7 +398,11 @@ function ContactImport({ onRows }: { onRows: (rows: ContactRow[] | null) => void
       </div>
       <FileInput
         name="contacts-csv" accept={[".csv", "text/csv"]} value={files}
-        onValueChange={(next) => { setFiles(next); setFileError("") }}
+        onValueChange={(next) => {
+          if (next[0] && next[0].size > MAX_CSV_BYTES) { setFiles([]); setFileError(t("This file is over 1 MB. Split it into smaller files.")); return }
+          setFiles(next)
+          setFileError("")
+        }}
         onReject={() => { setFiles([]); setFileError(t("Choose a CSV file.")) }}
       >
         <FileInputDropzone>
@@ -468,6 +478,7 @@ function readContacts(text: string, state: State) {
       ownerId: owner, status: "active", tags: [], notes: "",
     })
   }
+  if (rows.length > 5000) return { rows: [], skipped: 0, problem: { message: "Import up to 5,000 contacts at a time." } }
   if (!rows.length && !skipped) return { rows, skipped, problem: { message: "Add at least one contact below the header." } }
   return { rows, skipped, problem: undefined }
 }
@@ -480,7 +491,9 @@ function PlanChoices({ value, onChange }: { value: string; onChange: (id: string
   return (
     <RadioGroup aria-label={t("Plan")} value={value} onValueChange={(next) => typeof next === "string" && onChange(next)} className="grid gap-3 md:grid-cols-3">
       {state.plans.map((plan) => {
-        const tooSmall = plan.seats < state.team.length
+        const fewSeats = plan.seats < state.team.length
+        const littleStorage = plan.storageGb * 1e9 < storageBytes(state)
+        const tooSmall = fewSeats || littleStorage
         return (
           <label key={plan.id} data-disabled={tooSmall ? "" : undefined} className="flex cursor-pointer flex-col gap-3 rounded-[12px] p-4 text-[13px] shadow-[inset_0_0_0_1px_var(--border)] has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] data-disabled:cursor-not-allowed data-disabled:opacity-50">
             <span className="flex items-center gap-2.5">
@@ -492,7 +505,7 @@ function PlanChoices({ value, onChange }: { value: string; onChange: (id: string
               <bdi className="text-[22px] leading-none font-semibold tracking-tight tabular-nums">{format.money(plan.price)}</bdi>
               <span className="text-muted-foreground">{t("/ month")}</span>
             </span>
-            <span className="text-muted-foreground">{tooSmall ? t("Your team needs more seats.") : dt(plan.description)}</span>
+            <span className="text-muted-foreground">{fewSeats ? t("Your team needs more seats.") : littleStorage ? t("Choose a plan with enough storage for your files.") : dt(plan.description)}</span>
             <span className="mt-auto flex flex-col gap-1 border-t border-border pt-3 text-[12px]">
               <span>{counted(t, plan.seats, "{count} seat", "{count} seats")}</span>
               <span>{fill(t("{count} GB storage"), { count: format.number(plan.storageGb) })}</span>

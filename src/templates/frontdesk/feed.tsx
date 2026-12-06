@@ -19,7 +19,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
-import type { FeedEntry, Member } from "./data"
+import { feedKinds, feedReactions, type FeedEntry, type Member } from "./data"
 import { useDashboardFormat } from "./dashboard-widgets"
 import { ErrorPage } from "./errors"
 import { ago } from "./format"
@@ -45,9 +45,9 @@ export const feedRoutes: RouteDef[] = [
 ]
 
 type Kind = FeedEntry["kind"]
-const kinds: Kind[] = ["update", "project", "deal", "release", "member"]
+const kinds = feedKinds
 const kindName: Record<Kind, Message> = { update: "Update", project: "Project", deal: "Deal", release: "Release", member: "Team news" }
-const reactionChoices = ["👍", "🎉", "❤️", "👀", "👋"]
+const reactionChoices = feedReactions
 
 /** The same rule the store enforces: authors manage their own posts; owners and admins (not viewing as someone else) manage any. */
 function canManage(state: State, entry: FeedEntry) {

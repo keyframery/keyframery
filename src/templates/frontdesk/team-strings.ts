@@ -5,6 +5,8 @@ import { count } from "./format"
 import type { Message } from "./i18n"
 
 export type Translate = (key: Message) => string
+/** Keys the store throws in the reader's language. */
+export type TeamStoreMessage = Message
 
 /** Puts values into a translated sentence: fill(t("Close {job}?"), { job: job.title }). */
 export const fill = (text: string, values: Record<string, string | number>) =>
@@ -442,4 +444,31 @@ export const teamStrings = {
   "Upcoming deadlines": ["Próximos vencimientos", "المواعيد النهائية القادمة"],
   "Open tasks due in the next two weeks, overdue first": ["Tareas abiertas que vencen en las próximas dos semanas, primero las vencidas", "المهام المفتوحة المستحقة خلال أسبوعين، المتأخرة أولًا"],
   "Nothing due in the next two weeks.": ["Nada vence en las próximas dos semanas.", "لا شيء مستحق خلال الأسبوعين القادمين."],
+  /* Store errors (read by Ask and agents too) */
+  "Titles can be up to {max} characters.": ["Los títulos pueden tener hasta {max} caracteres.", "يمكن أن يصل العنوان إلى {max} حرفًا."],
+  "Use up to 10 topics.": ["Usa hasta 10 temas.", "استخدم 10 مواضيع كحد أقصى."],
+  "Choose draft, open or closed.": ["Elige borrador, abierta o cerrada.", "اختر مسودة أو مفتوحة أو مغلقة."],
+  "Choose full-time, part-time or contract.": ["Elige jornada completa, media jornada o contrato.", "اختر دوامًا كاملًا أو جزئيًا أو عقدًا."],
+  "Choose a hiring manager from the team.": ["Elige un responsable de contratación del equipo.", "اختر مسؤول توظيف من الفريق."],
+  "Choose a hiring stage from the pipeline.": ["Elige una etapa del proceso de selección.", "اختر مرحلة من مراحل التوظيف."],
+  "Choose a job that exists.": ["Elige una vacante que exista.", "اختر وظيفة موجودة."],
+  "Choose where the candidate came from.": ["Elige de dónde viene la candidatura.", "اختر مصدر المرشح."],
+  "{email} has already applied for this job.": ["{email} ya se postuló a esta vacante.", "تقدّم {email} لهذه الوظيفة من قبل."],
+  "Choose a kind of post from the list.": ["Elige un tipo de publicación de la lista.", "اختر نوع منشور من القائمة."],
+  "Headlines can be up to {max} characters.": ["Los titulares pueden tener hasta {max} caracteres.", "يمكن أن يصل العنوان الرئيسي إلى {max} حرفًا."],
+  "Posts can be up to {max} characters.": ["Las publicaciones pueden tener hasta {max} caracteres.", "يمكن أن يصل المنشور إلى {max} حرف."],
+  "Links in posts must point inside the workspace.": ["Los enlaces de las publicaciones deben apuntar dentro del espacio de trabajo.", "يجب أن تشير الروابط في المنشورات إلى داخل مساحة العمل."],
+  "Import up to 5,000 contacts at a time.": ["Importa hasta 5.000 contactos a la vez.", "استورد حتى 5,000 جهة اتصال في المرة الواحدة."],
+  "Row {row} needs a name.": ["La fila {row} necesita un nombre.", "الصف {row} يحتاج إلى اسم."],
+  "Row {row} needs a valid email address.": ["La fila {row} necesita un correo válido.", "الصف {row} يحتاج إلى بريد إلكتروني صالح."],
+  "A contact with {email} already exists.": ["Ya existe un contacto con {email}.", "توجد جهة اتصال بالبريد {email} بالفعل."],
+  "Choose a contact owner from the team.": ["Elige un responsable del contacto dentro del equipo.", "اختر مسؤولًا عن جهة الاتصال من الفريق."],
+  "Unpublish this post before scheduling it.": ["Despublica esta entrada antes de programarla.", "ألغِ نشر هذه المقالة قبل جدولتها."],
+  "Could not save these notes.": ["No se pudieron guardar las notas.", "تعذّر حفظ هذه الملاحظات."],
+  "Write a comment first.": ["Escribe un comentario primero.", "اكتب تعليقًا أولًا."],
+  "Comments can be up to {max} characters.": ["Los comentarios pueden tener hasta {max} caracteres.", "يمكن أن يصل التعليق إلى {max} حرف."],
+  "React with one of the listed emojis.": ["Reacciona con uno de los emojis de la lista.", "تفاعل بأحد الرموز التعبيرية المدرجة."],
+  "Choose a plan with enough seats for the team.": ["Elige un plan con puestos suficientes para el equipo.", "اختر خطة بمقاعد كافية للفريق."],
+  "Choose a plan with enough storage for your files.": ["Elige un plan con almacenamiento suficiente para tus archivos.", "اختر خطة بمساحة تخزين كافية لملفاتك."],
+  "This file is over 1 MB. Split it into smaller files.": ["Este archivo supera 1 MB. Divídelo en archivos más pequeños.", "هذا الملف أكبر من 1 ميغابايت. قسّمه إلى ملفات أصغر."],
 } as const
