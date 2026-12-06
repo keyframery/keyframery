@@ -8,14 +8,15 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
+import { DataTableContent, DataTableFooter, DataTableToolbar } from "@/components/ui/data-table"
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 
 import { monthlyPlanRevenue, subscriptionMrr, type Plan, type Subscription } from "./data"
 import { ErrorPage } from "./errors"
-import { date, money, plural } from "./format"
-import { useT } from "./i18n"
+import { date, money } from "./format"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack } from "./kit"
+import { countKey, usePeopleLabel, usePeopleT, type PeopleT } from "./people-strings"
 import { useRouter, type RouteDef } from "./router"
 import { can, useStore } from "./store"
 
@@ -28,13 +29,14 @@ const pageSizes = [10, 20, 50]
 const portfolioMrr = (subscriptions: Subscription[]) =>
   subscriptions.reduce((sum, subscription) => sum + subscriptionMrr(subscription), 0)
 
-const filterOptions = (values: Record<string, string>) =>
-  Object.entries(values).map(([value, label]) => ({ value, label }))
+const filterOptions = (values: Record<string, (typeof statuses)[keyof typeof statuses] | (typeof intervals)[keyof typeof intervals]>, t: PeopleT) =>
+  Object.entries(values).map(([value, label]) => ({ value, label: t(label) }))
 
 function StatusBadge({ status }: { status: Subscription["status"] }) {
+  const t = usePeopleT()
   return (
     <Badge variant={status === "active" ? "success" : status === "canceled" ? "secondary" : "outline"}>
-      {statuses[status]}
+      {t(statuses[status])}
     </Badge>
   )
 }
@@ -43,40 +45,40 @@ type Row = Subscription & { customer: string; domain: string; plan: string }
 
 function SubscriptionsPage() {
   const { state } = useStore()
-  const t = useT()
+  const t = usePeopleT()
   const router = useRouter()
   const { query } = router
   const rows = state.subscriptions.map((subscription) => {
     const company = state.companies.find((row) => row.id === subscription.companyId)
     return {
       ...subscription,
-      customer: company?.name ?? "Unknown customer",
+      customer: company?.name ?? t("Unknown customer"),
       domain: company?.domain ?? "",
       plan: state.plans.find((row) => row.id === subscription.planId)?.name ?? subscription.planId,
     }
   })
   const columns: DataTableColumnDef<Row>[] = [
     {
-      id: "customer", header: "Customer", accessor: (row) => `${row.customer} ${row.domain}`, sortValue: (row) => row.customer,
+      id: "customer", header: t("Customer"), accessor: (row) => `${row.customer} ${row.domain}`, sortValue: (row) => row.customer,
       searchable: true, hideable: false,
       cell: (row) => (
         <span className="flex min-w-0 flex-col items-start">
           <InlineLink to={`${listPath}/${row.id}`} className="whitespace-normal text-start">{row.customer}</InlineLink>
           <span className="text-xs text-muted-foreground @max-[30rem]/data-table:hidden"><bdi>{row.domain}</bdi></span>
-          <span className="text-xs text-muted-foreground @min-[30rem]/data-table:hidden">{row.plan} · {intervals[row.interval]}</span>
+          <span className="text-xs text-muted-foreground @min-[30rem]/data-table:hidden">{row.plan} · {t(intervals[row.interval])}</span>
         </span>
       ),
     },
-    { id: "plan", header: "Plan", accessor: (row) => row.planId, sortValue: (row) => row.plan, hideBelow: "sm", filter: { options: state.plans.map(({ id, name }) => ({ value: id, label: name })) }, cell: (row) => row.plan },
-    { id: "status", header: "Status", accessor: (row) => row.status, filter: { options: filterOptions(statuses) }, cell: (row) => <StatusBadge status={row.status} /> },
-    { id: "interval", header: "Cycle", accessor: (row) => row.interval, hideBelow: "lg", filter: { options: filterOptions(intervals) }, cell: (row) => intervals[row.interval] },
-    { id: "seats", header: "Seats", accessor: (row) => row.seats, align: "end", hideBelow: "lg" },
+    { id: "plan", header: t("Plan"), accessor: (row) => row.planId, sortValue: (row) => row.plan, hideBelow: "sm", filter: { title: t("Plan"), options: state.plans.map(({ id, name }) => ({ value: id, label: name })) }, cell: (row) => row.plan },
+    { id: "status", header: t("Status"), accessor: (row) => row.status, filter: { title: t("Status"), options: filterOptions(statuses, t) }, cell: (row) => <StatusBadge status={row.status} /> },
+    { id: "interval", header: t("Cycle"), accessor: (row) => row.interval, hideBelow: "lg", filter: { title: t("Cycle"), options: filterOptions(intervals, t) }, cell: (row) => t(intervals[row.interval]) },
+    { id: "seats", header: t("Seats"), accessor: (row) => row.seats, align: "end", hideBelow: "lg" },
     {
-      id: "renewal", header: "Renews", accessor: (row) => row.status === "active" ? row.renewsAt : "",
-      hideBelow: "md", cell: (row) => <span className="text-muted-foreground">{row.status === "active" ? date(row.renewsAt) : "—"}</span>,
+      id: "renewal", header: t("Renews"), accessor: (row) => row.status === "active" ? row.renewsAt : "",
+      hideBelow: "md", cell: (row) => <bdi className="text-muted-foreground">{row.status === "active" ? date(row.renewsAt) : "—"}</bdi>,
     },
     {
-      id: "mrr", header: "MRR", accessor: subscriptionMrr, align: "end",
+      id: "mrr", header: t("MRR"), accessor: subscriptionMrr, align: "end",
       cell: (row) => <bdi className="font-medium tabular-nums">{money(subscriptionMrr(row))}</bdi>,
     },
   ]
@@ -85,15 +87,16 @@ function SubscriptionsPage() {
   const requestedSort = query.get("sort")
   const sortId = requestedSort?.replace(/^-/, "")
   const size = Number(query.get("size"))
+  const customers = new Set(rows.filter((row) => row.status === "active").map((row) => row.companyId)).size
   const metrics = [
-    ["Monthly recurring revenue", money(portfolioMrr(rows)), "From active subscriptions"],
-    ["Active subscriptions", String(active), `Across ${plural(new Set(rows.filter((row) => row.status === "active").map((row) => row.companyId)).size, "customer")}`],
-    ["Trials", String(trialing), "Currently evaluating Larkspur"],
+    [t("Monthly recurring revenue"), money(portfolioMrr(rows)), t("From active subscriptions")],
+    [t("Active subscriptions"), String(active), t(countKey(customers, "Across 1 customer", "Across {count} customers"), { count: customers })],
+    [t("Trials"), String(trialing), t("Currently evaluating Larkspur")],
   ]
 
   return (
     <div className={pageStack}>
-      <PageHeader title={t("Subscriptions")} description="Customer plans, renewals, and recurring revenue." />
+      <PageHeader title={t("Subscriptions")} description={t("Customer plans, renewals, and recurring revenue.")} />
       <Card className="gap-0 py-0!">
         <CardContent className="px-0">
           <dl className="grid grid-cols-2 sm:grid-cols-3">
@@ -113,7 +116,6 @@ function SubscriptionsPage() {
         columns={columns}
         getRowId={(row) => row.id}
         selectable={false}
-        searchPlaceholder="Search customers"
         search={query.get("q") ?? ""}
         onSearchChange={(q) => router.setQuery({ q, page: null })}
         filters={Object.fromEntries(filterKeys.map((key) => [key, query.get(key)?.split(",").filter(Boolean) ?? []]))}
@@ -127,28 +129,31 @@ function SubscriptionsPage() {
         pageSize={pageSizes.includes(size) ? size : pageSizes[0]}
         pageSizes={pageSizes}
         onPageSizeChange={(size) => router.setQuery({ size: String(size), page: null })}
-        emptyTitle="No subscriptions match"
-        emptyDescription="Try another customer name or clear the filters."
-      />
+      >
+        <DataTableToolbar searchPlaceholder={t("Search customers")} />
+        <DataTableContent emptyTitle={t("No subscriptions match")} emptyDescription={t("Try another customer name or clear the filters.")} />
+        <DataTableFooter label={t("subscriptions")} className="[&_[data-slot=pagination-roll]]:[direction:ltr]" />
+      </DataTable>
     </div>
   )
 }
 
 function SubscriptionPage({ id }: { id: string }) {
   const { state } = useStore()
-  const t = useT()
+  const t = usePeopleT()
+  const label = usePeopleLabel()
   const subscription = state.subscriptions.find((row) => row.id === id)
   if (!subscription) return <ErrorPage code="404" />
 
   const company = state.companies.find((row) => row.id === subscription.companyId)
   const plan = state.plans.find((row) => row.id === subscription.planId)
-  const customer = company?.name ?? "Unknown customer"
+  const customer = company?.name ?? t("Unknown customer")
   const subscriptionFacts = [
-    ["Billing cycle", intervals[subscription.interval]],
-    ["Seats", plan ? `${subscription.seats} of ${plan.seats}` : subscription.seats],
-    ["Started", date(subscription.startedAt)],
-    subscription.endedAt ? ["Ended", date(subscription.endedAt)] : [
-      subscription.status === "trialing" ? "Trial ends" : "Next renewal",
+    [t("Billing cycle"), t(intervals[subscription.interval])],
+    [t("Seats"), plan ? t("{seats} of {total}", { seats: subscription.seats, total: plan.seats }) : subscription.seats],
+    [t("Started"), date(subscription.startedAt)],
+    subscription.endedAt ? [t("Ended"), date(subscription.endedAt)] : [
+      subscription.status === "trialing" ? t("Trial ends") : t("Next renewal"),
       subscription.status === "active" || subscription.status === "trialing" ? date(subscription.renewsAt) : "—",
     ],
   ]
@@ -169,8 +174,8 @@ function SubscriptionPage({ id }: { id: string }) {
       <div className="grid items-start gap-[var(--fd-section)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle render={<h2 />}>Current plan</CardTitle>
-            <CardDescription>{plan?.description ?? "Plan pricing is unavailable."}</CardDescription>
+            <CardTitle render={<h2 />}>{t("Current plan")}</CardTitle>
+            <CardDescription>{plan ? <bdi>{label(plan.description)}</bdi> : t("Plan pricing is unavailable.")}</CardDescription>
           </CardHeader>
           {plan && (
             <CardContent className="flex flex-col gap-4">
@@ -178,18 +183,18 @@ function SubscriptionPage({ id }: { id: string }) {
                 <span className="text-xl font-semibold tracking-tight">{plan.name}</span>
                 <span className="text-muted-foreground">
                   <bdi className="text-xl font-semibold text-foreground tabular-nums">{money(subscription.interval === "yearly" ? plan.yearlyPrice : plan.price)}</bdi>
-                  {" "}/ {subscription.interval === "yearly" ? "year" : "month"}
+                  {" "}{subscription.interval === "yearly" ? t("/ year") : t("/ month")}
                 </span>
               </div>
               <ul className="grid gap-x-4 gap-y-2 border-t border-border pt-4 sm:grid-cols-2">
-                {plan.features.map((feature) => <li key={feature} className="flex items-center gap-2"><Check {...icon} className="shrink-0 text-[var(--chart-1)]" />{feature}</li>)}
+                {plan.features.map((feature) => <li key={feature} className="flex items-center gap-2"><Check {...icon} className="shrink-0 text-[var(--chart-1)]" /><bdi>{label(feature)}</bdi></li>)}
               </ul>
             </CardContent>
           )}
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle render={<h2 />}>Billing details</CardTitle>
+            <CardTitle render={<h2 />}>{t("Billing details")}</CardTitle>
             <CardDescription>{company ? <InlineLink to={`/crm/companies/${company.id}`}>{company.name}</InlineLink> : customer}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -201,7 +206,7 @@ function SubscriptionPage({ id }: { id: string }) {
                 </div>
               ))}
               <div className="flex justify-between gap-2 border-t border-border pt-3">
-                <dt>Monthly recurring revenue</dt>
+                <dt>{t("Monthly recurring revenue")}</dt>
                 <dd className="font-semibold tabular-nums"><bdi>{money(subscriptionMrr(subscription))}</bdi></dd>
               </div>
             </dl>
@@ -214,6 +219,7 @@ function SubscriptionPage({ id }: { id: string }) {
 
 function ChangePlanDialog({ subscription, plans, customer, totalMrr }: { subscription: Subscription; plans: Plan[]; customer: string; totalMrr: number }) {
   const { actions } = useStore()
+  const t = usePeopleT()
   const [open, setOpen] = React.useState(false)
   const [planId, setPlanId] = React.useState(subscription.planId)
   const [interval, setInterval] = React.useState(subscription.interval)
@@ -234,7 +240,7 @@ function ChangePlanDialog({ subscription, plans, customer, totalMrr }: { subscri
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button variant="primary" />}><Repeat2 {...icon} />Change plan</DialogTrigger>
+      <DialogTrigger render={<Button variant="primary" />}><Repeat2 {...icon} />{t("Change plan")}</DialogTrigger>
       <DialogBackdrop />
       <DialogContent>
         <form className="flex flex-col gap-4" onSubmit={(event) => {
@@ -244,42 +250,42 @@ function ChangePlanDialog({ subscription, plans, customer, totalMrr }: { subscri
             actions.changeSubscriptionPlan(subscription.id, plan.id, interval)
             setOpen(false)
           } catch (error) {
-            setError(error instanceof Error ? error.message : "The plan could not be changed.")
+            setError(error instanceof Error ? error.message : t("The plan could not be changed."))
           }
         }}>
           <DialogHeader>
-            <DialogTitle>Change plan</DialogTitle>
-            <DialogDescription>Update the subscription for {customer}.</DialogDescription>
+            <DialogTitle>{t("Change plan")}</DialogTitle>
+            <DialogDescription>{t("Update the subscription for {customer}.", { customer })}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <LabelledField label="Plan">
-              <Choice label="Plan" value={planId} onChange={setPlanId} options={plans.map((row) => ({ value: row.id, label: row.name }))} />
+            <LabelledField label={t("Plan")}>
+              <Choice label={t("Plan")} value={planId} onChange={setPlanId} options={plans.map((row) => ({ value: row.id, label: row.name }))} />
             </LabelledField>
-            <LabelledField label="Billing cycle">
-              <Choice label="Billing cycle" value={interval} onChange={(next) => setInterval(next === "yearly" ? "yearly" : "monthly")} options={filterOptions(intervals)} />
+            <LabelledField label={t("Billing cycle")}>
+              <Choice label={t("Billing cycle")} value={interval} onChange={(next) => setInterval(next === "yearly" ? "yearly" : "monthly")} options={filterOptions(intervals, t)} />
             </LabelledField>
           </div>
           <div className="rounded-xl border border-border bg-muted/40 px-3 py-3 text-[13px]" aria-live="polite">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <span>Workspace MRR</span>
+              <span>{t("Workspace MRR")}</span>
               <span className="inline-flex items-center gap-2 tabular-nums">
-                <bdi className="text-muted-foreground">{money(totalMrr)}</bdi>
+                <bdi dir="ltr" className="text-muted-foreground">{money(totalMrr)}</bdi>
                 <ArrowRight {...icon} className="rtl:-scale-x-100" />
-                <bdi className="font-semibold">{money(totalMrr + projected - current)}</bdi>
+                <bdi dir="ltr" className="font-semibold">{money(totalMrr + projected - current)}</bdi>
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {projected === current ? "No change in monthly recurring revenue." : `${money(Math.abs(projected - current))} ${projected > current ? "increase" : "decrease"} per month.`}
+              {projected === current ? t("No change in monthly recurring revenue.") : t(projected > current ? "{amount} increase per month." : "{amount} decrease per month.", { amount: money(Math.abs(projected - current)) })}
             </p>
           </div>
           {plan && plan.seats < subscription.seats && (
-            <p className="text-xs text-muted-foreground">Included seats will change from {subscription.seats} to {plan.seats}.</p>
+            <p className="text-xs text-muted-foreground">{t("Included seats will change from {from} to {to}.", { from: subscription.seats, to: plan.seats })}</p>
           )}
           {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
           <DialogFooter>
-            <DialogClose>Cancel</DialogClose>
+            <DialogClose>{t("Cancel")}</DialogClose>
             <Button variant="primary" type="submit" disabled={!plan || !changed} data-agent-confirm={`Changes ${customer} to ${plan?.name ?? planId}, billed ${interval}`}>
-              Save plan
+              {t("Save plan")}
             </Button>
           </DialogFooter>
         </form>
@@ -289,13 +295,14 @@ function ChangePlanDialog({ subscription, plans, customer, totalMrr }: { subscri
 }
 
 const transition = {
-  pause: { label: "Pause", description: "Recurring billing stops until this subscription is resumed." },
-  resume: { label: "Resume", description: "Recurring billing restarts at the current plan rate." },
-  cancel: { label: "Cancel", description: "The subscription ends immediately and recurring billing stops." },
+  pause: { label: "Pause", action: "Pause subscription", title: "Pause subscription?", description: "Recurring billing stops until this subscription is resumed." },
+  resume: { label: "Resume", action: "Resume subscription", title: "Resume subscription?", description: "Recurring billing restarts at the current plan rate." },
+  cancel: { label: "Cancel", action: "Cancel subscription", title: "Cancel subscription?", description: "The subscription ends immediately and recurring billing stops." },
 } as const
 
 function SubscriptionActions({ subscription, customer }: { subscription: Subscription; customer: string }) {
   const { actions } = useStore()
+  const t = usePeopleT()
   const [pending, setPending] = React.useState<keyof typeof transition | null>(null)
   const choice = pending ? transition[pending] : null
   const current = subscriptionMrr(subscription)
@@ -311,30 +318,30 @@ function SubscriptionActions({ subscription, customer }: { subscription: Subscri
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button size="icon" aria-label="Manage subscription" />}><Ellipsis {...icon} /></MenuTrigger>
+        <MenuTrigger render={<Button size="icon" aria-label={t("Manage subscription")} />}><Ellipsis {...icon} /></MenuTrigger>
         <MenuContent align="end">
-          {subscription.status === "active" && <MenuItem onClick={() => setPending("pause")}>Pause subscription</MenuItem>}
-          {subscription.status === "paused" && <MenuItem onClick={() => setPending("resume")}>Resume subscription</MenuItem>}
-          <MenuItem destructive onClick={() => setPending("cancel")}>Cancel subscription</MenuItem>
+          {subscription.status === "active" && <MenuItem onClick={() => setPending("pause")}>{t("Pause subscription")}</MenuItem>}
+          {subscription.status === "paused" && <MenuItem onClick={() => setPending("resume")}>{t("Resume subscription")}</MenuItem>}
+          <MenuItem destructive onClick={() => setPending("cancel")}>{t("Cancel subscription")}</MenuItem>
         </MenuContent>
       </Menu>
       <AlertDialog open={!!choice} onOpenChange={(open) => !open && setPending(null)}>
         <AlertDialogBackdrop />
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{choice?.label} subscription?</AlertDialogTitle>
+            <AlertDialogTitle>{choice && t(choice.title)}</AlertDialogTitle>
             <AlertDialogDescription>
-              {customer}. {choice?.description} {projected === current ? "Workspace MRR will stay the same." : `Workspace MRR will ${projected > current ? "increase" : "decrease"} by ${money(Math.abs(projected - current))}.`}
+              {customer}. {choice && t(choice.description)} {projected === current ? t("Workspace MRR will stay the same.") : t(projected > current ? "Workspace MRR will increase by {amount}." : "Workspace MRR will decrease by {amount}.", { amount: money(Math.abs(projected - current)) })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose>Go back</AlertDialogClose>
+            <AlertDialogClose>{t("Go back")}</AlertDialogClose>
             <AlertDialogClose
               variant={pending === "resume" ? "primary" : "destructive"}
               data-agent-confirm={`${choice?.label} the subscription for ${customer}`}
               onClick={submit}
             >
-              {choice?.label} subscription
+              {choice && t(choice.action)}
             </AlertDialogClose>
           </AlertDialogFooter>
         </AlertDialogContent>
