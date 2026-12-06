@@ -21,6 +21,7 @@ import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
 import { onboardingRoutes } from "./onboarding-routes"
 import { placeholder } from "./placeholder"
+import { pricingRoutes } from "./pricing-routes"
 import { profilesRoutes } from "./profiles-routes"
 import { projectsRoutes } from "./projects-routes"
 import { rolesRoutes } from "./roles-routes"
@@ -30,10 +31,6 @@ import { tasksRoutes } from "./tasks-routes"
 import { ticketsRoutes } from "./tickets-routes"
 import { usersRoutes } from "./users-routes"
 
-export const pricingRoutes: RouteDef[] = [
-  placeholder("/pricing", "Pricing"),
-  placeholder("/checkout", "Checkout", { permission: "billing:write" }),
-]
 export const wizardsRoutes: RouteDef[] = [
   ...dealWizardRoutes,
   ...onboardingRoutes,
