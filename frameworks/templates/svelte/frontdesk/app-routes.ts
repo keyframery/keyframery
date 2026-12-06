@@ -1,5 +1,5 @@
-/* Every page beyond the foundation, in React's order. Phase (a) of the port: each address answers with its
-   real title, permission and breadcrumb, and a placeholder body that later phases replace with the page. */
+/* App and standalone dashboard routes, followed by the deferred business pages. */
+import { calendarRoutes } from "./calendar-routes"
 import { placeholder, records } from "./placeholder"
 import type { RouteDef } from "./router.svelte"
 
@@ -7,7 +7,6 @@ const hiringPath = "/team/hiring"
 const jobPath = (id: string) => `${hiringPath}/${encodeURIComponent(id)}`
 const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
-const calendarCrumb = { label: "Calendar", to: "/calendar" }
 const rolesTitle = "Roles & permissions"
 
 export const mailRoutes: RouteDef[] = [
@@ -18,11 +17,6 @@ export const chatRoutes: RouteDef[] = [
   placeholder("/chat", "Chat", { permission: "chat:read" }),
   placeholder("/chat/channels/:id", "Channel", { permission: "chat:read", crumbs: () => [{ label: "Chat", to: "/chat" }, { label: "Channel" }] }),
   placeholder("/chat/dm/:id", "Direct message", { permission: "chat:read", crumbs: () => [{ label: "Chat", to: "/chat" }, { label: "Direct message" }] }),
-]
-export const calendarRoutes: RouteDef[] = [
-  placeholder("/calendar", "Calendar", { permission: "calendar:read" }),
-  placeholder("/calendar/calendars/:id", "Calendar", { permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Calendar" }] }),
-  placeholder("/calendar/:id", "Event", { permission: "calendar:read", crumbs: () => [calendarCrumb, { label: "Event" }] }),
 ]
 export const tasksRoutes: RouteDef[] = [
   placeholder("/tasks", "Tasks", { permission: "tasks:read" }),
