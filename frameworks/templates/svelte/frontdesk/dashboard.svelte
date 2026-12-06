@@ -3,9 +3,10 @@
 
   import AnalyticsDashboard from "./dashboard-analytics.svelte"
   import { analyticsReport } from "./dashboard-analytics"
-  import DashboardPending from "./dashboard-pending.svelte"
   import OverviewDashboard from "./dashboard-overview.svelte"
   import { overviewReport } from "./dashboard-overview"
+  import RevenueDashboard from "./dashboard-revenue.svelte"
+  import { revenueReport, type RevenuePeriod } from "./dashboard-revenue"
   import SalesDashboard from "./dashboard-sales.svelte"
   import { salesReport } from "./dashboard-sales"
   import type { ReportRow } from "./dashboard-widgets"
@@ -19,14 +20,12 @@
   ] as const
 
   export type DashboardView = typeof DASHBOARDS[number]["id"]
-  export type RevenuePeriod = 3 | 12 | 24
-
-  /* Each view and its CSV report. Analytics, Sales and Revenue are phase (b) of the port. */
+  /* Each view and its CSV report. */
   const VIEWS: Record<DashboardView, { component: Component<any>; report: (state: State, period: Period, months: RevenuePeriod) => ReportRow[] }> = {
     overview: { component: OverviewDashboard, report: (state, period) => overviewReport(state, period) },
     analytics: { component: AnalyticsDashboard, report: analyticsReport },
     sales: { component: SalesDashboard, report: salesReport },
-    revenue: { component: DashboardPending, report: () => [] },
+    revenue: { component: RevenueDashboard, report: (state, _period, months) => revenueReport(state, months) },
   }
 
   const DAYS = [7, 30, 90] as const
