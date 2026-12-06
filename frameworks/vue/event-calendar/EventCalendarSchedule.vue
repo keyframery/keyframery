@@ -20,7 +20,7 @@ const style = computed<CSSProperties>(() => ({
   "--ec-step": `calc(var(--event-calendar-hour-height,${props.state.options.density === "compact" ? 48 : 60}px) * ${props.model.snapMinutes / 60})`,
   "--ec-band-top": month.value ? "2rem" : "0.25rem",
   /* Room for every visible lane and the "+N more" under it. */
-  "--ec-month-lanes": Math.max(2, props.state.options.eventLimit ?? 3),
+  "--ec-month-lanes": Math.max(2, props.state.options.monthEventLimit ?? props.state.options.eventLimit ?? 3),
   "--ec-all-day-height": `${Math.max(34, 8 + props.model.laneCount * 22)}px`,
 }))
 const body = computed(() => props.model.rows.slice(props.model.timed ? 1 : 0))
