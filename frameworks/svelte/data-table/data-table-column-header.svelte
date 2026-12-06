@@ -1,5 +1,6 @@
 <script module lang="ts">
   import type { SvelteHTMLElements } from "svelte/elements"
+  import type { DataTableColumnLabels } from "./types"
 
   type OwnProps = {
     id: string
@@ -8,6 +9,7 @@
     sortable: boolean
     hideable: boolean
     align?: "start" | "center" | "end"
+    labels?: DataTableColumnLabels
   }
 
   export type DataTableColumnHeaderProps = Omit<SvelteHTMLElements["span"] & { [attribute: `data-${string}`]: unknown }, keyof OwnProps> & OwnProps
@@ -21,7 +23,7 @@
   import { cn } from "$lib/utils"
   import Icon from "./icon.svelte"
   import { useDataTable } from "./parts"
-  let { id, label, sort, sortable, hideable, align }: DataTableColumnHeaderProps = $props()
+  let { id, label, sort, sortable, hideable, align, labels }: DataTableColumnHeaderProps = $props()
   const api = useDataTable()
   const SortIcon = $derived(sort === "ascending" ? "ArrowUp" : sort === "descending" ? "ArrowDown" : "ChevronsUpDown")
   const iconClass = $derived(cn("size-3.5 transition-[opacity,rotate] duration-[calc(420ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none", sort === "none" && "opacity-45"))
@@ -36,7 +38,7 @@
   <span class="px-0.5">{label}</span>
 {:else}
   <Menu {onAction}>
-    <MenuTrigger data-data-table-sort={id} aria-label={`${label}, ${sort === 'none' ? 'not sorted' : `sorted ${sort}`}. Sort or hide`} class="-mx-1.5 h-7 gap-1 bg-none px-1.5 text-[12px] font-medium text-[color:inherit] shadow-none dark:bg-none dark:shadow-none data-open:bg-accent">
+    <MenuTrigger data-data-table-sort={id} aria-label={labels?.trigger?.(label, sort) ?? `${label}, ${sort === 'none' ? 'not sorted' : `sorted ${sort}`}. Sort or hide`} class="-mx-1.5 h-7 gap-1 bg-none px-1.5 text-[12px] font-medium text-[color:inherit] shadow-none dark:bg-none dark:shadow-none data-open:bg-accent">
       {#snippet render({ props, state, children })}
         <Button {...props} variant="ghost" size="sm">{@render children?.(state)}</Button>
       {/snippet}
@@ -49,13 +51,13 @@
           <MenuItemIcon>
             <Icon name="ArrowUp" />
           </MenuItemIcon>
-           Asc{" "}
+          {labels?.ascending ?? "Asc"}
         </MenuItem>
         <MenuItem value="desc" data-value="desc">
           <MenuItemIcon>
             <Icon name="ArrowDown" />
           </MenuItemIcon>
-           Desc{" "}
+          {labels?.descending ?? "Desc"}
         </MenuItem>
       {/if}
       {#if sortable && hideable}
@@ -66,7 +68,7 @@
           <MenuItemIcon>
             <Icon name="EyeOff" />
           </MenuItemIcon>
-           Hide{" "}
+          {labels?.hide ?? "Hide"}
         </MenuItem>
       {/if}
     </MenuContent>

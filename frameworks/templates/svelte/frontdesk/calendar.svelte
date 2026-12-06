@@ -6,6 +6,7 @@
   import { civilAt } from "$lib/components/keyframery/core/event-calendar-date-core"
   import { EventCalendar, type CalendarChange, type CalendarEvent, type View } from "$lib/components/keyframery/event-calendar"
 
+  import CalendarContent from "./calendar-content.svelte"
   import { asCalendarEvent, calendarZone, isolateCalendarText, useCalendarCopy } from "./calendar-copy"
   import { iso, NOW, type Calendar, type CalendarEvent as EventRecord } from "./data"
   import { ErrorPage } from "./errors"
@@ -143,6 +144,7 @@
           {@html eventStyles}
           {#key `${calendarId ?? "all"}/${anchor}/${view}`}
             <EventCalendar
+              label={copy("Event calendar")}
               {events} calendars={calendarChoices} onEventsChange={saveEvent}
               {visibleCalendarIds} onVisibleCalendarIdsChange={(next) => calendarFilter = next}
               defaultDate={anchor} defaultView={view} initialNow={iso(NOW)} availableViews={views} fixedWeeks={false}
@@ -151,7 +153,9 @@
               density={workspace.appearance.density} editable={can(workspace, "calendar:write") && calendars.length > 0}
               getEventId={() => `event-${crypto.randomUUID()}`}
               class="rounded-lg [--event-calendar-accent:var(--fd-swatch,var(--primary))] [--event-calendar-surface:var(--card)] dark:[--event-calendar-accent:var(--fd-accent,var(--primary))]"
-            />
+            >
+              <CalendarContent {events} />
+            </EventCalendar>
           {/key}
         </CardContent>
       </Card>
@@ -213,12 +217,6 @@
 
 <style>
   :global {
-    /* Frontdesk's event record does not store the category or the URL. */
-    body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
-      :is(div:has(> [aria-label="Category"]), label:has(> input[name="url"])) { display: none }
-    body:has([data-fd-schedule]) [data-slot="event-calendar-editor"]
-      div:has(> [aria-label="Calendar"]) { grid-column: 1 / -1 }
-
     [data-fd-schedule] [data-view="month"] {
       [data-slot="event-calendar-cell"]:has(> [aria-current="date"]) {
         background: color-mix(in oklab, var(--ec-accent) 8%, var(--card));
