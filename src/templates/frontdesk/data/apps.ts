@@ -215,13 +215,29 @@ const taskTitles = [
   "Check appointment reminder wording", "Send the rollout summary", "Tag the import template",
   "Test split-shift calendar sync", "Collect front desk feedback", "Verify mobile booking labels",
   "Prepare release notes", "Review workspace permissions", "Check trial account activity",
-  "Create the remaining invoice drafts", "Verify the sample intake form",
+  "Create the remaining invoice drafts", "Verify the sample intake form", "Map provider schedules for the pilot",
+  "Book the go-live check-in", "Draft the welcome email for staff", "Import last quarter’s appointment history",
+  "Set default reminder times", "Record the booking walkthrough", "Audit no-show rules",
+  "Confirm room resources", "Write the waitlist help article", "Fix duplicate patient alerts",
+  "Rename the intake questions", "Add the consent checkbox", "Test the intake form on tablets",
+  "Shorten the insurance step", "Translate intake labels into Spanish", "Review intake accessibility notes",
+  "Measure form completion time", "Publish the new intake flow", "Reproduce the sync delay report",
+  "Add retry logging to calendar sync", "Check the daylight saving shift", "Compare sync results across time zones",
+  "Document the reconnect steps", "Alert on failed sync jobs", "Close the oldest sync tickets",
+  "Freeze the December scope", "Run the regression checklist", "Approve the release banner copy",
+  "Schedule the release announcement", "Brief support on the release", "Update the changelog page",
+  "List the locations for each network", "Agree the shared booking rules", "Set up network-level reporting",
+  "Pause the network invite emails", "Confirm the regional admin contacts", "Plan the network training sessions",
+  "Collect location opening hours", "Archive outdated help articles", "Rewrite the cancellation policy guide",
+  "Add screenshots to the reminders guide", "Review search terms with no results", "Tag articles by clinic role",
+  "Retire the legacy FAQ page", "Ask support for top questions", "Check links in the setup guide",
+  "Publish the refreshed help center", "Share the help center update",
 ]
 export const tasks: Task[] = Array.from({ length: 62 }, (_, i) => {
   const board = boards[i < 7 ? 0 : i % boards.length]
   const status = i === 0 ? "in-progress" : board.projectId === projects[5].id ? "done" : boardColumns[i % boardColumns.length].id
   return {
-    id: recordId("task", i), title: taskTitles[i % taskTitles.length], description: i === 0 ? "Check the clinic-facing copy and confirm the existing calendar screenshots match the current workflow." : "Review with the project lead before sharing the update.",
+    id: recordId("task", i), title: taskTitles[i], description: i === 0 ? "Check the clinic-facing copy and confirm the existing calendar screenshots match the current workflow." : "Review with the project lead before sharing the update.",
     boardId: board.id, projectId: board.projectId, companyId: i % 3 === 0 ? recordId("company", i % 23) : undefined,
     contactId: i % 3 === 0 ? contacts[i % 23 * 2].id : undefined, status, position: i * 100,
     priority: (["normal", "high", "normal", "low", "urgent"] as const)[i % 5],

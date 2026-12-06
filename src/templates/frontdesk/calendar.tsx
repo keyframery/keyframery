@@ -95,7 +95,7 @@ function CalendarPage({ calendarId, query }: { calendarId?: string; query: URLSe
   const removed = React.useRef<EventRecord>(undefined)
   const calendarChoices = calendars.map(({ id, name, color }) => ({ id, label: name, color }))
   const upcoming = events.filter((item) => Date.parse(item.end) > NOW)
-    .sort((left, right) => left.start.localeCompare(right.start)).slice(0, 3)
+    .sort((left, right) => Date.parse(left.start) - Date.parse(right.start)).slice(0, 3)
   const when = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: zone })
   const time = new Intl.DateTimeFormat(language, { timeStyle: "short", timeZone: zone })
   const allDayDate = new Intl.DateTimeFormat(language, { month: "short", day: "numeric", timeZone: "UTC" })

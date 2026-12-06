@@ -21,7 +21,7 @@ import { ErrorPage } from "./errors"
 import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
-import { can, useStore } from "./store"
+import { can, me, useStore } from "./store"
 import { TaskSheet } from "./tasks-sheet"
 import { useStageTitle, useTaskText } from "./tasks-strings"
 
@@ -228,7 +228,8 @@ function TodoPage({ detail, origin }: { detail?: Task; origin?: string }) {
   const sortField = query.get("sort") ?? "due"
   const sort = { id: sortField.replace(/^-/, ""), direction: sortField.startsWith("-") ? "descending" as const : "ascending" as const }
   const mine = query.get("assignee") === "me"
-  const rows = mine ? state.tasks.filter((task) => task.assigneeIds.includes(state.session?.memberId ?? "")) : state.tasks
+  const member = me(state)
+  const rows = mine ? state.tasks.filter((task) => !!member && task.assigneeIds.includes(member.id)) : state.tasks
   const board = detail ? state.boards.find((item) => item.id === detail.boardId) : state.boards[0]
 
   const columns: DataTableColumnDef<Task>[] = [

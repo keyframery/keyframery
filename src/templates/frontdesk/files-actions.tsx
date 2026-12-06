@@ -17,7 +17,7 @@ import { useFileSize, useFilesText } from "./files-strings"
 import { useT } from "./i18n"
 import { Choice, icon, LabelledField, PersonAvatar } from "./kit"
 import { RemovalDialog } from "./settings-kit"
-import { me, useStore } from "./store"
+import { FILE_SIZE_LIMIT, localUrl, me, useStore } from "./store"
 
 export type FileOperation = "rename" | "move" | "share" | "delete"
 
@@ -79,8 +79,6 @@ export function NewFolderDialog({ parent, onClose }: { parent?: Folder; onClose:
   )
 }
 
-const maxFileSize = 25_000_000
-
 export function UploadDialog({ folder, available, onClose }: { folder?: Folder; available: number; onClose: () => void }) {
   const { actions } = useStore()
   const t = useT()
@@ -89,33 +87,25 @@ export function UploadDialog({ folder, available, onClose }: { folder?: Folder; 
   const [files, setFiles] = React.useState<File[]>([])
   const [error, setError] = React.useState("")
   const [progress, setProgress] = React.useState<number | null>(null)
-  const reader = React.useRef<FileReader | null>(null)
-  React.useEffect(() => () => {
-    if (reader.current?.readyState === FileReader.LOADING) reader.current.abort()
-  }, [])
+  const open = React.useRef(true)
+  React.useEffect(() => () => { open.current = false }, [])
 
   const totalBytes = files.reduce((total, file) => total + file.size, 0)
   const tooLarge = totalBytes > Math.max(available, 0)
   const pending = progress !== null
+  /* One store write per file. The bytes stay in the browser as an object URL; a real backend would
+     stream each file here and report its own progress. */
   const upload = async () => {
-    if (reader.current || tooLarge) return
+    if (pending || tooLarge) return
     setError("")
     setProgress(0)
     let uploaded = 0
-    const stream = new FileReader()
-    reader.current = stream
     try {
       for (const file of files) {
-        const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
-          stream.onprogress = ({ loaded }) => setProgress(totalBytes ? (uploaded + loaded) / totalBytes * 100 : 0)
-          stream.onload = () => resolve(stream.result as ArrayBuffer)
-          stream.onerror = () => reject(stream.error)
-          stream.onabort = () => reject(new DOMException("Reading cancelled", "AbortError"))
-          stream.readAsArrayBuffer(file)
-        })
-        const url = URL.createObjectURL(new Blob([buffer], { type: file.type }))
+        if (!open.current) return
+        const url = URL.createObjectURL(file)
         try {
-          actions.uploadFile({ name: file.name, type: file.type, size: file.size, folderId: folder?.id, projectId: folder?.projectId, url })
+          actions.uploadFile({ name: file.name, type: file.type, size: file.size, folderId: folder?.id, url })
         } catch (error) {
           URL.revokeObjectURL(url)
           throw error
@@ -123,20 +113,21 @@ export function UploadDialog({ folder, available, onClose }: { folder?: Folder; 
         uploaded += file.size
         setFiles((current) => current.filter((candidate) => candidate !== file))
         setProgress(totalBytes ? uploaded / totalBytes * 100 : 100)
+        await new Promise((resolve) => requestAnimationFrame(resolve))
       }
       onClose()
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return
-      setError(error instanceof Error && !(error instanceof DOMException) ? error.message : f("Could not read the file. Try again."))
+      if (!open.current) return
+      const message = error instanceof Error ? error.message : ""
+      setError(message === "There is not enough workspace storage for this upload." ? f(message) : message || f("Could not read the file. Try again."))
     } finally {
-      reader.current = null
-      setProgress(null)
+      if (open.current) setProgress(null)
     }
   }
 
   return (
     <FileForm title={f("Upload files")} description={folder?.name ?? f("Workspace files")} verb={f("Upload")} disabled={!files.length || tooLarge} pending={pending} onClose={onClose} onSave={() => void upload()}>
-      <FileInput multiple name="workspace-files" maxSize={maxFileSize} value={files} disabled={pending}
+      <FileInput multiple name="workspace-files" maxSize={FILE_SIZE_LIMIT} value={files} disabled={pending}
         onValueChange={(next) => { setFiles(next); setError("") }}
         onReject={() => setError(f("Some files could not be added. Choose files up to 25 MB each."))}>
         <FileInputDropzone>
@@ -258,12 +249,11 @@ function ShareDialog({ file, onClose }: { file: WorkspaceFile; onClose: () => vo
 
 const raster = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif", "image/bmp"])
 const text = new Set(["text/plain", "text/csv", "text/markdown", "application/json"])
-const availableUrl = (file: WorkspaceFile) => file.url && /^(blob:|data:)/.test(file.url) ? file.url : undefined
 
 export function FilePreview({ file }: { file: WorkspaceFile }) {
   const f = useFilesText()
   const t = useT()
-  const url = availableUrl(file)
+  const url = localUrl(file.url)
   const [preview, setPreview] = React.useState<string | null>()
   const [failed, setFailed] = React.useState(false)
   const isText = text.has(file.type)

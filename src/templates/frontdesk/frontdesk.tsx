@@ -47,8 +47,10 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   const { state, actions } = useStore()
   const router = useRouter()
   const { language, dir } = state.appearance
+  const queryLanguage = router.query.get("lang")
+  const visitLanguage = (queryLanguage === "en" || queryLanguage === "es" || queryLanguage === "ar") && frontdeskPageTitle(router.path) ? queryLanguage : null
   useApplyAppearance(state.appearance)
-  useRememberAppearance()
+  useRememberAppearance(visitLanguage)
   const route = router.match?.route
   const ctx = { params: router.match?.params ?? {}, query: router.query }
   const bare = route?.layout === "bare"
@@ -56,15 +58,7 @@ function App({ askEndpoint }: { askEndpoint: string | null }) {
   const signedOut = needsAuth && !me(state)
   const locked = needsAuth && state.session?.locked
   const denied = route?.permission && !can(state, route.permission)
-  const preferredLanguage = router.query.get("lang")
   const seoTitle = frontdeskPageTitle(router.path, language)
-
-  const hasSeo = !!seoTitle
-  React.useEffect(() => {
-    if (hasSeo && (preferredLanguage === "en" || preferredLanguage === "es" || preferredLanguage === "ar")) {
-      actions.setAppearance({ language: preferredLanguage })
-    }
-  }, [actions, preferredLanguage, hasSeo])
 
   const title = translate(language, signedOut ? "Signed out" : locked ? "Lock screen" : denied ? "Error 403" : route ? titleOf(route, ctx) : "Page not found")
   const crumbs = (route?.crumbs?.(ctx) ?? [{ label: title }]).map((crumb) => ({ ...crumb, label: translate(language, crumb.label) }))

@@ -18,11 +18,10 @@ import { useFileSize, useFilesText, type FilesMessage } from "./files-strings"
 import { useLanguage, useT } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
-import { can, useStore } from "./store"
+import { can, STORAGE_QUOTA, storageUsed, storedItems, useStore } from "./store"
 
 const folderPath = (id: string) => `/files/folders/${encodeURIComponent(id)}`
 const filePath = (id: string) => `/files/${encodeURIComponent(id)}`
-const storageQuota = 1_000_000_000
 
 function mimeInfo(type: string) {
   if (type.startsWith("image/")) return { Glyph: ImageIcon, label: "Image", color: "var(--chart-4)" } as const
@@ -43,11 +42,11 @@ function useFileDate() {
   return (value: string) => format.format(new Date(value))
 }
 
-function StorageBreakdown({ files }: { files: WorkspaceFile[] }) {
+function StorageBreakdown({ items }: { items: { type: string; size: number }[] }) {
   const f = useFilesText()
   const formatFileSize = useFileSize()
   const groups = new Map<string, { label: FilesMessage; color: string; size: number; count: number }>()
-  for (const file of files) {
+  for (const file of items) {
     const { label, color } = mimeInfo(file.type)
     const group = groups.get(label) ?? { label, color, size: 0, count: 0 }
     group.size += file.size
@@ -102,7 +101,7 @@ function FileBrowser({ folderId }: { folderId?: string }) {
     ...files.map((item) => ({ kind: "file" as const, item })),
   ]
   const selectedFile = selected && state.files.find(({ id }) => id === selected.id)
-  const used = state.files.reduce((total, file) => total + file.size, 0)
+  const used = storageUsed(state)
   const formatUsage = (amount: number) => formatFileSize(amount)
   const withView = (path: string) => display === "grid" ? `${path}?view=grid` : path
   const rowPath = (row: FileRow) => withView(row.kind === "folder" ? folderPath(row.item.id) : filePath(row.item.id))
@@ -158,20 +157,20 @@ function FileBrowser({ folderId }: { folderId?: string }) {
         </div>
         <Card render={<aside />} className="gap-3 max-lg:row-start-1">
           <CardContent>
-            <Progress value={Math.min(used, storageQuota)} max={storageQuota} className="[--progress-fill:var(--chart-1)]">
+            <Progress value={Math.min(used, STORAGE_QUOTA)} max={STORAGE_QUOTA} className="[--progress-fill:var(--chart-1)]">
               <ProgressLabel>{f("Storage")}</ProgressLabel>
-              <ProgressValue><bdi>{Math.floor(used / storageQuota * 100)}%</bdi></ProgressValue>
+              <ProgressValue><bdi>{Math.floor(used / STORAGE_QUOTA * 100)}%</bdi></ProgressValue>
               <ProgressTrack><ProgressIndicator /></ProgressTrack>
             </Progress>
             <p className="mt-2.5 text-xs text-muted-foreground">{f("{used} of {total} used").split(/(\{used\}|\{total\})/).map((part, index) =>
-              part === "{used}" || part === "{total}" ? <bdi key={index}>{formatUsage(part === "{used}" ? used : storageQuota)}</bdi> : part
+              part === "{used}" || part === "{total}" ? <bdi key={index}>{formatUsage(part === "{used}" ? used : STORAGE_QUOTA)}</bdi> : part
             )}</p>
-            <StorageBreakdown files={state.files} />
+            <StorageBreakdown items={storedItems(state)} />
           </CardContent>
         </Card>
       </div>
       {writable && dialog === "folder" && <NewFolderDialog parent={folder} onClose={() => setDialog(null)} />}
-      {writable && dialog === "upload" && <UploadDialog folder={folder} available={storageQuota - used} onClose={() => setDialog(null)} />}
+      {writable && dialog === "upload" && <UploadDialog folder={folder} available={STORAGE_QUOTA - used} onClose={() => setDialog(null)} />}
       {writable && selected && selectedFile && <FileDialogs key={selectedFile.id} file={selectedFile} operation={selected.operation} onClose={() => setSelected(null)} />}
     </div>
   )

@@ -22,7 +22,7 @@ import type { Attachment, Board, Task, TaskStatus } from "./data"
 import { useFileSize } from "./files-strings"
 import { useLanguage, useT } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PersonAvatar } from "./kit"
-import { can, toaster, useStore } from "./store"
+import { ATTACHMENT_SIZE_LIMIT, ATTACHMENTS_PER_TASK, can, localUrl, toaster, useStore } from "./store"
 import { useStageTitle, useTaskText } from "./tasks-strings"
 
 const priorityOptions = [
@@ -249,7 +249,7 @@ function TaskAttachments({ task, writable }: { task: Task; writable: boolean }) 
   const [removing, setRemoving] = React.useState<Attachment | null>(null)
   const [files, setFiles] = React.useState<File[]>([])
   const [uploadError, setUploadError] = React.useState<string | null>(null)
-  const slots = Math.max(0, 12 - task.attachments.length)
+  const slots = Math.max(0, ATTACHMENTS_PER_TASK - task.attachments.length)
   const attach = () => {
     if (!files.length || files.length > slots) return
     const additions = files.map((file) => ({ id: crypto.randomUUID(), name: file.name, type: file.type, size: file.size, url: URL.createObjectURL(file) }))
@@ -274,13 +274,13 @@ function TaskAttachments({ task, writable }: { task: Task; writable: boolean }) 
                 <p className="truncate font-medium" dir="auto" title={attachment.name}>{attachment.name}</p>}
               <p className="text-xs text-muted-foreground">{formatFileSize(attachment.size)}</p>
             </div>
-            {attachment.url && <Button variant="ghost" size="icon-sm" aria-label={taskText("Download {name}", { name: attachment.name })} render={<a href={attachment.url} download={attachment.name} />}><Download {...icon} /></Button>}
+            {localUrl(attachment.url) && <Button variant="ghost" size="icon-sm" aria-label={taskText("Download {name}", { name: attachment.name })} render={<a href={localUrl(attachment.url)} download={attachment.name} />}><Download {...icon} /></Button>}
             {writable && <Button variant="ghost" size="icon-sm" aria-label={taskText("Remove {name}", { name: attachment.name })} onClick={() => setRemoving(attachment)}><X {...icon} /></Button>}
           </li>
         ))}
       </ul> : <p className="text-muted-foreground">{taskText("No attachments yet")}</p>}
       {writable && slots > 0 && (
-        <FileInput multiple value={files} maxSize={10_000_000} maxFiles={slots}
+        <FileInput multiple value={files} maxSize={ATTACHMENT_SIZE_LIMIT} maxFiles={slots}
           onValueChange={(value) => { setFiles(value); setUploadError(null) }}
           onReject={() => setUploadError(taskText("Use files under 10 MB and attach up to 12 files per task."))}>
           <FileInputDropzone className="gap-2 px-3 py-4">
@@ -306,7 +306,7 @@ function TaskAttachments({ task, writable }: { task: Task; writable: boolean }) 
             <AlertDialogClose render={<Button variant="default" />}>{taskText("Cancel")}</AlertDialogClose>
             <Button variant="destructive" data-agent-confirm="Remove this attachment from the task" onClick={() => {
               if (!removing) return
-              actions.updateTask(task.id, { attachments: task.attachments.filter((attachment) => attachment.id !== removing.id) })
+              actions.removeTaskAttachment(task.id, removing.id)
               setRemoving(null)
             }}>{taskText("Remove attachment")}</Button>
           </AlertDialogFooter>
