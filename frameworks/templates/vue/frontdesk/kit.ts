@@ -1,6 +1,7 @@
 /* Shared page headers, fields, links and downloads. */
 
 export { default as Choice } from "./kit/Choice.vue"
+export { default as FrontdeskDatePicker } from "./kit/FrontdeskDatePicker.vue"
 export { default as InlineLink } from "./kit/InlineLink.vue"
 export { default as LabelledField } from "./kit/LabelledField.vue"
 export { default as PageHeader } from "./kit/PageHeader.vue"

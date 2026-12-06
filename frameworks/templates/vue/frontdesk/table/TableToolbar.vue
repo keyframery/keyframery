@@ -9,7 +9,7 @@ import { useT } from "../i18n"
 import { icon } from "../kit"
 
 defineOptions({ inheritAttrs: false })
-defineProps<{ searchPlaceholder?: string }>()
+withDefaults(defineProps<{ searchPlaceholder?: string; showView?: boolean }>(), { showView: true })
 const t = useT()
 const api = useDataTable()
 const toggle = (id: string, checked: boolean) => (checked ? api.showColumn(id, new Event("change")) : api.hideColumn(id, new Event("change")))
@@ -22,7 +22,7 @@ const toggle = (id: string, checked: boolean) => (checked ? api.showColumn(id, n
     <DataTableReset>{{ t("Reset") }}</DataTableReset>
     <div class="ms-auto flex items-center gap-2">
       <slot />
-      <parts.View v-slot="{ state }">
+      <parts.View v-if="showView" v-slot="{ state }">
         <Menu>
           <MenuTrigger data-data-table-view="" class="h-[var(--data-table-control,2rem)] @max-[30rem]/data-table:px-2">
             <Settings2 v-bind="icon" />
