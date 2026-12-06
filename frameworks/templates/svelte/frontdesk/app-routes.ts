@@ -13,6 +13,7 @@ import { dealWizardRoutes } from "./deal-wizard-routes"
 import { faqRoutes } from "./faq-routes"
 import { filesRoutes } from "./files-routes"
 import { helpCenterRoutes } from "./help-center-routes"
+import { hiringRoutes } from "./hiring-routes"
 import { invoicesRoutes } from "./invoices-routes"
 import { mailRoutes } from "./mail-routes"
 import { notesRoutes } from "./notes-routes"
@@ -25,18 +26,9 @@ import { tasksRoutes } from "./tasks-routes"
 import { ticketsRoutes } from "./tickets-routes"
 import { usersRoutes } from "./users-routes"
 
-const hiringPath = "/team/hiring"
-const jobPath = (id: string) => `${hiringPath}/${encodeURIComponent(id)}`
 const blogPath = "/team/blog"
 const postPath = (id: string) => `${blogPath}/${encodeURIComponent(id)}`
 
-export const hiringRoutes: RouteDef[] = [
-  placeholder(hiringPath, "Hiring", { permission: "hiring:read" }),
-  placeholder(`${hiringPath}/new`, "Create job", { permission: "hiring:write", crumbs: () => [{ label: "Hiring", to: hiringPath }, { label: "Create job" }] }),
-  placeholder(`${hiringPath}/candidates/:id`, "Candidate", { permission: "hiring:read", crumbs: () => [{ label: "Hiring", to: `${hiringPath}?view=pipeline` }, { label: "Candidate" }] }),
-  placeholder(`${hiringPath}/:id/edit`, "Edit job", { permission: "hiring:write", crumbs: ({ params }) => [{ label: "Hiring", to: hiringPath }, { label: "Job", to: jobPath(params.id) }, { label: "Edit job" }] }),
-  placeholder(`${hiringPath}/:id`, "Job", { permission: "hiring:read", crumbs: () => [{ label: "Hiring", to: hiringPath }, { label: "Job" }] }),
-]
 export const blogRoutes: RouteDef[] = [
   placeholder(blogPath, "Blog", { permission: "blog:read" }),
   placeholder(`${blogPath}/new`, "Create post", { permission: "blog:write", crumbs: () => [{ label: "Blog", to: blogPath }, { label: "Create post" }] }),
