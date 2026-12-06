@@ -38,11 +38,14 @@ const subjects = [
   "Shared clinic room is double-booked", "Export appointment history", "Change appointment status from mobile",
   "Bookings past the closing time", "Move a care team to a new timezone", "Select a default visit length",
 ]
+/* Days between one ticket and the next, uneven like a real queue: quiet days, busy days, a few at once. */
+const ticketGaps = [0, 1, 2, 1, 0, 3, 1, 2, 1, 1, 0, 2, 3, 1, 2, 0, 1, 2, 1, 3, 1, 0, 2, 2, 1, 1, 3, 0, 2, 1, 2, 1, 1, 2, 0, 3]
+const ticketDay = (i: number) => -ticketGaps.slice(0, i + 1).reduce((sum, gap) => sum + gap, 0)
 export const tickets: Ticket[] = Array.from({ length: 36 }, (_, i) => {
   const company = companies[i % 24]
   const contact = contacts[(i % 24) * 2]
   const status = (["open", "pending", "resolved", "closed", "open", "resolved", "closed", "pending", "resolved"] as const)[i % 9]
-  const day = i === 4 ? 0 : -Math.floor(i * 1.5)
+  const day = i === 4 ? 0 : ticketDay(i)
   const createdAt = i === 4 ? onDay(day, 13, 47) : onDay(day, 7, i * 9 % 60)
   const assigneeId = i % 7 === 6 ? undefined : memberId([3, 7, 11, 16][i % 4])
   const responded = i === 0 || status !== "open" || i % 3 === 0

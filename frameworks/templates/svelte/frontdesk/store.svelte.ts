@@ -26,8 +26,8 @@ const storeKey = Symbol("frontdesk-store")
 
 export function provideStore(): Store {
   // Writes replace state immutably. A raw signal keeps the seed objects as they are.
-  let state = $state.raw(initialState())
-  let latest: StoreCheckpoint = { state, edits: 0 }
+  let latest: StoreCheckpoint = { state: initialState(), edits: 0 }
+  let state = $state.raw(latest.state)
   const listeners = new Set<(write: StoreWrite) => void>()
   const get = () => latest.state
   const apply: Apply = (action, update, permission) => {
