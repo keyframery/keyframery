@@ -16,6 +16,7 @@ import type {
   NotificationChannel, NotificationEvent, PaymentMethod, Permission, RoleId, Subscription, TaskStatus,
   Ticket, WorkspaceFile, WorkspaceSettings,
 } from "./data"
+import { ticketNow } from "./ticket-metrics"
 
 export type Theme = "light" | "dark" | "system"
 export type SidebarStyle = "inset" | "floating" | "plain"
@@ -458,15 +459,23 @@ function useActions(apply: Apply, get: () => State) {
       assignTicket(id: string, assigneeId?: string) {
         return ticket.save("assign", id, (row, state) => {
           if (assigneeId) requireRow(state.team, assigneeId, "Assignee")
-          return { ...row, assigneeId, updatedAt: nowIso() }
+          return { ...row, assigneeId, updatedAt: seed.iso(ticketNow()) }
         }, assigneeId ? "Ticket assigned" : "Ticket unassigned")
       },
       setTicketStatus(id: string, status: Ticket["status"]) {
-        return ticket.save("status", id, (row) => ({ ...row, status, updatedAt: nowIso(), resolvedAt: status === "closed" || status === "resolved" ? row.resolvedAt ?? nowIso() : undefined }), "Ticket status updated")
+        return ticket.save("status", id, (row) => {
+          const at = seed.iso(ticketNow())
+          return { ...row, status, updatedAt: at, resolvedAt: status === "closed" || status === "resolved" ? row.resolvedAt ?? at : undefined }
+        }, "Ticket status updated")
       },
-      replyToTicket(id: string, body: string, options: { internal?: boolean; attachments?: Attachment[] } = {}) {
-        const message = { ...appendComment(body), internal: options.internal ?? false, attachments: options.attachments ?? [] }
-        return ticket.save("reply", id, (row) => ({ ...row, messages: [...row.messages, message], updatedAt: message.at, firstResponseAt: row.firstResponseAt ?? (message.internal ? undefined : message.at) }), message.internal ? "Internal note added" : "Reply sent")
+      /** Replies or adds an internal note. A macro passes `status` to move the ticket in the same write. */
+      replyToTicket(id: string, body: string, options: { internal?: boolean; attachments?: Attachment[]; status?: Ticket["status"] } = {}) {
+        const message = { ...appendComment(body), at: seed.iso(ticketNow()), internal: options.internal ?? false, attachments: options.attachments ?? [] }
+        const status = options.status
+        return ticket.save("reply", id, (row) => ({
+          ...row, messages: [...row.messages, message], updatedAt: message.at, firstResponseAt: row.firstResponseAt ?? (message.internal ? undefined : message.at),
+          ...(status && status !== row.status ? { status, resolvedAt: status === "closed" || status === "resolved" ? row.resolvedAt ?? message.at : undefined } : {}),
+        }), message.internal ? "Internal note added" : "Reply sent")
       },
       mergeTickets(fromId: string, intoId: string) {
         apply({ type: "ticket/merge", id: fromId, collection: "tickets" }, (state) => {
@@ -474,7 +483,7 @@ function useActions(apply: Apply, get: () => State) {
           const from = requireRow(state.tickets, fromId, "Source ticket")
           const into = requireRow(state.tickets, intoId, "Destination ticket")
           if (from.mergedIntoId || into.mergedIntoId) throw new Error("Choose tickets that haven’t already been merged.")
-          const at = nowIso()
+          const at = seed.iso(ticketNow())
           return { ...state, tickets: state.tickets.map((row) => {
             if (row.id === fromId) return { ...row, status: "closed", mergedIntoId: intoId, resolvedAt: at, updatedAt: at }
             if (row.id === intoId) return { ...row, updatedAt: at, messages: [...into.messages, ...from.messages].sort((a, b) => a.at.localeCompare(b.at)) }
