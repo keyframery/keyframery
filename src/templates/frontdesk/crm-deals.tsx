@@ -16,7 +16,8 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { DealDetail } from "./crm-deal-detail"
 import { DealStageBadge, DealStageMenuItems, useDealStageMove } from "./crm-deal-stage"
 import type { Company, Deal, DealStage, Member } from "./data"
-import { date, day, money, plural } from "./format"
+import { counted, fill } from "./crm-strings"
+import { date, day, money, moneyWhole } from "./format"
 import { useT } from "./i18n"
 import { Choice, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter, type RouteDef } from "./router"
@@ -52,12 +53,14 @@ function DealsPage() {
 
   const openStages = new Set(state.dealStages.filter((stage) => stage.kind === "open").map((stage) => stage.id))
   const open = deals.filter((deal) => openStages.has(deal.stageId))
+  // A left-to-right isolate keeps "$470,252" in order inside Arabic text.
+  const pipelineValue = `\u2066${moneyWhole(open.reduce((sum, deal) => sum + deal.value, 0))}\u2069`
 
   return (
     <div className={pageStack}>
       <PageHeader
         title={t("Deals")}
-        description={<>{plural(open.length, "open deal")} · <span className="tabular-nums">{money(open.reduce((sum, deal) => sum + deal.value, 0))}</span> in pipeline</>}
+        description={<bdi>{fill(t("{deals} · {amount} in pipeline"), { deals: counted(t, open.length, "{count} open deal", "{count} open deals"), amount: pipelineValue })}</bdi>}
         actions={router.canOpen("/wizards/deal") &&
           <Button variant="primary" render={<a {...linkProps(router, "/wizards/deal")} />}>
             <Plus {...icon} />{t("Create deal")}
@@ -66,11 +69,11 @@ function DealsPage() {
       />
       <div className="flex min-w-0 flex-col gap-3">
         <SegmentedControl
-          aria-label="Deal view" value={table ? "table" : "pipeline"} className="self-start"
+          aria-label={t("Deal view")} value={table ? "table" : "pipeline"} className="self-start"
           onValueChange={(view) => { if (view) router.setQuery({ view: view === "table" ? "table" : null }, { replace: false }) }}
         >
-          <SegmentedControlItem value="pipeline"><LayoutGrid {...icon} className="size-3.5" />Pipeline</SegmentedControlItem>
-          <SegmentedControlItem value="table"><List {...icon} className="size-3.5" />Table</SegmentedControlItem>
+          <SegmentedControlItem value="pipeline"><LayoutGrid {...icon} className="size-3.5" />{t("Pipeline")}</SegmentedControlItem>
+          <SegmentedControlItem value="table"><List {...icon} className="size-3.5" />{t("Table")}</SegmentedControlItem>
         </SegmentedControl>
         {table
           ? <DealsTable deals={deals} stages={state.dealStages} editable={editable} move={move} />
@@ -83,7 +86,47 @@ function DealsPage() {
 
 type DealViewProps = { deals: DealRow[]; stages: DealStage[]; editable: boolean; move: MoveDeal }
 
+/** Sizes the columns so the board ends at the bottom of the window: the page header stays put and each column
+    scrolls inside. Measured, so it holds for every shell layout, density and the phone's stage picker. */
+function useBoardHeight() {
+  const ref = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    const board = ref.current
+    const main = board?.closest("main")
+    if (!board || !main) return
+    let frame = 0
+    const fit = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const body = board.querySelector("[data-slot=kanban-column-body]")
+        const viewport = board.querySelector("[data-slot=kanban-viewport]")
+        if (!body || !viewport) return
+        const box = body.getBoundingClientRect()
+        const mainBox = main.getBoundingClientRect()
+        // Everything under the column list: the column and board padding, the page's bottom padding and the shell's margin.
+        const below = viewport.getBoundingClientRect().bottom - box.bottom
+          + parseFloat(getComputedStyle(main).paddingBottom)
+          + document.documentElement.scrollHeight - (mainBox.bottom + window.scrollY)
+        const height = Math.max(288, Math.floor(window.innerHeight - (box.top + window.scrollY) - below))
+        board.style.setProperty("--kanban-list-height", `${height}px`)
+      })
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(main)
+    window.addEventListener("resize", fit)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.removeEventListener("resize", fit)
+    }
+  }, [])
+  return ref
+}
+
 function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
+  const t = useT()
+  const board = useBoardHeight()
   const { value, dealById, stageTotals } = React.useMemo(() => {
     const columns = Object.fromEntries(stages.map((stage) => [stage.id, { id: stage.id, title: stage.name }]))
     const cards: KanbanValue["cards"] = {}
@@ -104,61 +147,64 @@ function DealPipeline({ deals, stages, editable, move }: DealViewProps) {
   }, [deals, stages])
 
   return (
-    <Kanban
-      label="Sales pipeline"
-      instructions="Use the arrow keys to browse. Press Space or Enter to pick up and drop, or Escape to cancel. Use the card menu to move without dragging."
-      className="[--kanban-column-width:max(10.75rem,calc((100%_-_3.875rem)/6))] [--kanban-list-height:34rem]"
-      value={value}
-      readOnly={!editable}
-      allowColumnDrag={false}
-      canApply={(command) => command.type === "move-cards" &&
-        command.move.from.length === 1 && command.move.from[0].columnId !== command.move.to.columnId
-        ? true : "Deals are ordered by close date within each stage."}
-      onValueChange={(_, details) => {
-        if (details.command.type !== "move-cards") return
-        const { from, to } = details.command.move
-        const deal = dealById.get(from[0].cardId)
-        const stage = stages.find((row) => row.id === to.columnId)
-        if (!deal || !stage || !move(deal, stage)) details.cancel()
-      }}
-    >
-      <PipelinePicker stages={stages} />
-      <KanbanViewport>
-        {stages.map((stage) => {
-          const ids = value.cardOrder[stage.id]
-          return (
-            <KanbanColumn key={stage.id} value={stage.id}>
-              <KanbanColumnHeader value={stage.id} className="min-h-12 flex-col items-start justify-center gap-1 pb-1 pe-2">
-                <div className="flex w-full min-w-0 items-center gap-2">
-                  <span data-kanban-status-icon aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: stage.color }} />
-                  <KanbanColumnTitle value={stage.id} render={<h2 />} />
-                  <KanbanColumnCount value={stage.id} className="ms-auto" />
-                </div>
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">{money(stageTotals[stage.id])}</span>
-              </KanbanColumnHeader>
-              <KanbanColumnBody value={stage.id}>
-                <KanbanList value={stage.id}>
-                  {ids.map((id) => (
-                    <PipelineCard key={id} deal={dealById.get(id)!} stages={stages} editable={editable} move={move} />
-                  ))}
-                </KanbanList>
-                {!ids.length && <KanbanEmpty>No deals in this stage</KanbanEmpty>}
-              </KanbanColumnBody>
-            </KanbanColumn>
-          )
-        })}
-      </KanbanViewport>
-    </Kanban>
+    <div ref={board} className="min-w-0 [--kanban-list-height:34rem]">
+      <Kanban
+        label={t("Sales pipeline")}
+        instructions={t("Use the arrow keys to browse. Press Space or Enter to pick up and drop, or Escape to cancel. Use the card menu to move without dragging.")}
+        className="[--kanban-column-width:max(10.75rem,calc((100%_-_3.875rem)/6))] [&_[data-slot=kanban-column-body]]:min-h-[var(--kanban-list-height)]"
+        value={value}
+        readOnly={!editable}
+        allowColumnDrag={false}
+        canApply={(command) => command.type === "move-cards" &&
+          command.move.from.length === 1 && command.move.from[0].columnId !== command.move.to.columnId
+          ? true : t("Deals are ordered by close date within each stage.")}
+        onValueChange={(_, details) => {
+          if (details.command.type !== "move-cards") return
+          const { from, to } = details.command.move
+          const deal = dealById.get(from[0].cardId)
+          const stage = stages.find((row) => row.id === to.columnId)
+          if (!deal || !stage || !move(deal, stage)) details.cancel()
+        }}
+      >
+        <PipelinePicker stages={stages} />
+        <KanbanViewport>
+          {stages.map((stage) => {
+            const ids = value.cardOrder[stage.id]
+            return (
+              <KanbanColumn key={stage.id} value={stage.id}>
+                <KanbanColumnHeader value={stage.id} className="min-h-12 flex-col items-start justify-center gap-1 pb-1 pe-2">
+                  <div className="flex w-full min-w-0 items-center gap-2">
+                    <span data-kanban-status-icon aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: stage.color }} />
+                    <KanbanColumnTitle value={stage.id} render={<h2 />} />
+                    <KanbanColumnCount value={stage.id} className="ms-auto" />
+                  </div>
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">{moneyWhole(stageTotals[stage.id])}</span>
+                </KanbanColumnHeader>
+                <KanbanColumnBody value={stage.id}>
+                  <KanbanList value={stage.id}>
+                    {ids.map((id) => (
+                      <PipelineCard key={id} deal={dealById.get(id)!} stages={stages} editable={editable} move={move} />
+                    ))}
+                  </KanbanList>
+                  {!ids.length && <KanbanEmpty>{t("No deals in this stage")}</KanbanEmpty>}
+                </KanbanColumnBody>
+              </KanbanColumn>
+            )
+          })}
+        </KanbanViewport>
+      </Kanban>
+    </div>
   )
 }
 
 function PipelinePicker({ stages }: { stages: DealStage[] }) {
   const board = useKanban()
+  const t = useT()
   const active = useKanbanState((state) => state.activeColumn)
   return (
     <KanbanColumnPicker>
       <Choice
-        label="Pipeline stage"
+        label={t("Pipeline stage")}
         value={active || stages[0]?.id || null}
         options={stages.map((stage) => ({ value: stage.id, label: stage.name }))}
         onChange={(stage) => board.showColumn(stage)}
@@ -168,6 +214,7 @@ function PipelinePicker({ stages }: { stages: DealStage[] }) {
 }
 
 function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit<DealViewProps, "deals">) {
+  const t = useT()
   return (
     <KanbanCard value={deal.id} className="gap-2">
       <div className="flex min-w-0 items-start gap-1">
@@ -182,17 +229,17 @@ function PipelineCard({ deal, stages, editable, move }: { deal: DealRow } & Omit
           </KanbanCardHandle>
         )}
       </div>
-      <KanbanCardMeta value={deal.id} className="-mt-1 truncate">{deal.company?.name ?? "Company unavailable"}</KanbanCardMeta>
+      <KanbanCardMeta value={deal.id} className="-mt-1 truncate">{deal.company?.name ?? t("Company unavailable")}</KanbanCardMeta>
       <div className="flex items-center justify-between gap-1.5">
         <div className="min-w-0">
-          <div className="text-[13px] font-semibold tabular-nums">{money(deal.value)}</div>
-          <div className="text-xs tabular-nums text-muted-foreground">{day(deal.expectedCloseAt)}</div>
+          <div className="text-[13px] font-semibold tabular-nums">{moneyWhole(deal.value)}</div>
+          <div className="text-xs tabular-nums text-muted-foreground"><bdi>{day(deal.expectedCloseAt)}</bdi></div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {deal.owner && <span title={deal.owner.name}><PersonAvatar person={deal.owner} /></span>}
           {editable && (
             <Menu>
-              <MenuTrigger aria-label={`Stage actions for ${deal.name}`} render={<Button variant="ghost" size="icon-sm" className="-me-1" />}>
+              <MenuTrigger aria-label={fill(t("Stage actions for {deal}"), { deal: deal.name })} render={<Button variant="ghost" size="icon-sm" className="-me-1" />}>
                 <Ellipsis {...icon} />
               </MenuTrigger>
               <MenuContent>
@@ -223,25 +270,25 @@ function DealsTable({ deals, stages, editable, move }: DealViewProps) {
       ),
     },
     {
-      id: "stage", header: "Stage", accessor: (deal) => deal.stageId, hideBelow: "sm",
+      id: "stage", header: t("Stage"), accessor: (deal) => deal.stageId, hideBelow: "sm",
       sortValue: (deal) => stages.findIndex((stage) => stage.id === deal.stageId),
       filter: { options: stages.map((stage) => ({ value: stage.id, label: stage.name })) },
       cell: (deal) => <DealStageBadge stage={stages.find((stage) => stage.id === deal.stageId)} />,
     },
     {
-      id: "owner", header: "Owner", accessor: (deal) => deal.owner?.name ?? "", searchable: true, hideBelow: "lg",
-      cell: (deal) => <span className="flex items-center gap-2"><PersonAvatar person={deal.owner} />{deal.owner?.name ?? "Unassigned"}</span>,
+      id: "owner", header: t("Owner"), accessor: (deal) => deal.owner?.name ?? "", searchable: true, hideBelow: "lg",
+      cell: (deal) => <span className="flex items-center gap-2"><PersonAvatar person={deal.owner} />{deal.owner?.name ?? t("Unassigned")}</span>,
     },
     {
-      id: "expectedCloseAt", header: "Expected close", hideBelow: "md",
+      id: "expectedCloseAt", header: t("Expected close"), hideBelow: "md",
       cell: (deal) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{date(deal.expectedCloseAt)}</span>,
     },
     {
-      id: "probability", header: "Probability", align: "end", hideBelow: "lg",
+      id: "probability", header: t("Probability"), align: "end", hideBelow: "lg",
       cell: (deal) => <span className="tabular-nums text-muted-foreground">{deal.probability}%</span>,
     },
     {
-      id: "value", header: "Value", align: "end",
+      id: "value", header: t("Value"), align: "end",
       cell: (deal) => <span className="font-medium whitespace-nowrap tabular-nums">{money(deal.value)}</span>,
     },
   ], [stages, t])
@@ -252,9 +299,9 @@ function DealsTable({ deals, stages, editable, move }: DealViewProps) {
       className="[--data-table-row-height:var(--fd-row-tall,3.5rem)]"
       selectable={false}
       defaultSort={{ id: "value", direction: "descending" }}
-      searchPlaceholder="Search deals"
-      emptyTitle="No deals match"
-      emptyDescription="Try another search or clear the stage filter."
+      searchPlaceholder={t("Search deals")}
+      emptyTitle={t("No deals match")}
+      emptyDescription={t("Try another search or clear the stage filter.")}
       defaultPageSize={10}
       pageSizes={[10, 20, 50]}
       rowActions={editable ? (deal) => <DealStageMenuItems deal={deal} stages={stages} move={move} /> : undefined}

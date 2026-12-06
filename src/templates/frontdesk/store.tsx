@@ -121,7 +121,8 @@ export type StoreWrite = { action: Action; state: State; confirmation?: string }
 type Apply = (action: Action, update: (state: State) => State, permission?: Permission) => void
 
 const nowIso = () => seed.iso(Math.max(Date.now(), seed.NOW))
-const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
+/** A new record id, like `deal-line-3f2a…`. Pages use it for rows they build before a write (a deal's line items). */
+export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 const emailAddress = (email: string) => email.trim().toLowerCase()
 const activeMember = (state: State) => {
   const member = me(state)

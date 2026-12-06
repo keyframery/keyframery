@@ -13,10 +13,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { Timeline, TimelineConnector, TimelineDescription, TimelineItem, TimelineMarker, TimelineTime, TimelineTitle } from "@/components/ui/timeline"
 
 import { CrmDatePicker } from "./crm-fields"
+import { counted, fill, type Translate } from "./crm-strings"
 import { NOW, type Activity } from "./data"
 import { ErrorPage } from "./errors"
-import { date, plural, when } from "./format"
-import { useT } from "./i18n"
+import { date, when } from "./format"
+import { useT, type Message } from "./i18n"
 import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { useRouter, type RouteDef } from "./router"
 import { can, me, type State, useStore } from "./store"
@@ -26,17 +27,18 @@ const activityTypes = {
   call: { label: "Call", icon: Phone },
   meeting: { label: "Meeting", icon: CalendarDays },
   note: { label: "Note", icon: NotebookPen },
-} satisfies Record<Activity["type"], { label: string; icon: typeof Phone }>
-const kinds = Object.entries(activityTypes).map(([value, { label }]) => ({ value, label }))
-const none = { value: "none", label: "None" }
+} satisfies Record<Activity["type"], { label: Message; icon: typeof Phone }>
+const kindsIn = (t: Translate) => Object.entries(activityTypes).map(([value, { label }]) => ({ value, label: t(label) }))
 const urlFor = (id: string) => `${path}/${encodeURIComponent(id)}`
+const recordUrl = (kind: "companies" | "contacts" | "deals", id: string) => `/crm/${kind}/${encodeURIComponent(id)}`
 
 function ActivityType({ type }: { type: Activity["type"] }) {
+  const t = useT()
   const { icon: Glyph, label } = activityTypes[type]
-  return <Badge variant="outline"><Glyph {...icon} className="size-3" />{label}</Badge>
+  return <Badge variant="outline"><Glyph {...icon} className="size-3" />{t(label)}</Badge>
 }
 
-function contextFor(state: State, activity: Activity) {
+function contextFor(state: Pick<State, "deals" | "contacts" | "companies" | "team">, activity: Activity) {
   const deal = state.deals.find((row) => row.id === activity.dealId)
   const contact = state.contacts.find((row) => row.id === activity.contactId)
   const company = state.companies.find((row) => row.id === (activity.companyId ?? deal?.companyId ?? contact?.companyId))
@@ -46,7 +48,7 @@ function contextFor(state: State, activity: Activity) {
 
 export function CrmActivityTimeline({ rows }: { rows: Activity[] }) {
   const t = useT()
-  if (!rows.length) return <p className="py-2 text-[13px] text-muted-foreground">No activity has been logged yet.</p>
+  if (!rows.length) return <p className="py-2 text-[13px] text-muted-foreground">{t("No activity has been logged yet.")}</p>
   return (
     <Timeline aria-label={t("Activities")}>
       {rows.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)).map((activity) => (
@@ -54,7 +56,7 @@ export function CrmActivityTimeline({ rows }: { rows: Activity[] }) {
           <TimelineMarker />
           <TimelineConnector className="rtl:start-[17.5px] rtl:left-auto" />
           <TimelineTitle><InlineLink to={urlFor(activity.id)} className="max-w-full whitespace-normal text-start">{activity.title}</InlineLink></TimelineTitle>
-          <TimelineTime className="max-sm:col-start-2 max-sm:row-start-2 max-sm:text-start">{activityTypes[activity.type].label} · {date(activity.createdAt)}</TimelineTime>
+          <TimelineTime className="max-sm:col-start-2 max-sm:row-start-2 max-sm:text-start">{t(activityTypes[activity.type].label)} · {date(activity.createdAt)}</TimelineTime>
           {activity.body && <TimelineDescription className="max-sm:row-start-3 break-words">{activity.body}</TimelineDescription>}
         </TimelineItem>
       ))}
@@ -68,10 +70,13 @@ function ActivitiesPage() {
   const t = useT()
   const write = can(state, "crm:write")
   const log = write && router.query.get("log") === "1"
-  const rows = React.useMemo(() => state.activities.map((activity) => ({ ...activity, ...contextFor(state, activity) })), [state])
-  const columns: DataTableColumnDef<(typeof rows)[number]>[] = [
+  const { activities, deals, contacts, companies, team } = state
+  const rows = React.useMemo(() => {
+    return activities.map((activity) => ({ ...activity, ...contextFor({ deals, contacts, companies, team }, activity) }))
+  }, [activities, deals, contacts, companies, team])
+  const columns = React.useMemo<DataTableColumnDef<(typeof rows)[number]>[]>(() => [
     {
-      id: "activity", header: t("Activity"), accessor: (row) => `${row.title} ${row.body} ${activityTypes[row.type].label}`,
+      id: "activity", header: t("Activity"), accessor: (row) => `${row.title} ${row.body} ${t(activityTypes[row.type].label)}`,
       sortValue: (row) => row.title, searchable: true, hideable: false,
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-2.5">
@@ -80,39 +85,39 @@ function ActivitiesPage() {
           </span>
           <span className="flex min-w-0 flex-col">
             <InlineLink to={urlFor(row.id)} className="max-w-full justify-start truncate text-start">{row.title}</InlineLink>
-            <span className="truncate text-[12px] text-muted-foreground">{row.company?.name ?? activityTypes[row.type].label}</span>
+            <span className="truncate text-[12px] text-muted-foreground">{row.company?.name ?? t(activityTypes[row.type].label)}</span>
           </span>
         </div>
       ),
     },
-    { id: "type", header: "Type", accessor: (row) => row.type, filter: { options: kinds }, hideBelow: "md", cell: (row) => <ActivityType type={row.type} /> },
+    { id: "type", header: t("Type"), accessor: (row) => row.type, filter: { options: kindsIn(t) }, hideBelow: "md", cell: (row) => <ActivityType type={row.type} /> },
     {
-      id: "related", header: "Related to", accessor: (row) => [row.deal?.name, row.contact?.name, row.company?.name].filter(Boolean).join(" "),
+      id: "related", header: t("Related to"), accessor: (row) => [row.deal?.name, row.contact?.name, row.company?.name].filter(Boolean).join(" "),
       searchable: true, hideBelow: "lg",
-      cell: (row) => row.deal ? <InlineLink to={`/crm/deals/${row.deal.id}`}>{row.deal.name}</InlineLink>
-        : row.contact ? <InlineLink to={`/crm/contacts/${row.contact.id}`}>{row.contact.name}</InlineLink>
-          : row.company ? <InlineLink to={`/crm/companies/${row.company.id}`}>{row.company.name}</InlineLink>
+      cell: (row) => row.deal ? <InlineLink to={recordUrl("deals", row.deal.id)}>{row.deal.name}</InlineLink>
+        : row.contact ? <InlineLink to={recordUrl("contacts", row.contact.id)}>{row.contact.name}</InlineLink>
+          : row.company ? <InlineLink to={recordUrl("companies", row.company.id)}>{row.company.name}</InlineLink>
             : <span className="text-muted-foreground">—</span>,
     },
     {
-      id: "owner", header: "Logged by", accessor: (row) => row.owner?.name ?? "", searchable: true, hideBelow: "md",
+      id: "owner", header: t("Logged by"), accessor: (row) => row.owner?.name ?? "", searchable: true, hideBelow: "md",
       cell: (row) => row.owner ? <span className="flex items-center gap-2"><PersonAvatar person={row.owner} />{row.owner.name}</span> : "—",
     },
-    { id: "date", header: "Logged", accessor: (row) => row.createdAt, align: "end", cell: (row) => <time dateTime={row.createdAt} className="whitespace-nowrap tabular-nums">{date(row.createdAt)}</time> },
-  ]
+    { id: "date", header: t("Logged"), accessor: (row) => row.createdAt, align: "end", cell: (row) => <time dateTime={row.createdAt} className="whitespace-nowrap tabular-nums">{date(row.createdAt)}</time> },
+  ], [t])
 
   return (
     <div className={pageStack}>
       <PageHeader
         title={t("Activities")}
-        description={<bdi>{plural(rows.length, "activity", "activities")} · Calls, meetings and notes</bdi>}
+        description={<bdi>{fill(t("{activities} · Calls, meetings and notes"), { activities: counted(t, rows.length, "{count} activity", "{count} activities") })}</bdi>}
         actions={write && <Button variant="primary" onClick={() => router.setQuery({ log: "1" })}><Plus {...icon} />{t("Log activity")}</Button>}
       />
       <DataTable
         label={t("Activities")} columns={columns} data={rows} getRowId={(row) => row.id} selectable={false}
         defaultSort={{ id: "date", direction: "descending" }} defaultPageSize={10} pageSizes={[10, 20, 50]}
-        searchPlaceholder="Search activities…" emptyTitle="No activities found"
-        emptyDescription="Try another search or clear the filters."
+        searchPlaceholder={t("Search activities…")} emptyTitle={t("No activities found")}
+        emptyDescription={t("Try another search or clear the filters.")}
         className="[--data-table-row-height:var(--fd-row-tall,3.5rem)]"
       />
       {log && <ActivityDialog close={() => router.setQuery({ log: null, company: null, contact: null, deal: null })} />}
@@ -139,24 +144,24 @@ function ActivityPage({ id }: { id: string }) {
         <Card>
           <CardHeader><CardTitle render={<h2 />}>{t("Activity")}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">{activity.body || "No notes recorded."}</p>
+            <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">{activity.body || t("No notes recorded.")}</p>
             {owner && (
               <div className="flex items-center gap-2 border-t border-border pt-4">
                 <PersonAvatar person={owner} size="md" />
-                <div className="text-[13px]"><div className="font-medium">{owner.name}</div><div className="text-xs text-muted-foreground">Logged by</div></div>
+                <div className="text-[13px]"><div className="font-medium">{owner.name}</div><div className="text-xs text-muted-foreground">{t("Logged by")}</div></div>
               </div>
             )}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle render={<h2 />}>Related records</CardTitle></CardHeader>
+          <CardHeader><CardTitle render={<h2 />}>{t("Related records")}</CardTitle></CardHeader>
           <CardContent>
             <dl className="divide-y divide-border text-[13px]">
               {[
-                [t("Company"), company?.name, company && `/crm/companies/${company.id}`],
-                [t("Contact"), contact?.name, contact && `/crm/contacts/${contact.id}`],
-                [t("Deal"), deal?.name, deal && `/crm/deals/${deal.id}`],
-                ...(activity.duration ? [["Duration", `${activity.duration} min`, undefined]] : []),
+                [t("Company"), company?.name, company && recordUrl("companies", company.id)],
+                [t("Contact"), contact?.name, contact && recordUrl("contacts", contact.id)],
+                [t("Deal"), deal?.name, deal && recordUrl("deals", deal.id)],
+                ...(activity.duration ? [[t("Duration"), fill(t("{minutes} min"), { minutes: activity.duration }), undefined]] : []),
               ].map(([label, value, to]) => (
                 <div key={label} className="grid grid-cols-[minmax(5rem,1fr)_minmax(0,2fr)] items-baseline gap-2 py-2.5 first:pt-0 last:pb-0">
                   <dt className="text-muted-foreground">{label}</dt>
@@ -196,11 +201,11 @@ function ActivityDialog({ close }: { close: () => void }) {
     event.preventDefault()
     const next: typeof errors = {}
     const duration = type !== "note" && minutes.trim() !== "" ? Number(minutes) : undefined
-    if (!title.trim()) next.title = "Enter a title."
+    if (!title.trim()) next.title = t("Enter a title.")
     if (!day || !Number.isFinite(Date.parse(day)) || event.currentTarget.querySelector("input:invalid")) {
-      next.day = "Enter a valid activity date."
+      next.day = t("Enter a valid activity date.")
     }
-    if (duration !== undefined && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) next.minutes = "Enter 1 to 1,440 minutes."
+    if (duration !== undefined && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) next.minutes = t("Enter 1 to 1,440 minutes.")
     setErrors(next)
     if (Object.keys(next).length || !day) return
     const owner = me(state)
@@ -218,26 +223,26 @@ function ActivityDialog({ close }: { close: () => void }) {
       }, "log")
       router.navigate(urlFor(activity.id))
     } catch (error) {
-      setErrors({ save: error instanceof Error ? error.message : "Could not log the activity." })
+      setErrors({ save: error instanceof Error ? error.message : t("Could not log the activity.") })
     }
   }
 
-  const options = (rows: { id: string; name: string }[]) => [none, ...rows.map((row) => ({ value: row.id, label: row.name }))]
+  const options = (rows: { id: string; name: string }[]) => [{ value: "none", label: t("None") }, ...rows.map((row) => ({ value: row.id, label: row.name }))]
   return (
     <Dialog open onOpenChange={(open) => { if (!open) close() }}>
       <DialogBackdrop />
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto">
         <DialogHeader className="mb-4">
           <DialogTitle>{t("Log activity")}</DialogTitle>
-          <DialogDescription><bdi>Record a call, meeting or note and link it to your CRM records.</bdi></DialogDescription>
+          <DialogDescription><bdi>{t("Record a call, meeting or note and link it to your CRM records.")}</bdi></DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={submit} className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <LabelledField label="Type"><Choice label="Type" value={type} options={kinds} onChange={(value) => setType(value as Activity["type"])} /></LabelledField>
-            <LabelledField label="Activity date" error={errors.day}><CrmDatePicker label="Activity date" value={day} onChange={setDay} /></LabelledField>
+            <LabelledField label={t("Type")}><Choice label={t("Type")} value={type} options={kindsIn(t)} onChange={(value) => setType(value as Activity["type"])} /></LabelledField>
+            <LabelledField label={t("Activity date")} error={errors.day}><CrmDatePicker label={t("Activity date")} value={day} onChange={setDay} /></LabelledField>
           </div>
-          <LabelledField label="Title" error={errors.title}><Input value={title} onChange={(event) => setTitle(event.target.value)} autoFocus maxLength={140} /></LabelledField>
-          <LabelledField label={t("Notes")}><Textarea rows={3} value={body} onChange={(event) => setBody(event.target.value)} placeholder="What happened and what comes next?" /></LabelledField>
+          <LabelledField label={t("Title")} error={errors.title}><Input value={title} onChange={(event) => setTitle(event.target.value)} autoFocus maxLength={140} /></LabelledField>
+          <LabelledField label={t("Notes")}><Textarea rows={3} value={body} onChange={(event) => setBody(event.target.value)} placeholder={t("What happened and what comes next?")} /></LabelledField>
           <div className="grid gap-3 sm:grid-cols-2">
             <LabelledField label={t("Company")}>
               <Choice label={t("Company")} value={companyId} options={options(companies)} onChange={(id) => { setCompany(id); setContact("none"); setDeal("none") }} />
@@ -260,11 +265,11 @@ function ActivityDialog({ close }: { close: () => void }) {
                 }
               }} />
             </LabelledField>
-            {type !== "note" && <LabelledField label="Duration (minutes)" error={errors.minutes}><Input inputMode="numeric" value={minutes} onChange={(event) => setMinutes(event.target.value)} placeholder="Optional" /></LabelledField>}
+            {type !== "note" && <LabelledField label={t("Duration (minutes)")} error={errors.minutes}><Input inputMode="numeric" value={minutes} onChange={(event) => setMinutes(event.target.value)} placeholder={t("Optional")} /></LabelledField>}
           </div>
           {errors.save && <p role="alert" className="text-sm text-destructive">{errors.save}</p>}
           <DialogFooter className="gap-2">
-            <DialogClose render={<Button type="button" />}>Cancel</DialogClose>
+            <DialogClose render={<Button type="button" />}>{t("Cancel")}</DialogClose>
             <Button variant="primary" type="submit">{t("Log activity")}</Button>
           </DialogFooter>
         </form>

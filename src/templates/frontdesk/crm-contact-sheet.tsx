@@ -72,12 +72,12 @@ export function ContactSheet({ contact, open, onClose, onCreate }: {
     const name = form.name.trim()
     const email = form.email.trim().toLowerCase()
     const next: typeof errors = {}
-    if (!name) next.name = "Enter the contact's name."
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Enter a valid email address."
+    if (!name) next.name = t("Enter the contact's name.")
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = t("Enter a valid email address.")
     else if (state.contacts.some((row) => row.id !== contact?.id && row.email.toLowerCase() === email)) {
-      next.email = "A contact with this email already exists."
+      next.email = t("A contact with this email already exists.")
     }
-    if (!state.team.some((member) => member.id === form.ownerId)) next.ownerId = "Choose a contact owner."
+    if (!state.team.some((member) => member.id === form.ownerId)) next.ownerId = t("Choose a contact owner.")
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -101,7 +101,7 @@ export function ContactSheet({ contact, open, onClose, onCreate }: {
         onCreate?.(created)
       }
     } catch (error) {
-      setErrors({ submit: error instanceof Error ? error.message : "The contact could not be saved." })
+      setErrors({ submit: error instanceof Error ? error.message : t("The contact could not be saved.") })
     }
   }
 
@@ -115,34 +115,34 @@ export function ContactSheet({ contact, open, onClose, onCreate }: {
         <form onSubmit={save} noValidate className="flex h-full min-h-0 flex-col">
           <DrawerHeader className="px-5 pt-6 sm:px-6">
             <DrawerTitle>{heading}</DrawerTitle>
-            <DrawerDescription>{contact ? contact.name : "Add someone you work with at a clinic."}</DrawerDescription>
+            <DrawerDescription>{contact ? contact.name : t("Add someone you work with at a clinic.")}</DrawerDescription>
           </DrawerHeader>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4 sm:px-6">
-            <LabelledField name="name" label="Full name" error={errors.name}>
+            <LabelledField name="name" label={t("Full name")} error={errors.name}>
               <Input value={form.name} onChange={(event) => update("name", event.target.value)} autoComplete="name" required autoFocus />
             </LabelledField>
-            <LabelledField name="email" label="Email" error={errors.email}>
+            <LabelledField name="email" label={t("Email")} error={errors.email}>
               <Input value={form.email} onChange={(event) => update("email", event.target.value)} type="email" autoComplete="email" dir="ltr" className="text-start" required />
             </LabelledField>
             <div className="grid gap-4 sm:grid-cols-2">
-              <LabelledField name="title" label="Job title">
+              <LabelledField name="title" label={t("Job title")}>
                 <Input value={form.title} onChange={(event) => update("title", event.target.value)} autoComplete="organization-title" />
               </LabelledField>
-              <LabelledField name="phone" label="Phone">
+              <LabelledField name="phone" label={t("Phone")}>
                 <Input value={form.phone} onChange={(event) => update("phone", event.target.value)} type="tel" autoComplete="tel" dir="ltr" className="text-start" />
               </LabelledField>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <LabelledField label={t("Company")}>
                 <Choice label={t("Company")} value={form.companyId} onChange={(value) => update("companyId", value)}
-                  options={[{ value: "none", label: "No company" }, ...state.companies.map((row) => ({ value: row.id, label: row.name }))]} />
+                  options={[{ value: "none", label: t("No company") }, ...state.companies.map((row) => ({ value: row.id, label: row.name }))]} />
               </LabelledField>
               <LabelledField label={t("Owner")} error={errors.ownerId}>
                 <Choice label={t("Owner")} value={form.ownerId || null} onChange={(value) => update("ownerId", value)}
                   options={owners.map((member) => ({ value: member.id, label: member.name }))} />
               </LabelledField>
             </div>
-            <LabelledField name="tags" label="Tags" hint="Separate tags with commas.">
+            <LabelledField name="tags" label={t("Tags")} hint={t("Separate tags with commas.")}>
               <Input value={form.tags} onChange={(event) => update("tags", event.target.value)} />
             </LabelledField>
             <LabelledField name="notes" label={t("Notes")}>
@@ -151,8 +151,8 @@ export function ContactSheet({ contact, open, onClose, onCreate }: {
             {errors.submit && <p role="alert" className="text-[13px] text-destructive">{errors.submit}</p>}
           </div>
           <DrawerFooter className="flex-row items-center justify-end border-t border-border pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
-            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" variant="primary">{contact ? "Save changes" : t("Add contact")}</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+            <Button type="submit" variant="primary">{contact ? t("Save changes") : t("Add contact")}</Button>
           </DrawerFooter>
         </form>
       </DrawerContent>

@@ -10,12 +10,15 @@ import {
 import { MenuItem } from "@/components/ui/menu"
 import { Textarea } from "@/components/ui/textarea"
 
+import { fill } from "./crm-strings"
 import type { Deal, DealStage } from "./data"
+import { useT } from "./i18n"
 import { LabelledField } from "./kit"
 import { can, toaster, useStore } from "./store"
 
 export function DealStageBadge({ stage }: { stage?: DealStage }) {
-  if (!stage) return <span className="text-muted-foreground">Unassigned</span>
+  const t = useT()
+  if (!stage) return <span className="text-muted-foreground">{t("Unassigned")}</span>
   return (
     <Badge variant="outline" className="whitespace-nowrap">
       <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: stage.color }} />
@@ -28,6 +31,7 @@ type Outcome = { deal: Deal; stage: DealStage }
 
 export function useDealStageMove() {
   const { actions, state } = useStore()
+  const t = useT()
   const [outcome, setOutcome] = React.useState<Outcome | null>(null)
   const editable = can(state, "crm:write")
 
@@ -42,7 +46,7 @@ export function useDealStageMove() {
       actions.moveDeal(deal.id, stage.id)
       return true
     } catch (error) {
-      toaster.error(error instanceof Error ? error.message : "Could not move this deal.")
+      toaster.error(error instanceof Error ? error.message : t("Could not move this deal."))
       return false
     }
   }
@@ -60,32 +64,34 @@ export function DealStageMenuItems({
   stages: DealStage[]
   move: (deal: Deal, stage: DealStage) => boolean
 }) {
+  const t = useT()
   return stages.filter((stage) => stage.id !== deal.stageId).map((stage) => (
     <MenuItem key={stage.id} value={stage.id} destructive={stage.kind === "lost"} onClick={() => move(deal, stage)}>
-      {stage.kind === "won" ? "Mark won" : stage.kind === "lost" ? "Mark lost" : `Move to ${stage.name}`}
+      {stage.kind === "won" ? t("Mark won") : stage.kind === "lost" ? t("Mark lost") : fill(t("Move to {stage}"), { stage: stage.name })}
     </MenuItem>
   ))
 }
 
 function DealOutcomeDialog({ outcome: { deal, stage }, close }: { outcome: Outcome; close: () => void }) {
   const { actions } = useStore()
+  const t = useT()
   const [reason, setReason] = React.useState("")
   const [error, setError] = React.useState("")
   const lost = stage.kind === "lost"
-  const label = lost ? "Mark lost" : "Mark won"
+  const label = t(lost ? "Mark lost" : "Mark won")
   const outcomeLabel = lost ? "lost" : "won"
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     if (!reason.trim()) {
-      setError("Enter a reason for closing this deal.")
+      setError(t("Enter a reason for closing this deal."))
       return
     }
     try {
       actions.moveDeal(deal.id, stage.id, { reason: reason.trim() })
       close()
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not close this deal.")
+      setError(error instanceof Error ? error.message : t("Could not close this deal."))
     }
   }
 
@@ -95,10 +101,10 @@ function DealOutcomeDialog({ outcome: { deal, stage }, close }: { outcome: Outco
       <DialogContent>
         <form className="grid gap-4" onSubmit={submit}>
           <DialogHeader>
-            <DialogTitle>{lost ? "Mark deal lost" : "Mark deal won"}</DialogTitle>
-            <DialogDescription>Record why {deal.name} closed. The reason will be saved on the deal.</DialogDescription>
+            <DialogTitle>{t(lost ? "Mark deal lost" : "Mark deal won")}</DialogTitle>
+            <DialogDescription>{fill(t("Record why {deal} closed. The reason will be saved on the deal."), { deal: deal.name })}</DialogDescription>
           </DialogHeader>
-          <LabelledField name="reason" label={lost ? "Reason lost" : "Reason won"} error={error}>
+          <LabelledField name="reason" label={t(lost ? "Reason lost" : "Reason won")} error={error}>
             <Textarea
               value={reason} rows={3}
               onChange={(event) => {
@@ -108,7 +114,7 @@ function DealOutcomeDialog({ outcome: { deal, stage }, close }: { outcome: Outco
             />
           </LabelledField>
           <DialogFooter>
-            <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="ghost" />}>{t("Cancel")}</DialogClose>
             <Button type="submit" variant={lost ? "destructive" : "primary"} data-agent-confirm={`Marks ${deal.name} ${outcomeLabel} with reason: ${reason.trim()}`}>
               {label}
             </Button>

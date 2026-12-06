@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowUpRight, Check } from "lucide-react"
+import { ArrowUpRight, Check, UserRoundPlus } from "lucide-react"
 import * as React from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -11,102 +11,164 @@ import {
   DescriptionList, DescriptionListDetails, DescriptionListItem, DescriptionListTerm, DescriptionListValue,
 } from "@/components/ui/description-list"
 import {
-  Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { MenuItem, MenuSeparator } from "@/components/ui/menu"
 
-import { CrmDatePicker } from "./crm-fields"
+import { amountError, closeDateAt, closeDateError, CrmDatePicker, CrmDeleteDialog, today, usdCents } from "./crm-fields"
+import { LeadSheet, leadSources, leadStatuses } from "./crm-lead-sheet"
+import { counted, fill } from "./crm-strings"
+import { useTableQuery } from "./crm-table-query"
 import { onDay, type Lead } from "./data"
 import { ErrorPage } from "./errors"
-import { date, plural } from "./format"
+import { date } from "./format"
 import { useT } from "./i18n"
 import { icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
-import type { RouteDef } from "./router"
+import { linkProps, useRouter, type RouteDef } from "./router"
 import { can, toaster, useStore, type State } from "./store"
 
 const leadPath = "/crm/leads"
-const statuses: Record<Lead["status"], string> = {
-  new: "New", contacted: "Contacted", qualified: "Qualified", converted: "Converted", unqualified: "Unqualified",
-}
-const sources: Record<Lead["source"], string> = {
-  website: "Website", referral: "Referral", outbound: "Outbound", event: "Event",
-}
+const leadUrl = (id: string) => `${leadPath}/${encodeURIComponent(id)}`
+const filterKeys = ["status", "source"] as const
+const qualifiable = new Set<Lead["status"]>(["new", "contacted", "unqualified"])
 
 function LeadStatus({ status }: { status: Lead["status"] }) {
+  const t = useT()
   const variant = status === "converted" || status === "qualified" ? "success" : status === "unqualified" ? "outline" : "secondary"
-  return <Badge variant={variant}>{statuses[status]}</Badge>
+  return <Badge variant={variant}>{t(leadStatuses[status])}</Badge>
 }
 
 type LeadRow = Lead & { owner?: State["team"][number] }
 
-const columns: DataTableColumnDef<LeadRow>[] = [
-  {
-    id: "name",
-    header: "Lead",
-    accessor: (row) => `${row.name} ${row.email} ${row.company}`,
-    sortValue: (row) => row.name,
-    searchable: true,
-    hideable: false,
-    cell: (row) => (
-      <span className="flex min-w-0 items-center gap-2.5">
-        <PersonAvatar person={row} size="md" />
-        <span className="flex min-w-0 flex-col items-start">
-          <InlineLink to={`${leadPath}/${row.id}`} className="whitespace-normal text-start">{row.name}</InlineLink>
-          <span className="text-[12px] text-muted-foreground">{row.company}</span>
-        </span>
-      </span>
-    ),
-  },
-  {
-    id: "status",
-    header: "Status",
-    filter: { options: Object.entries(statuses).map(([value, label]) => ({ value, label })) },
-    cell: (row) => <LeadStatus status={row.status} />,
-  },
-  {
-    id: "source",
-    header: "Source",
-    hideBelow: "md",
-    filter: { options: Object.entries(sources).map(([value, label]) => ({ value, label })) },
-    cell: (row) => sources[row.source],
-  },
-  {
-    id: "owner", header: "Owner", hideBelow: "lg", accessor: (row) => row.owner?.name ?? "",
-    cell: ({ owner }) => owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : "—",
-  },
-  { id: "createdAt", header: "Added", hideBelow: "sm", cell: (row) => <time dateTime={row.createdAt}>{date(row.createdAt)}</time> },
-]
+/** Qualifies a lead through its one store action, with the store's reason when it refuses. */
+function useQualify() {
+  const { actions } = useStore()
+  const t = useT()
+  return (id: string) => {
+    try {
+      actions.qualifyLead(id)
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("The lead could not be qualified."))
+    }
+  }
+}
 
 function LeadsPage() {
-  const { state } = useStore()
+  const { state, actions } = useStore()
+  const router = useRouter()
   const t = useT()
+  const qualify = useQualify()
+  const canEdit = can(state, "crm:write")
+  const [adding, setAdding] = React.useState(false)
+  const [converting, setConverting] = React.useState<Lead | null>(null)
+  const [convertOpen, setConvertOpen] = React.useState(false)
+  const [deleting, setDeleting] = React.useState<Lead | null>(null)
   const rows = React.useMemo(
     () => state.leads.map((lead): LeadRow => ({ ...lead, owner: state.team.find((person) => person.id === lead.ownerId) })),
     [state.leads, state.team],
   )
+  const columns = React.useMemo<DataTableColumnDef<LeadRow>[]>(() => [
+    {
+      id: "name",
+      header: t("Lead"),
+      accessor: (row) => `${row.name} ${row.email} ${row.company}`,
+      sortValue: (row) => row.name,
+      searchable: true,
+      hideable: false,
+      cell: (row) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <PersonAvatar person={row} size="md" />
+          <span className="flex min-w-0 flex-col items-start">
+            <InlineLink to={leadUrl(row.id)} className="whitespace-normal text-start">{row.name}</InlineLink>
+            <span className="text-[12px] text-muted-foreground">{row.company}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("Status"),
+      filter: { options: Object.entries(leadStatuses).map(([value, label]) => ({ value, label: t(label) })) },
+      cell: (row) => <LeadStatus status={row.status} />,
+    },
+    {
+      id: "source",
+      header: t("Source"),
+      hideBelow: "md",
+      filter: { options: Object.entries(leadSources).map(([value, label]) => ({ value, label: t(label) })) },
+      cell: (row) => t(leadSources[row.source]),
+    },
+    {
+      id: "owner", header: t("Owner"), hideBelow: "lg", accessor: (row) => row.owner?.name ?? "",
+      cell: ({ owner }) => owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : "—",
+    },
+    { id: "createdAt", header: t("Added"), hideBelow: "sm", cell: (row) => <time dateTime={row.createdAt}>{date(row.createdAt)}</time> },
+  ], [t])
+  const tableQuery = useTableQuery(columns, { filterKeys, defaultSort: { id: "createdAt", direction: "descending" } })
+
+  const remove = (lead: Lead) => {
+    try {
+      actions.deleteLead(lead.id)
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("The lead could not be deleted."))
+    }
+  }
 
   return (
     <div className={pageStack}>
-      <PageHeader title={t("Leads")} description={`${plural(rows.length, "lead")} in your workspace`} />
+      <PageHeader
+        title={t("Leads")}
+        description={counted(t, rows.length, "{count} lead in your workspace", "{count} leads in your workspace")}
+        actions={canEdit && <Button variant="primary" onClick={() => setAdding(true)}><UserRoundPlus {...icon} />{t("Add lead")}</Button>}
+      />
       <DataTable
         label={t("Leads")}
         className="[--data-table-row-height:var(--fd-row-tall,3.5rem)]"
         data={rows}
         columns={columns}
         selectable={false}
-        defaultSort={{ id: "createdAt", direction: "descending" }}
-        defaultPageSize={10}
-        searchPlaceholder="Search leads"
-        emptyTitle="No leads found"
-        emptyDescription="Try a different search or clear your filters."
+        {...tableQuery.table}
+        searchPlaceholder={t("Search leads")}
+        emptyTitle={t("No leads found")}
+        emptyDescription={t("Try a different search or clear your filters.")}
+        rowActions={(row) => (
+          <>
+            <MenuItem value="open" render={<a {...linkProps(router, leadUrl(row.id))} />}>{t("Open lead")}</MenuItem>
+            {canEdit && (
+              <>
+                {qualifiable.has(row.status) && <MenuItem value="qualify" onClick={() => qualify(row.id)}>{t("Qualify")}</MenuItem>}
+                {row.status === "qualified" && <MenuItem value="convert" onClick={() => { setConverting(row); setConvertOpen(true) }}>{t("Convert")}</MenuItem>}
+                <MenuSeparator />
+                <MenuItem value="delete" destructive onClick={() => setDeleting(row)}>{t("Delete")}</MenuItem>
+              </>
+            )}
+          </>
+        )}
       />
+      {canEdit && (
+        <>
+          <LeadSheet open={adding} onClose={() => setAdding(false)} />
+          {converting && <ConvertLeadDialog lead={converting} open={convertOpen} onOpenChange={setConvertOpen} />}
+          <CrmDeleteDialog
+            name={deleting?.name ?? null}
+            description={deleting?.status === "converted"
+              ? t("The contact and deal made from this lead stay in the CRM.")
+              : t("The inquiry and its notes are removed from the leads list.")}
+            onConfirm={() => { if (deleting) remove(deleting) }}
+            onClose={() => setDeleting(null)}
+          />
+        </>
+      )}
     </div>
   )
 }
 
 function LeadPage({ id }: { id: string }) {
-  const { state, actions } = useStore()
+  const { state } = useStore()
   const t = useT()
+  const qualify = useQualify()
+  const [converting, setConverting] = React.useState(false)
   const lead = state.leads.find((row) => row.id === id)
   if (!lead) return <ErrorPage code="404" />
 
@@ -116,20 +178,12 @@ function LeadPage({ id }: { id: string }) {
   const deal = state.deals.find((row) => row.id === lead.dealId)
   const writable = can(state, "crm:write")
   const details = [
-    ["Email", <bdi>{lead.email}</bdi>],
-    [t("Company"), company ? <InlineLink to={`/crm/companies/${company.id}`} className="whitespace-normal text-start">{company.name}</InlineLink> : lead.company],
-    ["Source", sources[lead.source]],
-    ["Owner", owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : "Unassigned"],
-    ["Added", <time dateTime={lead.createdAt}>{date(lead.createdAt)}</time>],
+    [t("Email"), <bdi>{lead.email}</bdi>],
+    [t("Company"), company ? <InlineLink to={`/crm/companies/${encodeURIComponent(company.id)}`} className="whitespace-normal text-start">{company.name}</InlineLink> : lead.company],
+    [t("Source"), t(leadSources[lead.source])],
+    [t("Owner"), owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : t("Unassigned")],
+    [t("Added"), <time dateTime={lead.createdAt}>{date(lead.createdAt)}</time>],
   ] as const
-
-  const qualify = () => {
-    try {
-      actions.qualifyLead(id)
-    } catch (error) {
-      toaster.error(error instanceof Error ? error.message : "The lead could not be qualified.")
-    }
-  }
 
   return (
     <div className={pageStack}>
@@ -141,14 +195,14 @@ function LeadPage({ id }: { id: string }) {
         description={[lead.title, lead.company].filter(Boolean).join(" · ")}
         actions={writable && lead.status !== "converted" && (
           lead.status === "qualified"
-            ? <ConvertLeadDialog key={lead.id} lead={lead} />
-            : <Button variant="primary" onClick={qualify}><Check {...icon} />Qualify lead</Button>
+            ? <Button variant="primary" onClick={() => setConverting(true)}><ArrowUpRight {...icon} className="rtl:-scale-x-100" />{t("Convert lead")}</Button>
+            : <Button variant="primary" onClick={() => qualify(id)}><Check {...icon} />{t("Qualify lead")}</Button>
         )}
       />
       <div className="grid items-start gap-[var(--fd-gap)] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,19rem)]">
         <div className="flex min-w-0 flex-col gap-[var(--fd-gap)]">
           <Card className="gap-3">
-            <CardHeader><CardTitle render={<h2 />}>Inquiry details</CardTitle></CardHeader>
+            <CardHeader><CardTitle render={<h2 />}>{t("Inquiry details")}</CardTitle></CardHeader>
             <CardContent>
               <DescriptionList layout="grid" columns={2} className="[--description-list-gap:0.5rem]">
                 {details.map(([term, value]) => (
@@ -162,19 +216,19 @@ function LeadPage({ id }: { id: string }) {
           </Card>
           {lead.status === "converted" && (
             <Card className="gap-3">
-              <CardHeader><CardTitle render={<h2 />}>Conversion records</CardTitle></CardHeader>
+              <CardHeader><CardTitle render={<h2 />}>{t("Conversion records")}</CardTitle></CardHeader>
               <CardContent>
                 <DescriptionList layout="rows" className="[--description-list-gap:0.5rem]">
                   <DescriptionListItem>
                     <DescriptionListTerm>{t("Contact")}</DescriptionListTerm>
                     <DescriptionListDetails>
-                      <DescriptionListValue>{contact ? <InlineLink to={`/crm/contacts/${contact.id}`}>{contact.name}</InlineLink> : "Contact unavailable"}</DescriptionListValue>
+                      <DescriptionListValue>{contact ? <InlineLink to={`/crm/contacts/${encodeURIComponent(contact.id)}`}>{contact.name}</InlineLink> : t("Contact unavailable")}</DescriptionListValue>
                     </DescriptionListDetails>
                   </DescriptionListItem>
                   <DescriptionListItem>
                     <DescriptionListTerm>{t("Deal")}</DescriptionListTerm>
                     <DescriptionListDetails>
-                      <DescriptionListValue>{deal ? <InlineLink to={`/crm/deals/${deal.id}`} className="whitespace-normal text-start">{deal.name}</InlineLink> : "Deal unavailable"}</DescriptionListValue>
+                      <DescriptionListValue>{deal ? <InlineLink to={`/crm/deals/${encodeURIComponent(deal.id)}`} className="whitespace-normal text-start">{deal.name}</InlineLink> : t("Deal unavailable")}</DescriptionListValue>
                     </DescriptionListDetails>
                   </DescriptionListItem>
                 </DescriptionList>
@@ -183,22 +237,22 @@ function LeadPage({ id }: { id: string }) {
           )}
         </div>
         <Card className="gap-3">
-          <CardHeader><CardTitle render={<h2 />}>Lead notes</CardTitle></CardHeader>
+          <CardHeader><CardTitle render={<h2 />}>{t("Lead notes")}</CardTitle></CardHeader>
           <CardContent>
-            <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">{lead.notes || "No notes have been recorded for this lead."}</p>
+            <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">{lead.notes || t("No notes have been recorded for this lead.")}</p>
           </CardContent>
         </Card>
       </div>
+      {writable && <ConvertLeadDialog lead={lead} open={converting} onOpenChange={setConverting} />}
     </div>
   )
 }
 
-const valueError = "Enter a positive amount with up to two decimal places."
-
-function ConvertLeadDialog({ lead }: { lead: Lead }) {
+/** Converts a qualified lead into a contact and a deal: the lead page and the leads table both open it. */
+function ConvertLeadDialog({ lead, open, onOpenChange }: { lead: Lead; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { actions } = useStore()
+  const t = useT()
   const initialName = `${lead.company} · Clinic rollout`
-  const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState(initialName)
   const [amount, setAmount] = React.useState("")
   const [closeDate, setCloseDate] = React.useState<string | null>(onDay(30).slice(0, 10))
@@ -206,65 +260,64 @@ function ConvertLeadDialog({ lead }: { lead: Lead }) {
   const [dateError, setDateError] = React.useState("")
   const [error, setError] = React.useState("")
   const cleanName = name.trim()
-  const cents = Math.round(Number(amount.trim()) * 100)
-  const validAmount = /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(amount.trim()) && Number.isSafeInteger(cents) && cents > 0
+  const cents = usdCents(amount)
 
-  const changeOpen = (next: boolean) => {
-    if (next) {
-      setName(initialName)
-      setAmount("")
-      setCloseDate(onDay(30).slice(0, 10))
-      setAttempted(false)
-      setDateError("")
-      setError("")
-    }
-    setOpen(next)
-  }
+  // Each opening starts from the suggested deal.
+  React.useEffect(() => {
+    if (!open) return
+    setName(initialName)
+    setAmount("")
+    setCloseDate(onDay(30).slice(0, 10))
+    setAttempted(false)
+    setDateError("")
+    setError("")
+  }, [open, initialName])
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setAttempted(true)
-    const dateInput = event.currentTarget.querySelector<HTMLInputElement>('[aria-label="Expected close"]')
-    const invalidDate = dateInput?.checkValidity() === false
-    setDateError(invalidDate ? "Enter a valid expected close date." : "")
-    if (!cleanName || !validAmount || !closeDate || invalidDate) return
+    const dateInput = event.currentTarget.querySelector<HTMLInputElement>("[data-close-date] input")
+    const problem = closeDateError(closeDate, dateInput)
+    setDateError(problem ? t(problem) : "")
+    if (!cleanName || cents === null || !closeDate || problem) return
     try {
-      actions.convertLead(lead.id, { dealName: cleanName, value: cents, expectedCloseAt: `${closeDate}T09:00:00.000Z` })
-      setOpen(false)
+      actions.convertLead(lead.id, { dealName: cleanName, value: cents, expectedCloseAt: closeDateAt(closeDate) })
+      onOpenChange(false)
     } catch (error) {
-      setError(error instanceof Error ? error.message : "The lead could not be converted.")
+      setError(error instanceof Error ? error.message : t("The lead could not be converted."))
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogTrigger render={<Button variant="primary" />}><ArrowUpRight {...icon} className="rtl:-scale-x-100" />Convert lead</DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Convert lead</DialogTitle>
-          <DialogDescription>Convert {lead.name} to a contact and open a deal for {lead.company}.</DialogDescription>
+          <DialogTitle>{t("Convert lead")}</DialogTitle>
+          <DialogDescription>{fill(t("Convert {name} to a contact and open a deal for {company}."), { name: lead.name, company: lead.company })}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="mt-4">
           <div className="grid gap-4">
-            <LabelledField label="Deal name" error={attempted && !cleanName ? "Enter a deal name." : undefined}>
+            <LabelledField label={t("Deal name")} error={attempted && !cleanName ? t("Enter a deal name.") : undefined}>
               <Input value={name} onChange={(event) => setName(event.currentTarget.value)} required />
             </LabelledField>
-            <LabelledField label="Deal value (USD)" error={attempted && !validAmount ? valueError : undefined}>
-              <Input inputMode="decimal" value={amount} placeholder="0.00" onChange={(event) => setAmount(event.currentTarget.value)} required />
+            <LabelledField label={t("Deal value (USD)")} error={attempted && cents === null ? t(amountError) : undefined}>
+              <Input inputMode="decimal" dir="ltr" className="text-start" value={amount} placeholder="0.00" onChange={(event) => setAmount(event.currentTarget.value)} required />
             </LabelledField>
-            <LabelledField label="Expected close" error={dateError || (attempted && !closeDate ? "Choose an expected close date." : undefined)}>
-              <CrmDatePicker label="Expected close" value={closeDate} onChange={(value) => {
-                setCloseDate(value)
-                setDateError("")
-              }} />
+            <LabelledField label={t("Expected close")} error={dateError || undefined}>
+              <div data-close-date className="contents">
+                <CrmDatePicker label={t("Expected close")} min={today()} value={closeDate} onChange={(value) => {
+                  setCloseDate(value)
+                  setDateError("")
+                }} />
+              </div>
             </LabelledField>
             {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
           </div>
           <DialogFooter>
-            <DialogClose>Cancel</DialogClose>
+            <DialogClose>{t("Cancel")}</DialogClose>
             <Button variant="primary" type="submit" data-agent-confirm={`Converts ${lead.name} to a contact and opens the deal "${cleanName || initialName}".`}>
-              Convert lead
+              {t("Convert lead")}
             </Button>
           </DialogFooter>
         </form>
@@ -278,6 +331,6 @@ export const crmLeadsRoutes: RouteDef[] = [
   {
     pattern: `${leadPath}/:id`, title: "Lead", permission: "crm:read",
     crumbs: () => [{ label: "Leads", to: leadPath }, { label: "Lead" }],
-    render: ({ params }) => <LeadPage id={params.id} />,
+    render: ({ params }) => <LeadPage key={params.id} id={params.id} />,
   },
 ]

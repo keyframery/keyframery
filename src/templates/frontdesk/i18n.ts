@@ -3,6 +3,7 @@
 import { useCallback } from "react"
 
 import { authStrings } from "./auth-strings"
+import { crmStrings } from "./crm-strings"
 import { dashboardStrings } from "./dashboard-strings"
 import { settingsStrings } from "./settings-strings"
 import { useStore } from "./store"
@@ -222,7 +223,7 @@ const shellStrings = {
   "Log activity": ["Registrar actividad", "تسجيل نشاط"],
 } as const
 
-const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings }
+const strings = { ...authStrings, ...settingsStrings, ...dashboardStrings, ...shellStrings, ...crmStrings }
 
 export type Message = keyof typeof strings
 

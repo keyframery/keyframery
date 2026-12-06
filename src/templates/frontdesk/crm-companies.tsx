@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, CalendarPlus, Plus } from "lucide-react"
+import { Building2, CalendarPlus, Pencil, Plus } from "lucide-react"
 import * as React from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -10,23 +10,29 @@ import { DataTable, type DataTableColumnDef } from "@/components/ui/data-table"
 import {
   DescriptionList, DescriptionListDetails, DescriptionListItem, DescriptionListTerm, DescriptionListValue,
 } from "@/components/ui/description-list"
+import { MenuItem, MenuSeparator } from "@/components/ui/menu"
 
-import type { Company } from "./data"
+import { CompanySheet, companyStatuses } from "./crm-company-sheet"
+import { CrmDeleteDialog } from "./crm-fields"
+import { counted } from "./crm-strings"
+import { useTableQuery } from "./crm-table-query"
+import type { Activity, Company } from "./data"
 import { ErrorPage } from "./errors"
-import { date, money, plural } from "./format"
-import { useT } from "./i18n"
+import { date, money } from "./format"
+import { useT, type Message } from "./i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
-import { useLink, useRouter, type RouteDef } from "./router"
-import { can, useStore, type State } from "./store"
+import { linkProps, useLink, useRouter, type RouteDef } from "./router"
+import { can, toaster, useStore, type State } from "./store"
 
 const companyPath = "/crm/companies"
-const statuses: Record<Company["status"], string> = {
-  customer: "Customer", prospect: "Prospect", former: "Former",
-}
+const companyUrl = (id: string) => `${companyPath}/${encodeURIComponent(id)}`
+const filterKeys = ["status", "industry"] as const
+const activityLabels = { call: "Call", meeting: "Meeting", note: "Note" } as const satisfies Record<Activity["type"], Message>
 
 function CompanyStatus({ status }: { status: Company["status"] }) {
+  const t = useT()
   const variant = status === "customer" ? "success" : status === "prospect" ? "secondary" : "outline"
-  return <Badge variant={variant}>{statuses[status]}</Badge>
+  return <Badge variant={variant}>{t(companyStatuses[status])}</Badge>
 }
 
 function CompanyIcon({ large = false }: { large?: boolean }) {
@@ -39,45 +45,14 @@ function CompanyIcon({ large = false }: { large?: boolean }) {
 
 type CompanyRow = Company & { owner?: State["team"][number]; openDeals: number }
 
-const columns: DataTableColumnDef<CompanyRow>[] = [
-  {
-    id: "name",
-    header: "Company",
-    accessor: (row) => `${row.name} ${row.domain}`,
-    sortValue: (row) => row.name,
-    searchable: true,
-    hideable: false,
-    cell: (row) => (
-      <span className="flex min-w-0 items-center gap-2.5">
-        <CompanyIcon />
-        <span className="flex min-w-0 flex-col items-start">
-          <InlineLink to={`${companyPath}/${row.id}`} className="whitespace-normal text-start">{row.name}</InlineLink>
-          <span className="text-[12px] text-muted-foreground" dir="ltr">{row.domain}</span>
-        </span>
-      </span>
-    ),
-  },
-  {
-    id: "status",
-    header: "Status",
-    filter: { options: Object.entries(statuses).map(([value, label]) => ({ value, label })) },
-    cell: (row) => <CompanyStatus status={row.status} />,
-  },
-  { id: "industry", header: "Specialty", searchable: true, hideBelow: "md" },
-  {
-    id: "location", header: "Location", hideBelow: "lg", searchable: true,
-    accessor: ({ address }) => [address.city, address.region].filter(Boolean).join(", "),
-  },
-  {
-    id: "owner", header: "Owner", hideBelow: "md", accessor: (row) => row.owner?.name ?? "",
-    cell: ({ owner }) => owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : "—",
-  },
-  { id: "openDeals", header: "Open deals", align: "end", hideBelow: "sm", className: "tabular-nums" },
-]
-
 function CompaniesPage() {
-  const { state } = useStore()
+  const { state, actions } = useStore()
+  const router = useRouter()
   const t = useT()
+  const canEdit = can(state, "crm:write")
+  const [sheetOpen, setSheetOpen] = React.useState(false)
+  const [editing, setEditing] = React.useState<Company>()
+  const [deleting, setDeleting] = React.useState<Company | null>(null)
   const rows = React.useMemo(() => {
     const openStages = new Set(state.dealStages.filter((stage) => stage.kind === "open").map((stage) => stage.id))
     const dealsByCompany = new Map<string, number>()
@@ -90,22 +65,100 @@ function CompaniesPage() {
       openDeals: dealsByCompany.get(company.id) ?? 0,
     }))
   }, [state.companies, state.dealStages, state.deals, state.team])
+  const columns = React.useMemo<DataTableColumnDef<CompanyRow>[]>(() => [
+    {
+      id: "name",
+      header: t("Company"),
+      accessor: (row) => `${row.name} ${row.domain}`,
+      sortValue: (row) => row.name,
+      searchable: true,
+      hideable: false,
+      cell: (row) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <CompanyIcon />
+          <span className="flex min-w-0 flex-col items-start">
+            <InlineLink to={companyUrl(row.id)} className="whitespace-normal text-start">{row.name}</InlineLink>
+            <span className="text-[12px] text-muted-foreground" dir="ltr">{row.domain}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("Status"),
+      filter: { options: Object.entries(companyStatuses).map(([value, label]) => ({ value, label: t(label) })) },
+      cell: (row) => <CompanyStatus status={row.status} />,
+    },
+    {
+      id: "industry", header: t("Specialty"), searchable: true, hideBelow: "md",
+      filter: { options: [...new Set(rows.map((row) => row.industry))].sort().map((value) => ({ value })) },
+    },
+    {
+      id: "location", header: t("Location"), hideBelow: "lg", searchable: true,
+      accessor: ({ address }) => [address.city, address.region].filter(Boolean).join(", "),
+    },
+    {
+      id: "owner", header: t("Owner"), hideBelow: "md", accessor: (row) => row.owner?.name ?? "",
+      cell: ({ owner }) => owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : "—",
+    },
+    { id: "openDeals", header: t("Open deals"), align: "end", hideBelow: "sm", className: "tabular-nums" },
+  ], [rows, t])
+  const tableQuery = useTableQuery(columns, { filterKeys, defaultSort: { id: "name", direction: "ascending" } })
+
+  const openSheet = (company?: Company) => {
+    setEditing(company)
+    setSheetOpen(true)
+  }
+  const remove = (company: Company) => {
+    try {
+      actions.deleteCompany(company.id)
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("The company could not be deleted."))
+    }
+  }
 
   return (
     <div className={pageStack}>
-      <PageHeader title={t("Companies")} description={`${plural(rows.length, "company", "companies")} in your workspace`} />
+      <PageHeader
+        title={t("Companies")}
+        description={counted(t, rows.length, "{count} company in your workspace", "{count} companies in your workspace")}
+        actions={canEdit && <Button variant="primary" onClick={() => openSheet()}><Plus {...icon} />{t("Add company")}</Button>}
+      />
       <DataTable
         label={t("Companies")}
         className="[--data-table-row-height:var(--fd-row-tall,3.5rem)]"
         data={rows}
         columns={columns}
         selectable={false}
-        defaultSort={{ id: "name", direction: "ascending" }}
-        defaultPageSize={10}
-        searchPlaceholder="Search companies"
-        emptyTitle="No companies found"
-        emptyDescription="Try a different name or clear your filters."
+        {...tableQuery.table}
+        searchPlaceholder={t("Search companies")}
+        emptyTitle={t("No companies found")}
+        emptyDescription={t("Try a different name or clear your filters.")}
+        rowActions={(row) => (
+          <>
+            <MenuItem value="open" render={<a {...linkProps(router, companyUrl(row.id))} />}>{t("Open company")}</MenuItem>
+            {canEdit && (
+              <>
+                <MenuItem value="edit" onClick={() => openSheet(row)}>{t("Edit company")}</MenuItem>
+                <MenuSeparator />
+                <MenuItem value="delete" destructive onClick={() => setDeleting(row)}>{t("Delete")}</MenuItem>
+              </>
+            )}
+          </>
+        )}
       />
+      {canEdit && (
+        <>
+          <CompanySheet company={editing} open={sheetOpen} onClose={() => setSheetOpen(false)}
+            onCreate={(company) => router.navigate(companyUrl(company.id))} />
+          <CrmDeleteDialog
+            name={deleting?.name ?? null}
+            description={t("Its contacts and leads stay in the CRM without a company. A company with deals, invoices, subscriptions or tickets can't be deleted.")}
+            onConfirm={() => { if (deleting) remove(deleting) }}
+            onClose={() => setDeleting(null)}
+          />
+        </>
+      )}
     </div>
   )
 }
@@ -114,6 +167,7 @@ function CompanyPage({ id }: { id: string }) {
   const { state } = useStore()
   const t = useT()
   const router = useRouter()
+  const [editing, setEditing] = React.useState(false)
   const createDeal = `/wizards/deal?company=${encodeURIComponent(id)}`
   const logActivity = `/crm/activities?company=${encodeURIComponent(id)}&log=1`
   const dealLink = useLink(createDeal)
@@ -135,10 +189,10 @@ function CompanyPage({ id }: { id: string }) {
     company.address.country,
   ].filter(Boolean)
   const details = [
-    ["Owner", owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : "Unassigned"],
-    ["Team size", company.size > 0 ? plural(company.size, "person", "people") : "Not recorded"],
-    ["Location", address.length ? address.map((line) => <span key={line} className="block">{line}</span>) : "Not recorded"],
-    ["Added", date(company.createdAt)],
+    [t("Owner"), owner ? <span className="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span> : t("Unassigned")],
+    [t("Team size"), company.size > 0 ? counted(t, company.size, "{count} person", "{count} people") : t("Not recorded")],
+    [t("Location"), address.length ? address.map((line) => <span key={line} className="block">{line}</span>) : t("Not recorded")],
+    [t("Added"), date(company.createdAt)],
   ] as const
 
   return (
@@ -151,8 +205,9 @@ function CompanyPage({ id }: { id: string }) {
         description={<>{company.industry} <span aria-hidden>·</span> <bdi>{company.domain}</bdi></>}
         actions={
           <>
+            {can(state, "crm:write") && <Button onClick={() => setEditing(true)}><Pencil {...icon} />{t("Edit company")}</Button>}
             {can(state, "crm:write") && router.canOpen(logActivity) && (
-              <Button render={<a {...activityLink} />}><CalendarPlus {...icon} />Log activity</Button>
+              <Button render={<a {...activityLink} />}><CalendarPlus {...icon} />{t("Log activity")}</Button>
             )}
             {router.canOpen(createDeal) && (
               <Button variant="primary" render={<a {...dealLink} />}><Plus {...icon} />{t("Create deal")}</Button>
@@ -173,13 +228,13 @@ function CompanyPage({ id }: { id: string }) {
                     <li key={contact.id} className="flex min-w-0 items-center gap-2.5 py-2.5">
                       <PersonAvatar person={contact} size="md" />
                       <span className="flex min-w-0 flex-col items-start">
-                        <InlineLink to={`/crm/contacts/${contact.id}`}>{contact.name}</InlineLink>
+                        <InlineLink to={`/crm/contacts/${encodeURIComponent(contact.id)}`}>{contact.name}</InlineLink>
                         <span className="text-[12px] text-muted-foreground">{contact.title}</span>
                       </span>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="py-2 text-muted-foreground">No contacts are linked to this company.</p>}
+              ) : <p className="py-2 text-muted-foreground">{t("No contacts are linked to this company.")}</p>}
             </CardContent>
           </Card>
 
@@ -195,7 +250,7 @@ function CompanyPage({ id }: { id: string }) {
                     return (
                       <li key={deal.id} className="flex items-start justify-between gap-3 py-2.5">
                         <div className="flex min-w-0 flex-col items-start gap-1">
-                          <InlineLink to={`/crm/deals/${deal.id}`} className="whitespace-normal text-start">{deal.name}</InlineLink>
+                          <InlineLink to={`/crm/deals/${encodeURIComponent(deal.id)}`} className="whitespace-normal text-start">{deal.name}</InlineLink>
                           {stage && <Badge variant={stage.kind === "won" ? "success" : "secondary"}>{stage.name}</Badge>}
                         </div>
                         <span className="shrink-0 pt-0.5 font-medium tabular-nums"><bdi>{money(deal.value)}</bdi></span>
@@ -203,13 +258,13 @@ function CompanyPage({ id }: { id: string }) {
                     )
                   })}
                 </ul>
-              ) : <p className="py-2 text-muted-foreground">No deals are linked to this company.</p>}
+              ) : <p className="py-2 text-muted-foreground">{t("No deals are linked to this company.")}</p>}
             </CardContent>
           </Card>
 
           <Card className="gap-2">
             <CardHeader>
-              <CardTitle render={<h2 />}>Recent activity</CardTitle>
+              <CardTitle render={<h2 />}>{t("Recent activity")}</CardTitle>
             </CardHeader>
             <CardContent>
               {activities.length ? (
@@ -217,20 +272,20 @@ function CompanyPage({ id }: { id: string }) {
                   {activities.map((activity) => (
                     <li key={activity.id} className="flex items-start justify-between gap-3 py-2.5">
                       <div className="flex min-w-0 flex-col items-start">
-                        <InlineLink to={`/crm/activities/${activity.id}`} className="whitespace-normal text-start">{activity.title}</InlineLink>
-                        <span className="text-[12px] text-muted-foreground capitalize">{activity.type}</span>
+                        <InlineLink to={`/crm/activities/${encodeURIComponent(activity.id)}`} className="whitespace-normal text-start">{activity.title}</InlineLink>
+                        <span className="text-[12px] text-muted-foreground">{t(activityLabels[activity.type])}</span>
                       </div>
                       <time dateTime={activity.createdAt} className="shrink-0 pt-0.5 text-[12px] text-muted-foreground">{date(activity.createdAt)}</time>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="py-2 text-muted-foreground">No activity has been logged for this company.</p>}
+              ) : <p className="py-2 text-muted-foreground">{t("No activity has been logged for this company.")}</p>}
             </CardContent>
           </Card>
         </div>
         <Card className="gap-3">
           <CardHeader>
-            <CardTitle render={<h2 />}>About the company</CardTitle>
+            <CardTitle render={<h2 />}>{t("About the company")}</CardTitle>
           </CardHeader>
           <CardContent>
             {company.description && <p className="mb-3 leading-relaxed text-muted-foreground">{company.description}</p>}
@@ -245,6 +300,7 @@ function CompanyPage({ id }: { id: string }) {
           </CardContent>
         </Card>
       </div>
+      {can(state, "crm:write") && <CompanySheet company={company} open={editing} onClose={() => setEditing(false)} />}
     </div>
   )
 }
@@ -254,6 +310,6 @@ export const crmCompaniesRoutes: RouteDef[] = [
   {
     pattern: `${companyPath}/:id`, title: "Company", permission: "crm:read",
     crumbs: () => [{ label: "Companies", to: companyPath }, { label: "Company" }],
-    render: ({ params }) => <CompanyPage id={params.id} />,
+    render: ({ params }) => <CompanyPage key={params.id} id={params.id} />,
   },
 ]

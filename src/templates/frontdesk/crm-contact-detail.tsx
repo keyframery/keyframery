@@ -20,19 +20,20 @@ import { CrmActivityTimeline } from "./crm-activities"
 import { ContactSheet } from "./crm-contact-sheet"
 import type { Contact, Task } from "./data"
 import { ErrorPage } from "./errors"
-import { date, money, plural } from "./format"
-import { useT } from "./i18n"
+import { counted, fill } from "./crm-strings"
+import { date, money } from "./format"
+import { useT, type Message } from "./i18n"
 import { icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
 import { linkProps, useRouter } from "./router"
 import { can, useStore } from "./store"
 
-const taskStatus: Record<Task["status"], string> = {
+const taskStatus = {
   backlog: "Backlog",
   todo: "To do",
   "in-progress": "In progress",
   review: "In review",
   done: "Done",
-}
+} as const satisfies Record<Task["status"], Message>
 
 type RelatedRow = {
   id: string
@@ -73,7 +74,8 @@ function DetailField({ label, children }: { label: string; children: React.React
 }
 
 export function ContactBadge({ status }: { status: Contact["status"] }) {
-  return <Badge variant={status === "active" ? "success" : "secondary"}>{status === "active" ? "Active" : "Inactive"}</Badge>
+  const t = useT()
+  return <Badge variant={status === "active" ? "success" : "secondary"}>{t(status === "active" ? "Active" : "Inactive")}</Badge>
 }
 
 export function ContactDetailPage({ id }: { id: string }) {
@@ -99,11 +101,11 @@ export function ContactDetailPage({ id }: { id: string }) {
     : []
   const canEdit = can(state, "crm:write")
   const tabs = [
-    { id: "timeline", label: "Timeline" },
+    { id: "timeline", label: t("Timeline") },
     { id: "deals", label: t("Deals") },
     { id: "notes", label: t("Notes") },
     ...(canReadTasks ? [{ id: "tasks", label: t("Tasks") }] : []),
-    ...(canReadMail ? [{ id: "emails", label: "Emails" }] : []),
+    ...(canReadMail ? [{ id: "emails", label: t("Emails") }] : []),
   ]
   const tab = tabs.find((item) => item.id === router.query.get("tab"))?.id ?? "timeline"
   const activityPath = `/crm/activities?log=1&contact=${encodeURIComponent(id)}`
@@ -133,15 +135,15 @@ export function ContactDetailPage({ id }: { id: string }) {
           <TabsPanel value="timeline" className="mt-3">
             <Card>
               <CardHeader>
-                <CardTitle render={<h2 />}>Timeline</CardTitle>
-                {canEdit && <CardAction><Button size="sm" render={<a {...linkProps(router, activityPath)} />}><Plus {...icon} />Log activity</Button></CardAction>}
+                <CardTitle render={<h2 />}>{t("Timeline")}</CardTitle>
+                {canEdit && <CardAction><Button size="sm" render={<a {...linkProps(router, activityPath)} />}><Plus {...icon} />{t("Log activity")}</Button></CardAction>}
               </CardHeader>
               <CardContent>
                 {activities.length ? <CrmActivityTimeline rows={activities} /> : (
                   <Empty className="min-h-24 py-6">
                     <EmptyHeader>
-                      <EmptyTitle>No activity yet</EmptyTitle>
-                      <EmptyDescription>Calls, meetings and notes for this contact will appear here.</EmptyDescription>
+                      <EmptyTitle>{t("No activity yet")}</EmptyTitle>
+                      <EmptyDescription>{t("Calls, meetings and notes for this contact will appear here.")}</EmptyDescription>
                     </EmptyHeader>
                   </Empty>
                 )}
@@ -152,7 +154,7 @@ export function ContactDetailPage({ id }: { id: string }) {
             <Card>
               <CardHeader><CardTitle render={<h2 />}>{t("Deals")}</CardTitle></CardHeader>
               <CardContent>
-                <RelatedRecords empty="No deals for this contact" rows={deals.map((row) => ({
+                <RelatedRecords empty={t("No deals for this contact")} rows={deals.map((row) => ({
                   id: row.id,
                   title: row.name,
                   to: `/crm/deals/${encodeURIComponent(row.id)}`,
@@ -168,7 +170,7 @@ export function ContactDetailPage({ id }: { id: string }) {
               <CardContent className="flex flex-col gap-4">
                 {contact.notes && <p className="text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{contact.notes}</p>}
                 {(notes.length > 0 || !contact.notes) && (
-                  <RelatedRecords empty="No notes for this contact" rows={notes.map((row) => ({
+                  <RelatedRecords empty={t("No notes for this contact")} rows={notes.map((row) => ({
                     id: row.id, title: row.title, to: `/notes/${encodeURIComponent(row.id)}`, detail: date(row.updatedAt),
                   }))} />
                 )}
@@ -180,12 +182,12 @@ export function ContactDetailPage({ id }: { id: string }) {
               <Card>
                 <CardHeader><CardTitle render={<h2 />}>{t("Tasks")}</CardTitle></CardHeader>
                 <CardContent>
-                  <RelatedRecords empty="No tasks for this contact" rows={tasks.map((row) => ({
+                  <RelatedRecords empty={t("No tasks for this contact")} rows={tasks.map((row) => ({
                     id: row.id,
                     title: row.title,
                     to: `/tasks/${encodeURIComponent(row.id)}`,
-                    description: row.dueAt ? `Due ${date(row.dueAt)}` : undefined,
-                    detail: <Badge variant={row.status === "done" ? "success" : "secondary"}>{taskStatus[row.status]}</Badge>,
+                    description: row.dueAt ? fill(t("Due {date}"), { date: date(row.dueAt) }) : undefined,
+                    detail: <Badge variant={row.status === "done" ? "success" : "secondary"}>{t(taskStatus[row.status])}</Badge>,
                   }))} />
                 </CardContent>
               </Card>
@@ -194,13 +196,13 @@ export function ContactDetailPage({ id }: { id: string }) {
           {canReadMail && (
             <TabsPanel value="emails" className="mt-3">
               <Card>
-                <CardHeader><CardTitle render={<h2 />}>Emails</CardTitle></CardHeader>
+                <CardHeader><CardTitle render={<h2 />}>{t("Emails")}</CardTitle></CardHeader>
                 <CardContent>
-                  <RelatedRecords empty="No emails with this contact" rows={emails.map((row) => ({
+                  <RelatedRecords empty={t("No emails with this contact")} rows={emails.map((row) => ({
                     id: row.id,
                     title: row.subject,
                     to: `/mail/${encodeURIComponent(row.id)}`,
-                    description: plural(row.messages.length, "message"),
+                    description: counted(t, row.messages.length, "{count} message", "{count} messages"),
                     detail: date(row.updatedAt),
                   }))} />
                 </CardContent>
@@ -211,16 +213,16 @@ export function ContactDetailPage({ id }: { id: string }) {
 
         <aside aria-label={t("Contact")}>
           <Card>
-            <CardHeader><CardTitle render={<h2 />}>Contact details</CardTitle></CardHeader>
+            <CardHeader><CardTitle render={<h2 />}>{t("Contact details")}</CardTitle></CardHeader>
             <CardContent>
               <DescriptionList layout="stacked" className="[--description-list-gap:0.5rem] [&>div:first-child]:pt-0">
-                <DetailField label="Email">
+                <DetailField label={t("Email")}>
                   <Button variant="ghost" size="sm" className={`${linkLook} max-w-full whitespace-normal text-start font-medium [overflow-wrap:anywhere]`}
                     render={<a href={`mailto:${encodeURIComponent(contact.email).replace("%40", "@")}`} />}>
                     <bdi>{contact.email}</bdi>
                   </Button>
                 </DetailField>
-                {contact.phone && <DetailField label="Phone"><bdi>{contact.phone}</bdi></DetailField>}
+                {contact.phone && <DetailField label={t("Phone")}><bdi>{contact.phone}</bdi></DetailField>}
                 {company && <DetailField label={t("Company")}><InlineLink to={`/crm/companies/${encodeURIComponent(company.id)}`}>{company.name}</InlineLink></DetailField>}
                 {owner && (
                   <DetailField label={t("Owner")}>
@@ -228,11 +230,11 @@ export function ContactDetailPage({ id }: { id: string }) {
                   </DetailField>
                 )}
                 {contact.tags.length > 0 && (
-                  <DetailField label="Tags">
+                  <DetailField label={t("Tags")}>
                     <span className="flex flex-wrap gap-1">{contact.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}</span>
                   </DetailField>
                 )}
-                <DetailField label="Added"><time dateTime={contact.createdAt}>{date(contact.createdAt)}</time></DetailField>
+                <DetailField label={t("Added")}><time dateTime={contact.createdAt}>{date(contact.createdAt)}</time></DetailField>
               </DescriptionList>
             </CardContent>
           </Card>

@@ -10,19 +10,20 @@ import { Input } from "@/components/ui/input"
 import { Stepper, StepperList, StepperPanel } from "@/components/ui/stepper"
 import { Textarea } from "@/components/ui/textarea"
 
-import { CrmDatePicker } from "./crm-fields"
+import { closeDateAt, closeDateError, CrmDatePicker, today, usdCents } from "./crm-fields"
+import { fill } from "./crm-strings"
 import { iso, NOW, type DealLine } from "./data"
 import { date, money } from "./format"
-import { useT } from "./i18n"
+import { useT, type Message } from "./i18n"
 import { Choice, icon, LabelledField, pageStack, PageHeader } from "./kit"
 import { linkProps, useRouter } from "./router"
-import { can, me, useStore } from "./store"
+import { can, me, newId, useStore } from "./store"
 
 const STEPS = [
   { value: "details", label: "Deal details" },
   { value: "items", label: "Line items" },
   { value: "review", label: "Review" },
-] as const
+] as const satisfies { value: string; label: Message }[]
 
 type Step = (typeof STEPS)[number]["value"]
 type Details = {
@@ -35,13 +36,6 @@ type Details = {
   notes: string
 }
 type Errors = Partial<Record<keyof Details | "value" | "quantity" | "save", string>>
-
-function quotedCents(value: string) {
-  const text = value.trim()
-  if (!/^\d+(?:\.\d{0,2})?$/.test(text)) return 0
-  const [whole, fraction = ""] = text.split(".")
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"))
-}
 
 export function CreateDealWizard() {
   const { state, actions } = useStore()
@@ -68,14 +62,17 @@ export function CreateDealWizard() {
   const [quantity, setQuantity] = React.useState("1")
   const [errors, setErrors] = React.useState<Errors>({})
   const form = React.useRef<HTMLFormElement>(null)
-  const heading = React.useRef<HTMLHeadingElement>(null)
+  const headings = React.useRef<Partial<Record<Step, HTMLHeadingElement | null>>>({})
   const lastStep = React.useRef(step)
   const submitted = React.useRef(false)
+  const steps = React.useMemo(() => STEPS.map((entry) => ({ value: entry.value, label: t(entry.label) })), [t])
 
+  // Each panel has its own heading; focus the one the person just arrived at.
   React.useEffect(() => {
-    if (lastStep.current !== step) heading.current?.focus()
+    if (lastStep.current !== step) headings.current[step]?.focus()
     lastStep.current = step
   }, [step])
+  const headingFor = (at: Step) => (node: HTMLHeadingElement | null) => { headings.current[at] = node }
 
   const company = state.companies.find((record) => record.id === details.companyId)
   const contacts = state.contacts.filter((person) => company && person.companyId === company.id)
@@ -83,7 +80,7 @@ export function CreateDealWizard() {
   const owner = activeMembers.find((person) => person.id === details.ownerId)
   const stage = openStages.find((record) => record.id === details.stageId)
   const plan = state.plans.find((record) => record.id === planId)
-  const value = lines.length ? lines.reduce((total, line) => total + line.price * line.quantity, 0) : quotedCents(quote)
+  const value = lines.length ? lines.reduce((total, line) => total + line.price * line.quantity, 0) : usdCents(quote) ?? 0
   const priced = Number.isSafeInteger(value) && value > 0
   const index = STEPS.findIndex((entry) => entry.value === step)
 
@@ -95,18 +92,16 @@ export function CreateDealWizard() {
   function validate(at: Step): Errors {
     const next: Errors = {}
     if (at === "details") {
-      if (!details.name.trim()) next.name = "Enter a deal name."
-      if (!company) next.companyId = "Choose a company."
-      if (!owner) next.ownerId = "Choose an active owner."
-      if (!stage) next.stageId = "Choose an open stage."
+      if (!details.name.trim()) next.name = t("Enter a deal name.")
+      if (!company) next.companyId = t("Choose a company.")
+      if (!owner) next.ownerId = t("Choose an active owner.")
+      if (!stage) next.stageId = t("Choose an open stage.")
       // The picker preserves its last committed value while the user corrects invalid text.
-      if (step === "details" && form.current?.checkValidity() === false) {
-        next.closeDate = "Enter a valid expected close date."
-      } else if (!details.closeDate) {
-        next.closeDate = "Choose an expected close date."
-      }
+      const dateInput = step === "details" ? form.current?.querySelector<HTMLInputElement>("[data-close-date] input") : null
+      const dateError = closeDateError(details.closeDate, dateInput)
+      if (dateError) next.closeDate = t(dateError)
     }
-    if (at === "items" && !priced) next.value = "Enter a quoted value greater than zero, or add a plan."
+    if (at === "items" && !priced) next.value = t("Enter a quoted value greater than zero, or add a plan.")
     return next
   }
 
@@ -130,18 +125,18 @@ export function CreateDealWizard() {
     if (!plan) return
     const count = Number(quantity)
     if (!/^\d+$/.test(quantity.trim()) || !Number.isSafeInteger(count) || count < 1) {
-      setErrors((previous) => ({ ...previous, quantity: "Enter a whole quantity greater than zero." }))
+      setErrors((previous) => ({ ...previous, quantity: t("Enter a whole quantity greater than zero.") }))
       return
     }
     const existing = lines.find((line) => line.planId === plan.id)
     const added = count * (existing?.price ?? plan.yearlyPrice)
     if (!Number.isSafeInteger(added + (lines.length ? value : 0))) {
-      setErrors((previous) => ({ ...previous, quantity: "This quantity makes the deal value too large." }))
+      setErrors((previous) => ({ ...previous, quantity: t("This quantity makes the deal value too large.") }))
       return
     }
     setLines(existing
       ? lines.map((line) => line.id === existing.id ? { ...line, quantity: line.quantity + count } : line)
-      : [...lines, { id: crypto.randomUUID(), name: `${plan.name} annual plan`, planId: plan.id, quantity: count, price: plan.yearlyPrice }])
+      : [...lines, { id: newId("deal-line"), name: `${plan.name} annual plan`, planId: plan.id, quantity: count, price: plan.yearlyPrice }])
     setQuantity("1")
     setErrors({})
   }
@@ -158,12 +153,12 @@ export function CreateDealWizard() {
       const deal = actions.createDeal({
         name: details.name.trim(), companyId: company.id, contactId: contact?.id, ownerId: owner.id,
         stageId: stage.id, probability: stage.probability, value, currency: "USD", notes: details.notes.trim(),
-        createdAt: iso(Math.max(NOW, Date.now())), expectedCloseAt: `${details.closeDate}T00:00:00.000Z`, lineItems: lines,
+        createdAt: iso(Math.max(NOW, Date.now())), expectedCloseAt: closeDateAt(details.closeDate), lineItems: lines,
       })
       router.navigate(`/crm/deals/${deal.id}`)
     } catch (error) {
       submitted.current = false
-      setErrors({ save: error instanceof Error ? error.message : "Could not create the deal. Try again." })
+      setErrors({ save: error instanceof Error ? error.message : t("Could not create the deal. Try again.") })
     }
   }
 
@@ -175,9 +170,9 @@ export function CreateDealWizard() {
       <PageHeader
         back={{ to: "/crm/deals", label: t("Deals") }}
         title={t("Create deal")}
-        description={<bdi>Add an opportunity to the sales pipeline.</bdi>}
+        description={<bdi>{t("Add an opportunity to the sales pipeline.")}</bdi>}
       />
-      <Stepper aria-label={t("Create deal")} steps={STEPS} value={step} onValueChange={(target, change) => { if (!go(target)) change.cancel() }} className="gap-[var(--fd-section)]">
+      <Stepper aria-label={t("Create deal")} steps={steps} value={step} onValueChange={(target, change) => { if (!go(target)) change.cancel() }} className="gap-[var(--fd-section)]">
         <Card className="py-4">
           <CardContent>
             <StepperList className="rtl:[&_[data-slot=stepper-item]]:pr-0 rtl:[&_[data-slot=stepper-item]]:ps-3 rtl:[&_[data-slot=stepper-connector]]:right-[calc(var(--stepper-size,1.75rem)+10px)] rtl:[&_[data-slot=stepper-connector]]:left-2.5" />
@@ -189,53 +184,55 @@ export function CreateDealWizard() {
               <div className="grid min-w-0 *:[grid-area:1/1]">
                 <StepperPanel value="details" className="flex flex-col gap-4">
                   <CardHeader>
-                    <CardTitle render={<h2 ref={heading} tabIndex={-1} className="outline-none" />}>Deal details</CardTitle>
+                    <CardTitle render={<h2 ref={headingFor("details")} tabIndex={-1} className="outline-none" />}>{t("Deal details")}</CardTitle>
                   </CardHeader>
                   <CardContent className="grid gap-4 sm:grid-cols-2">
-                    <LabelledField label="Deal name" name="name" error={errors.name} className="sm:col-span-2">
-                      <Input value={details.name} onChange={(event) => update("name", event.target.value)} placeholder="e.g. Birchline clinic rollout" dir="auto" />
+                    <LabelledField label={t("Deal name")} name="name" error={errors.name} className="sm:col-span-2">
+                      <Input value={details.name} onChange={(event) => update("name", event.target.value)} placeholder={t("e.g. Birchline clinic rollout")} dir="auto" />
                     </LabelledField>
                     <LabelledField label={t("Company")} error={errors.companyId}>
                       <Combobox items={companyOptions} value={details.companyId} onValueChange={(value) => update("companyId", typeof value === "string" ? value : null)}>
                         <ComboboxControl className="w-full">
-                          <ComboboxInput aria-label={t("Company")} aria-invalid={!!errors.companyId} placeholder="Search companies" />
-                          <ComboboxTrigger aria-label="Show companies" />
+                          <ComboboxInput aria-label={t("Company")} aria-invalid={!!errors.companyId} placeholder={t("Search companies")} />
+                          <ComboboxTrigger aria-label={t("Show companies")} />
                         </ComboboxControl>
                         <ComboboxContent>
-                          <ComboboxEmpty>No matching companies.</ComboboxEmpty>
+                          <ComboboxEmpty>{t("No matching companies.")}</ComboboxEmpty>
                           <ComboboxList>{(list) => <ComboboxItems items={list.items} />}</ComboboxList>
                         </ComboboxContent>
                       </Combobox>
                     </LabelledField>
                     <LabelledField label={t("Contact")}>
                       <Choice label={t("Contact")} value={company ? contact?.id ?? "none" : null} onChange={(value) => update("contactId", value === "none" ? null : value)}
-                        disabled={!company} placeholder="Choose a company first"
-                        options={[{ value: "none", label: "No contact" }, ...contacts.map((record) => ({ value: record.id, label: record.name }))]} />
+                        disabled={!company} placeholder={t("Choose a company first")}
+                        options={[{ value: "none", label: t("No contact") }, ...contacts.map((record) => ({ value: record.id, label: record.name }))]} />
                     </LabelledField>
                     <LabelledField label={t("Owner")} error={errors.ownerId}>
                       <Choice label={t("Owner")} value={details.ownerId} onChange={(value) => update("ownerId", value)}
-                        options={activeMembers.map((person) => ({ value: person.id, label: person.name }))} placeholder="Choose an owner" />
+                        options={activeMembers.map((person) => ({ value: person.id, label: person.name }))} placeholder={t("Choose an owner")} />
                     </LabelledField>
-                    <LabelledField label="Stage" error={errors.stageId}>
-                      <Choice label="Stage" value={details.stageId} onChange={(value) => update("stageId", value)}
-                        options={openStages.map((record) => ({ value: record.id, label: record.name }))} placeholder="Choose a stage" />
+                    <LabelledField label={t("Stage")} error={errors.stageId}>
+                      <Choice label={t("Stage")} value={details.stageId} onChange={(value) => update("stageId", value)}
+                        options={openStages.map((record) => ({ value: record.id, label: record.name }))} placeholder={t("Choose a stage")} />
                     </LabelledField>
-                    <LabelledField label="Expected close date" error={errors.closeDate}>
-                      <CrmDatePicker label="Expected close date" value={details.closeDate} onChange={(value) => update("closeDate", value)} />
+                    <LabelledField label={t("Expected close date")} error={errors.closeDate}>
+                      <div data-close-date className="contents">
+                        <CrmDatePicker label={t("Expected close date")} min={today()} value={details.closeDate} onChange={(value) => update("closeDate", value)} />
+                      </div>
                     </LabelledField>
                     <LabelledField label={t("Notes")} name="notes" className="sm:col-span-2">
-                      <Textarea value={details.notes} onChange={(event) => update("notes", event.target.value)} placeholder="Add context for the sales team" dir="auto" />
+                      <Textarea value={details.notes} onChange={(event) => update("notes", event.target.value)} placeholder={t("Add context for the sales team")} dir="auto" />
                     </LabelledField>
                   </CardContent>
                 </StepperPanel>
                 <StepperPanel value="items" className="flex flex-col gap-4">
                   <CardHeader>
-                    <CardTitle render={<h2 ref={heading} tabIndex={-1} className="outline-none" />}>Line items</CardTitle>
-                    <CardDescription>Add annual plans or enter a quoted value.</CardDescription>
+                    <CardTitle render={<h2 ref={headingFor("items")} tabIndex={-1} className="outline-none" />}>{t("Line items")}</CardTitle>
+                    <CardDescription>{t("Add annual plans or enter a quoted value.")}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4">
                     {lines.length > 0 && (
-                      <ul className="divide-y divide-border border-y border-border" aria-label="Added plans">
+                      <ul className="divide-y divide-border border-y border-border" aria-label={t("Added plans")}>
                         {lines.map((line) => (
                           <li key={line.id} className="flex items-center gap-2.5 py-2.5">
                             <div className="min-w-0 flex-1">
@@ -243,7 +240,7 @@ export function CreateDealWizard() {
                               <p className="text-[12px] text-muted-foreground" dir="auto">{line.quantity} × {money(line.price)}</p>
                             </div>
                             <bdi className="text-[13px] font-medium tabular-nums">{money(line.price * line.quantity)}</bdi>
-                            <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${line.name}`} onClick={() => setLines((previous) => previous.filter((item) => item.id !== line.id))}>
+                            <Button type="button" size="icon" variant="ghost" aria-label={fill(t("Remove {item}"), { item: line.name })} onClick={() => setLines((previous) => previous.filter((item) => item.id !== line.id))}>
                               <Trash2 {...icon} />
                             </Button>
                           </li>
@@ -252,18 +249,24 @@ export function CreateDealWizard() {
                     )}
                     {state.plans.length > 0 && (
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto]">
-                        <LabelledField label="Annual plan" className="col-span-2 sm:col-span-1">
-                          <Choice label="Annual plan" value={planId} onChange={setPlanId}
+                        <LabelledField label={t("Annual plan")} className="col-span-2 sm:col-span-1">
+                          <Choice label={t("Annual plan")} value={planId} onChange={setPlanId}
                             options={state.plans.map((record) => ({ value: record.id, label: `${record.name} · ${money(record.yearlyPrice)}` }))} />
                         </LabelledField>
-                        <LabelledField label="Quantity" name="quantity" error={errors.quantity}>
-                          <Input dir="ltr" inputMode="numeric" value={quantity} onChange={(event) => { setQuantity(event.target.value); setErrors({}) }} />
+                        <LabelledField label={t("Quantity")} name="quantity" error={errors.quantity}>
+                          <Input dir="ltr" inputMode="numeric" value={quantity} onChange={(event) => { setQuantity(event.target.value); setErrors({}) }}
+                            onKeyDown={(event) => {
+                              // Enter adds the plan here; it never submits the step.
+                              if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+                              event.preventDefault()
+                              addPlan()
+                            }} />
                         </LabelledField>
-                        <Button type="button" disabled={!plan} onClick={addPlan}><Plus {...icon} />Add plan</Button>
+                        <Button type="button" disabled={!plan} onClick={addPlan}><Plus {...icon} />{t("Add plan")}</Button>
                       </div>
                     )}
                     {lines.length === 0 && (
-                      <LabelledField label="Quoted value (USD)" name="value" error={errors.value}>
+                      <LabelledField label={t("Quoted value (USD)")} name="value" error={errors.value}>
                         <Input dir="ltr" inputMode="decimal" placeholder="0.00" value={quote} onChange={(event) => { setQuote(event.target.value); setErrors({}) }} className="sm:max-w-48" />
                       </LabelledField>
                     )}
@@ -272,21 +275,21 @@ export function CreateDealWizard() {
                 </StepperPanel>
                 <StepperPanel value="review" className="flex flex-col gap-4">
                   <CardHeader>
-                    <CardTitle render={<h2 ref={heading} tabIndex={-1} className="outline-none" />}>Review deal</CardTitle>
-                    <CardDescription>Check the opportunity before adding it to the pipeline.</CardDescription>
+                    <CardTitle render={<h2 ref={headingFor("review")} tabIndex={-1} className="outline-none" />}>{t("Review deal")}</CardTitle>
+                    <CardDescription>{t("Check the opportunity before adding it to the pipeline.")}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4">
                     <dl className="grid gap-x-5 gap-y-3 text-[13px] sm:grid-cols-2">
-                      <ReviewField label="Deal name">{details.name.trim()}</ReviewField>
+                      <ReviewField label={t("Deal name")}>{details.name.trim()}</ReviewField>
                       <ReviewField label={t("Company")}>{company?.name}</ReviewField>
-                      <ReviewField label={t("Contact")}>{contact?.name ?? "No contact"}</ReviewField>
+                      <ReviewField label={t("Contact")}>{contact?.name ?? t("No contact")}</ReviewField>
                       <ReviewField label={t("Owner")}>{owner?.name}</ReviewField>
-                      <ReviewField label="Stage">{stage?.name}</ReviewField>
-                      <ReviewField label="Expected close date">{details.closeDate && date(details.closeDate)}</ReviewField>
+                      <ReviewField label={t("Stage")}>{stage?.name}</ReviewField>
+                      <ReviewField label={t("Expected close date")}>{details.closeDate && date(details.closeDate)}</ReviewField>
                       {!!details.notes.trim() && <ReviewField label={t("Notes")} wide>{details.notes.trim()}</ReviewField>}
                     </dl>
                     {lines.length > 0 && (
-                      <ul aria-label="Line items" className="divide-y divide-border border-y border-border text-[13px]">
+                      <ul aria-label={t("Line items")} className="divide-y divide-border border-y border-border text-[13px]">
                         {lines.map((line) => (
                           <li key={line.id} className="flex items-baseline justify-between gap-2.5 py-2.5">
                             <span>{line.name} <span className="text-muted-foreground">× {line.quantity}</span></span>
@@ -301,26 +304,26 @@ export function CreateDealWizard() {
               </div>
               <CardFooter className="justify-between border-t border-border pt-4">
                 {index === 0 ? (
-                  <Button variant="ghost" render={<a {...linkProps(router, "/crm/deals")} />}>Cancel</Button>
+                  <Button variant="ghost" render={<a {...linkProps(router, "/crm/deals")} />}>{t("Cancel")}</Button>
                 ) : (
-                  <Button type="button" variant="ghost" onClick={() => go(STEPS[index - 1].value)}>Back</Button>
+                  <Button type="button" variant="ghost" onClick={() => go(STEPS[index - 1].value)}>{t("Back")}</Button>
                 )}
                 <Button type="submit" variant="primary">
-                  {step === "review" ? <>{t("Create deal")} <bdi className="tabular-nums">{dealValue}</bdi></> : "Continue"}
+                  {step === "review" ? <>{t("Create deal")} <bdi className="tabular-nums">{dealValue}</bdi></> : t("Continue")}
                 </Button>
               </CardFooter>
             </form>
           </Card>
           <Card render={<aside />}>
             <CardHeader>
-              <CardTitle render={<h2 />}>Deal value</CardTitle>
+              <CardTitle render={<h2 />}>{t("Deal value")}</CardTitle>
               <bdi className="text-[24px] leading-tight font-semibold tracking-tight tabular-nums" dir="ltr">{dealValue}</bdi>
             </CardHeader>
             {stage && (
               <CardContent className="border-t border-border pt-4 text-[13px]">
                 <dl className="grid gap-2">
-                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Stage</dt><dd>{stage.name}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Win probability</dt><dd className="tabular-nums">{stage.probability}%</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Stage")}</dt><dd>{stage.name}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Win probability")}</dt><dd className="tabular-nums">{stage.probability}%</dd></div>
                 </dl>
               </CardContent>
             )}

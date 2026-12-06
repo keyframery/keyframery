@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 
 import { CrmActivityTimeline } from "./crm-activities"
 import { DealStageBadge, useDealStageMove } from "./crm-deal-stage"
+import { fill } from "./crm-strings"
 import type { Deal, DealStage } from "./data"
 import { ErrorPage } from "./errors"
 import { date, money } from "./format"
@@ -53,8 +54,8 @@ function DealRecord({ deal }: { deal: Deal }) {
         description={company?.name}
         actions={editable && stage?.kind === "open" && (
           <>
-            {lost && <Button onClick={() => move(deal, lost)}>Mark lost</Button>}
-            {won && <Button variant="primary" onClick={() => move(deal, won)}>Mark won</Button>}
+            {lost && <Button onClick={() => move(deal, lost)}>{t("Mark lost")}</Button>}
+            {won && <Button variant="primary" onClick={() => move(deal, won)}>{t("Mark won")}</Button>}
           </>
         )}
       />
@@ -63,10 +64,10 @@ function DealRecord({ deal }: { deal: Deal }) {
         <Card className="py-4">
           <CardContent className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[15px] font-semibold tracking-tight">Deal stage</h2>
+              <h2 className="text-[15px] font-semibold tracking-tight">{t("Deal stage")}</h2>
               {editable && !!openStages.length && (
                 <Choice
-                  label="Change stage" placeholder="Choose an open stage" value={stage?.id ?? null}
+                  label={t("Change stage")} placeholder={t("Choose an open stage")} value={stage?.id ?? null}
                   className="w-44"
                   options={
                     stage && stage.kind !== "open"
@@ -81,7 +82,7 @@ function DealRecord({ deal }: { deal: Deal }) {
               )}
             </div>
             <Stepper
-              aria-label="Deal stage"
+              aria-label={t("Deal stage")}
               interactive={false}
               value={deal.stageId}
               steps={steps}
@@ -92,7 +93,7 @@ function DealRecord({ deal }: { deal: Deal }) {
             </Stepper>
             {deal.closedAt && (
               <div className="border-t border-border pt-3">
-                <div className="text-xs tabular-nums text-muted-foreground">Closed {date(deal.closedAt)}</div>
+                <div className="text-xs tabular-nums text-muted-foreground">{fill(t("Closed {date}"), { date: date(deal.closedAt) })}</div>
                 {reason && <p className="mt-1 whitespace-pre-wrap wrap-anywhere">{reason}</p>}
               </div>
             )}
@@ -108,7 +109,7 @@ function DealRecord({ deal }: { deal: Deal }) {
               <CardTitle render={<h2 />}>{t("Activities")}</CardTitle>
               {editable && router.canOpen(activityLink) && (
                 <Button size="sm" render={<a {...linkProps(router, activityLink)} />}>
-                  <Plus {...icon} />Log activity
+                  <Plus {...icon} />{t("Log activity")}
                 </Button>
               )}
             </CardHeader>
@@ -118,34 +119,34 @@ function DealRecord({ deal }: { deal: Deal }) {
           </Card>
         </div>
 
-        <aside aria-label="Deal facts" className="row-start-1 flex min-w-0 flex-col gap-[var(--fd-gap)] lg:col-start-2">
+        <aside aria-label={t("Deal facts")} className="row-start-1 flex min-w-0 flex-col gap-[var(--fd-gap)] lg:col-start-2">
           <Card>
-            <CardHeader><CardTitle render={<h2 />}>Deal value</CardTitle></CardHeader>
+            <CardHeader><CardTitle render={<h2 />}>{t("Deal value")}</CardTitle></CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold tracking-tight tabular-nums">{money(deal.value)}</div>
               <dl className="mt-3 space-y-2 border-t border-border pt-3">
                 <div className="flex flex-wrap justify-between gap-x-3">
-                  <dt className="text-muted-foreground">Probability</dt><dd className="tabular-nums">{deal.probability}%</dd>
+                  <dt className="text-muted-foreground">{t("Probability")}</dt><dd className="tabular-nums">{deal.probability}%</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-3">
-                  <dt className="text-muted-foreground">Expected close</dt><dd className="tabular-nums">{date(deal.expectedCloseAt)}</dd>
+                  <dt className="text-muted-foreground">{t("Expected close")}</dt><dd className="tabular-nums">{date(deal.expectedCloseAt)}</dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-3">
-                  <dt className="text-muted-foreground">Created</dt><dd className="tabular-nums">{date(deal.createdAt)}</dd>
+                  <dt className="text-muted-foreground">{t("Created")}</dt><dd className="tabular-nums">{date(deal.createdAt)}</dd>
                 </div>
               </dl>
               {deal.notes && <p className="mt-3 border-t border-border pt-3 text-muted-foreground whitespace-pre-wrap wrap-anywhere">{deal.notes}</p>}
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle render={<h2 />}>People and company</CardTitle></CardHeader>
+            <CardHeader><CardTitle render={<h2 />}>{t("People and company")}</CardTitle></CardHeader>
             <CardContent>
               <dl className="flex flex-col gap-3">
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("Company")}</dt>
                   <dd>{company
                     ? <InlineLink to={`/crm/companies/${encodeURIComponent(company.id)}`} className="text-start whitespace-normal">{company.name}</InlineLink>
-                    : "No company"}</dd>
+                    : t("No company")}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("Contact")}</dt>
@@ -160,12 +161,12 @@ function DealRecord({ deal }: { deal: Deal }) {
                           </Button>
                         </span>
                       </span>
-                    ) : "No contact"}
+                    ) : t("No contact")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Deal owner</dt>
-                  <dd className="mt-1 flex items-center gap-2"><PersonAvatar person={owner} />{owner?.name ?? "Unassigned"}</dd>
+                  <dt className="text-xs text-muted-foreground">{t("Deal owner")}</dt>
+                  <dd className="mt-1 flex items-center gap-2"><PersonAvatar person={owner} />{owner?.name ?? t("Unassigned")}</dd>
                 </div>
               </dl>
             </CardContent>
@@ -181,20 +182,21 @@ const stageOption = (stage: DealStage) => ({ value: stage.id, label: stage.name 
 
 function DealProducts({ deal }: { deal: Deal }) {
   const { state } = useStore()
+  const t = useT()
   const productsTotal = deal.lineItems.reduce((total, item) => total + item.price * item.quantity, 0)
 
   return (
     <Card>
-      <CardHeader><CardTitle render={<h2 />}>Products</CardTitle></CardHeader>
+      <CardHeader><CardTitle render={<h2 />}>{t("Products")}</CardTitle></CardHeader>
       <CardContent>
         {deal.lineItems.length ? (
-          <Table aria-label="Deal products" className="w-full">
+          <Table aria-label={t("Deal products")} className="w-full">
             <TableHeader>
               <TableRow>
-                <TableHead className="ps-0">Product</TableHead>
-                <TableHead className="text-end">Qty</TableHead>
-                <TableHead className="hidden text-end sm:table-cell">Unit price</TableHead>
-                <TableHead className="pe-0 text-end">Amount</TableHead>
+                <TableHead className="ps-0">{t("Product")}</TableHead>
+                <TableHead className="text-end">{t("Qty")}</TableHead>
+                <TableHead className="hidden text-end sm:table-cell">{t("Unit price")}</TableHead>
+                <TableHead className="pe-0 text-end">{t("Amount")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -212,7 +214,7 @@ function DealProducts({ deal }: { deal: Deal }) {
             </TableBody>
             <TableFooter>
               <TableRow className="bg-transparent">
-                <TableCell className="ps-0 font-medium">Products total</TableCell>
+                <TableCell className="ps-0 font-medium">{t("Products total")}</TableCell>
                 <TableCell />
                 <TableCell className="hidden sm:table-cell" />
                 <TableCell className="pe-0 text-end font-semibold tabular-nums">{money(productsTotal)}</TableCell>
@@ -221,7 +223,7 @@ function DealProducts({ deal }: { deal: Deal }) {
           </Table>
         ) : (
           <Empty className="min-h-28">
-            <EmptyHeader><EmptyTitle>No products on this deal</EmptyTitle></EmptyHeader>
+            <EmptyHeader><EmptyTitle>{t("No products on this deal")}</EmptyTitle></EmptyHeader>
           </Empty>
         )}
       </CardContent>
