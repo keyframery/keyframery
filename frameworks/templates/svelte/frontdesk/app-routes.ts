@@ -1,4 +1,5 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
+import { faqRoutes } from "./faq-routes"
 import { helpCenterRoutes } from "./help-center-routes"
 import { ticketsRoutes } from "./tickets-routes"
 import { calendarRoutes } from "./calendar-routes"
@@ -62,7 +63,6 @@ export const pricingRoutes: RouteDef[] = [
   placeholder("/pricing", "Pricing"),
   placeholder("/checkout", "Checkout", { permission: "billing:write" }),
 ]
-export const faqRoutes: RouteDef[] = [placeholder("/faq", "FAQ")]
 export const wizardsRoutes: RouteDef[] = [
   placeholder("/wizards/deal", "Create deal", { permission: "crm:write", crumbs: () => [{ label: "Deals", to: "/crm/deals" }, { label: "Create deal" }] }),
   placeholder("/wizards/onboarding", "Onboarding", { permission: "settings:write" }),
