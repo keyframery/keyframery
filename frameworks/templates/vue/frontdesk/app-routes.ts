@@ -7,6 +7,7 @@ import { dashboardSupportRoutes } from "./dashboard-support"
 import { filesRoutes } from "./files"
 import { notesRoutes } from "./notes"
 import { placeholder, records } from "./placeholder"
+import { projectsRoutes } from "./projects"
 import type { RouteDef } from "./router"
 
 const mailRoutes: RouteDef[] = records("/mail", "Mail", "Mail thread", "mail:read")
@@ -27,7 +28,6 @@ const tasksRoutes: RouteDef[] = [
   placeholder("/tasks/boards/:id", "Board", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Board" }] }),
   placeholder("/tasks/:id", "Task", { permission: "tasks:read", crumbs: () => [{ label: "Tasks", to: "/tasks" }, { label: "Task" }] }),
 ]
-const projectsRoutes = records("/projects", "Projects", "Project", "projects:read")
 const crmContactsRoutes = records("/crm/contacts", "Contacts", "Contact", "crm:read")
 const crmCompaniesRoutes = records("/crm/companies", "Companies", "Company", "crm:read")
 const crmDealsRoutes = records("/crm/deals", "Deals", "Deal", "crm:read")
