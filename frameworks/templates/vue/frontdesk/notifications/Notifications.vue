@@ -41,8 +41,8 @@ const opened = (id: string, read: boolean) => () => {
         </Button>
       </template>
     </PopoverTrigger>
-    <PopoverContent align="end" class="w-[min(380px,calc(100vw-16px))] p-0 [--popover-padding:0]">
-      <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+    <PopoverContent align="end" class="flex w-[min(380px,calc(100vw-16px))] flex-col p-0 [--popover-padding:0]">
+      <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
         <PopoverTitle class="text-[14px] font-semibold">
           {{ t("Notifications") }}<span v-if="unread > 0" class="ms-2 text-[12px] font-medium text-muted-foreground tabular-nums">{{ count(unread, language) }}</span>
         </PopoverTitle>
@@ -57,11 +57,11 @@ const opened = (id: string, read: boolean) => () => {
           <EmptyDescription>{{ t("Deal updates, tickets and team activity appear here.") }}</EmptyDescription>
         </EmptyHeader>
       </Empty>
-      <ScrollArea v-else class="max-h-[min(420px,60vh)]">
-        <ScrollAreaViewport class="max-h-[min(420px,60vh)]">
+      <ScrollArea v-else class="flex min-h-0 flex-col overflow-hidden [--scroll-area-fade:8px] [--notification-rows:6] [@media(max-height:660px)]:[--notification-rows:5] [@media(max-height:530px)]:[--notification-rows:4] [@media(max-height:440px)]:[--notification-rows:3]">
+        <ScrollAreaViewport class="h-auto min-h-0 flex-auto max-h-[calc(var(--notification-rows)*4rem+0.375rem)] snap-y snap-proximity scroll-pt-1.5">
           <ScrollAreaContent>
-            <ul class="flex flex-col p-1.5" :aria-label="t('Notifications')">
-              <li v-for="n in list" :key="n.id">
+            <ul class="flex flex-col px-1.5 pt-1.5" :aria-label="t('Notifications')">
+              <li v-for="n in list" :key="n.id" class="h-16 snap-start [&>[data-slot=item]]:h-full [&>[data-slot=item]]:flex-nowrap [&>[data-slot=item]]:py-2!">
                 <Item v-if="n.to && router.canOpen(n.to)" size="sm" class="rounded-[10px] px-2.5 hover:bg-foreground/[0.04]">
                   <template #render="{ props }">
                     <a v-bind="mergeProps(props, linkProps(router, n.to!, opened(n.id, n.read)))">
@@ -80,7 +80,7 @@ const opened = (id: string, read: boolean) => () => {
           <ScrollAreaThumb />
         </ScrollAreaScrollbar>
       </ScrollArea>
-      <div v-if="router.exists('/notifications')" class="border-t border-border p-1.5">
+      <div v-if="router.exists('/notifications')" class="shrink-0 border-t border-border p-1.5">
         <Button variant="ghost" size="sm" class="w-full">
           <template #render="{ props, children }">
             <a v-bind="mergeProps(props, linkProps(router, '/notifications', () => { open = false }))"><component :is="children" /></a>
