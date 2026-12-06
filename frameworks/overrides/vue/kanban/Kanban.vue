@@ -369,7 +369,7 @@ export default defineComponent({
 [data-kanban-status-icon][data-shipped] { color: var(--kanban-success,oklch(.62 .16 150)); }
 [data-kanban-header-actions] [data-slot=kanban-add-trigger] { width: var(--kanban-action-size,1.5rem); padding: 0; }
 [data-kanban-header-actions] [data-slot=button], [data-kanban-card-actions] [data-slot=button] { width: var(--kanban-action-size,1.5rem); height: var(--kanban-action-size,1.5rem); }
-[data-kanban-header-actions] [data-open], [data-kanban-card-actions] [data-open] { background: var(--accent); }
+[data-kanban-header-actions] button[data-open], [data-kanban-card-actions] button[data-open] { background: var(--accent); }
 
 [data-kanban-ticket] { cursor: pointer; }
 [data-kanban-id] {
