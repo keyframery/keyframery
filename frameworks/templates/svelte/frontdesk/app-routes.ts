@@ -1,4 +1,5 @@
 /* App and standalone dashboard routes, followed by the deferred business pages. */
+import { ticketsRoutes } from "./tickets-routes"
 import { calendarRoutes } from "./calendar-routes"
 import { chatRoutes } from "./chat-routes"
 import FilesDashboard from "./dashboard-files.svelte"
@@ -33,7 +34,6 @@ export const invoicesRoutes: RouteDef[] = [
   placeholder(`${invoicesPath}/:id`, "Invoice", { permission: "billing:read", crumbs: () => [{ label: "Invoices", to: invoicesPath }, { label: "Invoice" }] }),
 ]
 export const subscriptionsRoutes: RouteDef[] = records("/billing/subscriptions", "Subscriptions", "Subscription", "billing:read")
-export const ticketsRoutes: RouteDef[] = records("/support/tickets", "Tickets", "Ticket", "support:read")
 export const helpCenterRoutes: RouteDef[] = [
   placeholder("/help-center", "Help center"),
   placeholder("/help-center/:id", "Article", { crumbs: () => [{ label: "Help center", to: "/help-center" }, { label: "Article" }] }),
