@@ -359,7 +359,7 @@ export function provideAsk(endpoint: () => string | null): Ask {
     else applyUndo(id)
   }
 
-  const streamed = $derived(chat.messages.findLast((message) => message.role === "user")?.id === active?.id
+  const streamed = $derived([...chat.messages].reverse().find((message) => message.role === "user")?.id === active?.id
     ? answerOf(chat.messages.at(-1))
     : "")
   const undoInScope = $derived(!!undoable && sameRestoreScope(undoable.before.state, store.state))

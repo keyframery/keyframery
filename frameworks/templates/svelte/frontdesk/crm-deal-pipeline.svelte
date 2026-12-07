@@ -24,7 +24,7 @@
     const cards: KanbanValue["cards"] = {}
     const cardOrder: KanbanValue["cardOrder"] = Object.fromEntries(stages.map((stage) => [stage.id, []]))
     const stageTotals: Record<string, number> = Object.fromEntries(stages.map((stage) => [stage.id, 0]))
-    for (const deal of deals.toSorted((a, b) => a.expectedCloseAt.localeCompare(b.expectedCloseAt))) {
+    for (const deal of [...deals].sort((a, b) => a.expectedCloseAt.localeCompare(b.expectedCloseAt))) {
       if (!cardOrder[deal.stageId]) continue
       cards[deal.id] = { id: deal.id, title: deal.name }
       cardOrder[deal.stageId].push(deal.id)

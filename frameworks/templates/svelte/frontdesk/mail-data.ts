@@ -26,7 +26,7 @@ export function visibleAddresses(message: MailMessage, email?: string) {
 
 /** The other side of the conversation for this person, never taken from someone else's Bcc. */
 export function counterpart(thread: MailThread, email?: string) {
-  const incoming = thread.messages.findLast((message) => message.from !== email)
+  const incoming = [...thread.messages].reverse().find((message) => message.from !== email)
   if (incoming) return incoming.from
   const first = thread.messages[0]
   return first ? visibleAddresses(first, email).find((address) => address !== email) : undefined

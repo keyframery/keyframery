@@ -58,7 +58,7 @@ export function createAskAccess(readEndpoint: () => string | null, open: () => b
     },
     remainingTries(metadata, problem) {
       const error = problem as Partial<AskError> | undefined
-      const last = metadata.findLast((item) => item?.remainingTries !== undefined)
+      const last = [...metadata].reverse().find((item) => item?.remainingTries !== undefined)
       const remaining = error?.reason === "daily" ? 0 : last?.remainingTries ?? availability?.remainingTries
       if (remaining === undefined || remaining > 3) return
       return remaining

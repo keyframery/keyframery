@@ -73,7 +73,7 @@
   let value = $derived(lines.length ? lines.reduce((total, line) => total + line.price * line.quantity, 0) : quoted.cents ?? 0)
   let priced = $derived(Number.isSafeInteger(value) && value > 0)
   let index = $derived(steps.findIndex((entry) => entry.value === step))
-  let companyOptions = $derived(store.state.companies.toSorted((a, b) => a.name.localeCompare(b.name))
+  let companyOptions = $derived([...store.state.companies].sort((a, b) => a.name.localeCompare(b.name))
     .map((record) => ({ value: record.id, label: record.name })))
   let dealValue = $derived(priced ? money(value, language()) : "—")
 

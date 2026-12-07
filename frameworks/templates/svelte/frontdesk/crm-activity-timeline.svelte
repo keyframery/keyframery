@@ -14,7 +14,7 @@
 
 {#if rows.length}
   <Timeline aria-label={t("Activities")}>
-    {#each rows.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)) as activity (activity.id)}
+    {#each [...rows].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) as activity (activity.id)}
       <TimelineItem value={activity.id} class="max-sm:grid-cols-[20px_minmax(0,1fr)]">
         <TimelineMarker />
         <TimelineConnector class="rtl:start-[17.5px] rtl:left-auto" />
