@@ -72,7 +72,7 @@ const readoutPlace = computed(() => props.ghost && (props.ghost.keyboard || prop
         month ? 'inset-s-1 bottom-1' : 'inset-e-1 bottom-0 border border-border bg-background shadow-xs',
         month && '@max-[660px]:leading-3', eventCalendarPress,
       )"
-    ><bdi v-if="more" dir="ltr">{{ more.count }}</bdi><template v-else>+{{ item.more.length }}</template><span class="max-sm:sr-only">{{ " " + (more?.more ?? copy("more")) }}</span></EventCalendarMore>
+    ><bdi v-if="more" dir="ltr">{{ more.count }}</bdi><bdi v-else dir="ltr">+{{ copy("{count}", { count: item.more.length }) }}</bdi><span class="max-sm:sr-only">{{ " " + (more?.more ?? copy("more")) }}</span></EventCalendarMore>
     <span
       v-if="item.ghost" aria-hidden="true" data-slot="event-calendar-ghost" :data-invalid="ghost?.message ? 'true' : 'false'"
       :class="cn(

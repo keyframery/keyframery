@@ -61,7 +61,7 @@ const fields = [
         </DialogHeader>
         <div class="grid grid-cols-2 gap-3">
           <LabelledField v-for="field in fields" :key="field.key" :label="t(field.label)" :error="errors[field.key]" :class="field.class">
-            <Input dir="ltr" inputmode="numeric" autocomplete="off" :placeholder="field.placeholder" :maxlength="field.max" :value="draft[field.key]" @input="set(field.key, $event)" />
+            <Input dir="ltr" inputmode="numeric" autocomplete="off" :placeholder="field.key === 'expiry' ? t('MM/YY') : field.placeholder" :maxlength="field.max" :value="draft[field.key]" @input="set(field.key, $event)" />
           </LabelledField>
         </div>
         <DialogFooter>

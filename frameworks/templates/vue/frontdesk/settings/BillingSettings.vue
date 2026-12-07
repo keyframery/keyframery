@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import type { BillingReceipt, PaymentMethod } from "../data"
 import { useFileSize } from "../files-strings"
-import { count, date, money } from "../format"
+import { count, date, localeForLanguage, money } from "../format"
 import { translate, useT } from "../i18n"
 import { csvCell, downloadText, icon } from "../kit"
 import { RemovalDialog } from "../settings-kit"
@@ -68,14 +68,14 @@ const removal = computed(() => removing.value && writable.value ? {
         </CardAction>
       </CardHeader>
       <CardContent class="grid gap-4 sm:grid-cols-2">
-        <Meter :value="Math.min(state.team.length, plan.seats)" :max="plan.seats" :aria-label="t('Team seats')" class="flex flex-col gap-2">
+        <Meter :value="Math.min(state.team.length, plan.seats)" :max="plan.seats" :aria-label="t('Team seats')" :locale="localeForLanguage(language)" :get-value-label="() => `${count(state.team.length, language)} / ${count(plan?.seats ?? 0, language)}`" class="flex flex-col gap-2">
           <span class="flex w-full items-baseline justify-between gap-2">
             <span class="font-medium">{{ t("Team seats") }}</span>
             <span class="text-xs text-muted-foreground tabular-nums" dir="ltr">{{ count(state.team.length, language) }} / {{ count(plan.seats, language) }}</span>
           </span>
           <MeterTrack><MeterIndicator /></MeterTrack>
         </Meter>
-        <Meter :value="Math.min(storage, quota)" :max="quota" :aria-label="t('Storage allowance')" :aria-valuetext="`${size(storage)} / ${size(quota)}`" class="flex flex-col gap-2">
+        <Meter :value="Math.min(storage, quota)" :max="quota" :aria-label="t('Storage allowance')" :locale="localeForLanguage(language)" :get-value-label="() => `${size(storage)} / ${size(quota)}`" class="flex flex-col gap-2">
           <span class="flex w-full items-baseline justify-between gap-2">
             <span class="font-medium">{{ t("Storage allowance") }}</span>
             <span class="text-xs text-muted-foreground tabular-nums"><bdi>{{ size(storage) }}</bdi> / <bdi>{{ size(quota) }}</bdi></span>
@@ -106,7 +106,7 @@ const removal = computed(() => removing.value && writable.value ? {
                   <bdi>{{ method.brand }} ···· {{ method.last4 }}</bdi>
                   <Badge v-if="method.primary" variant="outline">{{ t("Default") }}</Badge>
                 </div>
-                <p class="mt-0.5 text-xs text-muted-foreground">{{ t("Expires {date}").replace("{date}", method.expiry) }}</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">{{ t("Expires {date}").replace("{date}", method.expiry.replace(/[0-9]/g, (digit) => count(Number(digit), language))) }}</p>
               </div>
             </div>
             <div v-if="writable" class="flex flex-wrap items-center gap-2">
