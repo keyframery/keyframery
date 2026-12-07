@@ -1,26 +1,26 @@
 ---
 title: "UI SDK with shadcn/ui: what works in one project, tested"
-seoTitle: "UI SDK with shadcn/ui: setup and what breaks"
-description: "Use Vercel's UI SDK and shadcn/ui in one React app. See which Tailwind classes carry over and copy the tested fixes for dialog exits and dark mode."
+seoTitle: "Does shadcn/ui support UI SDK? Tested setup"
+description: "shadcn 4.24 added a UI SDK base: shadcn init -b ui-sdk. Our tested setup, what it fixes, and how to add UI SDK to an existing shadcn app."
 published: "2026-11-16"
-updated: "2026-12-01"
+updated: "2026-12-07"
 author: "Briyan Hingrajiya"
 tags: ["UI SDK", "shadcn/ui", "@ui-sdk/react", "Tailwind CSS", "tw-animate-css", "React components"]
 about: ["UI SDK", "shadcn/ui"]
-disclosure: "Keyframery makes animated components for UI SDK and publishes the Tabs registry item tested here. We ran the November test with Claude Code and used Codex for the December retest and update."
+disclosure: "Keyframery makes animated components for UI SDK and publishes the Tabs registry item tested here. We ran the November test with Claude Code and used Codex for the 1 December retest. The 7 December check and update used Claude Code."
 tldr:
-  - "Vercel's UI SDK and shadcn/ui worked together in one React app. On 16 November 2026, shadcn CLI 4.23.0 accepted `base` (Base UI), `radix` and `aria` (React Aria). The default was Base UI. We tested that setup again with shadcn 4.23.1 and UI SDK 0.1.0-beta.23 on 1 December."
-  - "Install `@ui-sdk/react` and `@ui-sdk/core`, then declare `@layer ui-sdk;` at the top of `globals.css`. Theme classes carry over. For UI SDK tabs, use `data-[selected]:` because `shadcn/tailwind.css` makes `data-selected:` match only `data-selected=\"true\"`. Use `data-open:` on an open UI SDK menu trigger."
+  - "Yes. shadcn CLI 4.24.0 (3 December 2026) added `ui-sdk` to `--base`. On 7 December, `shadcn init -b ui-sdk` set up a `ui-sdk-nova` project on UI SDK 0.1.0-beta.24. Its dialog, tabs, dropdown menu, select and switch came from `@ui-sdk/react`. Before 4.24 the choices were `base`, `radix` and `aria`, and you added UI SDK yourself, as you still do in an existing project."
+  - "The `ui-sdk` base already includes the two fixes we found earlier: its dialog uses `data-closed:fill-mode-forwards` and its tabs use `data-[selected]:`. Keyframery's animated Tabs, Accordion and Dialog installed into it with `shadcn add` and built."
+  - "In an existing Base UI or Radix project, install `@ui-sdk/react` and `@ui-sdk/core`, then declare `@layer ui-sdk;` at the top of `globals.css`. Theme classes carry over. For UI SDK tabs, use `data-[selected]:` because `shadcn/tailwind.css` makes `data-selected:` match only `data-selected=\"true\"`. Use `data-open:` on an open UI SDK menu trigger."
   - "On 16 November the UI SDK dialog flashed at full opacity on exit in 9 of 9 runs. Adding `data-closed:fill-mode-forwards` fixed it in 6 of 6. On 1 December, with UI SDK 0.1.0-beta.23 and tw-animate-css 1.4.0, the flash appeared in 3 of 3 runs and the fix worked in 3 of 3."
   - "With UI SDK's `web.css`, the shadcn dialog shifted off centre and the SDK button followed the system theme. Mapping 11 `--ui-*` tokens made the button follow the app theme in all four combinations on 16 November and again on 1 December with beta.23. The dialog stayed off centre."
-  - "On 16 November both dialogs added 69.8 KB of gzipped JavaScript over a blank route. shadcn's added 36.8 KB alone and UI SDK's added 33.4 KB. On 1 December both added 86.8 KB with Next.js 16.4.6 and UI SDK 0.1.0-beta.23."
 faq:
   - q: "What's the difference between UI SDK and shadcn/ui?"
     a: "Vercel's UI SDK gives you unstyled React components with behaviour such as focus management built in. shadcn/ui copies styled component source into your app so you can edit it. You can use both in the same project."
   - q: "What does 'shadcn SDK' mean? Is shadcn/ui built on UI SDK?"
-    a: "In component setup, people generally mean shadcn/ui or its CLI. On 16 November 2026, shadcn CLI 4.23.0 listed `base` for Base UI, `radix` for Radix UI and `aria` for React Aria. UI SDK is installed separately. The CLI can also install third-party registry items built on UI SDK, such as Keyframery Tabs."
+    a: "In component setup, people generally mean shadcn/ui or its CLI. Since shadcn CLI 4.24.0 (3 December 2026), you can pick UI SDK as the base with `shadcn init -b ui-sdk`. The other bases are Base UI (`base`), Radix UI (`radix`) and React Aria (`aria`). The CLI can also install third-party registry items built on UI SDK, such as Keyframery Tabs."
   - q: "Can I use UI SDK and shadcn/ui in the same project?"
-    a: "Yes. Both libraries type-checked and built in the same Next.js app on 16 November 2026. The two dialogs together added 69.8 KB of gzipped JavaScript over a blank route. shadcn's Base UI dialog added 36.8 KB alone and UI SDK's added 33.4 KB. The 1 December retest added 86.8 KB for both with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23."
+    a: "Yes. A new project can start on UI SDK with `shadcn init -b ui-sdk`. Both libraries type-checked and built in the same Next.js app on 16 November 2026. The two dialogs together added 69.8 KB of gzipped JavaScript over a blank route. shadcn's Base UI dialog added 36.8 KB alone and UI SDK's added 33.4 KB. The 1 December retest added 86.8 KB for both with Next.js 16.4.6, shadcn 4.23.1 and UI SDK 0.1.0-beta.23."
   - q: "Why does data-selected: do nothing on UI SDK tabs in my shadcn project?"
     a: "`shadcn/tailwind.css` makes `data-selected:` match only `data-selected=\"true\"`. UI SDK tabs set an empty `data-selected` attribute, so use `data-[selected]:` to match it by presence. We confirmed this on 16 November on beta.3 and beta.5, then on 1 December on beta.23."
   - q: "Does tw-animate-css work with UI SDK components?"
@@ -76,20 +76,38 @@ Vercel's UI SDK gives you unstyled React components with behaviour such as focus
 
 ## Does shadcn/ui support UI SDK yet?
 
-On 16 November 2026, the [shadcn CLI](https://ui.shadcn.com/docs/cli) accepted `base` (Base UI) through its `--base` option. Radix UI (`radix`) and React Aria (`aria`) were the other choices in 4.23.0. The same options appeared in 4.23.1 on 1 December. On both dates, `shadcn init -d` set up a Base UI project with the `base-nova` style. Add UI SDK separately.
+Yes. Since [shadcn CLI](https://ui.shadcn.com/docs/cli) 4.24.0, published on 3 December 2026, the `--base` option accepts `ui-sdk`:
 
-Both projects type-checked and built with shadcn/ui and UI SDK installed. We installed 14 shadcn components in each and rendered UI SDK's Dialog, Tabs, Switch and Button alongside their shadcn equivalents.
+```bash
+npx shadcn@latest init -b ui-sdk
+```
 
-| Dependency or tool | 16 November 2026 | 1 December 2026 |
-|---|---|---|
-| UI SDK | 0.1.0-beta.3, then 0.1.0-beta.5 | 0.1.0-beta.23 |
-| shadcn CLI and style | 4.23.0, `base-nova` | 4.23.1, `base-nova` |
-| Next.js and React | 16.4.5 and 19.3.1 | 16.4.6 and 19.3.0 |
-| Tailwind CSS and tw-animate-css | 4.3.5 and 1.4.0 | 4.3.3 and 1.4.0 |
-| Base UI | 1.9.0 | 1.9.0 |
-| Browser | Chrome 157, headless on macOS | Chrome 158.0.8127.88, headless on macOS |
+On 7 December, with shadcn 4.24.1, that command set up a Next.js project with the `ui-sdk-nova` style and UI SDK 0.1.0-beta.24. It didn't install Base UI or Radix. `app/globals.css` already started with `@layer ui-sdk;`. The dialog, tabs, dropdown menu, select, switch and button we added with `shadcn add` all imported from `@ui-sdk/react`. Its dialog already had `data-closed:fill-mode-forwards`, our [dialog exit fix](#tw-animate-css-on-a-ui-sdk-dialog), and its tabs already used `data-[selected]:`, our [selected tab fix](#data-selected-needs-the-bracket-form).
+
+Keyframery's animated components install into that project with `shadcn add`:
+
+```bash
+npx shadcn@latest add https://keyframery.com/r/tabs.json
+```
+
+On 7 December we installed Tabs, Accordion and Dialog this way, and `next build` passed.
+
+Before 4.24 there was no UI SDK base. On 16 November 2026, the shadcn CLI accepted `base` (Base UI) through its `--base` option. Radix UI (`radix`) and React Aria (`aria`) were the other choices in 4.23.0. The same options appeared in 4.23.1 on 1 December. On both dates, `shadcn init -d` set up a Base UI project with the `base-nova` style, and UI SDK had to be added separately. An existing Base UI or Radix project still works that way; the [next section](#how-do-you-add-ui-sdk-to-a-shadcn-project) has the steps.
+
+Both of those projects type-checked and built with shadcn/ui and UI SDK installed. We installed 14 shadcn components in each and rendered UI SDK's Dialog, Tabs, Switch and Button alongside their shadcn equivalents.
+
+| Dependency or tool | 16 November 2026 | 1 December 2026 | 7 December 2026, UI SDK base |
+|---|---|---|---|
+| UI SDK | 0.1.0-beta.3, then 0.1.0-beta.5 | 0.1.0-beta.23 | 0.1.0-beta.24 |
+| shadcn CLI and style | 4.23.0, `base-nova` | 4.23.1, `base-nova` | 4.24.1, `ui-sdk-nova` |
+| Next.js and React | 16.4.5 and 19.3.1 | 16.4.6 and 19.3.0 | 16.4.6 and 19.3.1 |
+| Tailwind CSS and tw-animate-css | 4.3.5 and 1.4.0 | 4.3.3 and 1.4.0 | 4.3.5 and 1.4.0 |
+| Base UI | 1.9.0 | 1.9.0 | Not installed |
+| Browser | Chrome 157, headless on macOS | Chrome 158.0.8127.88, headless on macOS | Chrome on macOS |
 
 ## How do you add UI SDK to a shadcn project?
+
+For a new project, use `shadcn init -b ui-sdk` ([above](#does-shadcnui-support-ui-sdk-yet)). For an existing Base UI or Radix project, follow these steps.
 
 Install the two packages, saving exact versions in your project while UI SDK is in beta:
 

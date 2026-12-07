@@ -18,6 +18,7 @@ import { breadcrumbData, docData, faqData, JsonLd, pageMetadata } from "@site/li
 import { getPageMarkdownUrl, gitConfig, url } from "@site/lib/shared"
 import { source } from "@site/lib/source"
 import { template as findTemplate } from "@site/lib/templates"
+import { TITLE_PILOT } from "@site/lib/title-pilot"
 
 type Props = { params: Promise<{ slug?: string[] }> }
 
@@ -176,10 +177,15 @@ export function generateStaticParams() {
   return source.generateParams()
 }
 
-/** Google shows about 60 characters of a title, " | Keyframery" included. */
-function componentTitle(name: string, forSdk: string) {
-  const full = `Animated React ${name}${forSdk}`
-  return full.length + " | Keyframery".length <= 60 ? full : `Animated ${name}${forSdk}`
+/**
+ * Google shows about 60 characters of a title, " | Keyframery" included.
+ * Pages in the title pilot (site/lib/title-pilot.ts) name shadcn as well: "for shadcn & UI SDK", or "for shadcn"
+ * when the component isn't built on UI SDK.
+ */
+function componentTitle(name: string, forSdk: string, slug: string) {
+  const audience = TITLE_PILOT.has(slug) ? (forSdk ? " for shadcn & UI SDK" : " for shadcn") : forSdk
+  const full = `Animated React ${name}${audience}`
+  return full.length + " | Keyframery".length <= 60 ? full : `Animated ${name}${audience}`
 }
 
 /**
@@ -211,7 +217,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const metadata = pageMetadata({
     // Component pages lead with what people search for: an animated <component> for UI SDK.
     // "React" next to "UI SDK": several other products are also called a UI SDK.
-    title: page.data.seoTitle ?? (component ? componentTitle(page.data.title, forSdk) : page.data.title),
+    title: page.data.seoTitle ?? (component ? componentTitle(page.data.title, forSdk, component) : page.data.title),
     description: component ? componentDescription(page.data.title, forSdk, page.data.seoDescription ?? page.data.description ?? "") : (page.data.description ?? ""),
     path: page.url,
     image: `/og/docs/${[...page.slugs, "image.png"].join("/")}`,

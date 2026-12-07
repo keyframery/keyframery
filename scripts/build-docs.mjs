@@ -18,6 +18,8 @@ import { createPreviewSource } from "./lib/preview-source.mjs"
 const root = path.resolve(import.meta.dirname, "..")
 integrateContent(root)
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8")
+/* A component name inside a sentence: "OTP Input" becomes "OTP input", "Accordion" becomes "accordion". */
+const inSentence = (name) => name.split(" ").map((w) => (/^[A-Z0-9]{2,}$/.test(w) ? w : w.toLowerCase())).join(" ")
 
 /* Supported adapters use the bench's ports of the React examples. The tabs share one framework
    choice across the page (Fumadocs groupId + persist), and the previews stay the React render. */
@@ -54,6 +56,8 @@ function frameworkTabs(react, vue, svelte) {
 }
 const descriptions = JSON.parse(read("content/components.json"))
 const motion = JSON.parse(read("content/moves.json"))
+/* The component title pilot (7 to 23 Dec 2026): these pages ask "How does the <name> animation work?" first. */
+const titlePilot = new Set(JSON.parse(read("content/title-pilot.json")).slugs)
 /* Optional shorter motion lines for search snippets, when a description is too long to fit after the lead. */
 const seoDescriptions = fs.existsSync(path.join(root, "content/seo-descriptions.json")) ? JSON.parse(read("content/seo-descriptions.json")) : {}
 const theming = fs.existsSync(path.join(root, "content/theming.json")) ? JSON.parse(read("content/theming.json")) : {}
@@ -342,7 +346,11 @@ for (const slug of slugs) {
   const faq = [
     moves.length
       ? {
-          q: onSdk ? `How does the animated ${name} for UI SDK move?` : `How does the animated ${name} move?`,
+          q: titlePilot.has(slug)
+            ? `How does the ${inSentence(name)} animation work?`
+            : onSdk
+              ? `How does the animated ${name} for UI SDK move?`
+              : `How does the animated ${name} move?`,
           a: moves.map(([m, text]) => `${m}: ${text.replace(/\.?$/, ".")}`).join(" "),
         }
       : null,

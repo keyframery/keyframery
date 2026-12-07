@@ -1,0 +1,4 @@
+{
+  "$comment": "Component title pilot, started 7 Dec 2026, decision Wed 23 Dec 2026. These pages get the title 'Animated React <Name> for shadcn & UI SDK' and the first FAQ question 'How does the <name> animation work?'. Every other component page is the control group. Read by site/lib/title-pilot.ts and scripts/build-docs.mjs.",
+  "slugs": ["collapsible", "listbox", "drawer", "sidebar", "accordion", "tabs", "button", "otp-input", "dialog", "checkbox"]
+}
