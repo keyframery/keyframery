@@ -8,6 +8,7 @@ import { RichTextEditor, RichTextEditorViewport } from "@/components/keyframery/
 import { AttachmentLinks } from "../comms-attachments"
 import type { MailMessage, MailThread } from "../data"
 import { localeForLanguage } from "../format"
+import { frontdeskEditorLabels } from "../editor-strings"
 import { useLanguage, useT } from "../i18n"
 import { icon, PersonAvatar } from "../kit"
 import { folderNames, useMailPeople, type MailDestination, type MailRemoval } from "../mail"
@@ -80,7 +81,7 @@ function forward(message: MailMessage) {
           </time>
         </header>
         <RichTextEditor
-          read-only dir="auto" :label="t('Message')" format="html" :value="message.body" layout="composer"
+          :labels="frontdeskEditorLabels(language)" read-only dir="auto" :label="t('Message')" format="html" :value="message.body" layout="composer"
           :starter-kit="{ heading: false }"
           class="border-0! [--rich-text-editor-body-size:0.875rem] [--rich-text-editor-surface:transparent]"
         >

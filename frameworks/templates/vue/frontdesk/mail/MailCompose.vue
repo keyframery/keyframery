@@ -10,6 +10,8 @@ import { RichTextEditor } from "@/components/keyframery/rich-text-editor"
 
 import { currentAgentSource } from "../agent"
 import { AttachmentInput, attachmentFromFile } from "../comms-attachments"
+import { frontdeskEditorLabels } from "../editor-strings"
+import { localeForLanguage } from "../format"
 import { useLanguage, useT } from "../i18n"
 import { icon, LabelledField } from "../kit"
 import type { ComposeMail } from "../mail-compose"
@@ -90,7 +92,7 @@ async function save(draft: boolean) {
           <div class="text-[13px] font-medium">{{ t("Message") }}</div>
           <RichTextEditor
             :label="t('Message')"
-            :locale="language"
+            :locale="localeForLanguage(language)"
             :dir="state.appearance.dir"
             layout="composer"
             format="html"
@@ -99,7 +101,7 @@ async function save(draft: boolean) {
             :starter-kit="{ heading: false }"
             counts="none"
             :placeholder="t('Write a message…')"
-            :labels="{ emptyDocument: t('Write a message…') }"
+            :labels="frontdeskEditorLabels(language, { emptyDocument: t('Write a message…') })"
             :invalid="!!errors.body"
             :described-by="errors.body ? 'mail-message-error' : undefined"
             :floating-toolbar="false"

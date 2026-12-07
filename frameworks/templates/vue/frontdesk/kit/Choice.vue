@@ -5,12 +5,14 @@ import { computed, useAttrs } from "vue"
 import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItems, SelectItemText, SelectTrigger, SelectValue } from "@/components/keyframery/select"
 import { cn } from "@/lib/utils"
 
+import { useListAnnouncement } from "../i18n"
 import type { Option } from "../kit"
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ label: string; value: string | null; options: Option[]; disabled?: boolean; placeholder?: string }>()
 const emit = defineEmits<{ change: [value: string] }>()
 const attrs = useAttrs()
+const announcement = useListAnnouncement()
 const confirms = computed(() => props.options.some((option) => option.confirm))
 
 function choose(next: unknown) {
@@ -19,7 +21,7 @@ function choose(next: unknown) {
 </script>
 
 <template>
-  <Select :items="options" :value="value" :disabled="disabled" @value-change="choose">
+  <Select :announcement="announcement" :items="options" :value="value" :disabled="disabled" @value-change="choose">
     <SelectTrigger v-bind="attrs" :aria-label="label" :class="cn('w-full', attrs.class as string | undefined)">
       <SelectValue :placeholder="placeholder" />
     </SelectTrigger>
