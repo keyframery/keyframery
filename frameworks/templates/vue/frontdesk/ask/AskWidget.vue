@@ -40,7 +40,7 @@ function close() {
   root.value?.querySelector<HTMLElement>("[data-ask-trigger]")?.focus({ preventScroll: true })
 }
 
-useShortcut(() => ask.enabled ? "mod+j" : null, () => ask.show(), { description: "Ask Larkspur" })
+useShortcut(() => ask.enabled ? "mod+j" : null, () => ask.show(), { description: t("Ask Larkspur") })
 useShortcut(() => ask.open && !ask.undoWarning && !pointer.value.scope && !pointer.value.request ? "escape" : null, close, { allowInInput: true })
 
 const decision = computed(() => !!pointer.value.request && !pointer.value.scope)
@@ -57,7 +57,8 @@ const layout = computed(() => {
   const compact = ask.open && !full && placeAsk(view, frame.value, false, {
     width: panelWidth, height: (decision.value ? 172 : 98) + extra, minWidth: 270, minHeight: (decision.value ? 120 : 94) + extra,
   })
-  const launcherWidth = decision.value ? 168 : ask.unread || ask.working ? 132 : 76
+  const spanish = t.language === "es"
+  const launcherWidth = decision.value ? (spanish ? 196 : 168) : ask.unread || ask.working ? 132 : spanish ? 108 : 76
   const fit = full || compact || (width > 24 && height > 24 && placeAsk(view, frame.value, false, {
     width: launcherWidth, height: launcherSize, minWidth: launcherWidth, minHeight: launcherSize,
   }))

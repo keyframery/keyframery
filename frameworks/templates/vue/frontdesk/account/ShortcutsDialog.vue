@@ -28,7 +28,7 @@ const shortcuts = [
         <DialogTitle>{{ t("Keyboard shortcuts") }}</DialogTitle>
         <DialogDescription>{{ t("These shortcuts work across Frontdesk.") }}</DialogDescription>
       </DialogHeader>
-      <DialogClose variant="icon" />
+      <DialogClose variant="icon" :aria-label="t('Close')" />
       <ul class="mt-4 flex flex-col divide-y divide-border">
         <li v-for="shortcut in shortcuts" :key="shortcut.label" class="flex items-center justify-between gap-4 py-2.5 text-[13px]">
           <span>{{ t(shortcut.label) }}</span>

@@ -5,6 +5,7 @@ import { computed } from "vue"
 import { Button } from "@/components/keyframery/button"
 import { cn } from "@/lib/utils"
 
+import { fill } from "../format"
 import { useT } from "../i18n"
 import { icon, WorkspaceMark } from "../kit"
 import { useRouter } from "../router"
@@ -45,7 +46,7 @@ const split = computed(() => {
         <slot />
         <div v-if="$slots.footer" class="text-[13px] text-muted-foreground"><slot name="footer" /></div>
       </div>
-      <p class="text-[12px] text-muted-foreground"><bdi dir="ltr">© 2026 {{ state.settings.legalName }}</bdi></p>
+      <p class="text-[12px] text-muted-foreground"><bdi dir="ltr">{{ fill(t("© 2026 {company}"), { company: state.settings.legalName }) }}</bdi></p>
     </main>
     <SchedulePreview v-if="split" />
   </div>

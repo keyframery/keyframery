@@ -3,6 +3,14 @@
 
 export { counted, fill, type Translate } from "./format"
 
+/** A deal line the wizard generated from a plan is stored in English ("{plan} annual plan") and shown in the reader's
+    language. Lines saved in another language before this rule, and custom or seeded lines, keep the name as written. */
+export function dealLineName(line: { name: string; planId?: string }, planName: string | undefined, t: (key: "{plan} annual plan") => string) {
+  if (!line.planId || !planName) return line.name
+  const generated = ["{plan} annual plan", ...crmStrings["{plan} annual plan"]].map((form) => form.replace("{plan}", planName))
+  return generated.includes(line.name) ? t("{plan} annual plan").replace("{plan}", planName) : line.name
+}
+
 export const crmStrings = {
   "{stage} cards": ["Tarjetas de {stage}", "بطاقات مرحلة {stage}"],
   "{count} card": ["{count} tarjeta", "بطاقة واحدة"],
@@ -187,7 +195,7 @@ export const crmStrings = {
   "Value": ["Valor", "القيمة"],
   "Search deals": ["Buscar negocios", "ابحث في الصفقات"],
   "No deals match": ["Ningún negocio coincide", "لا توجد صفقات مطابقة"],
-  "Try another search or clear the stage filter.": ["Prueba otra búsqueda o quita el filtro de etapa.", "جرّب بحثًا آخر أو امسح فلتر المرحلة."],
+  "Try another search or clear the stage filter.": ["Prueba otra búsqueda o quita el filtro de etapa.", "جرّب بحثًا آخر أو امسح عامل تصفية المرحلة."],
   "{count} open deal": ["{count} negocio abierto", "صفقة مفتوحة واحدة"],
   "{count} open deals": ["{count} negocios abiertos", "{count} صفقة مفتوحة"],
   "Mark lost": ["Marcar como perdido", "تعليم كخاسرة"],

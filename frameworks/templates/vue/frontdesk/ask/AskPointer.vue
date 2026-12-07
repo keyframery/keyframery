@@ -3,15 +3,17 @@
 import { AgentPointerRoot } from "@/components/keyframery/agent-pointer/parts"
 
 import { pointer } from "../agent"
+import { useT } from "../i18n"
 import { useStore } from "../store"
 import PointerPresentation from "./PointerPresentation.vue"
 
 defineOptions({ inheritAttrs: false })
 const { state } = useStore()
+const t = useT()
 </script>
 
 <template>
-  <AgentPointerRoot :dir="state.appearance.dir" :pointer-controller="pointer" label="Ask Larkspur" class="pointer-events-none fixed end-3 bottom-3 z-[71]">
+  <AgentPointerRoot :dir="state.appearance.dir" :pointer-controller="pointer" :label="t('Ask Larkspur')" class="pointer-events-none fixed end-3 bottom-3 z-[71]">
     <template #default="{ state: pointerState }">
       <PointerPresentation :state="pointerState" />
     </template>

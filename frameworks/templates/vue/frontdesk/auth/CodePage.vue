@@ -10,6 +10,7 @@ import { currentAgentSource } from "../agent"
 import { authAddress, authDestination } from "../auth"
 import { auth, checkSecondFactor, DEMO_CODE, DEMO_MODE } from "../auth-service"
 import { demoMember } from "../data"
+import { count, fill } from "../format"
 import { useT } from "../i18n"
 import { icon, LabelledField } from "../kit"
 import { linkProps, useRouter } from "../router"
@@ -121,7 +122,7 @@ async function resend() {
     <div class="flex items-center justify-between gap-3 text-[12px] text-muted-foreground">
       <span v-if="DEMO_MODE">{{ t("Sample code:") }} <bdi class="font-medium text-foreground">{{ DEMO_CODE }}</bdi></span>
       <Button size="sm" variant="ghost" :disabled="resendIn > 0 || resending" :data-agent-confirm="`Requests a new sample code for ${member.name}`" @click="resend">
-        {{ resendIn > 0 ? t("Resend in {seconds}s").replace("{seconds}", String(resendIn)) : t("Resend code") }}
+        {{ resendIn > 0 ? fill(t("Resend in {seconds}s"), { seconds: count(resendIn, t.language) }) : t("Resend code") }}
       </Button>
     </div>
   </AuthFrame>

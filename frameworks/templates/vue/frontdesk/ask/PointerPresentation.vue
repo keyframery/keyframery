@@ -66,7 +66,7 @@ const showOverlay = computed(() => !!(props.state.active && props.state.frame ||
     <AgentPointerPanel v-if="controls && !menu" class="mt-3" data-ask-working="">
       <AskDecision v-if="props.state.request" :key="props.state.request.id" :request="props.state.request" />
       <div v-else class="pointer-events-auto flex min-w-0 items-center justify-between gap-2 text-[12px] text-muted-foreground">
-        <p class="min-w-0 wrap-anywhere">{{ props.state.message || "Working…" }}</p>
+        <p class="min-w-0 wrap-anywhere">{{ props.state.message || t("Working…") }}</p>
         <AskRunControls include-stop :held="props.state.held" />
       </div>
     </AgentPointerPanel>

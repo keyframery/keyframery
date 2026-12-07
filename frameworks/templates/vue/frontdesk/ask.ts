@@ -11,6 +11,7 @@ import { unavailableMessage, useAskAccess } from "./ask-access"
 import { askConfig, type AskPermissionMode, type AskSuggestion } from "./ask-config"
 import { ASK_MAX_MESSAGE_LENGTH, isAskRefusal, type AskMetadata } from "./ask-contract"
 import { compactObservation } from "./ask-observation"
+import { translate, useT } from "./i18n"
 import { useRouter } from "./router"
 import { sameRestoreScope, toaster, useStore, type StoreCheckpoint, type StoreWrite } from "./store"
 
@@ -112,6 +113,7 @@ function reversible(type: string) {
 export function provideAsk(endpoint: () => string | null, available: () => boolean) {
   const requested = ref(false)
   const accessRef = useAskAccess(endpoint, () => requested.value, available)
+  const t = useT()
   const { state, checkpoint, restore, editedSince, subscribeAskWrites } = useStore()
   const router = useRouter()
   const enabled = computed(() => accessRef.value.enabled)
@@ -184,8 +186,8 @@ export function provideAsk(endpoint: () => string | null, available: () => boole
         try { detail = JSON.parse(error.message) ?? undefined } catch { /* The model can fail while streaming. */ }
         const described = accessRef.value.describeError?.(detail)
         const message = described ?? (detail?.code === "limit"
-          ? "Ask reached this task’s limit. Changes so far are kept."
-          : unavailableMessage)
+          ? t("Ask reached this task’s limit. Changes so far are kept.")
+          : t(unavailableMessage))
         notice.value = { message, detail, fallback: !described || detail?.code === "limit" }
         if (active.value) active.value.answer = ""
       },
@@ -286,7 +288,7 @@ export function provideAsk(endpoint: () => string | null, available: () => boole
     const unsubscribe = subscribeAskWrites((write) => {
       if (write.action.type === "period/set") return
       task.writes.push(write.action.type)
-      record(changeLine(write))
+      record(translate(state.appearance.language, changeLine(write)))
     })
     const unsubscribeMotion = frontdeskMotion.subscribe(({ value }) => {
       if (isAskAgentChange()) record(`Motion style set to ${value}`)
@@ -304,7 +306,7 @@ export function provideAsk(endpoint: () => string | null, available: () => boole
     } catch {
       if (!task.controller.signal.aborted) {
         task.answer = ""
-        notice.value = { message: unavailableMessage, fallback: true }
+        notice.value = { message: t(unavailableMessage), fallback: true }
       }
     } finally {
       unsubscribe()
@@ -316,7 +318,7 @@ export function provideAsk(endpoint: () => string | null, available: () => boole
       const after = checkpoint()
       const label = task.writes.some(reversible) && sameRestoreScope(before.state, after.state) ? "Undo changes" : undefined
       if (label) undoable.value = { id: task.id, before, after, editedDuring: editedSince(before), toastIds }
-      const answer = task.answer ?? (task.writes.length ? "" : "Ask couldn't complete that request.")
+      const answer = task.answer ?? (task.writes.length ? "" : t("Ask couldn't complete that request."))
       updateTurn(task.id, (turn) => ({ ...turn, answer, refused: isAskRefusal(answer), undoLabel: label }))
       if (!open.value) unread.value = true
     }
@@ -330,7 +332,7 @@ export function provideAsk(endpoint: () => string | null, available: () => boole
         await sendMessage({ id: task.id, role: "user", parts: [{ type: "text", text }] })
         if (task.answer === undefined && !task.controller.signal.aborted) {
           task.answer = ""
-          notice.value = { message: "Live Ask couldn't finish this request.", fallback: true }
+          notice.value = { message: t("Live Ask couldn't finish this request."), fallback: true }
         }
       })
     }
@@ -346,7 +348,7 @@ export function provideAsk(endpoint: () => string | null, available: () => boole
   function interrupt(takeOver: boolean) {
     const task = active.value
     if (task) {
-      task.answer = takeOver ? "You took over. Changes so far are kept." : "Stopped. Changes so far are kept."
+      task.answer = takeOver ? t("You took over. Changes so far are kept.") : t("Stopped. Changes so far are kept.")
       task.controller.abort()
       void stopChat()
     }
@@ -394,7 +396,7 @@ export function provideAsk(endpoint: () => string | null, available: () => boole
       },
     } : undefined
   })
-  const fallbackNotice = computed(() => accessRef.value.status === "unavailable" ? unavailableMessage : pending.value ? accessRef.value.waitMessage : undefined)
+  const fallbackNotice = computed(() => accessRef.value.status === "unavailable" ? t(unavailableMessage) : pending.value ? accessRef.value.waitMessage : undefined)
 
   const ask: Ask = {
     get enabled() { return enabled.value },

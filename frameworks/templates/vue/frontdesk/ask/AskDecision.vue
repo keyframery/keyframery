@@ -5,7 +5,7 @@ import { ApprovalDescription, ApprovalRoot, ApprovalTitle, type ApprovalRequest 
 
 import { approveAskTask, isRiskyChange, taskCanApproveAll } from "../agent"
 import { approvalVerb } from "../ask-pointer"
-import { useT } from "../i18n"
+import { translate, useT } from "../i18n"
 import DecisionActions from "./DecisionActions.vue"
 
 defineOptions({ inheritAttrs: false })
@@ -32,7 +32,7 @@ const approveAll = computed(() => taskCanApproveAll(props.request) ? () => appro
       </ApprovalDescription>
     </div>
     <DecisionActions
-      :label="approvalVerb(props.request)"
+      :label="translate(t.language, approvalVerb(props.request))"
       :destructive="destructive"
       :on-escape="props.closeOnEscape ? () => props.request.deny() : undefined"
       :approve-all="approveAll"
