@@ -17,7 +17,7 @@ import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { countKey, usePeopleT } from "../people-strings"
 import { linkProps, useRouter } from "../router"
 import { useStore } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import MemberStatus from "./MemberStatus.vue"
 
 const { state } = useStore()
@@ -25,6 +25,7 @@ const router = useRouter()
 const t = usePeopleT()
 const language = useLanguage()
 const labels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const statuses = { active: "Active", invited: "Invited", unverified: "Unverified" } as const
 const cards = computed(() => router.query.get("view") === "cards")
 type UserRow = Member & { roleName: string }
@@ -112,9 +113,9 @@ const description = computed(() => {
             </CardFooter>
           </Card>
         </div>
-        <div v-else class="rounded-[14px] border border-border"><DataTableEmpty :title="t('No users match')" /></div>
+        <div v-else class="rounded-[14px] border border-border"><DataTableEmpty :title="t('No users match')" :labels="rowLabels" /></div>
       </parts.Content>
-      <DataTableContent v-else :empty-title="t('No users match')" :empty-description="t('Try another name or clear the filters.')" :column-labels="labels" />
+      <DataTableContent :row-labels="rowLabels" v-else :empty-title="t('No users match')" :empty-description="t('Try another name or clear the filters.')" :column-labels="labels" />
       <DataTableFooter :label="t('users')" />
     </DataTable>
   </div>

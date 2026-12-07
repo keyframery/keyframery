@@ -13,7 +13,7 @@ import { useT, type Message } from "../i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { can, useStore } from "../store"
-import { DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import { counted } from "../team-strings"
 import PostStatusBadge from "./PostStatusBadge.vue"
 import ScheduleDialog from "./ScheduleDialog.vue"
@@ -25,6 +25,7 @@ const router = useRouter()
 const t = useT()
 const format = useDashboardFormat()
 const labels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const editable = computed(() => can(state, "blog:write"))
 const scheduling = ref<Post | null>(null)
 const unpublishing = ref<Post | null>(null)
@@ -85,7 +86,7 @@ const columns = computed<DataTableColumnDef<PostRow>[]>(() => [
         <DataTableToolbar :search-placeholder="t('Search posts')" :show-view="false">
           <span class="text-[13px] text-muted-foreground">{{ counted(t, rows.length, "{count} post", "{count} posts") }}</span>
         </DataTableToolbar>
-        <DataTableContent :empty-title="t('No posts match')" :empty-description="t('Try another search or clear the filters.')" :column-labels="labels">
+        <DataTableContent :row-labels="rowLabels" :empty-title="t('No posts match')" :empty-description="t('Try another search or clear the filters.')" :column-labels="labels">
           <template #row-actions="{ row }">
             <MenuItem value="open" @click="router.navigate(postPath(row.id))">{{ t("Open post") }}</MenuItem>
             <MenuItem v-if="editable" value="edit" @click="router.navigate(`${postPath(row.id)}/edit`)">{{ t("Edit post") }}</MenuItem>

@@ -15,7 +15,7 @@ import { useLanguage, useT } from "../i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { can, toaster, useStore, type State } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import ConvertLeadDialog from "./ConvertLeadDialog.vue"
 import CrmDeleteDialog from "./CrmDeleteDialog.vue"
 import LeadSheet from "./LeadSheet.vue"
@@ -28,6 +28,7 @@ const router = useRouter()
 const t = useT()
 const qualify = useQualify()
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const canEdit = computed(() => can(state, "crm:write"))
 const adding = ref(false)
 const converting = ref<Lead | null>(null)
@@ -82,7 +83,7 @@ const remove = (lead: Lead) => {
       <DataTable :label="t('Leads')" :data="rows" :columns="columns" :selectable="false" v-bind="tableQuery.table"
         class="[--data-table-row-height:var(--fd-row-tall,3.5rem)]">
         <DataTableToolbar :search-placeholder="t('Search leads')" />
-        <DataTableContent :column-labels="columnLabels" :empty-title="t('No leads found')" :empty-description="t('Try a different search or clear your filters.')">
+        <DataTableContent :row-labels="rowLabels" :column-labels="columnLabels" :empty-title="t('No leads found')" :empty-description="t('Try a different search or clear your filters.')">
           <template #row-actions="{ row }">
             <MenuItem value="open">
               <template #render="{ props, children }"><a v-bind="mergeProps(props, linkProps(router, leadUrl(row.id)))"><component :is="children" /></a></template>

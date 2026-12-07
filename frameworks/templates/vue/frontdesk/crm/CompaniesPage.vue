@@ -15,7 +15,7 @@ import { translate, useLanguage, useT } from "../i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { can, toaster, useStore, type State } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import CompanyIcon from "./CompanyIcon.vue"
 import CompanySheet from "./CompanySheet.vue"
 import CompanyStatus from "./CompanyStatus.vue"
@@ -27,6 +27,7 @@ const router = useRouter()
 const t = useT()
 const language = useLanguage()
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const canEdit = computed(() => can(state, "crm:write"))
 const sheetOpen = ref(false)
 const editing = ref<Company>()
@@ -100,7 +101,7 @@ const remove = (company: Company) => {
       <DataTable :label="t('Companies')" class="[--data-table-row-height:var(--fd-row-tall,3.5rem)]"
         :data="rows" :columns="columns" :selectable="false" v-bind="tableQuery.table">
         <DataTableToolbar :search-placeholder="t('Search companies')" />
-        <DataTableContent :column-labels="columnLabels" :empty-title="t('No companies found')" :empty-description="t('Try a different name or clear your filters.')">
+        <DataTableContent :row-labels="rowLabels" :column-labels="columnLabels" :empty-title="t('No companies found')" :empty-description="t('Try a different name or clear your filters.')">
           <template #row-actions="{ row }">
             <MenuItem value="open">
               <template #render="{ props, children }"><a v-bind="mergeProps(props, linkProps(router, companyUrl(row.id)))"><component :is="children" /></a></template>

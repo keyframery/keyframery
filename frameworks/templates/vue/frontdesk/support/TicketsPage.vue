@@ -12,7 +12,7 @@ import { csvCell, downloadText, icon, InlineLink, PageHeader, pageStack, PersonA
 import { countKey, usePeopleT } from "../people-strings"
 import { useRouter } from "../router"
 import { can, toaster, useStore } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import { isTicketActive, ticketSla } from "../ticket-metrics"
 import Priority from "./Priority.vue"
 import TicketSla from "./TicketSla.vue"
@@ -31,6 +31,7 @@ const assignees = computed(() => new Map(state.team.map((person) => [person.id, 
 const requesters = computed(() => new Map(state.contacts.map((person) => [person.id, person])))
 const companies = computed(() => new Map(state.companies.map((company) => [company.id, company.name])))
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const bulkLabels = computed<DataTableBulkLabels | undefined>(() => readerLanguage.value === "en" ? undefined : {
   toolbar: t("Selected rows"),
   clear: t("Clear selection (Escape)"),
@@ -128,7 +129,7 @@ function exportTickets(tickets: Ticket[]) {
       :page-sizes="pageSizes"
     >
       <DataTableToolbar :search-placeholder="t('Ticket, subject or customer')" />
-      <DataTableContent :column-labels="columnLabels" :empty-title="t('No tickets match')" :empty-description="t('Try another search or clear a filter.')" />
+      <DataTableContent :row-labels="rowLabels" :column-labels="columnLabels" :empty-title="t('No tickets match')" :empty-description="t('Try another search or clear a filter.')" />
       <DataTableBulkBar v-if="canExport" :labels="bulkLabels" v-slot="{ selected }">
         <DataTableBulkAction :label="t('Export selected')" @click="exportTickets(rows.filter((row) => selected.includes(row.id)))">
           <template #icon><Download v-bind="icon" /></template>

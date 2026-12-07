@@ -11,13 +11,14 @@ import { InlineLink, PageHeader, pageStack } from "../kit"
 import { countKey, usePeopleT } from "../people-strings"
 import { useRouter } from "../router"
 import { useStore } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import StatusBadge from "./StatusBadge.vue"
 import { filterKeys, filterOptions, intervals, listPath, pageSizes, portfolioMrr, statuses } from "./subscription-values"
 
 type Row = Subscription & { customer: string; domain: string; plan: string }
 
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const readerLanguage = useLanguage()
 const { state } = useStore()
 const t = usePeopleT()
@@ -106,7 +107,7 @@ const metrics = computed(() => {
       @page-size-change="(size: number) => router.setQuery({ size: String(size), page: null })"
     >
       <DataTableToolbar :search-placeholder="t('Search customers')" />
-      <DataTableContent :column-labels="columnLabels" :empty-title="t('No subscriptions match')" :empty-description="t('Try another customer name or clear the filters.')" />
+      <DataTableContent :row-labels="rowLabels" :column-labels="columnLabels" :empty-title="t('No subscriptions match')" :empty-description="t('Try another customer name or clear the filters.')" />
       <DataTableFooter :label="t('subscriptions')" />
     </DataTable>
   </div>

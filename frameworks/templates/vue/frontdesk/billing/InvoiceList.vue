@@ -12,7 +12,7 @@ import { icon, InlineLink, PageHeader, pageStack } from "../kit"
 import { countKey, invoiceStatuses as statusLabels, usePeopleT } from "../people-strings"
 import { linkProps, useRouter } from "../router"
 import { useStore } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import { invoicePath, isOutstanding, listPath } from "./invoice-path"
 import InvoiceStatus from "./InvoiceStatus.vue"
 
@@ -20,6 +20,7 @@ const { state } = useStore()
 const router = useRouter()
 const t = usePeopleT()
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const q = computed(() => router.query)
 const rows = computed(() => {
   const names = new Map(state.companies.map((company) => [company.id, company.name]))
@@ -90,7 +91,7 @@ const sort = computed<DataTableSort>(() => {
       :page-sizes="[10, 25, 50]"
     >
       <DataTableToolbar :search-placeholder="t('Search invoices or clients')" />
-      <DataTableContent :column-labels="columnLabels" :empty-title="t('No matching invoices')" :empty-description="t('Try a different search or clear the status filter.')" />
+      <DataTableContent :row-labels="rowLabels" :column-labels="columnLabels" :empty-title="t('No matching invoices')" :empty-description="t('Try a different search or clear the status filter.')" />
       <DataTableFooter :label="t('invoices')" />
     </DataTable>
   </div>

@@ -13,7 +13,7 @@ import { useLanguage, useT } from "../i18n"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { useRouter } from "../router"
 import { can, useStore } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import ActivityDialog from "./ActivityDialog.vue"
 import ActivityType from "./ActivityType.vue"
 
@@ -22,6 +22,7 @@ const { state } = useStore()
 const router = useRouter()
 const t = useT()
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const write = computed(() => can(state, "crm:write"))
 const log = computed(() => write.value && router.query.get("log") === "1")
 type ActivityRow = Activity & ReturnType<typeof contextFor>
@@ -58,7 +59,7 @@ const columns = computed<DataTableColumnDef<ActivityRow>[]>( () => [
         :default-sort="{ id: 'date', direction: 'descending' }" :default-page-size="10" :page-sizes="[10, 20, 50]"
         class="[--data-table-row-height:var(--fd-row-tall,3.5rem)]">
         <DataTableToolbar :search-placeholder="t('Search activities…')" />
-        <DataTableContent :column-labels="columnLabels" :empty-title="t('No activities found')" :empty-description="t('Try another search or clear the filters.')" />
+        <DataTableContent :row-labels="rowLabels" :column-labels="columnLabels" :empty-title="t('No activities found')" :empty-description="t('Try another search or clear the filters.')" />
         <DataTableFooter />
       </DataTable>
       <template v-if="log"><ActivityDialog @close="() => router.setQuery({ log: null, company: null, contact: null, deal: null })" /></template>

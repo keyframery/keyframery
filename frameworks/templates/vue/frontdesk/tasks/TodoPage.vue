@@ -12,7 +12,7 @@ import { useT } from "../i18n"
 import { icon, InlineLink, PageHeader, pageStack } from "../kit"
 import { useRouter } from "../router"
 import { can, me, useStore } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import { boardPath, currentAddress, detailPath, priorities } from "../tasks"
 import { useStageTitle, useTaskText } from "../tasks-strings"
 import TaskDate from "./TaskDate.vue"
@@ -27,6 +27,7 @@ const t = useT()
 const taskText = useTaskText()
 const stage = useStageTitle()
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const creating = ref(false)
 const writable = computed(() => can(state, "tasks:write"))
 const back = computed(() => props.origin ?? currentAddress(router))
@@ -127,7 +128,7 @@ const columns = computed<DataTableColumnDef<Task>[]>(() => {
       <DataTableToolbar :search-placeholder="taskText('Search tasks')">
         <Button size="sm" :variant="mine ? 'default' : 'ghost'" :aria-pressed="mine" @click="router.setQuery({ assignee: mine ? null : 'me', page: null })">{{ taskText("Assigned to me") }}</Button>
       </DataTableToolbar>
-      <DataTableContent :column-labels="columnLabels" :empty-title="taskText('No tasks match')" :empty-description="taskText('Clear a filter or search for another task.')" />
+      <DataTableContent :row-labels="rowLabels" :column-labels="columnLabels" :empty-title="taskText('No tasks match')" :empty-description="taskText('Clear a filter or search for another task.')" />
       <DataTableFooter />
     </DataTable>
     <TaskSheet v-if="creating && board" :board="board" @close="creating = false" />

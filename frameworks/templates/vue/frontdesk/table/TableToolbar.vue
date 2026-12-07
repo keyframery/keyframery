@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Settings2 } from "@lucide/vue"
 
-import { DataTableFilters, DataTableReset, DataTableSearch, useDataTable } from "@/components/keyframery/data-table"
+import { DataTableReset, DataTableSearch, useDataTable } from "@/components/keyframery/data-table"
 import { parts } from "@/components/keyframery/data-table/parts"
 import { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuItemIndicator, MenuTrigger } from "@/components/keyframery/menu"
 
 import { useT } from "../i18n"
 import { icon } from "../kit"
+import { tableSearchLabels } from "../table-labels"
+import TableFilters from "./TableFilters.vue"
 
 defineOptions({ inheritAttrs: false })
 withDefaults(defineProps<{ searchPlaceholder?: string; showView?: boolean }>(), { showView: true })
@@ -17,8 +19,8 @@ const toggle = (id: string, checked: boolean) => (checked ? api.showColumn(id, n
 
 <template>
   <parts.Toolbar class="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-    <DataTableSearch :placeholder="searchPlaceholder" />
-    <DataTableFilters />
+    <DataTableSearch :placeholder="searchPlaceholder ?? t('Search…')" :labels="tableSearchLabels(t, t.language)" />
+    <TableFilters />
     <DataTableReset>{{ t("Reset") }}</DataTableReset>
     <div class="ms-auto flex items-center gap-2">
       <slot />

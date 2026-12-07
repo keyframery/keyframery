@@ -10,7 +10,7 @@ import { translate, useT } from "../i18n"
 import { InlineLink, PersonAvatar } from "../kit"
 import { useRouter } from "../router"
 import { toaster, useStore } from "../store"
-import { DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import JobStatusBadge from "./JobStatusBadge.vue"
 import { activeCandidate, departments, hiringPath, jobPath, jobStatusName, jobTypeName } from "./hiring-data"
 
@@ -20,6 +20,7 @@ const router = useRouter()
 const t = useT()
 const format = useDashboardFormat()
 const labels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 type JobRow = Job & { manager?: Member; active: number; total: number }
 const statuses = ["open", "draft", "closed"] as const
 const rows = computed<JobRow[]>(() => state.jobs.map((job) => {
@@ -78,7 +79,7 @@ function reopen(id: string) {
   <DataTable :data="rows" :columns="columns" :label="t('Jobs')" :selectable="false" :default-sort="{ id: 'status', direction: 'ascending' }"
     :default-page-size="20" class="[--data-table-row-height:var(--fd-row-tall,3.5rem)]">
     <DataTableToolbar :search-placeholder="t('Search jobs')" :show-view="false" />
-    <DataTableContent :empty-title="t('No jobs match')" :empty-description="t('Try another search or clear the filters.')" :column-labels="labels">
+    <DataTableContent :row-labels="rowLabels" :empty-title="t('No jobs match')" :empty-description="t('Try another search or clear the filters.')" :column-labels="labels">
       <template #row-actions="{ row }">
         <MenuItem value="open" @click="router.navigate(jobPath(row.id))">{{ t("Open job") }}</MenuItem>
         <MenuItem value="pipeline" @click="router.navigate(`${hiringPath}?view=pipeline&job=${encodeURIComponent(row.id)}`)">{{ t("View pipeline") }}</MenuItem>

@@ -9,7 +9,7 @@ import type { DealStage } from "../data"
 import { count, date, money } from "../format"
 import { translate, useLanguage, useT } from "../i18n"
 import { InlineLink, PersonAvatar } from "../kit"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import DealStageBadge from "./DealStageBadge.vue"
 import DealStageMenuItems from "./DealStageMenuItems.vue"
 
@@ -17,6 +17,7 @@ const props = defineProps<{ deals: DealRow[]; stages: DealStage[]; editable: boo
 const readerLanguage = useLanguage()
 const t = useT()
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const columns = computed<DataTableColumnDef<DealRow>[]>(() => [
     {
       id: "name", header: t("Deal"), accessor: (deal) => `${deal.name} ${deal.company?.name ?? ""}`,
@@ -55,7 +56,7 @@ const rowActions = computed(() => props.editable ? (deal: DealRow) => h(DealStag
   <DataTable :data="deals" :columns="columns" :label="t('Deals')" class="[--data-table-row-height:var(--fd-row-tall,3.5rem)]"
     :selectable="false" :default-sort="{ id: 'value', direction: 'descending' }" :default-page-size="10" :page-sizes="[10, 20, 50]">
     <DataTableToolbar :search-placeholder="t('Search deals')" />
-    <DataTableContent :row-actions="rowActions" :column-labels="columnLabels" :empty-title="t('No deals match')" :empty-description="t('Try another search or clear the stage filter.')" />
+    <DataTableContent :row-labels="rowLabels" :row-actions="rowActions" :column-labels="columnLabels" :empty-title="t('No deals match')" :empty-description="t('Try another search or clear the stage filter.')" />
     <DataTableFooter />
   </DataTable>
 </template>

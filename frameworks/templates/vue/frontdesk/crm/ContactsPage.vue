@@ -25,7 +25,7 @@ import { translate, useLanguage, useT } from "../i18n"
 import { csvCell, downloadText, icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { can, toaster, useStore } from "../store"
-import { DataTableFooter, DataTableToolbar, useTableColumnLabels } from "../table"
+import { DataTableFooter, DataTableToolbar, useTableColumnLabels, useTableRowLabels } from "../table"
 import ContactBadge from "./ContactBadge.vue"
 import ContactSheet from "./ContactSheet.vue"
 
@@ -65,6 +65,7 @@ const router = useRouter()
 const t = useT()
 const language = useLanguage()
 const columnLabels = useTableColumnLabels()
+const rowLabels = useTableRowLabels()
 const bulkLabels = computed(() => language.value === "en" ? undefined : {
   toolbar: t("Selected rows"),
   clear: t("Clear selection (Escape)"),
@@ -190,7 +191,7 @@ const description = computed(() => {
         :selectable="canEdit || canExport" v-bind="tableQuery.table" :selected="selected"
         @selected-change="(ids: string[]) => tableQuery.setSelected(ids.filter((id) => visibleIds.has(id)))">
         <DataTableToolbar :search-placeholder="t('Search contacts')" />
-        <DataTableContent :column-labels="columnLabels" :empty-title="t('No contacts match')" :empty-description="t('Try another name or clear the filters.')">
+        <DataTableContent :row-labels="rowLabels" :column-labels="columnLabels" :empty-title="t('No contacts match')" :empty-description="t('Try another name or clear the filters.')">
           <template #row-actions="{ row }">
             <MenuItem value="open">
               <template #render="{ props, children }"><a v-bind="mergeProps(props, linkProps(router, contactPath(row.id)))"><component :is="children" /></a></template>
