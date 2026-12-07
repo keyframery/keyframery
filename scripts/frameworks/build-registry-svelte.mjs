@@ -41,7 +41,7 @@ export function buildSvelteItems() {
   const folders = new Map()
 
   function addFolder(folder, type, prefix, directory = path.join(sourceDir, folder)) {
-    const names = fs.readdirSync(directory).filter((name) => /\.(svelte|ts|css)$/.test(name)).sort()
+    const names = fs.readdirSync(directory, { recursive: true }).map((name) => name.split(path.sep).join("/")).filter((name) => /\.(svelte|ts|css)$/.test(name)).sort()
     const keys = []
     for (const name of names) {
       // shadcn-svelte init provides cn. Keep the project's existing utils.
@@ -64,6 +64,7 @@ export function buildSvelteItems() {
   for (const slug of [...svelteSlugs, "core"]) addFolder(slug, "registry:component", `keyframery/${slug}/`)
   addFolder("_lib", "registry:lib", "")
   addFolder("backroom", "registry:component", "backroom/", path.join(root, "frameworks/templates/svelte/backroom"))
+  addFolder("frontdesk", "registry:component", "frontdesk/", path.join(root, "frameworks/templates/svelte/frontdesk"))
 
   function resolveImport(key, specifier) {
     const target = specifier.startsWith("$lib/")
@@ -137,7 +138,21 @@ export function buildSvelteItems() {
     }
   })
 
-  const backroomFiles = collect("backroom")
+  /* A template's core imports already arrive with the components it depends on. Ship each file once. */
+  const templateFiles = (slug) => {
+    const collected = collect(slug)
+    const provided = new Set(components
+      .filter((component) => collected.registryDependencies.includes(itemsUrl(component.name)))
+      .flatMap((component) => component.files.map((file) => `components/${file.target}`)))
+    for (const key of collected.keys) {
+      if (key.startsWith("components/keyframery/core/") && provided.has(key)) collected.keys.delete(key)
+    }
+    for (const key of collected.keys) {
+      if (key.startsWith("components/keyframery/core/")) throw new Error(`${slug} imports ${key}, which none of its components ship`)
+    }
+    return collected
+  }
+  const backroomFiles = templateFiles("backroom")
   const backroom = {
     $schema: schema,
     name: "backroom",
@@ -147,6 +162,17 @@ export function buildSvelteItems() {
     dependencies: backroomFiles.dependencies,
     registryDependencies: backroomFiles.registryDependencies,
     files: cleanFiles(backroomFiles.keys, (code) => code.replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/")),
+  }
+  const frontdeskFiles = templateFiles("frontdesk")
+  const frontdesk = {
+    $schema: schema,
+    name: "frontdesk",
+    type: "registry:block",
+    title: "Frontdesk SaaS and CRM admin",
+    description: "A SaaS and CRM workspace with a working pipeline, billing, support, team and settings.",
+    dependencies: frontdeskFiles.dependencies,
+    registryDependencies: frontdeskFiles.registryDependencies,
+    files: cleanFiles(frontdeskFiles.keys),
   }
 
   for (const key of folders.get("_lib")) {
@@ -175,7 +201,7 @@ export function buildSvelteItems() {
     registryDependencies: [itemsUrl("motion"), ...svelteSlugs.map(itemsUrl)],
     files: [],
   }
-  const items = [motion, ...components, backroom, all]
+  const items = [motion, ...components, backroom, frontdesk, all]
   const index = {
     $schema: "https://shadcn-svelte.com/schema/registry.json",
     name: "keyframery",
@@ -193,5 +219,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   const items = buildSvelteItems()
   fs.mkdirSync(outDir, { recursive: true })
   for (const [name, item] of items) fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(item, null, 2) + "\n")
-  console.log(`registry (svelte): ${svelteSlugs.length} components + Backroom + motion + all -> ${path.relative(root, outDir)}`)
+  console.log(`registry (svelte): ${svelteSlugs.length} components + Backroom + Frontdesk + motion + all -> ${path.relative(root, outDir)}`)
 }
