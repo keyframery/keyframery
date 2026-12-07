@@ -12,6 +12,7 @@ import { asCalendarEvent, calendarZone, eventColorStyles, useCalendarCopy } from
 import { iso, NOW, type CalendarEvent as EventRecord } from "../data"
 import { ErrorPage } from "../errors"
 import { count, fill, localeForLanguage } from "../format"
+import { calendarName } from "../calendar-strings"
 import { useLanguage, useT } from "../i18n"
 import { icon, InlineLink, PageHeader, pageStack } from "../kit"
 import { linkProps, useRouter } from "../router"
@@ -56,7 +57,7 @@ const events = computed(() => state.events.filter((event) => !props.calendarId |
   .map((event) => asCalendarEvent(event, people.value)))
 const colorStyles = computed(() => eventColorStyles(calendars.value, events.value))
 let removed: EventRecord | undefined
-const calendarChoices = computed(() => calendars.value.map(({ id, name, color }) => ({ id, label: name, color })))
+const calendarChoices = computed(() => calendars.value.map((item) => ({ id: item.id, label: calendarName(item, language.value), color: item.color })))
 const upcoming = computed(() => events.value.filter((item) => Date.parse(item.end) > NOW)
   .sort((left, right) => Date.parse(left.start) - Date.parse(right.start)).slice(0, 3))
 const when = computed(() => new Intl.DateTimeFormat(locale.value, { month: "short", day: "numeric", timeZone: zone.value }))
@@ -137,7 +138,7 @@ function saveEvent(_: readonly CalendarEvent[], details: CalendarChange) {
   [data-slot="event-calendar-event"][aria-pressed="true"] {
     background: var(--ec-c);
   }
-  [data-slot="event-calendar-event"] > :is([aria-hidden], [dir="auto"]) {
+  [data-slot="event-calendar-event"] > :is([aria-hidden], [data-ec-time]) {
     display: none;
   }
   [data-slot="event-calendar-event"] > span:last-child {
@@ -190,7 +191,7 @@ function saveEvent(_: readonly CalendarEvent[], details: CalendarChange) {
   <div v-else :class="pageStack">
     <PageHeader :title="calendar ? undefined : t('Calendar')" :description="calendar ? undefined : copy('Schedule clinic calls and team events.')"
       :back="calendar ? { to: '/calendar', label: t('Calendar') } : undefined">
-      <template v-if="calendar" #title><bdi>{{ calendar.name }}</bdi></template>
+      <template v-if="calendar" #title><bdi>{{ calendarName(calendar, language) }}</bdi></template>
     </PageHeader>
     <div class="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_12.5rem]">
       <Card class="min-w-0 [--card-padding:0.875rem] sm:[--card-padding:1rem]">
@@ -229,7 +230,7 @@ function saveEvent(_: readonly CalendarEvent[], details: CalendarChange) {
                   <span v-if="item.color" aria-hidden="true" class="size-2 rounded-full" :style="{ background: item.color }" />
                   <CalendarDays v-else v-bind="icon" />
                 </span>
-                <bdi class="truncate">{{ item.name }}</bdi>
+                <bdi class="truncate">{{ item.id ? calendarName(item, language) : item.name }}</bdi>
               </Button>
             </nav>
           </CardContent>

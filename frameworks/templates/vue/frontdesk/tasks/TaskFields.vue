@@ -4,14 +4,13 @@ import { computed, reactive, ref } from "vue"
 
 import { Badge } from "@/components/keyframery/badge"
 import { Button } from "@/components/keyframery/button"
-import { CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious, DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger } from "@/components/keyframery/date-picker"
 import { Input } from "@/components/keyframery/input"
 import { Textarea } from "@/components/keyframery/textarea"
 
 import type { Board, Task, TaskStatus } from "../data"
-import { date, localeForLanguage } from "../format"
+import { date } from "../format"
 import { useLanguage, useT } from "../i18n"
-import { Choice, icon, LabelledField } from "../kit"
+import { Choice, FrontdeskDatePicker, icon, LabelledField } from "../kit"
 import { can, useStore } from "../store"
 import { priorities } from "../tasks"
 import { useStageTitle, useTaskText } from "../tasks-strings"
@@ -117,16 +116,7 @@ function submit() {
     </div>
     <LabelledField :label="t('Due date')" name="task-due">
       <div class="flex min-w-0 items-center gap-2">
-        <DatePicker :value="form.due" :locale="localeForLanguage(language)" @value-change="(value: unknown) => form.due = typeof value === 'string' ? value : null">
-          <DatePickerField class="flex-1">
-            <DatePickerInput :aria-label="t('Due date')" />
-            <DatePickerTrigger />
-          </DatePickerField>
-          <DatePickerContent>
-            <CalendarHeader><CalendarPrevious /><CalendarHeading /><CalendarNext /></CalendarHeader>
-            <CalendarGrid />
-          </DatePickerContent>
-        </DatePicker>
+        <FrontdeskDatePicker :label="t('Due date')" :value="form.due" field-class-name="flex-1" @change="form.due = $event" />
         <Button v-if="form.due" variant="ghost" size="icon-sm" :aria-label="taskText('Clear due date')" @click="form.due = null"><X v-bind="icon" /></Button>
       </div>
     </LabelledField>
