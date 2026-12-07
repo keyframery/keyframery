@@ -22,7 +22,7 @@ const percent = computed(() => new Intl.NumberFormat(localeForLanguage(language.
     <Progress
       :value="Math.round(value * 100)"
       :aria-label="t('Task progress')"
-      :aria-valuetext="percent"
+      :locale="localeForLanguage(language)"
       class="min-w-12 flex-1 [--progress-fill:var(--chart-1)] [--progress-height:0.25rem]"
     >
       <ProgressTrack><ProgressIndicator /></ProgressTrack>

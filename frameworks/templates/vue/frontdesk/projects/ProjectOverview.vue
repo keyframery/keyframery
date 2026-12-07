@@ -5,7 +5,8 @@ import { Button } from "@/components/keyframery/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/keyframery/card"
 
 import type { Project, Task, WorkspaceFile } from "../data"
-import { useT } from "../i18n"
+import { count } from "../format"
+import { useLanguage, useT } from "../i18n"
 import { InlineLink, PeopleStack, PersonAvatar } from "../kit"
 import { projectActivity, taskStatuses } from "../projects-detail"
 import { ProjectDate, projectPath, ProjectProgress } from "../projects-kit"
@@ -17,6 +18,7 @@ import ActivityList from "./ActivityList.vue"
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ project: Project; tasks: Task[]; files: WorkspaceFile[]; showTasks: boolean }>()
 const t = useProjectsT()
+const language = useLanguage()
 const ui = useT()
 const router = useRouter()
 const { state } = useStore()
@@ -66,11 +68,11 @@ const activityPath = computed(() => projectPath(props.project.id) + "?tab=activi
         <dl class="grid grid-cols-2 gap-4 border-t border-border pt-4">
           <div class="space-y-1">
             <dt class="text-xs text-muted-foreground">{{ t("Done") }}</dt>
-            <dd class="text-xl font-semibold tabular-nums">{{ tasks.filter(({ status }) => status === "done").length }}</dd>
+            <dd class="text-xl font-semibold tabular-nums">{{ count(tasks.filter(({ status }) => status === "done").length, language) }}</dd>
           </div>
           <div class="space-y-1">
             <dt class="text-xs text-muted-foreground">{{ ui("Total") }}</dt>
-            <dd class="text-xl font-semibold tabular-nums">{{ tasks.length }}</dd>
+            <dd class="text-xl font-semibold tabular-nums">{{ count(tasks.length, language) }}</dd>
           </div>
         </dl>
       </CardContent>
