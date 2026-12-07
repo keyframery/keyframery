@@ -1,6 +1,7 @@
 import { h, type FunctionalComponent } from "vue"
 
-import { translate, useLanguage } from "./i18n"
+import { team as seededTeam } from "./data/workspace"
+import { translate, useLanguage, type Language } from "./i18n"
 
 export { default as Section } from "./kit/TeamSection.vue"
 
@@ -20,4 +21,9 @@ export const Quiet: FunctionalComponent = (_, { slots }) =>
 export function useDataText() {
   const language = useLanguage()
   return (value: string) => translate(language.value, value)
+}
+
+/** A member's job title in the reader's language when it is still the sample one; a title someone typed shows as written. */
+export function memberTitle(member: { id: string; title: string }, language: Language) {
+  return seededTeam.some((seed) => seed.id === member.id && seed.title === member.title) ? translate(language, member.title) : member.title
 }

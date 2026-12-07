@@ -7,6 +7,7 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 import { FileInput, FileInputDropzone, FileInputDropzoneIcon, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from "@/components/keyframery/file-input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/keyframery/table"
 
+import { count } from "../format"
 import { useT } from "../i18n"
 import { downloadText, icon } from "../kit"
 import { readMemberCsv } from "../settings-csv"
@@ -39,7 +40,7 @@ const ready = computed(() => !!preview.value?.validHeader && preview.value.malfo
 const error = computed(() => {
   const p = preview.value
   return fileError.value || (parsed.value === null ? t("This file could not be read.")
-    : p?.malformedRow ? t("Row {row} has an invalid quoted field.").replace("{row}", String(p.malformedRow))
+    : p?.malformedRow ? t("Row {row} has an invalid quoted field.").replace("{row}", count(p.malformedRow, t.language))
     : p && !p.validHeader ? t("Include an email column and use unique column headers.")
     : p && !p.rows.length && !p.errors.length ? t("Add at least one member below the header.")
     : p && p.rows.length > availableSeats(state) ? t("Your plan does not have enough seats for this import.")
@@ -102,12 +103,12 @@ function reject(rejected: { reasons: readonly string[] }[]) {
         <div v-if="preview?.errors.length" role="alert" class="rounded-[9px] border border-destructive/30 px-3 py-2 text-[13px]">
           <p class="font-medium text-destructive">{{ t("Fix these rows and upload the file again.") }}</p>
           <ul class="mt-1.5 max-h-28 space-y-1 overflow-y-auto text-xs text-muted-foreground">
-            <li v-for="{ row, issue } in preview.errors" :key="row">{{ t("Row {row}").replace("{row}", String(row)) }} · {{ t(rowIssues[issue]) }}</li>
+            <li v-for="{ row, issue } in preview.errors" :key="row">{{ t("Row {row}").replace("{row}", count(row, t.language)) }} · {{ t(rowIssues[issue]) }}</li>
           </ul>
         </div>
         <div v-if="preview?.rows.length" class="min-w-0">
           <p class="mb-1.5 text-[13px] font-medium">
-            {{ preview.rows.length === 1 ? t("Preview · 1 valid row") : t("Preview · {count} valid rows").replace("{count}", String(preview.rows.length)) }}
+            {{ preview.rows.length === 1 ? t("Preview · {count} valid row").replace("{count}", count(1, t.language)) : t("Preview · {count} valid rows").replace("{count}", count(preview.rows.length, t.language)) }}
           </p>
           <div class="max-h-44 overflow-auto rounded-[9px] border border-border">
             <Table :aria-label="t('Import preview')" class="w-full">

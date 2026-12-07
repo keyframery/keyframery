@@ -14,7 +14,7 @@ import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { can, me, useStore } from "../store"
 import { boardPath, detailPath } from "../tasks"
-import { Fact, Facts, Quiet, Section, useDataText } from "../team-kit"
+import { Fact, Facts, memberTitle, Quiet, Section, useDataText } from "../team-kit"
 import { roleBadge, userProfilePath } from "./profile-links"
 
 const props = defineProps<{ id?: string }>()
@@ -56,7 +56,7 @@ const editPath = computed(() => own.value ? "/settings/profile" : `/team/users/$
         <Badge v-if="role" :variant="roleBadge(role.id)">{{ dt(role.name) }}</Badge>
         <Badge v-if="member.status !== 'active'" variant="outline">{{ t(member.status === 'invited' ? 'Invited' : 'Unverified') }}</Badge>
       </template>
-      <template #description>{{ dt(member.title) }}<template v-if="member.department"> · {{ dt(member.department) }}</template></template>
+      <template #description>{{ memberTitle(member, language) }}<template v-if="member.department"> · {{ dt(member.department) }}</template></template>
       <template #actions>
         <Button>
           <template #render="{ props: button, children }"><a v-bind="button" :href="`mailto:${member.email}`"><component :is="children" /></a></template>

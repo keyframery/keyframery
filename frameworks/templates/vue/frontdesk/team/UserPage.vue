@@ -12,6 +12,7 @@ import type { SecurityEvent } from "../data"
 import { ErrorPage } from "../errors"
 import { date, when } from "../format"
 import { translate, useLanguage } from "../i18n"
+import { memberTitle } from "../team-kit"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { canEditMember, permissionAreas } from "../people-access"
 import { usePeopleLabel, usePeopleT } from "../people-strings"
@@ -39,7 +40,7 @@ const account = computed(() => state.session?.memberId === props.id || can(state
 const description = computed(() => {
   const row = member.value
   if (!row) return ""
-  return [translate(language.value, row.title), row.department && translate(language.value, row.department)].filter(Boolean).join(" · ") || row.email
+  return [memberTitle(row, language.value), row.department && translate(language.value, row.department)].filter(Boolean).join(" · ") || row.email
 })
 const activity = computed<(SecurityEvent & { to?: string })[]>(() => [
   ...state.feed.filter((entry) => entry.authorId === props.id && router.canOpen(`/team/feed/${entry.id}`)).map((entry) => ({

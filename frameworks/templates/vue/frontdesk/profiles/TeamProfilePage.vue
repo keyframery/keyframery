@@ -9,24 +9,25 @@ import { Input } from "@/components/keyframery/input"
 
 import type { Member } from "../data"
 import { count, counted, fill } from "../format"
-import { useT } from "../i18n"
+import { useLanguage, useT } from "../i18n"
 import { Choice, icon, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { linkProps, useRouter } from "../router"
 import { can, useStore } from "../store"
-import { Quiet, useDataText } from "../team-kit"
+import { memberTitle, Quiet, useDataText } from "../team-kit"
 import { departmentsOf, userProfilePath } from "./profile-links"
 
 const { state } = useStore()
 const router = useRouter()
 const t = useT()
 const dt = useDataText()
+const language = useLanguage()
 const id = useId()
 const search = computed(() => router.query.get("q") ?? "")
 const department = computed(() => router.query.get("department") ?? "all")
 const departments = computed(() => departmentsOf(state.team))
 const groups = computed(() => {
   const needle = search.value.trim().toLowerCase()
-  const matches = (member: Member) => !needle || [member.name, member.title, member.email, member.department ?? ""].some((value) => value.toLowerCase().includes(needle))
+  const matches = (member: Member) => !needle || [member.name, member.title, memberTitle(member, language.value), member.email, member.department ?? "", member.department ? dt(member.department) : ""].some((value) => value.toLowerCase().includes(needle))
   return departments.value
     .filter(([name]) => department.value === "all" || name === department.value)
     .map(([name, members]) => [name, members.filter(matches)] as const)
@@ -71,7 +72,7 @@ function query(event: Event) {
               <PersonAvatar :person="member" size="md" />
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="truncate text-[13px] font-semibold">{{ member.name }}</span>
-                <span class="truncate text-[12px] text-muted-foreground">{{ dt(member.title) }}</span>
+                <span class="truncate text-[12px] text-muted-foreground">{{ memberTitle(member, language) }}</span>
               </span>
               <Badge v-if="member.status === 'invited'" variant="outline" class="shrink-0">{{ t("Invited") }}</Badge>
             </a>

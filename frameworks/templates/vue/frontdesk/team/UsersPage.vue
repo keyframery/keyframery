@@ -12,6 +12,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/keyframery/
 import type { Member } from "../data"
 import { ago, count } from "../format"
 import { translate, useLanguage } from "../i18n"
+import { memberTitle } from "../team-kit"
 import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "../kit"
 import { countKey, usePeopleT } from "../people-strings"
 import { linkProps, useRouter } from "../router"
@@ -102,7 +103,7 @@ const description = computed(() => {
                   <template #render="{ props, children }"><h2 v-bind="props"><component :is="children" /></h2></template>
                   <InlineLink :to="userPath(row.id)" class="text-[15px]">{{ row.name }}</InlineLink>
                 </CardTitle>
-                <CardDescription class="truncate">{{ row.title ? translate(language, row.title) : row.roleName }}</CardDescription>
+                <CardDescription class="truncate">{{ row.title ? memberTitle(row, language) : row.roleName }}</CardDescription>
               </div>
             </CardHeader>
             <CardContent><p dir="ltr" class="truncate text-start text-[13px] text-muted-foreground">{{ row.email }}</p></CardContent>
