@@ -7,6 +7,7 @@
   import AttachmentLinks from "./comms-attachment-links.svelte"
   import type { MailMessage, MailThread } from "./data"
   import { localeForLanguage } from "./format"
+  import { frontdeskEditorLabels } from "./editor-strings"
   import { useLanguage, useT } from "./i18n"
   import { icon, PersonAvatar } from "./kit"
   import MailActions from "./mail-actions.svelte"
@@ -77,7 +78,7 @@
             <bdi class="max-sm:hidden">{date.format(new Date(message.at))}</bdi>
           </time>
         </header>
-        <RichTextEditor readOnly dir="auto" label={t("Message")} format="html" value={message.body} layout="composer" {starterKit}
+        <RichTextEditor labels={frontdeskEditorLabels(language())} readOnly dir="auto" label={t("Message")} format="html" value={message.body} layout="composer" {starterKit}
           class="border-0! [--rich-text-editor-body-size:0.875rem] [--rich-text-editor-surface:transparent]">
           <RichTextEditorViewport class="p-0! wrap-anywhere">
             {#snippet children({ ready })}{#if !ready}<p>{mailText(message.body)}</p>{/if}{/snippet}

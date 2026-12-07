@@ -4,7 +4,7 @@
   import { Button } from "$lib/components/keyframery/button"
 
   import { ErrorPage } from "./errors"
-  import { date, money } from "./format"
+  import { date, decimal, money } from "./format"
   import { useLanguage } from "./i18n"
   import { addressLines, invoicePdf, invoiceSummary } from "./invoice-pdf"
   import { invoicePath } from "./invoice-paths"
@@ -113,7 +113,7 @@
                 <span class="block font-semibold">{line.name}</span>
                 {#if line.description}<span class="text-xs text-zinc-600">{line.description}</span>{/if}
               </td>
-              <td class="px-1.5 py-2.5 text-end sm:px-3">{line.quantity}</td>
+              <td class="px-1.5 py-2.5 text-end sm:px-3">{decimal(line.quantity, language())}</td>
               <td class="px-1.5 py-2.5 text-end sm:px-3"><bdi>{money(line.price, language())}</bdi></td>
               <td class="py-2.5 pe-1.5 text-end font-medium sm:pe-3"><bdi>{money(Math.round(line.price * line.quantity), language())}</bdi></td>
             </tr>
@@ -124,7 +124,7 @@
       <dl class="mt-4 ms-auto grid max-w-64 gap-1.5 tabular-nums">
         {#each invoiceSummary(invoice) as { id: totalId, value } (totalId)}
           <div class="flex justify-between gap-3 px-1.5 last:mt-1 last:border-t last:border-zinc-200 last:pt-2 last:font-semibold sm:px-3">
-            <dt>{summaryLabel(t, totalId, invoice.taxRate)}</dt><dd><bdi dir="ltr">{money(value, language())}</bdi></dd>
+            <dt>{summaryLabel(t, totalId, invoice.taxRate, language())}</dt><dd><bdi dir="ltr">{money(value, language())}</bdi></dd>
           </div>
         {/each}
       </dl>

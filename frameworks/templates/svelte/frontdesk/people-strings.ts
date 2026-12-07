@@ -1,7 +1,7 @@
 /* Strings for Users, Roles, Invoices, Subscriptions, Support tickets and the Support dashboard.
    Keys are the English text; `{name}` placeholders are filled by `usePeopleT()`. */
 
-import { count } from "./format"
+import { count, decimal } from "./format"
 import { t as sharedT, translate, useLanguage, type Language, type Message } from "./i18n"
 import { isolate } from "./store-messages"
 
@@ -317,8 +317,8 @@ const invoices = {
 } as const
 
 /** The totals rows of `invoiceSummary`, in the reader's language. */
-export function summaryLabel(t: (key: PeopleMessage, vars?: PeopleVars) => string, id: "subtotal" | "discount" | "tax" | "total", rate: number) {
-  return id === "subtotal" ? t("Subtotal") : id === "discount" ? t("Discount") : id === "tax" ? t("Tax ({rate}%)", { rate }) : t("Total (USD)")
+export function summaryLabel(t: (key: PeopleMessage, vars?: PeopleVars) => string, id: "subtotal" | "discount" | "tax" | "total", rate: number, language: Language) {
+  return id === "subtotal" ? t("Subtotal") : id === "discount" ? t("Discount") : id === "tax" ? t("Tax ({rate}%)", { rate: decimal(rate, language) }) : t("Total (USD)")
 }
 
 export const invoiceStatuses = { draft: "Draft", sent: "Sent", overdue: "Overdue", paid: "Paid", void: "Void" } as const

@@ -10,7 +10,8 @@
   import CrmDatePicker from "./crm-date-picker.svelte"
   import { DAY, invoiceTotals, iso, NOW } from "./data"
   import { ErrorPage } from "./errors"
-  import { money } from "./format"
+  import { asciiDigits } from "./crm-values"
+  import { count, localeForLanguage, money } from "./format"
   import { useLanguage } from "./i18n"
   import { invoicePath, invoicesPath } from "./invoice-paths"
   import InvoiceTotals from "./invoice-totals.svelte"
@@ -29,18 +30,31 @@
   const initialInvoice = untrack(() => invoice)
   const issued = (initialInvoice?.issuedAt ?? iso(NOW)).slice(0, 10)
 
-  const newLine = (id: string) => ({ id, name: "", description: "", quantity: "1", price: "" })
-  const decimal = (value: string) => /^\d+(?:[.,]\d{1,2})?$/.test(value.trim()) ? Number(value.trim().replace(",", ".")) : NaN
-  const cents = (value: string) => Math.round(decimal(value) * 100)
+  /* A number field holds the stored number until it is edited, so it shows in the reader's digits. */
+  type NumericField = number | string
+  type InvoiceLineInput = { id: string; name: string; description: string; quantity: NumericField; price: NumericField }
+  const newLine = (id: string): InvoiceLineInput => ({ id, name: "", description: "", quantity: 1, price: "" })
+  const decimal = (text: NumericField) => {
+    if (typeof text === "number") return text
+    const value = asciiDigits(text).trim().replace(/[٫,]/g, ".")
+    return /^\d+(?:\.\d{1,2})?$/.test(value) ? Number(value) : NaN
+  }
+  const cents = (value: NumericField) => Math.round(decimal(value) * 100)
+  const formatInput = (digits = 0) => new Intl.NumberFormat(localeForLanguage(language()), {
+    useGrouping: false, minimumFractionDigits: digits, maximumFractionDigits: digits || 20,
+  }).format
+  const displayNumber = (value: NumericField, format: Intl.NumberFormat["format"]) => typeof value === "number" ? format(value) : value
+  let wholeInput = $derived(formatInput())
+  let priceInput = $derived(formatInput(2))
 
   let companyId = $state(initialInvoice?.companyId ?? "")
   let contactId = $state(initialInvoice?.contactId ?? "")
   let dueAt = $state<string | null>((initialInvoice?.dueAt ?? iso(NOW + 14 * DAY)).slice(0, 10))
-  let lines = $state(initialInvoice?.lineItems.map((line) => ({
-    ...line, quantity: String(line.quantity), price: (line.price / 100).toFixed(2), description: line.description ?? "",
+  let lines = $state<InvoiceLineInput[]>(initialInvoice?.lineItems.map((line) => ({
+    ...line, price: line.price / 100, description: line.description ?? "",
   })) ?? [newLine("invoice-line-new")])
-  let taxRate = $state(String(initialInvoice?.taxRate ?? 0))
-  let discount = $state(initialInvoice ? (initialInvoice.discount / 100).toFixed(2) : "0")
+  let taxRate = $state<NumericField>(initialInvoice?.taxRate ?? 0)
+  let discount = $state<NumericField>(initialInvoice ? initialInvoice.discount / 100 : 0)
   let notes = $state(initialInvoice?.notes ?? "")
   let errors = $state<Record<string, string>>({})
   let saveError = $state("")
@@ -139,18 +153,18 @@
           <CardContent class="grid gap-4">
             {#each lines as line, index (line.id)}
               <fieldset class="min-w-0 border-t pt-3">
-                <legend class="pe-2 text-xs font-medium text-muted-foreground">{t("Item {n}", { n: index + 1 })}</legend>
+                <legend class="pe-2 text-xs font-medium text-muted-foreground">{t("Item {n}", { n: count(index + 1, language()) })}</legend>
                 <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-3 md:grid-cols-[minmax(0,1fr)_5.5rem_7.5rem_auto]">
                   <LabelledField label={t("Item name")} error={errors[line.id + "-name"]} class="max-md:col-span-full">
                     <Input value={line.name} maxlength={120} placeholder={t("e.g. Growth subscription")} oninput={(event) => { line.name = event.currentTarget.value }} />
                   </LabelledField>
                   <LabelledField label={t("Quantity")} error={errors[line.id + "-quantity"]}>
-                    <Input dir="ltr" inputmode="decimal" value={line.quantity} oninput={(event) => { line.quantity = event.currentTarget.value }} />
+                    <Input dir="ltr" inputmode="decimal" value={displayNumber(line.quantity, wholeInput)} oninput={(event) => { line.quantity = event.currentTarget.value }} />
                   </LabelledField>
                   <LabelledField label={t("Unit price (USD)")} error={errors[line.id + "-price"]}>
-                    <Input dir="ltr" inputmode="decimal" placeholder="0.00" value={line.price} oninput={(event) => { line.price = event.currentTarget.value }} />
+                    <Input dir="ltr" inputmode="decimal" placeholder={priceInput(0)} value={displayNumber(line.price, priceInput)} oninput={(event) => { line.price = event.currentTarget.value }} />
                   </LabelledField>
-                  <Button type="button" variant="ghost" size="icon" class="mt-6" aria-label={t("Remove item {n}", { n: index + 1 })}
+                  <Button type="button" variant="ghost" size="icon" class="mt-6" aria-label={t("Remove item {n}", { n: count(index + 1, language()) })}
                     disabled={lines.length === 1} onclick={() => { lines = lines.filter((entry) => entry.id !== line.id) }}><Trash2 {...icon} /></Button>
                   <LabelledField label={t("Item details")} class="col-span-full">
                     <Input value={line.description} maxlength={260} placeholder={t("Optional details for the client")} oninput={(event) => { line.description = event.currentTarget.value }} />
@@ -179,10 +193,10 @@
         <CardContent class="grid gap-4">
           <div class="grid grid-cols-2 gap-3">
             <LabelledField label={t("Discount (USD)")} error={errors.discount}>
-              <Input inputmode="decimal" dir="ltr" value={discount} oninput={(event) => { discount = event.currentTarget.value }} />
+              <Input inputmode="decimal" dir="ltr" value={displayNumber(discount, initialInvoice ? priceInput : wholeInput)} oninput={(event) => { discount = event.currentTarget.value }} />
             </LabelledField>
             <LabelledField label={taxLabel} error={errors.tax}>
-              <Input inputmode="decimal" dir="ltr" value={taxRate} oninput={(event) => { taxRate = event.currentTarget.value }} />
+              <Input inputmode="decimal" dir="ltr" value={displayNumber(taxRate, wholeInput)} oninput={(event) => { taxRate = event.currentTarget.value }} />
             </LabelledField>
           </div>
           <div class="border-t pt-4"><InvoiceTotals invoice={amount} /></div>

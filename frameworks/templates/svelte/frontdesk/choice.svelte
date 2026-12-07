@@ -3,6 +3,7 @@
   import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectItems, SelectTrigger, SelectValue } from "$lib/components/keyframery/select"
   import { cn } from "$lib/utils"
 
+  import { useListAnnouncement } from "./i18n"
   import type { Option } from "./kit"
 
   let { label, value, onChange, options, class: className, disabled, placeholder }: {
@@ -14,9 +15,10 @@
     disabled?: boolean
     placeholder?: string
   } = $props()
+  const announcement = useListAnnouncement()
 </script>
 
-<Select items={options} {value} {disabled} onValueChange={(next) => typeof next === "string" && onChange(next)}>
+<Select announcement={announcement()} items={options} {value} {disabled} onValueChange={(next) => typeof next === "string" && onChange(next)}>
   <SelectTrigger aria-label={label} class={cn("w-full", className)}>
     <SelectValue {placeholder} />
   </SelectTrigger>

@@ -12,6 +12,8 @@
   import AttachmentInput from "./comms-attachment-input.svelte"
   import { attachmentFromFile } from "./comms-attachments"
   import type { Attachment } from "./data"
+  import { frontdeskEditorLabels } from "./editor-strings"
+  import { localeForLanguage } from "./format"
   import { useLanguage, useT } from "./i18n"
   import { icon, LabelledField } from "./kit"
   import { mailText } from "./mail-data"
@@ -105,7 +107,7 @@
         <div class="text-[13px] font-medium">{t("Message")}</div>
         <RichTextEditor
           label={t("Message")}
-          locale={language()}
+          locale={localeForLanguage(language())}
           dir={store.state.appearance.dir}
           layout="composer"
           format="html"
@@ -115,7 +117,7 @@
           {starterKit}
           counts="none"
           placeholder={t("Write a message…")}
-          labels={{ emptyDocument: t("Write a message…") }}
+          labels={frontdeskEditorLabels(language(), { emptyDocument: t("Write a message…") })}
           invalid={!!errors.body}
           describedBy={errors.body ? messageErrorId : undefined}
           floatingToolbar={false}

@@ -5,6 +5,8 @@
   import { RichTextEditor } from "$lib/components/keyframery/rich-text-editor"
 
   import type { Note } from "./data"
+  import { frontdeskEditorLabels } from "./editor-strings"
+  import { localeForLanguage } from "./format"
   import { translate } from "./i18n"
   import { noteEditorLabels } from "./notes-strings"
   import { useStore } from "./store.svelte"
@@ -44,9 +46,9 @@
   format="html" layout="document" {headingLevels}
   label={translate(appearance.language, "Note content")}
   placeholder={translate(appearance.language, "Start writing…")}
-  locale={appearance.language}
+  locale={localeForLanguage(appearance.language)}
   dir={appearance.dir}
-  labels={noteEditorLabels(appearance.language)}
+  labels={frontdeskEditorLabels(appearance.language, noteEditorLabels(appearance.language))}
   readOnly={!writable}
   value={draft ?? note.body}
   counts="words"

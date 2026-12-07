@@ -11,7 +11,7 @@
   import type { RoleId } from "./data"
   import StepperList from "./localized-stepper-list.svelte"
   import { count } from "./format"
-  import { useLanguage, useT } from "./i18n"
+  import { translate, useLanguage, useT } from "./i18n"
   import { Choice, icon, LabelledField, PageHeader, pageStack } from "./kit"
   import LinkButton from "./link-button.svelte"
   import CalendarChoices from "./onboarding-calendars.svelte"
@@ -258,7 +258,7 @@
               {#if skippable}<Button type="button" onclick={() => advance(step, "skipped")}>{t("Skip for now")}</Button>{/if}
               <Button type="submit" variant="primary" data-agent-confirm={step === "plan" && planChanges ? `Changes the workspace plan to ${chosenPlan?.name ?? planId} and finishes setup`
                 : step === "team" && hasInvites ? "Sends the workspace invitations" : undefined}>
-                {step === "plan" ? (planChanges ? fill(t("Switch to {plan} and finish"), { plan: chosenPlan?.name ?? "" }) : t("Finish setup"))
+                {step === "plan" ? (planChanges ? fill(t("Switch to {plan} and finish"), { plan: translate(t.language, chosenPlan?.name ?? "") }) : t("Finish setup"))
                   : step === "team" && hasInvites ? t("Send invitations")
                   : step === "contacts" && contacts?.length ? counted(t, contacts.length, "Import {count} contact", "Import {count} contacts")
                   : t("Continue")}
