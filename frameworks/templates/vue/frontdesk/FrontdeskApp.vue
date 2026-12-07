@@ -2,7 +2,7 @@
 import { computed, h } from "vue"
 
 import { Direction } from "@/components/keyframery/direction"
-import { ToastRegion } from "@/components/keyframery/toast"
+import { Toast, ToastAction, ToastClose, ToastDescription, ToastIcon, ToastRegion, ToastTitle } from "@/components/keyframery/toast"
 
 import { useApplyAppearance, useRememberAppearance } from "./appearance"
 import { AskSlot } from "./ask-slot"
@@ -70,7 +70,16 @@ const Page = () => page.value
     <AskSlot :endpoint="askEndpoint" :available="!publicPage">
       <PageErrorBoundary :reset-key="router.path"><Page /></PageErrorBoundary>
     </AskSlot>
-    <ToastRegion :toaster="toaster" side="bottom" class="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!" />
+    <ToastRegion :toaster="toaster" side="bottom" :aria-label="translate(language, 'Notifications')" class="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!">
+      <template #default="{ toast }">
+        <Toast>
+          <ToastIcon :type="toast?.type" />
+          <div class="flex min-w-0 flex-1 flex-col gap-1 py-0.5"><ToastTitle /><ToastDescription /></div>
+          <ToastAction v-if="toast?.action" />
+          <ToastClose v-if="toast?.dismissible !== false" :aria-label="translate(language, 'Dismiss')" />
+        </Toast>
+      </template>
+    </ToastRegion>
   </Direction>
 </template>
 
