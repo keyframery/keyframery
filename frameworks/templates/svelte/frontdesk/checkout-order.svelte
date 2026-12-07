@@ -9,6 +9,7 @@
   import { Input } from "$lib/components/keyframery/input"
 
   import { isEmail } from "./auth-service"
+  import { asciiDigits } from "./crm-values"
   import type { Plan } from "./data/billing"
   import { NOW } from "./data/shared"
   import { count, money } from "./format"
@@ -63,6 +64,8 @@
   }
 
   function update(key: keyof CardDraft, value: string) {
+    /* Arabic-Indic and Persian digits read as the same numbers. */
+    if (key === "number" || key === "expiry" || key === "cvc") value = asciiDigits(value)
     if (key === "expiry") {
       const digits = value.replace(/\D/g, "").slice(0, 4)
       value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits
@@ -85,14 +88,14 @@
 
   function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault()
-    const expiry = /^(0[1-9]|1[0-2])\s*\/\s*(\d{2})$/.exec(draft.expiry.trim())
+    const expiry = /^(0[1-9]|1[0-2])\s*\/\s*(\d{2})$/.exec(asciiDigits(draft.expiry).trim())
     const next: Partial<CardDraft> = {}
     if (!isEmail(draft.email)) next.email = t("Enter a valid email address.")
     if (!draft.company.trim()) next.company = t("Enter your clinic or company name.")
     if (!draft.holder.trim()) next.holder = t("Enter a name for the test card.")
-    if (draft.number.replace(/[ -]/g, "") !== "4242424242424242") next.number = t("Use the demo card number or fill the test card above.")
+    if (asciiDigits(draft.number).replace(/[ -]/g, "") !== "4242424242424242") next.number = t("Use the demo card number or fill the test card above.")
     if (!expiry || Date.UTC(2000 + Number(expiry[2]), Number(expiry[1])) <= NOW) next.expiry = t("Enter a future date as MM/YY.")
-    if (!/^\d{3,4}$/.test(draft.cvc)) next.cvc = t("Enter three or four digits.")
+    if (!/^\d{3,4}$/.test(asciiDigits(draft.cvc).trim())) next.cvc = t("Enter three or four digits.")
     errors = next
     failure = false
     const firstInvalid = Object.keys(next)[0]
@@ -191,7 +194,7 @@
                 type={key === "email" ? "email" : "text"} inputmode={key === "email" ? "email" : key === "holder" || key === "company" ? "text" : "numeric"}
                 autocomplete={key === "email" ? "email" : key === "company" ? "organization" : "off"} required
                 class={key === "number" || key === "expiry" || key === "cvc" ? "text-start tabular-nums" : undefined}
-                {placeholder} maxlength={length} value={draft[key]} oninput={(event) => update(key, event.currentTarget.value)} />
+                placeholder={key === "expiry" ? t("MM/YY") : placeholder} maxlength={length} value={draft[key]} oninput={(event) => update(key, event.currentTarget.value)} />
             </LabelledField>
           {/each}
           {#if failure}<p role="alert" class="col-span-2 text-sm text-destructive">{t("Checkout could not be completed. Review your plan and try again.")}</p>{/if}

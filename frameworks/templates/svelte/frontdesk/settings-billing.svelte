@@ -9,7 +9,7 @@
 
   import type { BillingReceipt, PaymentMethod } from "./data"
   import { useFileSize } from "./files-strings"
-  import { date, money } from "./format"
+  import { count, date, localeForLanguage, money } from "./format"
   import { translate, useT } from "./i18n"
   import { csvCell, downloadText, icon } from "./kit"
   import CardDialog from "./settings-card-dialog.svelte"
@@ -61,14 +61,14 @@
         </CardAction>
       </CardHeader>
       <CardContent class="grid gap-4 sm:grid-cols-2">
-        <Meter value={Math.min(fd.team.length, plan.seats)} max={plan.seats} aria-label={t("Team seats")} class="flex flex-col gap-2">
+        <Meter value={Math.min(fd.team.length, plan.seats)} max={plan.seats} aria-label={t("Team seats")} locale={localeForLanguage(t.language)} getValueLabel={() => `${count(fd.team.length, t.language)} / ${count(plan.seats, t.language)}`} class="flex flex-col gap-2">
           <span class="flex w-full items-baseline justify-between gap-2">
             <span class="font-medium">{t("Team seats")}</span>
-            <span class="text-xs text-muted-foreground tabular-nums" dir="ltr">{fd.team.length} / {plan.seats}</span>
+            <span class="text-xs text-muted-foreground tabular-nums" dir="ltr">{count(fd.team.length, t.language)} / {count(plan.seats, t.language)}</span>
           </span>
           <MeterTrack><MeterIndicator /></MeterTrack>
         </Meter>
-        <Meter value={Math.min(storage, quota)} max={quota} aria-label={t("Storage allowance")} aria-valuetext={`${size(storage)} / ${size(quota)}`} class="flex flex-col gap-2">
+        <Meter value={Math.min(storage, quota)} max={quota} aria-label={t("Storage allowance")} locale={localeForLanguage(t.language)} getValueLabel={() => `${size(storage)} / ${size(quota)}`} class="flex flex-col gap-2">
           <span class="flex w-full items-baseline justify-between gap-2">
             <span class="font-medium">{t("Storage allowance")}</span>
             <span class="text-xs text-muted-foreground tabular-nums"><bdi>{size(storage)}</bdi> / <bdi>{size(quota)}</bdi></span>
@@ -98,7 +98,7 @@
                   <bdi>{method.brand} ···· {method.last4}</bdi>
                   {#if method.primary}<Badge variant="outline">{t("Default")}</Badge>{/if}
                 </div>
-                <p class="mt-0.5 text-xs text-muted-foreground">{t("Expires {date}").replace("{date}", method.expiry)}</p>
+                <p class="mt-0.5 text-xs text-muted-foreground">{t("Expires {date}").replace("{date}", method.expiry.replace(/[0-9]/g, (digit) => count(Number(digit), t.language)))}</p>
               </div>
             </div>
             {#if writable}

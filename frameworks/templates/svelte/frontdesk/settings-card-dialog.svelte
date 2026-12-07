@@ -58,7 +58,7 @@
       </DialogHeader>
       <div class="grid grid-cols-2 gap-3">
         {@render field("number", t("Card number"), "4242 4242 4242 4242", 24, "col-span-2")}
-        {@render field("expiry", t("Expiry"), "MM/YY", 7)}
+        {@render field("expiry", t("Expiry"), t("MM/YY"), 7)}
         {@render field("cvc", t("Security code"), "123", 4)}
       </div>
       <DialogFooter>
