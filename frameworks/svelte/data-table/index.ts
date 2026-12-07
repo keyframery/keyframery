@@ -15,7 +15,7 @@ export { default as DataTableSearch, type DataTableSearchProps } from "./data-ta
 export { default as DataTableToolbar, type DataTableToolbarProps } from "./data-table-toolbar.svelte"
 export { default as DataTableView, type DataTableViewProps } from "./data-table-view.svelte"
 export { dataTableBodyMotion, dataTableCellMotion, useDataTable } from "./parts"
-export type { DataTableColumnDef } from "./types"
+export type { DataTableBulkLabels, DataTableColumnDef, DataTableColumnLabels, DataTableRowLabels, DataTableSearchLabels } from "./types"
 export {
   dataTable,
   type DataTableColumn,

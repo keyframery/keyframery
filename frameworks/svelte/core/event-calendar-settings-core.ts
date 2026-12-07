@@ -46,6 +46,13 @@ export type EventCalendarOptions = LedgerOptions & {
   defaultDurationMinutes?: number
   agendaDays?: number
   eventLimit?: number
+  /** Override the month lanes while keeping the regular all-day shelf limit. */
+  monthEventLimit?: number
+  /** Replace the month "more" dialog with an application action and its copy. */
+  monthOverflow?: {
+    open: (date: string) => void
+    format: (count: number, date: string) => { count: string; more: string; label: string }
+  }
   timeEventLimit?: number
   showNow?: boolean
   showWeekends?: boolean

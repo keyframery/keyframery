@@ -56,7 +56,7 @@
         "--ec-step": `calc(var(--event-calendar-hour-height,${calendar.options.density === "compact" ? 48 : 60}px) * ${model.snapMinutes / 60})`,
         "--ec-band-top": month ? "2rem" : "0.25rem",
         /* Room for every visible lane and the "+N more" under it. */
-        "--ec-month-lanes": Math.max(2, calendar.options.eventLimit ?? 3),
+        "--ec-month-lanes": Math.max(2, calendar.options.monthEventLimit ?? calendar.options.eventLimit ?? 3),
         "--ec-all-day-height": `${Math.max(34, 8 + model.laneCount * 22)}px`,
       })}
     >
