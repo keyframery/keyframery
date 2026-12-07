@@ -14,7 +14,7 @@
   import { linkProps, useRouter } from "./router.svelte"
   import { can, me, useStore } from "./store.svelte"
   import { boardPath, taskPath } from "./tasks-paths"
-  import { Fact, Facts, Quiet, Section, useDataText } from "./team-kit"
+  import { Fact, Facts, memberTitle, Quiet, Section, useDataText } from "./team-kit"
   import { fill } from "./team-strings"
 
   let { id }: { id?: string } = $props()
@@ -46,7 +46,7 @@
   {@const person = member}
   <div class={pageStack}>
     <PageHeader back={id ? { to: "/profiles/team", label: t("Team profile") } : undefined} title={person.name}
-      description={person.department ? `${person.title} · ${dt(person.department)}` : person.title}>
+      description={person.department ? `${memberTitle(person, language())} · ${dt(person.department)}` : memberTitle(person, language())}>
       {#snippet lead()}<PersonAvatar person={person} size="lg" />{/snippet}
       {#snippet badges()}
         {#if role}<Badge variant={role.id === "owner" || role.id === "admin" ? "default" : "secondary"}>{dt(role.name)}</Badge>{/if}
@@ -132,7 +132,7 @@
                     <PersonAvatar person={row} />
                     <span class="flex min-w-0 flex-1 flex-col">
                       <InlineLink to={userPath(row.id)} class="truncate text-start">{row.name}</InlineLink>
-                      <span class="truncate text-[12px] text-muted-foreground">{row.title}</span>
+                      <span class="truncate text-[12px] text-muted-foreground">{dt(row.title)}</span>
                     </span>
                   </li>
                 {/each}

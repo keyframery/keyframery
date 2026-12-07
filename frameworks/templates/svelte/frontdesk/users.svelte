@@ -9,6 +9,7 @@
   import type { Member } from "./data"
   import { ago, count } from "./format"
   import { translate, useLanguage } from "./i18n"
+  import { memberTitle } from "./team-kit"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { countKey, usePeopleT } from "./people-strings"
@@ -66,7 +67,7 @@
   </div>
 {/snippet}
 {#snippet roleCell(row: UserRow)}<Badge variant="outline">{row.roleName}</Badge>{/snippet}
-{#snippet departmentCell(row: UserRow)}<span class="text-muted-foreground">{row.department || "—"}</span>{/snippet}
+{#snippet departmentCell(row: UserRow)}<span class="text-muted-foreground">{row.department ? translate(language(), row.department) : "—"}</span>{/snippet}
 {#snippet statusCell(row: UserRow)}<UserStatus status={row.status} />{/snippet}
 {#snippet lastActiveCell(row: UserRow)}
   <span class="text-muted-foreground">{row.status === "invited" ? "—" : ago(row.lastActive, language())}</span>
@@ -121,7 +122,7 @@
                         {#snippet render({ props, state, children })}<h2 {...props}>{@render children?.(state)}</h2>{/snippet}
                         <InlineLink to={userPath(user.id)} class="text-[15px]">{user.name}</InlineLink>
                       </CardTitle>
-                      <CardDescription class="truncate">{user.title || user.roleName}</CardDescription>
+                      <CardDescription class="truncate">{user.title ? memberTitle(user, language()) : user.roleName}</CardDescription>
                     </div>
                   </CardHeader>
                   <CardContent>

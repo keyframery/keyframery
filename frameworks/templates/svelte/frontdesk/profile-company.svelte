@@ -71,7 +71,7 @@
                   <PersonAvatar person={contact} />
                   <span class="flex min-w-0 flex-col">
                     <InlineLink to={`/crm/contacts/${encodeURIComponent(contact.id)}`} class="truncate text-start">{contact.name}</InlineLink>
-                    <span class="truncate text-[12px] text-muted-foreground">{contact.title}</span>
+                    <span class="truncate text-[12px] text-muted-foreground">{dt(contact.title)}</span>
                   </span>
                 </li>
               {/each}

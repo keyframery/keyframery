@@ -12,7 +12,7 @@
   import { departmentsOf } from "./profiles-kit"
   import { linkProps, useRouter } from "./router.svelte"
   import { can, useStore } from "./store.svelte"
-  import { Quiet, useDataText } from "./team-kit"
+  import { memberTitle, Quiet, useDataText } from "./team-kit"
   import { counted, fill } from "./team-strings"
   import { count } from "./format"
 
@@ -26,7 +26,7 @@
   let department = $derived(router.query.get("department") ?? "all")
   let departments = $derived(departmentsOf(store.state.team))
   let needle = $derived(search.trim().toLowerCase())
-  const matches = (member: Member) => !needle || [member.name, member.title, member.email, member.department ?? ""].some((value) => value.toLowerCase().includes(needle))
+  const matches = (member: Member) => !needle || [member.name, member.title, memberTitle(member, language()), member.email, member.department ?? "", member.department ? dt(member.department) : ""].some((value) => value.toLowerCase().includes(needle))
   let groups = $derived(departments
     .filter(([name]) => department === "all" || name === department)
     .map(([name, members]) => [name, members.filter(matches)] as const)
@@ -69,7 +69,7 @@
                 <PersonAvatar person={member} size="md" />
                 <span class="flex min-w-0 flex-1 flex-col">
                   <span class="truncate text-[13px] font-semibold">{member.name}</span>
-                  <span class="truncate text-[12px] text-muted-foreground">{member.title}</span>
+                  <span class="truncate text-[12px] text-muted-foreground">{memberTitle(member, language())}</span>
                 </span>
                 {#if member.status === "invited"}<Badge variant="outline" class="shrink-0">{t("Invited")}</Badge>{/if}
               </a>

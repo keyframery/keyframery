@@ -10,6 +10,7 @@
   import { ErrorPage } from "./errors"
   import { date, when } from "./format"
   import { translate, useLanguage } from "./i18n"
+  import { memberTitle } from "./team-kit"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { canEditMember, permissionAreas } from "./people-access"
@@ -80,7 +81,7 @@
       {#if removable}<Button onclick={() => { removal = person; error = ""; removing = true }}><UserMinus {...icon} />{t("Remove user")}</Button>{/if}
       <LinkButton link={linkProps(router, `${userPath(id)}/edit`)}><Pencil {...icon} />{t("Edit user")}</LinkButton>
     {/snippet}
-    <PageHeader title={person.name} description={[person.title, person.department].filter(Boolean).join(" · ") || person.email}
+    <PageHeader title={person.name} description={[memberTitle(person, language()), person.department && translate(language(), person.department)].filter(Boolean).join(" · ") || person.email}
       {lead} {badges} back={{ to: usersPath, label: t("Users") }}
       actions={canEditMember(store.state, person) ? actions : undefined} />
     <Tabs value={selected} onValueChange={(value) => typeof value === "string" && router.setQuery({ tab: value === "overview" ? null : value })}>
@@ -100,7 +101,7 @@
               [t("Email"), email], [t("Phone"), person.phone ? phone : undefined], [t("Time zone"), person.timezone], [t("About"), person.bio],
             ]} />
             <InfoSection title={t("Workspace access")} items={[
-              [t("Role"), role ? roleLink : undefined], [t("Department"), person.department], [t("Last active"), person.status !== "invited" && lastActive],
+              [t("Role"), role ? roleLink : undefined], [t("Department"), person.department && translate(language(), person.department)], [t("Last active"), person.status !== "invited" && lastActive],
             ]} />
           </div>
         </TabsPanel>

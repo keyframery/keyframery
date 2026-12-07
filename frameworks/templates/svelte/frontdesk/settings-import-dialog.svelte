@@ -6,6 +6,7 @@
   import { FileInput, FileInputDropzone, FileInputDropzoneIcon, FileInputItem, FileInputItemRemove, FileInputList, FileInputTrigger } from "$lib/components/keyframery/file-input"
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "$lib/components/keyframery/table"
 
+  import { count } from "./format"
   import { useT } from "./i18n"
   import { downloadText, icon } from "./kit"
   import { readMemberCsv } from "./settings-csv"
@@ -36,7 +37,7 @@
   let options = $derived(roleOptions(store.state))
   let ready = $derived(!!preview?.validHeader && preview.malformedRow === undefined && preview.errors.length === 0 && preview.rows.length > 0 && preview.rows.length <= availableSeats(store.state))
   let error = $derived(fileError || (parsed === null ? t("This file could not be read.")
-    : preview?.malformedRow ? t("Row {row} has an invalid quoted field.").replace("{row}", String(preview.malformedRow))
+    : preview?.malformedRow ? t("Row {row} has an invalid quoted field.").replace("{row}", count(preview.malformedRow, t.language))
     : preview && !preview.validHeader ? t("Include an email column and use unique column headers.")
     : preview && !preview.rows.length && !preview.errors.length ? t("Add at least one member below the header.")
     : preview && preview.rows.length > availableSeats(store.state) ? t("Your plan does not have enough seats for this import.")
@@ -96,14 +97,14 @@
         <div role="alert" class="rounded-[9px] border border-destructive/30 px-3 py-2 text-[13px]">
           <p class="font-medium text-destructive">{t("Fix these rows and upload the file again.")}</p>
           <ul class="mt-1.5 max-h-28 space-y-1 overflow-y-auto text-xs text-muted-foreground">
-            {#each preview.errors as { row, issue } (row)}<li>{t("Row {row}").replace("{row}", String(row))} · {t(rowIssues[issue])}</li>{/each}
+            {#each preview.errors as { row, issue } (row)}<li>{t("Row {row}").replace("{row}", count(row, t.language))} · {t(rowIssues[issue])}</li>{/each}
           </ul>
         </div>
       {/if}
       {#if preview?.rows.length}
         <div class="min-w-0">
           <p class="mb-1.5 text-[13px] font-medium">
-            {preview.rows.length === 1 ? t("Preview · 1 valid row") : t("Preview · {count} valid rows").replace("{count}", String(preview.rows.length))}
+            {preview.rows.length === 1 ? t("Preview · {count} valid row").replace("{count}", count(1, t.language)) : t("Preview · {count} valid rows").replace("{count}", count(preview.rows.length, t.language))}
           </p>
           <div class="max-h-44 overflow-auto rounded-[9px] border border-border">
             <Table aria-label={t("Import preview")} class="w-full">

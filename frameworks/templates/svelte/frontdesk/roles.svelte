@@ -39,7 +39,7 @@
           </CardTitle>
           <CardDescription class="min-h-10">
             {#if role.description}<bdi>{label(role.description)}</bdi>
-            {:else}{t(countKey(role.permissions.length, "1 permission", "{count} permissions"), { count: role.permissions.length })}{/if}
+            {:else}{t(countKey(role.permissions.length, "1 permission", "{count} permissions"), { count: count(role.permissions.length, language()) })}{/if}
           </CardDescription>
         </CardHeader>
         <CardFooter class="mt-auto flex min-h-11 justify-between gap-3 border-t border-border/70 pt-4">
