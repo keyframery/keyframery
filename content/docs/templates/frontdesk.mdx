@@ -1,0 +1,233 @@
+---
+title: Frontdesk
+heading: "Frontdesk: a SaaS and CRM admin on UI SDK"
+seoTitle: "Frontdesk: Free SaaS and CRM Admin Template for React, Vue and Svelte"
+description: "Run a sample SaaS workspace in Frontdesk, a free CRM admin template for React, Vue and Svelte on Vercel's UI SDK. Move a deal or send an invoice, then install it."
+template: frontdesk
+full: true
+faq:
+  - q: "Is Frontdesk free?"
+    a: "Yes. It is open source like the components, for personal and commercial projects."
+  - q: "How is it different from Backroom?"
+    a: "Backroom runs a store: orders, products and stock. Frontdesk runs a software business: a sales pipeline, subscriptions and invoices, support tickets, a team and its hiring, plus mail, chat, a calendar, tasks, projects, files and notes."
+  - q: "Does it work with shadcn/ui?"
+    a: "Yes. It installs with the shadcn CLI into the same components folder, and the Keyframery components it brings follow the shadcn conventions: you own the code and can edit every file."
+  - q: "Does it need Next.js?"
+    a: "No. Frontdesk keeps its own addresses through the History API, so it needs one catch-all route: in Next.js, React Router or TanStack Router for React, Vite or Nuxt for Vue, and Vite or SvelteKit for Svelte, with Tailwind CSS v4."
+  - q: "Is it the same admin in Vue and Svelte?"
+    a: "Yes. The Vue and Svelte versions have the same pages, the same sample workspace and the same agent bridge, written with each framework's own tools: Vue components with the Composition API, and Svelte 5 with runes. Install them with shadcn-vue or shadcn-svelte."
+  - q: "Which languages does it come in?"
+    a: "English, Spanish and Arabic, switched in the appearance panel. Arabic turns the whole admin right to left, with Arabic digits, dates and plurals."
+  - q: "Is the data real?"
+    a: "It is a sample scheduling company, held in memory so every page works the moment you install it. Every change goes through one action in the store file, so pointing an action at your own API is the only change a page needs."
+---
+
+<TemplateStage slug="frontdesk" name="Frontdesk" hint="This is the real admin, not a recording. Drag a deal to the next stage, send an invoice, answer a ticket, switch to Arabic in the appearance panel, or press ⌘K." />
+
+## What is in it
+
+Frontdesk is the workspace for a made-up company, Larkspur, that sells scheduling software to clinics. It has over 100 working pages, and every figure on them comes from the same sample workspace, so a deal you win on one page shows up in revenue on another.
+
+| Section | What you can do |
+| --- | --- |
+| Dashboards | Overview, analytics, sales, revenue, projects, support and files, each for the period you pick. |
+| Mail and chat | Read, reply and compose with the rich text editor. Chat in channels and direct messages. |
+| Calendar | Month, week, day and agenda views. Create, drag and resize events across several calendars. |
+| Tasks and projects | Kanban boards and a to-do list. Projects with their tasks, files, people and activity. |
+| Files and notes | Folders, uploads and storage use. Notes with the rich text editor. |
+| CRM | Contacts, companies, leads and activities in filterable tables. Deals on a pipeline you can drag, with a wizard to create one. |
+| Billing | Invoices you can create, edit, preview and print, and subscriptions with their plans and payments. |
+| Support | Tickets with replies and attachments, and a searchable help center. |
+| Team | Users, roles and permissions, hiring with a candidate pipeline, a blog and a team feed. |
+| Profiles | User, company and team profiles. |
+| Settings | Profile, security, billing, notifications, connections, API keys, appearance, team and data export. |
+| Public pages | A landing page, pricing, checkout, help center and FAQ. |
+| Sign in | Sign in, sign up, two-step code, forgot and reset password, lock screen. The sample password is `larkspur-2026` and the code is `246810`. |
+| Errors | 401, 403, 404, 500 and 503 pages, coming soon and maintenance. |
+
+The shell around them has a collapsible sidebar (`⌘B`), a command menu (`⌘K`) that searches pages and records, notifications, and an appearance panel for theme, density, language, direction and [motion style](/docs/motion-styles).
+
+## Install
+
+<Tabs groupId="framework" persist items={["React", "Vue", "Svelte"]}>
+<Tab value="React">
+
+```npm
+npx shadcn@latest add @keyframery/frontdesk
+```
+
+That copies the admin into `components/frontdesk/` and installs every Keyframery component it uses. Then give it one catch-all route:
+
+```tsx title="app/admin/[[...path]]/page.tsx"
+import { Frontdesk } from "@/components/frontdesk/frontdesk"
+
+export default function Page() {
+  return <Frontdesk basePath="/admin" />
+}
+```
+
+For a client-only React app, pass `askEndpoint={null}` to keep Ask off. The installed `app/api/ask/route.ts` runs in the Next.js App Router.
+
+</Tab>
+<Tab value="Vue">
+
+In a Vite or Nuxt project set up with [shadcn-vue](/docs/installation/vue):
+
+```npm
+npx shadcn-vue@latest add https://keyframery.com/r/vue/frontdesk.json
+```
+
+That copies the admin into `components/frontdesk/` and installs every Keyframery component it uses. In Vite, mount it from `App.vue` and serve the same page for `/admin` and everything under it:
+
+```vue title="src/App.vue"
+<script setup lang="ts">
+import Frontdesk from "@/components/frontdesk/frontdesk.vue"
+
+const basePath = "/admin"
+const initialPath = (window.location.pathname.slice(basePath.length) || "/") + window.location.search
+</script>
+
+<template>
+  <Frontdesk :base-path="basePath" :initial-path="initialPath" :ask-endpoint="null" />
+</template>
+```
+
+In Nuxt, leave the admin out of component auto-imports, as you do Keyframery, or Nuxt warns that names like `FrontdeskApp` resolve to two files:
+
+```ts title="nuxt.config.ts"
+components: [{ path: "~/components", ignore: ["keyframery/**", "frontdesk/**"] }],
+```
+
+Then give it one catch-all page. `initialPath` lets the server render the same first page the browser shows:
+
+```vue title="app/pages/admin/[...path].vue"
+<script setup lang="ts">
+import Frontdesk from "@/components/frontdesk/frontdesk.vue"
+
+definePageMeta({ key: false })
+const basePath = "/admin"
+const route = useRoute()
+const path = route.fullPath.split("#")[0].slice(basePath.length) || "/"
+const initialPath = path.startsWith("?") ? `/${path}` : path
+</script>
+
+<template>
+  <Frontdesk :base-path="basePath" :initial-path="initialPath" :ask-endpoint="null" />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte">
+
+In a SvelteKit or Vite project set up with [shadcn-svelte](/docs/installation/svelte):
+
+```npm
+npx shadcn-svelte@latest add https://keyframery.com/r/svelte/frontdesk.json
+```
+
+That copies the admin into `lib/components/frontdesk/` and installs every Keyframery component it uses. In SvelteKit, give it one catch-all route and let it write history through `goto`:
+
+```svelte title="src/routes/admin/[...path]/+page.svelte"
+<script lang="ts">
+  import { goto } from "$app/navigation"
+  import { page } from "$app/state"
+  import Frontdesk from "#lib/components/frontdesk/frontdesk.svelte"
+
+  const basePath = "/admin"
+  const initialPath = (page.url.pathname.slice(basePath.length) || "/") + page.url.search
+
+  function writeHistory(path: string, replace: boolean) {
+    return goto(new URL(path, window.location.origin), { shallow: true, replace, reset: false })
+  }
+</script>
+
+<Frontdesk {basePath} {initialPath} {writeHistory} askEndpoint={null} />
+```
+
+Use the import alias from your `components.json`: new SvelteKit projects use `#lib`, older ones `$lib`. In Vite, `mount(Frontdesk, { target, props: { basePath: "/admin", askEndpoint: null } })` from your entry file and serve the same page for everything under `/admin`.
+
+</Tab>
+</Tabs>
+
+Frontdesk owns every address under `basePath`, like `/admin/settings/security`, so this one route is all it needs.
+
+To have a coding agent do it, and then rewrite it for your product, use **Copy for your coding agent** at the top of this page and paste the result into Claude Code, Cursor or Codex.
+
+## Make it yours
+
+- **Data** is in `data/`, split by area: `crm.ts`, `billing.ts`, `support.ts`, `content.ts`, `apps.ts`, `analytics.ts` and `workspace.ts`, which also holds the company name. Replace it, or load yours into the store.
+- **Actions** are all in the store (`store.tsx` in React, `store.ts` in Vue, `store.svelte.ts` in Svelte). Each page changes the store only through them, so swapping an action's body for a call to your API keeps every page working.
+- **Pages** are listed in `routes` (`routes.tsx` in React, `routes.ts` in Vue and Svelte). Add one there and it appears in the sidebar, the command menu and the breadcrumbs.
+- **Sign-in** goes through the `auth-service` file. It is a stand-in that checks the sample password; connect it to your own auth before you go live.
+- **Language.** English, Spanish and Arabic come with it, and the reader picks one in the appearance panel. Each area keeps its words in a `-strings.ts` file next to it, so you can edit the copy or add a language there.
+- **Look and feel** follow your theme. Colours come from your CSS variables, and `data-motion="springy"`, `"calm"`, `"snappy"` or `"playful"` on `<html>` changes how the whole admin moves. For the colours in this preview, add the default [preset](/docs/presets) with `npx shadcn@latest add @keyframery/preset-k0`, or make your own on [Create](/create).
+
+## AI assistant
+
+Ask Larkspur finds records and makes changes on the same screens you use.<br />
+[Agent Pointer](/docs/components/agent-pointer) shows each move, and approvals let you decide what runs.<br />
+The panel records each change and lets you undo the latest task.
+
+### Set up Ask
+
+<Steps>
+<Step>
+
+#### Install Frontdesk
+
+Follow the [React install steps](#install) in a Next.js App Router project. The command also adds Agent Pointer, Approval and `app/api/ask/route.ts`. Ask stays off until you set a model.
+
+</Step>
+<Step>
+
+#### Choose a model
+
+In `app/api/ask/route.ts`, replace `undefined` on the `model` line with an AI SDK `LanguageModel` that supports tools. A Gateway model ID works as a string. For a direct provider, install its package and import the provider in this same file.
+
+We tested Ask with Claude Haiku 5.5 and recommend it as a starting point.
+
+- **Vercel AI Gateway.** Use `"anthropic/claude-haiku-5.5"` with `AI_GATEWAY_API_KEY`.
+- **Anthropic.** Use `anthropic("claude-haiku-5-5")` from `@ai-sdk/anthropic` with `ANTHROPIC_API_KEY`.
+
+</Step>
+<Step>
+
+#### Set the environment and restart
+
+To keep Ask hidden if credentials are missing, have the model line return `undefined` until the required variables are set.
+
+Add your provider's variables to `.env.local` and restart Next.js. Keep those variables on the server, without a `NEXT_PUBLIC_` prefix. Open `/admin` and choose **Ask** next to Search, or press `⌘J` (`Ctrl+J` on Windows and Linux).
+
+If requests from one task can go to different server instances, set the same private `ASK_SESSION_SECRET` on each instance so they can verify the task's continuation.
+
+</Step>
+</Steps>
+
+### Configure Ask
+
+Edit `askConfig` in `components/frontdesk/ask-config.ts`. This file is shared with the browser. Keep model settings and credentials in the route.
+
+| Setting | What it controls |
+| --- | --- |
+| `defaultMode` | Uses `"every"` (Every change) when there is no saved choice. Choose a value from `modes`. |
+| `rememberMode` | Defaults to `false`, which keeps the choice in this tab's session and shows **Never (this session)**. Set to `true` to remember the choice in this browser across visits and show **Never**. |
+| `modes` | Offers `"every"` (Every change), `"risky"` (Only risky ones) and `"never"` (Never) by default. Keep at least one. |
+| `riskyActions` | In Only risky ones, Ask confirms `refund`, `cancel`, `sensitive`, `delete`, `remove`, `role-change`, `plan-change`, `sign-out` and `bulk` by default. |
+| `suggestions` | Lists prompt buttons as `{ id, text }` entries. Defaults to four sample workspace prompts. Use `[]` to hide them. |
+| `productName` | Names the product in the system prompt. Defaults to Larkspur. |
+| `stepCap` | Limits a task to 10 model steps by default. Use a positive whole number. |
+| `taskTokenCap` | Allows up to 150,000 input and output tokens per task by default. Ask checks the remaining budget before each model step. |
+
+### Approvals and Undo
+
+- **Approvals.** Every change is the default. A person can approve one change, decline it, or approve all remaining changes for that task. They can also stop Ask or take over.
+- **Undo.** The sample workspace restores its state before the latest task. If the person has edited the workspace since then, Undo asks first. When you connect your own data, implement Undo on your server for writes it can reverse.
+- **Server authorisation.** Authenticate the Ask route and authorise every write on your server for the signed-in user, including Undo. Ask's approvals let the user review changes. Your server enforces access.
+
+## How it is built
+
+- **Controls** are UI SDK components through Keyframery, with no exceptions: the tables are a [Data Table](/docs/components/data-table), the pipeline and boards are a [Kanban](/docs/components/kanban), the calendar is an [Event Calendar](/docs/components/event-calendar), mail and notes use the [Rich Text Editor](/docs/components/rich-text-editor), and every menu, dialog, drawer, field and button is the Keyframery one. Keyboard and screen-reader behaviour come from UI SDK.
+- **Agents** can read and operate every page through UI SDK's agent bridge. Destructive actions carry `data-agent-confirm`, so an agent asks the person before a delete or a plan change.
+- **Addresses** are real. Filters, sorting and pages live in the URL, the back button works, and each page focuses its heading or first field when it opens.
+- **Right to left.** In Arabic the layout mirrors, and numbers, dates, money and plurals follow the language.
+- **Phone to desktop.** The sidebar becomes a drawer, tables keep their key columns, and mail moves from two panes to one.

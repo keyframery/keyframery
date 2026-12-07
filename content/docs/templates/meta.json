@@ -3,6 +3,7 @@
   "pages": [
     "index",
     "round",
-    "backroom"
+    "backroom",
+    "frontdesk"
   ]
 }
