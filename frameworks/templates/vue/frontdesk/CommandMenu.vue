@@ -22,7 +22,7 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@/components
 import { Kbd } from "@/components/keyframery/kbd"
 
 import { frontdeskMotion, type MotionStyleValue } from "./appearance"
-import { translate, useLanguage, useT, type Message } from "./i18n"
+import { translate, useLanguage, useListAnnouncement, useT, type Message } from "./i18n"
 import { icon } from "./kit"
 import { titleOf, useRouter } from "./router"
 import { nav } from "./routes"
@@ -43,6 +43,7 @@ const { state, actions } = useStore()
 const motion = usePreference(frontdeskMotion)
 const language = useLanguage()
 const t = useT()
+const announcement = useListAnnouncement()
 
 /* Records join the list once a search is typed, at most RECORDS_PER_GROUP a kind. Drawing every record on
    open (700+ rows, each with its entrance) froze the first frames. */
@@ -113,7 +114,7 @@ function run(value: string) {
     <DialogBackdrop />
     <DialogContent class="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px]">
       <DialogTitle class="sr-only">{{ t("Search and commands") }}</DialogTitle>
-      <Command v-model:query="query" :aria-label="t('Search and commands')" @action="run" class="rounded-none bg-transparent shadow-none dark:shadow-none">
+      <Command v-model:query="query" :announcement="announcement" :aria-label="t('Search and commands')" @action="run" class="rounded-none bg-transparent shadow-none dark:shadow-none">
         <CommandSearch>
           <Search v-bind="icon" />
           <CommandInput :aria-label="t('Search and commands')" :placeholder="t('Search pages, records and commands…')" />

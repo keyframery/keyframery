@@ -65,6 +65,9 @@ const columns = computed<DataTableColumnDef<CompanyRow>[]>(() => [
     {
       id: "industry", header: t("Specialty"), searchable: true, hideBelow: "md",
       filter: { options: [...new Set(rows.value.map((row) => row.industry))].sort().map((value) => ({ value, label: translate(language.value, value) })) },
+      /* The stored specialty filters; search also matches the name the reader sees. */
+      accessor: (row) => [row.industry, translate(language.value, row.industry)],
+      sortValue: (row) => translate(language.value, row.industry),
       cell: (row) => translate(language.value, row.industry),
     },
     {

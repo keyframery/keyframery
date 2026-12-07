@@ -1,3 +1,4 @@
+import type { ListAnnouncement } from "@ui-sdk/vue/combobox"
 import { computed, type ComputedRef } from "vue"
 
 import { askStrings } from "./ask-strings"
@@ -13,6 +14,7 @@ import { peopleTitles } from "./people-titles"
 import { settingsStrings } from "./settings-strings"
 import { storeStrings } from "./store-strings"
 import { teamStrings } from "./team-strings"
+import { counted, fill } from "./format"
 import { useStore } from "./store"
 
 export type Language = "en" | "es" | "ar"
@@ -287,4 +289,15 @@ export function useT() {
   const language = useLanguage()
   const copy = (key: Message) => t(language.value, key)
   return Object.defineProperty(copy, "language", { get: () => language.value }) as typeof copy & { readonly language: Language }
+}
+
+/** Screen reader text for list changes in the reader's language; undefined keeps the component's English. */
+export function useListAnnouncement(): ComputedRef<((change: ListAnnouncement) => string) | undefined> {
+  const translate = useT()
+  return computed(() => translate.language === "en" ? undefined : (change: ListAnnouncement) => {
+    if (change.type === "removed") return fill(translate("{label} removed"), { label: change.label })
+    if (change.loading) return translate("Loading")
+    if (!change.count) return translate("No results")
+    return counted(translate, change.count, "{count} result", "{count} results")
+  })
 }
