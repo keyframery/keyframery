@@ -21,7 +21,7 @@
   import { Kbd } from "$lib/components/keyframery/kbd"
 
   import { frontdeskMotion, type MotionStyleValue } from "./appearance-effects.svelte"
-  import { translate, useLanguage, useT, type Message } from "./i18n"
+  import { translate, useLanguage, useListAnnouncement, useT, type Message } from "./i18n"
   import { icon } from "./kit"
   import { nav } from "./routes"
   import { titleOf, useRouter } from "./router.svelte"
@@ -41,6 +41,7 @@
   const preference = usePreference(frontdeskMotion)
   const language = useLanguage()
   const t = useT()
+  const announcement = useListAnnouncement()
 
   /* Records join the list once a search is typed, at most RECORDS_PER_GROUP a kind. Drawing every record on
      open (700+ rows, each with its entrance) froze the first frames. */
@@ -114,7 +115,7 @@
   <DialogBackdrop />
   <DialogContent class="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px]">
     <DialogTitle class="sr-only">{t("Search and commands")}</DialogTitle>
-    <Command bind:query aria-label={t("Search and commands")} onAction={run} class="rounded-none bg-transparent shadow-none dark:shadow-none">
+    <Command bind:query announcement={announcement()} aria-label={t("Search and commands")} onAction={run} class="rounded-none bg-transparent shadow-none dark:shadow-none">
       <CommandSearch>
         <Search {...icon} />
         <CommandInput aria-label={t("Search and commands")} placeholder={t("Search pages, records and commands…")} />

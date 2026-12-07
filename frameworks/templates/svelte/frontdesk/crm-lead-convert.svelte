@@ -24,7 +24,7 @@
   let dateError = $state("")
   let error = $state("")
   let cleanName = $derived(name.trim())
-  let amountValue = $derived(parseUsd(amount))
+  let amountValue = $derived(parseUsd(amount, t.language))
 
   $effect(() => {
     if (!open) return
@@ -40,7 +40,7 @@
     event.preventDefault()
     attempted = true
     const dateInput = event.currentTarget.querySelector<HTMLInputElement>("[data-close-date] input")
-    const problem = closeDateError(closeDate, dateInput)
+    const problem = closeDateError(closeDate, dateInput, t.language)
     dateError = problem ? t(problem) : ""
     if (!cleanName || amountValue.error || !closeDate || problem) return
     try {
@@ -65,7 +65,7 @@
           <Input value={name} onValueChange={(value) => { name = value }} required />
         </LabelledField>
         <LabelledField label={t("Deal value (USD)")} error={attempted && amountValue.error ? t(amountMessages[amountValue.error]) : undefined}>
-          <Input inputmode="decimal" dir="ltr" class="text-start" value={amount} placeholder="0.00"
+          <Input inputmode="decimal" dir="ltr" class="text-start" value={amount} placeholder={t("0.00")}
             onValueChange={(value) => { amount = value }} required />
         </LabelledField>
         <LabelledField label={t("Expected close")} error={dateError || undefined}>

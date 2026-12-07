@@ -5,7 +5,7 @@
   import ActivityType from "./crm-activity-type.svelte"
   import { fill } from "./crm-strings"
   import { ErrorPage } from "./errors"
-  import { when } from "./format"
+  import { count, when } from "./format"
   import { useLanguage, useT } from "./i18n"
   import { InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import { useStore } from "./store.svelte"
@@ -55,7 +55,7 @@
               [t("Company"), company?.name, company && recordUrl("companies", company.id)],
               [t("Contact"), contact?.name, contact && recordUrl("contacts", contact.id)],
               [t("Deal"), deal?.name, deal && recordUrl("deals", deal.id)],
-              ...(row.duration ? [[t("Duration"), fill(t("{minutes} min"), { minutes: row.duration }), undefined]] : []),
+              ...(row.duration ? [[t("Duration"), fill(t("{minutes} min"), { minutes: count(row.duration, language()) }), undefined]] : []),
             ] as [label, value, to] (label)}
               <div class="grid grid-cols-[minmax(5rem,1fr)_minmax(0,2fr)] items-baseline gap-2 py-2.5 first:pt-0 last:pb-0">
                 <dt class="text-muted-foreground">{label}</dt>

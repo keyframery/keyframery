@@ -12,7 +12,7 @@
   import LeadStatus from "./crm-lead-status.svelte"
   import ErrorPage from "./error-page.svelte"
   import { date } from "./format"
-  import { useLanguage, useT } from "./i18n"
+  import { translate, useLanguage, useT } from "./i18n"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import { can, useStore } from "./store.svelte"
 
@@ -51,7 +51,7 @@
   {/snippet}
   {#snippet added()}<time datetime={row.createdAt}>{date(row.createdAt, language())}</time>{/snippet}
   <div class={pageStack}>
-    <PageHeader title={row.name} back={{ to: leadPath, label: t("Leads") }} description={[row.title, row.company].filter(Boolean).join(" · ")}>
+    <PageHeader title={row.name} back={{ to: leadPath, label: t("Leads") }} description={[row.title && translate(language(), row.title), row.company].filter(Boolean).join(" · ")}>
       {#snippet lead()}<PersonAvatar person={row} size="lg" />{/snippet}
       {#snippet badges()}<LeadStatus status={row.status} />{/snippet}
       {#snippet actions()}

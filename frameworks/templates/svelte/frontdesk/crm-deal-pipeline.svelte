@@ -9,8 +9,10 @@
   import type { DealRow } from "./crm-deal-paths"
   import type { MoveDeal } from "./crm-deal-stage.svelte"
   import type { DealStage } from "./data"
-  import { moneyWhole } from "./format"
-  import { useLanguage, useT } from "./i18n"
+  import { Roll } from "$lib/components/keyframery/badge"
+  import { fill } from "./crm-strings"
+  import { count, counted, moneyWhole } from "./format"
+  import { translate, useLanguage, useT } from "./i18n"
 
   let { deals, stages, editable, move }: { deals: DealRow[]; stages: DealStage[]; editable: boolean; move: MoveDeal } = $props()
   const language = useLanguage()
@@ -18,7 +20,7 @@
   let board = $state<HTMLDivElement>()
   let byId = $derived(new Map(deals.map((deal) => [deal.id, deal])))
   let projection = $derived.by(() => {
-    const columns = Object.fromEntries(stages.map((stage) => [stage.id, { id: stage.id, title: stage.name }]))
+    const columns = Object.fromEntries(stages.map((stage) => [stage.id, { id: stage.id, title: translate(language(), stage.name) }]))
     const cards: KanbanValue["cards"] = {}
     const cardOrder: KanbanValue["cardOrder"] = Object.fromEntries(stages.map((stage) => [stage.id, []]))
     const stageTotals: Record<string, number> = Object.fromEntries(stages.map((stage) => [stage.id, 0]))
@@ -98,14 +100,19 @@
             <div class="flex w-full min-w-0 items-center gap-2">
               <span data-kanban-status-icon="" aria-hidden="true" class="size-1.5 shrink-0 rounded-full" style:background={stage.color}></span>
               <KanbanColumnTitle value={stage.id}>
-                {#snippet render({ props })}<h2 {...props}>{stage.name}</h2>{/snippet}
+                {#snippet render({ props })}<h2 {...props}>{translate(language(), stage.name)}</h2>{/snippet}
               </KanbanColumnTitle>
-              <KanbanColumnCount value={stage.id} class="ms-auto" />
+              <KanbanColumnCount value={stage.id} class="ms-auto" aria-label={counted(t, ids.length, "{count} card", "{count} cards")}>
+                {#snippet children(state)}
+                  {@const text = count(state.projected, language())}
+                  <span class="sr-only">{text}</span><Roll {text} class="[mask-image:none]" />
+                {/snippet}
+              </KanbanColumnCount>
             </div>
             <bdi class="text-xs font-medium tabular-nums text-muted-foreground">{moneyWhole(projection.stageTotals[stage.id], language())}</bdi>
           </KanbanColumnHeader>
           <KanbanColumnBody value={stage.id} class="data-[overflow-end]:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_18px),transparent)]">
-            <KanbanList value={stage.id}>
+            <KanbanList value={stage.id} aria-label={fill(t("{stage} cards"), { stage: translate(language(), stage.name) })}>
               {#each ids as id (id)}
                 {@const deal = byId.get(id)}
                 {#if deal}<DealCard {deal} {stages} {editable} {move} />{/if}

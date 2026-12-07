@@ -2,7 +2,7 @@
   import { Plus } from "@lucide/svelte"
   import { Button } from "$lib/components/keyframery/button"
   import { Card, CardContent, CardHeader, CardTitle } from "$lib/components/keyframery/card"
-  import { Stepper, StepperList } from "$lib/components/keyframery/stepper"
+  import { Stepper } from "$lib/components/keyframery/stepper"
 
   import CrmActivityTimeline from "./crm-activity-timeline.svelte"
   import DealOutcome from "./crm-deal-outcome.svelte"
@@ -11,9 +11,10 @@
   import DealStageBadge from "./crm-deal-stage-badge.svelte"
   import { useDealStageMove } from "./crm-deal-stage.svelte"
   import { fill } from "./crm-strings"
+  import StepperList from "./localized-stepper-list.svelte"
   import ErrorPage from "./error-page.svelte"
-  import { date, money } from "./format"
-  import { useLanguage, useT } from "./i18n"
+  import { count, date, money } from "./format"
+  import { translate, useLanguage, useT } from "./i18n"
   import { Choice, icon, InlineLink, linkLook, PageHeader, pageStack, PersonAvatar } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { linkProps, useRouter } from "./router.svelte"
@@ -34,15 +35,15 @@
   let lost = $derived(store.state.dealStages.find((row) => row.kind === "lost"))
   let openStages = $derived(store.state.dealStages.filter((row) => row.kind === "open"))
   let terminal = $derived(stage?.kind === "open" ? won ?? lost : stage)
-  let steps = $derived((terminal ? [...openStages, terminal] : openStages).map((row) => ({ value: row.id, label: row.name })))
+  let steps = $derived((terminal ? [...openStages, terminal] : openStages).map((row) => ({ value: row.id, label: translate(language(), row.name) })))
   let currentIndex = $derived(steps.findIndex((step) => step.value === deal?.stageId))
   let activityLink = $derived(`/crm/activities?log=1&deal=${encodeURIComponent(id)}`)
   let editable = $derived(can(store.state, "crm:write"))
   let reason = $derived(stage?.kind === "lost" ? deal?.lossReason : deal?.winReason)
   let back = $derived(router.query.get("view") === "table" ? dealsPath + "?view=table" : dealsPath)
   let stageOptions = $derived([
-    ...(stage && stage.kind !== "open" ? [{ value: stage.id, label: stage.name, disabled: true }] : []),
-    ...openStages.map((row) => ({ value: row.id, label: row.name })),
+    ...(stage && stage.kind !== "open" ? [{ value: stage.id, label: translate(language(), stage.name), disabled: true }] : []),
+    ...openStages.map((row) => ({ value: row.id, label: translate(language(), row.name) })),
   ])
 
   function changeStage(id: string) {
@@ -108,7 +109,7 @@
             <div class="text-2xl font-semibold tracking-tight tabular-nums">{money(deal.value, language())}</div>
             <dl class="mt-3 space-y-2 border-t border-border pt-3">
               <div class="flex flex-wrap justify-between gap-x-3">
-                <dt class="text-muted-foreground">{t("Probability")}</dt><dd class="tabular-nums">{deal.probability}%</dd>
+                <dt class="text-muted-foreground">{t("Probability")}</dt><dd class="tabular-nums">{fill(t("{number}%"), { number: count(deal.probability, language()) })}</dd>
               </div>
               <div class="flex flex-wrap justify-between gap-x-3">
                 <dt class="text-muted-foreground">{t("Expected close")}</dt><dd class="tabular-nums">{date(deal.expectedCloseAt, language())}</dd>

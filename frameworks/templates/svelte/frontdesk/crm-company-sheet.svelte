@@ -24,7 +24,9 @@
   import { Textarea } from "$lib/components/keyframery/textarea"
 
   import { NOW, iso } from "./data"
-  import { useT } from "./i18n"
+  import { asciiDigits } from "./crm-values"
+  import { localeForLanguage } from "./format"
+  import { translate, useT, type Language } from "./i18n"
   import { Choice, LabelledField } from "./kit"
   import { me, useStore } from "./store.svelte"
 
@@ -47,14 +49,14 @@
     description: string
   }
 
-  function fieldsFor(company: Company | undefined, ownerId: string): CompanyFields {
+  function fieldsFor(company: Company | undefined, ownerId: string, language: Language): CompanyFields {
     return {
       name: company?.name ?? "",
       domain: company?.domain ?? "",
       industry: company?.industry ?? "",
       newIndustry: "",
       status: company?.status ?? "prospect",
-      size: company && company.size > 0 ? String(company.size) : "",
+      size: company && company.size > 0 ? new Intl.NumberFormat(localeForLanguage(language), { useGrouping: false }).format(company.size) : "",
       ownerId: company?.ownerId ?? ownerId,
       line1: company?.address.line1 ?? "",
       city: company?.address.city ?? "",
@@ -79,13 +81,13 @@
   const t = useT()
   let workspace = $derived(store.state)
   let defaultOwner = $derived(me(workspace)?.id ?? "")
-  let form = $state(untrack(() => fieldsFor(company, defaultOwner)))
+  let form = $state(untrack(() => fieldsFor(company, defaultOwner, t.language)))
   let specialties = $derived([...new Set(workspace.companies.map((row) => row.industry).filter(Boolean))].sort())
   let errors = $state<Partial<Record<"name" | "domain" | "industry" | "size" | "ownerId" | "submit", string>>>({})
 
   $effect(() => {
     if (!open) return
-    form = fieldsFor(company, defaultOwner)
+    form = fieldsFor(company, defaultOwner, t.language)
     errors = {}
   })
 
@@ -98,7 +100,8 @@
     event.preventDefault()
     const name = form.name.trim()
     const domain = domainOf(form.domain)
-    const size = form.size.trim() === "" ? 0 : Number(form.size.trim())
+    const sizeText = asciiDigits(form.size).trim()
+    const size = Number(sizeText)
     const industry = (form.industry === OTHER ? form.newIndustry : form.industry).trim()
     const next: typeof errors = {}
     if (!name) next.name = t("Enter the company's name.")
@@ -110,7 +113,7 @@
       next.domain = t("Another company uses this domain.")
     }
     if (!industry) next.industry = t(form.industry === OTHER ? "Enter the new specialty." : "Choose a specialty.")
-    if (!/^\d*$/.test(form.size.trim()) || !Number.isSafeInteger(size)) next.size = t("Enter a whole number of people.")
+    if (!/^\d*$/.test(sizeText) || !Number.isSafeInteger(size)) next.size = t("Enter a whole number of people.")
     if (!workspace.team.some((member) => member.id === form.ownerId)) next.ownerId = t("Choose a company owner.")
     errors = next
     if (Object.keys(next).length) return
@@ -169,7 +172,7 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <LabelledField label={t("Specialty")} error={form.industry === OTHER ? undefined : errors.industry}>
             <Choice label={t("Specialty")} value={form.industry || null} placeholder={t("Choose a specialty")} onChange={(value) => update("industry", value)}
-              options={[...specialties.map((value) => ({ value, label: value })), { value: OTHER, label: t("Other…") }]} />
+              options={[...specialties.map((value) => ({ value, label: translate(t.language, value) })), { value: OTHER, label: t("Other…") }]} />
           </LabelledField>
           <LabelledField label={t("Status")}>
             <Choice label={t("Status")} value={form.status} onChange={(value) => update("status", value as Company["status"])}

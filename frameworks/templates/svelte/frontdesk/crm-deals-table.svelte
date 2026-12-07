@@ -6,8 +6,9 @@
   import DealStageBadge from "./crm-deal-stage-badge.svelte"
   import DealStageMenu from "./crm-deal-stage-menu.svelte"
   import type { DealStage } from "./data"
-  import { date, money } from "./format"
-  import { useLanguage, useT } from "./i18n"
+  import { count, date, money } from "./format"
+  import { fill } from "./crm-strings"
+  import { translate, useLanguage, useT } from "./i18n"
   import { InlineLink, PersonAvatar } from "./kit"
   import DataTable from "./table.svelte"
 
@@ -23,7 +24,7 @@
     {
       id: "stage", header: t("Stage"), accessor: "stageId", hideBelow: "sm", cell: stageCell,
       sortValue: (deal) => stages.findIndex((stage) => stage.id === deal.stageId),
-      filter: { options: stages.map((stage) => ({ value: stage.id, label: stage.name })) },
+      filter: { options: stages.map((stage) => ({ value: stage.id, label: translate(t.language, stage.name) })) },
     },
     { id: "owner", header: t("Owner"), accessor: (deal) => deal.owner?.name ?? "", searchable: true, hideBelow: "lg", cell: owner },
     { id: "expectedCloseAt", header: t("Expected close"), hideBelow: "md", cell: closeDate },
@@ -46,7 +47,7 @@
 {#snippet closeDate(deal: DealRow)}
   <span class="whitespace-nowrap tabular-nums text-muted-foreground">{date(deal.expectedCloseAt, language())}</span>
 {/snippet}
-{#snippet probability(deal: DealRow)}<span class="tabular-nums text-muted-foreground">{deal.probability}%</span>{/snippet}
+{#snippet probability(deal: DealRow)}<span class="tabular-nums text-muted-foreground">{fill(t("{number}%"), { number: count(deal.probability, language()) })}</span>{/snippet}
 {#snippet value(deal: DealRow)}
   <span class="font-medium whitespace-nowrap tabular-nums">{money(deal.value, language())}</span>
 {/snippet}

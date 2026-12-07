@@ -4,7 +4,8 @@
   import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "$lib/components/keyframery/table"
 
   import type { Deal } from "./data"
-  import { money } from "./format"
+  import { dealLineName } from "./crm-strings"
+  import { count, money } from "./format"
   import { useLanguage, useT } from "./i18n"
   import { useStore } from "./store.svelte"
 
@@ -32,10 +33,10 @@
           {#each deal.lineItems as item (item.id)}
             <TableRow>
               <TableCell class="ps-0 whitespace-normal">
-                <div class="font-medium wrap-anywhere">{item.name}</div>
+                <div class="font-medium wrap-anywhere">{dealLineName(item, store.state.plans.find((plan) => plan.id === item.planId)?.name, t)}</div>
                 {#if item.planId}<div class="text-xs text-muted-foreground">{store.state.plans.find((plan) => plan.id === item.planId)?.name}</div>{/if}
               </TableCell>
-              <TableCell class="text-end tabular-nums">{item.quantity}</TableCell>
+              <TableCell class="text-end tabular-nums">{count(item.quantity, language())}</TableCell>
               <TableCell class="hidden text-end tabular-nums text-muted-foreground sm:table-cell">{money(item.price, language())}</TableCell>
               <TableCell class="pe-0 text-end tabular-nums">{money(item.price * item.quantity, language())}</TableCell>
             </TableRow>

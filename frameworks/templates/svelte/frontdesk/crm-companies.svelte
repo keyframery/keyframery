@@ -19,7 +19,8 @@
   import CrmDeleteDialog from "./crm-delete-dialog.svelte"
   import { counted } from "./crm-strings"
   import { useTableQuery } from "./crm-table-query.svelte"
-  import { useT } from "./i18n"
+  import { count } from "./format"
+  import { translate, useT } from "./i18n"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import { linkProps, useRouter } from "./router.svelte"
   import { can, toaster, useStore } from "./store.svelte"
@@ -60,7 +61,11 @@
     },
     {
       id: "industry", header: t("Specialty"), searchable: true, hideBelow: "md",
-      filter: { options: [...new Set(rows.map((row) => row.industry))].sort().map((value) => ({ value })) },
+      filter: { options: [...new Set(rows.map((row) => row.industry))].sort().map((value) => ({ value, label: translate(t.language, value) })) },
+      /* The stored specialty filters; search also matches the name the reader sees. */
+      accessor: (row) => [row.industry, translate(t.language, row.industry)],
+      sortValue: (row) => translate(t.language, row.industry),
+      cell: industryCell,
     },
     {
       id: "location", header: t("Location"), hideBelow: "lg", searchable: true,
@@ -69,7 +74,7 @@
     {
       id: "owner", header: t("Owner"), hideBelow: "md", accessor: (row) => row.owner?.name ?? "", cell: ownerCell,
     },
-    { id: "openDeals", header: t("Open deals"), align: "end", hideBelow: "sm", class: "tabular-nums" },
+    { id: "openDeals", header: t("Open deals"), align: "end", hideBelow: "sm", class: "tabular-nums", cell: openDealsCell },
   ])
   const tableQuery = useTableQuery(() => columns, { filterKeys, defaultSort: { id: "name", direction: "ascending" } })
 
@@ -96,6 +101,8 @@
     </span>
   </span>
 {/snippet}
+{#snippet industryCell(row: CompanyRow)}{translate(t.language, row.industry)}{/snippet}
+{#snippet openDealsCell(row: CompanyRow)}<bdi>{count(row.openDeals, t.language)}</bdi>{/snippet}
 {#snippet statusCell(row: CompanyRow)}<CompanyStatus status={row.status} />{/snippet}
 {#snippet ownerCell({ owner }: CompanyRow)}
   {#if owner}<span class="flex items-center gap-2"><PersonAvatar person={owner} />{owner.name}</span>{:else}—{/if}

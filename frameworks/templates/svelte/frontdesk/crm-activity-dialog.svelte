@@ -10,7 +10,7 @@
   import { currentAgentSource } from "./agent"
   import { activityUrl, kindsIn } from "./crm-activity"
   import CrmDatePicker from "./crm-date-picker.svelte"
-  import { crmNow } from "./crm-values"
+  import { asciiDigits, crmNow } from "./crm-values"
   import { NOW, type Activity } from "./data"
   import { useT } from "./i18n"
   import { Choice, LabelledField } from "./kit"
@@ -73,7 +73,7 @@
     event.preventDefault()
     if (!open) return
     const next: typeof errors = {}
-    const duration = type !== "note" && minutes.trim() !== "" ? Number(minutes) : undefined
+    const duration = type !== "note" && minutes.trim() !== "" ? Number(asciiDigits(minutes)) : undefined
     if (!title.trim()) next.title = t("Enter a title.")
     const form = event.currentTarget as HTMLFormElement
     if (!day || !Number.isFinite(Date.parse(day)) || form.querySelector("input:invalid")) {

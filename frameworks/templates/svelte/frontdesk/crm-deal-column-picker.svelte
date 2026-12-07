@@ -2,7 +2,7 @@
   import { KanbanColumnPicker, useKanban, useKanbanState } from "$lib/components/keyframery/kanban"
 
   import type { DealStage } from "./data"
-  import { useT } from "./i18n"
+  import { translate, useT } from "./i18n"
   import { Choice } from "./kit"
 
   let { stages }: { stages: DealStage[] } = $props()
@@ -13,5 +13,5 @@
 
 <KanbanColumnPicker>
   <Choice label={t("Pipeline stage")} value={$active || stages[0]?.id || null}
-    options={stages.map((stage) => ({ value: stage.id, label: stage.name }))} onChange={(stage) => board.showColumn(stage)} />
+    options={stages.map((stage) => ({ value: stage.id, label: translate(t.language, stage.name) }))} onChange={(stage) => board.showColumn(stage)} />
 </KanbanColumnPicker>

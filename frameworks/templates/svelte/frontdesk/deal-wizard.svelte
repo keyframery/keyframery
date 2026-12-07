@@ -5,12 +5,13 @@
   import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "$lib/components/keyframery/card"
   import { Combobox, ComboboxContent, ComboboxControl, ComboboxEmpty, ComboboxInput, ComboboxList, ComboboxTrigger } from "$lib/components/keyframery/combobox"
   import { Input } from "$lib/components/keyframery/input"
-  import { Stepper, StepperList, StepperPanel } from "$lib/components/keyframery/stepper"
+  import { Stepper, StepperPanel } from "$lib/components/keyframery/stepper"
   import { Textarea } from "$lib/components/keyframery/textarea"
 
   import CrmDatePicker from "./crm-date-picker.svelte"
   import { dealPath, dealsPath } from "./crm-deal-paths"
   import { closeDateError } from "./crm-fields"
+  import StepperList from "./localized-stepper-list.svelte"
   import { fill } from "./crm-strings"
   import { amountMessages, closeDateAt, parseUsd, today } from "./crm-values"
   import { iso, NOW, type DealLine } from "./data"
@@ -65,7 +66,7 @@
   let owner = $derived(activeMembers.find((person) => person.id === details.ownerId))
   let stage = $derived(openStages.find((record) => record.id === details.stageId))
   let plan = $derived(store.state.plans.find((record) => record.id === planId))
-  let quoted = $derived(parseUsd(quote))
+  let quoted = $derived(parseUsd(quote, language()))
   let value = $derived(lines.length ? lines.reduce((total, line) => total + line.price * line.quantity, 0) : quoted.cents ?? 0)
   let priced = $derived(Number.isSafeInteger(value) && value > 0)
   let index = $derived(steps.findIndex((entry) => entry.value === step))
@@ -87,7 +88,7 @@
       if (!owner) next.ownerId = t("Choose an active owner.")
       if (!stage) next.stageId = t("Choose an open stage.")
       const input = step === "details" ? form?.querySelector<HTMLInputElement>("[data-close-date] input") : null
-      const error = closeDateError(details.closeDate, input)
+      const error = closeDateError(details.closeDate, input, language())
       if (error) next.closeDate = t(error)
     }
     if (at === "items" && !priced) {
@@ -258,7 +259,7 @@
                 {/if}
                 {#if !lines.length}
                   <LabelledField label={t("Quoted value (USD)")} name="value" error={errors.value}>
-                    <Input dir="ltr" inputmode="decimal" placeholder="0.00" value={quote} onValueChange={(value) => { quote = value; errors = {} }} class="sm:max-w-48" />
+                    <Input dir="ltr" inputmode="decimal" placeholder={t("0.00")} value={quote} onValueChange={(value) => { quote = value; errors = {} }} class="sm:max-w-48" />
                   </LabelledField>
                 {:else if errors.value}
                   <p role="alert" class="text-[13px] text-destructive">{errors.value}</p>

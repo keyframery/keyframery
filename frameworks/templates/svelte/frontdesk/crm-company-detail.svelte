@@ -14,7 +14,7 @@
   import type { Activity } from "./data"
   import { ErrorPage } from "./errors"
   import { date, money } from "./format"
-  import { useLanguage, useT, type Message } from "./i18n"
+  import { translate, useLanguage, useT, type Message } from "./i18n"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { linkProps, useRouter } from "./router.svelte"
@@ -69,7 +69,7 @@
     <PageHeader title={record.name} back={{ to: "/crm/companies", label: t("Companies") }}>
       {#snippet lead()}<CompanyIcon large />{/snippet}
       {#snippet badges()}<CompanyStatus status={record.status} />{/snippet}
-      {#snippet description()}{record.industry} <span aria-hidden="true">·</span> <bdi>{record.domain}</bdi>{/snippet}
+      {#snippet description()}{translate(language(), record.industry)} <span aria-hidden="true">·</span> <bdi>{record.domain}</bdi>{/snippet}
       {#snippet actions()}
         {#if canEdit}<Button onclick={() => { editing = true }}><Pencil {...icon} />{t("Edit company")}</Button>{/if}
         {#if canEdit && router.canOpen(logActivity) && router.isReady(logActivity)}
@@ -92,7 +92,7 @@
                     <PersonAvatar person={contact} size="md" />
                     <span class="flex min-w-0 flex-col items-start">
                       <InlineLink to={`/crm/contacts/${encodeURIComponent(contact.id)}`}>{contact.name}</InlineLink>
-                      <span class="text-[12px] text-muted-foreground">{contact.title}</span>
+                      <span class="text-[12px] text-muted-foreground">{translate(language(), contact.title)}</span>
                     </span>
                   </li>
                 {/each}
@@ -110,7 +110,7 @@
                   <li class="flex items-start justify-between gap-3 py-2.5">
                     <div class="flex min-w-0 flex-col items-start gap-1">
                       <InlineLink to={`/crm/deals/${encodeURIComponent(deal.id)}`} class="whitespace-normal text-start">{deal.name}</InlineLink>
-                      {#if stage}<Badge variant={stage.kind === "won" ? "success" : "secondary"}>{stage.name}</Badge>{/if}
+                      {#if stage}<Badge variant={stage.kind === "won" ? "success" : "secondary"}>{translate(language(), stage.name)}</Badge>{/if}
                     </div>
                     <span class="shrink-0 pt-0.5 font-medium tabular-nums"><bdi>{money(deal.value, language())}</bdi></span>
                   </li>

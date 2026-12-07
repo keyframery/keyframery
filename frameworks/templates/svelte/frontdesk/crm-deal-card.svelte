@@ -24,7 +24,7 @@
       <InlineLink to={dealPath(deal.id)} class="text-start whitespace-normal">{deal.name}</InlineLink>
     </KanbanCardTitle>
     {#if editable}
-      <KanbanCardHandle value={deal.id} class="-mt-0.5 -me-1 shrink-0"><GripVertical {...icon} class="size-3.5" /></KanbanCardHandle>
+      <KanbanCardHandle value={deal.id} aria-label={fill(t("Move {name}"), { name: deal.name })} class="-mt-0.5 -me-1 shrink-0"><GripVertical {...icon} class="size-3.5" /></KanbanCardHandle>
     {/if}
   </div>
   {#if deal.company && !deal.name.startsWith(`${deal.company.name.split(" ")[0]} · `)}

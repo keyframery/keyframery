@@ -4,11 +4,12 @@
   import { Button } from "$lib/components/keyframery/button"
   import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "$lib/components/keyframery/card"
   import { Input } from "$lib/components/keyframery/input"
-  import { Stepper, StepperList, StepperPanel } from "$lib/components/keyframery/stepper"
+  import { Stepper, StepperPanel } from "$lib/components/keyframery/stepper"
   import { cn } from "$lib/utils"
 
   import { isEmail } from "./auth-service"
   import type { RoleId } from "./data"
+  import StepperList from "./localized-stepper-list.svelte"
   import { count } from "./format"
   import { useLanguage, useT } from "./i18n"
   import { Choice, icon, LabelledField, PageHeader, pageStack } from "./kit"
