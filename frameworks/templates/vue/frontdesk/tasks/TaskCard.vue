@@ -27,8 +27,8 @@ const people = computed(() => props.task.assigneeIds.flatMap((id) => state.team.
 const checked = computed(() => count(props.task.checklist.filter((item) => item.done).length, language.value))
 const total = computed(() => count(props.task.checklist.length, language.value))
 const stats = computed(() => [
-  { amount: props.task.comments.length, label: "{count} comments" as const, glyph: MessageSquare },
-  { amount: props.task.attachments.length, label: "{count} attachments" as const, glyph: Paperclip },
+  { amount: props.task.comments.length, label: props.task.comments.length === 1 ? "{count} comment" as const : "{count} comments" as const, glyph: MessageSquare },
+  { amount: props.task.attachments.length, label: props.task.attachments.length === 1 ? "{count} attachment" as const : "{count} attachments" as const, glyph: Paperclip },
 ].filter(({ amount }) => amount > 0))
 </script>
 
@@ -38,7 +38,7 @@ const stats = computed(() => [
       <div class="flex min-w-0 flex-wrap items-center gap-1">
         <Badge v-for="label in task.labels.slice(0, 2)" :key="label" variant="secondary" class="max-w-full"><span class="truncate" dir="auto">{{ label }}</span></Badge>
       </div>
-      <KanbanCardHandle v-if="writable" :value="task.id" class="ms-auto shrink-0 text-muted-foreground"><GripVertical v-bind="icon" /></KanbanCardHandle>
+      <KanbanCardHandle v-if="writable" :value="task.id" :aria-label="taskText('Move {task}', { task: task.title })" class="ms-auto shrink-0 text-muted-foreground"><GripVertical v-bind="icon" /></KanbanCardHandle>
     </div>
     <KanbanCardTitle :value="task.id" class="leading-tight">
       <Button variant="ghost" size="sm" :class="`${linkLook} inline text-start whitespace-normal wrap-anywhere`">

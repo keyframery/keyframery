@@ -9,7 +9,7 @@ import { Textarea } from "@/components/keyframery/textarea"
 
 import type { Board, Task, TaskStatus } from "../data"
 import { date } from "../format"
-import { useLanguage, useT } from "../i18n"
+import { translate, useLanguage, useT } from "../i18n"
 import { Choice, FrontdeskDatePicker, icon, LabelledField } from "../kit"
 import { can, useStore } from "../store"
 import { priorities } from "../tasks"
@@ -67,7 +67,7 @@ function submit() {
     const fields = {
       title: form.title.trim(), description: form.description.trim(), status: form.status,
       priority: form.priority, assigneeIds: [...form.assigneeIds],
-      labels: [...new Set(form.labels.split(",").map((label) => label.trim()).filter(Boolean))],
+      labels: [...new Set(form.labels.split(/[,،]/).map((label) => label.trim()).filter(Boolean))],
       dueAt: form.due ? new Date(`${form.due}T09:00:00Z`).toISOString() : undefined,
       completedAt: form.status === "done" ? props.task?.completedAt ?? now : undefined,
     }
@@ -84,7 +84,8 @@ function submit() {
       emit("created")
     }
   } catch (failure) {
-    error.value = failure instanceof Error ? failure.message : taskText("The task could not be saved.")
+    const message = failure instanceof Error ? translate(t.language, failure.message) : ""
+    error.value = message || taskText("The task could not be saved.")
   }
 }
 </script>

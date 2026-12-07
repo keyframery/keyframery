@@ -7,6 +7,7 @@ import {
 } from "@/components/keyframery/kanban"
 
 import type { Board } from "../data"
+import { Roll } from "@/components/keyframery/badge"
 import { count } from "../format"
 import { useLanguage } from "../i18n"
 import { can, useStore } from "../store"
@@ -18,6 +19,15 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{ board: Board; origin: string }>()
 const { actions, state } = useStore()
 const taskText = useTaskText()
+/* The column's count names its cards and limit for a screen reader, in the reader's digits. */
+const columnLabel = (id: string) => {
+  const ids = value.value.cardOrder[id]
+  const cards = taskText(ids.length === 1 ? "{count} card" : "{count} cards", { count: count(ids.length, language.value) })
+  const limit = value.value.columns[id]?.wipLimit
+  return limit === undefined ? cards : taskText("{cards}, limit {limit}", { cards, limit: count(limit, language.value) })
+}
+const countText = ({ projected, limit }: { projected: number; limit?: number }) =>
+  limit === undefined ? count(projected, language.value) : `${count(projected, language.value)} / ${count(limit, language.value)}`
 const language = useLanguage()
 const stage = useStageTitle()
 const writable = computed(() => can(state, "tasks:write"))
@@ -67,12 +77,13 @@ function move(next: KanbanValue, { command }: KanbanChangeDetails) {
             <template #render="{ props, children }"><h2 v-bind="props"><component :is="children" /></h2></template>
             {{ stage(column.title) }}
           </KanbanColumnTitle>
-          <KanbanColumnCount :value="column.id" class="ms-auto rounded-full bg-background px-1.5">
-            <template v-if="language === 'ar'" #default>{{ count(value.cardOrder[column.id].length, language) }}</template>
+          <KanbanColumnCount :value="column.id" :aria-label="columnLabel(column.id)" class="ms-auto rounded-full bg-background px-1.5" v-slot="{ state: counter }">
+            <span class="sr-only">{{ countText(counter) }}</span>
+            <Roll :text="countText(counter)" class="[mask-image:none]" />
           </KanbanColumnCount>
         </KanbanColumnHeader>
         <KanbanColumnBody :value="column.id">
-          <KanbanList :value="column.id">
+          <KanbanList :value="column.id" :aria-label="taskText('Cards in {stage}', { stage: stage(column.title) })">
             <TaskCard v-for="id in value.cardOrder[column.id]" :key="id" :task="byId.get(id)!" :writable="writable" :origin="origin" />
           </KanbanList>
           <KanbanEmpty v-if="!value.cardOrder[column.id].length" class="py-3">{{ taskText("No tasks in this stage") }}</KanbanEmpty>

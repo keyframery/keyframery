@@ -62,7 +62,7 @@ const headerClass = cn(
           </template>
         </SidebarTrigger>
       <Separator orientation="vertical" class="mx-1 h-4 self-center" />
-      <Breadcrumb class="min-w-0 flex-1">
+      <Breadcrumb :aria-label="t('Breadcrumb')" class="min-w-0 flex-1">
         <BreadcrumbList class="flex-nowrap">
           <BreadcrumbItem class="hidden min-w-0 sm:inline-flex">
             <BreadcrumbLink v-bind="linkProps(router, '/')" class="truncate">{{ state.settings.name }}</BreadcrumbLink>
