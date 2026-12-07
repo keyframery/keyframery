@@ -4,6 +4,7 @@
 
   import { fill } from "./format"
   import { useLanguage, useT } from "./i18n"
+  import { tableRowLabels } from "./table-labels"
 
   let { rowActions, emptyTitle, emptyDescription, ...props }: Omit<DataTableContentProps, "rowActions"> & {
     rowActions?: Snippet<[Row]>
@@ -21,6 +22,6 @@
   }
 </script>
 
-<DataTableContent columnLabels={language() === "en" ? undefined : columnLabels} {...props}
+<DataTableContent columnLabels={language() === "en" ? undefined : columnLabels} rowLabels={tableRowLabels(t, language())} {...props}
   rowActions={rowActions as Snippet<[unknown]> | undefined}
-  emptyTitle={emptyTitle ?? t("No results")} emptyDescription={emptyDescription ?? t("No rows match these filters.")} />
+  emptyTitle={emptyTitle ?? t("No results")} {emptyDescription} />

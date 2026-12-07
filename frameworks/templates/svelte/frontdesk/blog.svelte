@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Plus } from "@lucide/svelte"
-  import { DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "$lib/components/keyframery/data-table"
+  import { DataTableReset, DataTableSearch, type DataTableColumnDef } from "$lib/components/keyframery/data-table"
+  import TableFilters from "./table-filters.svelte"
+  import { tableSearchLabels } from "./table-labels"
   import { parts } from "$lib/components/keyframery/data-table/parts"
   import { MenuItem } from "$lib/components/keyframery/menu"
   import { SegmentedControl, SegmentedControlItem } from "$lib/components/keyframery/segmented-control"
@@ -104,8 +106,8 @@
       <DataTable data={rows} {columns} label={t("Posts")} selectable={false} defaultSort={{ id: "date", direction: "descending" }}
         class="[--data-table-row-height:var(--fd-row-tall,3.75rem)]" defaultPageSize={20}>
         <parts.Toolbar class="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-          <DataTableSearch placeholder={t("Search posts")} />
-          <DataTableFilters />
+          <DataTableSearch placeholder={t("Search posts")} labels={tableSearchLabels(t, t.language)} />
+          <TableFilters />
           <DataTableReset>{t("Reset")}</DataTableReset>
           <span class="ms-auto text-[13px] text-muted-foreground">{counted(t, rows.length, "{count} post", "{count} posts")}</span>
         </parts.Toolbar>

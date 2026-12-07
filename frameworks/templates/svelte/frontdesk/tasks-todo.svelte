@@ -8,6 +8,7 @@
   import { boardColumns, TODAY, type Task } from "./data"
   import { fill } from "./format"
   import { useLanguage, useT } from "./i18n"
+  import { tableRowLabels } from "./table-labels"
   import { icon, InlineLink, pageStack, PageHeader } from "./kit"
   import { useRouter } from "./router.svelte"
   import { can, me, useStore } from "./store.svelte"
@@ -122,7 +123,7 @@
     onPageChange={(next) => router.setQuery({ page: next > 1 ? String(next) : null }, { replace: true })}
     defaultPageSize={12} {pageSizes}>
     <TableTools toolbar {mine} toggleMine={() => router.setQuery({ assignee: mine ? null : "me", page: null })} />
-    <DataTableContent {columnLabels} emptyTitle={taskText("No tasks match")} emptyDescription={taskText("Clear a filter or search for another task.")} />
+    <DataTableContent {columnLabels} rowLabels={tableRowLabels(t, language())} emptyTitle={taskText("No tasks match")} emptyDescription={taskText("Clear a filter or search for another task.")} />
     <TableTools />
   </DataTable>
   {#if creating && board}<TaskSheet {board} onClose={() => (creating = false)} />{/if}

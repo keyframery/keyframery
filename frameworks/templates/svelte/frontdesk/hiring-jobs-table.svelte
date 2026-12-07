@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "$lib/components/keyframery/data-table"
-  import { parts } from "$lib/components/keyframery/data-table/parts"
+  import type { DataTableColumnDef } from "$lib/components/keyframery/data-table"
   import { MenuItem } from "$lib/components/keyframery/menu"
 
   import type { Job, Member } from "./data"
@@ -13,6 +12,7 @@
   import { toaster, useStore } from "./store.svelte"
   import TableContent from "./table-content.svelte"
   import DataTable from "./table.svelte"
+  import TableToolbar from "./table-toolbar.svelte"
 
   type JobRow = Job & { manager?: Member; active: number; total: number }
 
@@ -87,8 +87,6 @@
   {sort} onSortChange={(next) => router.setQuery({ sort: next ? `${next.direction === "descending" ? "-" : ""}${next.id}` : "none" })}
   defaultSort={{ id: "status", direction: "ascending" }} defaultPageSize={20}
   class="[--data-table-row-height:var(--fd-row-tall,3.5rem)]">
-  <parts.Toolbar class="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-    <DataTableSearch placeholder={t("Search jobs")} /><DataTableFilters /><DataTableReset>{t("Reset")}</DataTableReset>
-  </parts.Toolbar>
+  <TableToolbar searchPlaceholder={t("Search jobs")} showView={false} />
   <TableContent emptyTitle={t("No jobs match")} emptyDescription={t("Try another search or clear the filters.")} {rowActions} />
 </DataTable>

@@ -2,13 +2,14 @@
   import { LayoutGrid, List, UserPlus } from "@lucide/svelte"
   import { Badge } from "$lib/components/keyframery/badge"
   import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "$lib/components/keyframery/card"
-  import { DataTableEmpty, DataTableFilters, DataTableReset, DataTableSearch, type DataTableColumnDef } from "$lib/components/keyframery/data-table"
+  import { DataTableEmpty, type DataTableColumnDef } from "$lib/components/keyframery/data-table"
   import { parts } from "$lib/components/keyframery/data-table/parts"
   import { SegmentedControl, SegmentedControlItem } from "$lib/components/keyframery/segmented-control"
 
   import type { Member } from "./data"
   import { ago, count } from "./format"
   import { translate, useLanguage } from "./i18n"
+  import { tableRowLabels } from "./table-labels"
   import { memberTitle } from "./team-kit"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import LinkButton from "./link-button.svelte"
@@ -101,13 +102,8 @@
     pageSize={pageSizes.find((size) => size === Number(router.query.get("size"))) ?? 12}
     onPageSizeChange={(next) => router.setQuery({ size: next === 12 ? null : String(next), page: null })}
     defaultPageSize={12} {pageSizes} class="[--data-table-row-height:var(--fd-row-tall)]">
+    <TableToolbar searchPlaceholder={t("Search people…")} showView={!cards} children={view} />
     {#if cards}
-      <div class="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-        <DataTableSearch placeholder={t("Search people…")} />
-        <DataTableFilters />
-        <DataTableReset />
-        <div class="ms-auto">{@render view()}</div>
-      </div>
       <parts.Content>
         {#snippet children({ entries })}
           {#if entries.length}
@@ -135,12 +131,11 @@
               {/each}
             </div>
           {:else}
-            <div class="rounded-[14px] border border-border"><DataTableEmpty title={t("No users match")} /></div>
+            <div class="rounded-[14px] border border-border"><DataTableEmpty title={t("No users match")} labels={tableRowLabels(t, language())} /></div>
           {/if}
         {/snippet}
       </parts.Content>
     {:else}
-      <TableToolbar searchPlaceholder={t("Search people…")} children={view} />
       <TableContent emptyTitle={t("No users match")} emptyDescription={t("Try another name or clear the filters.")} />
     {/if}
     <TableFooter label={t("users")} />

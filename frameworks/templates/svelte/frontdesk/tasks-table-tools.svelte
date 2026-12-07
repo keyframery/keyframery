@@ -1,7 +1,9 @@
 <script lang="ts">
   import { Settings2 } from "@lucide/svelte"
   import { Button } from "$lib/components/keyframery/button"
-  import { DataTableFilters, DataTableReset, DataTableSearch, useDataTable } from "$lib/components/keyframery/data-table"
+  import { DataTableReset, DataTableSearch, useDataTable } from "$lib/components/keyframery/data-table"
+  import TableFilters from "./table-filters.svelte"
+  import { tableSearchLabels } from "./table-labels"
   import { parts } from "$lib/components/keyframery/data-table/parts"
   import { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuItemIndicator, MenuTrigger } from "$lib/components/keyframery/menu"
   import { Pagination, PaginationEllipsis, PaginationFirst, PaginationItem, PaginationLast, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from "$lib/components/keyframery/pagination"
@@ -22,8 +24,8 @@
 
 {#if toolbar}
   <parts.Toolbar class="flex flex-wrap items-center gap-2 [--filter-height:var(--data-table-control,2rem)]">
-    <DataTableSearch placeholder={taskText("Search tasks")} />
-    <DataTableFilters />
+    <DataTableSearch placeholder={taskText("Search tasks")} labels={tableSearchLabels(t, t.language)} />
+    <TableFilters />
     <DataTableReset>{t("Reset")}</DataTableReset>
     <div class="ms-auto flex items-center gap-2">
       <Button size="sm" variant={mine ? "default" : "ghost"} aria-pressed={mine} onclick={toggleMine}>{taskText("Assigned to me")}</Button>

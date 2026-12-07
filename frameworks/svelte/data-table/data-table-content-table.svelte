@@ -18,14 +18,15 @@
   import { columnClass, stickyCell } from "./layout"
   import { dataTableBodyMotion, dataTableCellMotion, useDataTable } from "./parts"
   import { useColumnPresence } from "./column-presence.svelte"
-  import type { DataTableColumnDef, DataTableColumnLabels } from "./types"
+  import type { DataTableColumnDef, DataTableColumnLabels, DataTableRowLabels } from "./types"
 
-  let { state, rowActions, emptyTitle = "No results", emptyDescription, columnLabels }: {
+  let { state, rowActions, emptyTitle = "No results", emptyDescription, columnLabels, rowLabels }: {
     state: StateOf<typeof dataTable, "content">
     rowActions?: Snippet<[unknown]>
     emptyTitle?: string
     emptyDescription?: string
     columnLabels?: DataTableColumnLabels
+    rowLabels?: DataTableRowLabels
   } = $props()
 
   const api = useDataTable()
@@ -50,7 +51,7 @@
     <TableRow>
       {#if state.selectable}
         <TableHead class={cn("w-10 ps-4", stickyCell, "@max-[40rem]/data-table:left-0")}>
-          <Checkbox aria-label="Select every row on this page" data-data-table-select-all=""
+          <Checkbox aria-label={rowLabels?.selectAll ?? "Select every row on this page"} data-data-table-select-all=""
             disabled={state.loading || !state.entries.length}
             checked={state.pageSelection === "all" ? true : state.pageSelection === "some" ? "indeterminate" : false}
             onCheckedChange={(_checked, details) => api.togglePage(details?.event)} />
@@ -69,7 +70,7 @@
           {/snippet}
         </DataTableHead>
       {/each}
-      {#if rowActions}<TableHead class="w-12 pe-3"><span class="sr-only">Actions</span></TableHead>{/if}
+      {#if rowActions}<TableHead class="w-12 pe-3"><span class="sr-only">{rowLabels?.actions ?? "Actions"}</span></TableHead>{/if}
     </TableRow>
   </TableHeader>
 
@@ -89,7 +90,7 @@
     {:else if state.empty}
       <TableRow class="hover:bg-transparent">
         <TableCell colspan={span} class="h-auto p-0 whitespace-normal">
-          <DataTableEmpty title={emptyTitle} description={emptyDescription} />
+          <DataTableEmpty title={emptyTitle} description={emptyDescription} labels={rowLabels} />
         </TableCell>
       </TableRow>
     {:else}
@@ -99,7 +100,7 @@
             <TableRow {...(props as ComponentProps<typeof TableRow>)}>
               {#if state.selectable}
                 <TableCell class={cn("w-10 ps-4", stickyCell, "@max-[40rem]/data-table:left-0")}>
-                  <Checkbox aria-label={`Select ${api.rowLabel(entry.id)}`} data-data-table-select={entry.id}
+                  <Checkbox aria-label={rowLabels?.select?.(entry.row, api.rowLabel(entry.id)) ?? `Select ${api.rowLabel(entry.id)}`} data-data-table-select={entry.id}
                     checked={state.selected.includes(entry.id)}
                     onCheckedChange={(_checked, details) => api.toggleRow(entry.id, details?.event)} />
                 </TableCell>
@@ -114,7 +115,7 @@
               {#if rowActions}
                 <TableCell class="w-12 pe-3 text-end">
                   <Menu>
-                    <MenuTrigger data-data-table-row-menu={entry.id} aria-label={`Actions for ${api.rowLabel(entry.id)}`}
+                    <MenuTrigger data-data-table-row-menu={entry.id} aria-label={rowLabels?.actionsFor?.(entry.row, api.rowLabel(entry.id)) ?? `Actions for ${api.rowLabel(entry.id)}`}
                       class="ms-auto bg-none text-muted-foreground shadow-none dark:bg-none hover:text-foreground data-open:bg-accent data-open:text-foreground dark:shadow-none">
                       {#snippet render({ props })}
                         <Button variant="ghost" size="icon-sm" {...props}><Icon name="Ellipsis" /></Button>
