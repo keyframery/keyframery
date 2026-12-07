@@ -372,7 +372,7 @@ export function provideAsk(endpoint: () => string | null, available: () => boole
     else applyUndo(id)
   }
 
-  const streamed = computed(() => messages.value.findLast((message) => message.role === "user")?.id === active.value?.id
+  const streamed = computed(() => [...messages.value].reverse().find((message) => message.role === "user")?.id === active.value?.id
     ? answerOf(messages.value.at(-1))
     : "")
   const undoInScope = computed(() => !!undoable.value && sameRestoreScope(undoable.value.before.state, state))
