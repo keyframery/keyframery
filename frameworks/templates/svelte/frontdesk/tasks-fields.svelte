@@ -3,12 +3,12 @@
   import { untrack } from "svelte"
   import { Badge } from "$lib/components/keyframery/badge"
   import { Button } from "$lib/components/keyframery/button"
-  import { CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious, DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger } from "$lib/components/keyframery/date-picker"
   import { Input } from "$lib/components/keyframery/input"
   import { Textarea } from "$lib/components/keyframery/textarea"
 
+  import CrmDatePicker from "./crm-date-picker.svelte"
   import type { Board, Task, TaskStatus } from "./data"
-  import { useLanguage, useT } from "./i18n"
+  import { useT } from "./i18n"
   import { Choice, icon, LabelledField } from "./kit"
   import { can, useStore } from "./store.svelte"
   import TaskAssignees from "./tasks-assignees.svelte"
@@ -17,7 +17,6 @@
 
   let { board, task, onCreated }: { board: Board; task?: Task; onCreated: () => void } = $props()
   const store = useStore()
-  const language = useLanguage()
   const t = useT()
   const taskText = useTaskText()
   const stage = useStageTitle()
@@ -113,13 +112,7 @@
     </div>
     <LabelledField label={t("Due date")} name="task-due">
       <div class="flex min-w-0 items-center gap-2">
-        <DatePicker value={due} locale={language()} onValueChange={(value) => (due = typeof value === "string" ? value : null)}>
-          <DatePickerField class="flex-1"><DatePickerInput aria-label={t("Due date")} /><DatePickerTrigger /></DatePickerField>
-          <DatePickerContent>
-            <CalendarHeader><CalendarPrevious /><CalendarHeading /><CalendarNext /></CalendarHeader>
-            <CalendarGrid />
-          </DatePickerContent>
-        </DatePicker>
+        <CrmDatePicker label={t("Due date")} value={due} onChange={(value) => (due = value)} fieldClassName="flex-1" />
         {#if due}<Button variant="ghost" size="icon-sm" aria-label={taskText("Clear due date")} onclick={() => (due = null)}><X {...icon} /></Button>{/if}
       </div>
     </LabelledField>

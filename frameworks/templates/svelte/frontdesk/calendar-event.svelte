@@ -8,6 +8,7 @@
   import { asCalendarEvent, calendarZone, useCalendarCopy } from "./calendar-copy"
   import { ErrorPage } from "./errors"
   import { localeForLanguage } from "./format"
+  import { calendarName } from "./calendar-strings"
   import { useLanguage, useT } from "./i18n"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import LinkButton from "./link-button.svelte"
@@ -69,7 +70,7 @@
               <CalendarDays {...icon} class="shrink-0 text-muted-foreground" />
               <InlineLink to={`/calendar/calendars/${calendar.id}`}>
                 <Badge variant="secondary" class="gap-1.5">
-                  <span aria-hidden="true" class="size-1.5 rounded-full" style:background={calendar.color}></span><bdi>{calendar.name}</bdi>
+                  <span aria-hidden="true" class="size-1.5 rounded-full" style:background={calendar.color}></span><bdi>{calendarName(calendar, language())}</bdi>
                 </Badge>
               </InlineLink>
             </div>

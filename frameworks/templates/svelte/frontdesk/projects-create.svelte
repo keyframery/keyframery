@@ -2,13 +2,13 @@
   import { untrack } from "svelte"
 
   import { Button } from "$lib/components/keyframery/button"
-  import { CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious, DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger } from "$lib/components/keyframery/date-picker"
   import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "$lib/components/keyframery/dialog"
   import { Input } from "$lib/components/keyframery/input"
   import { Textarea } from "$lib/components/keyframery/textarea"
 
+  import CrmDatePicker from "./crm-date-picker.svelte"
   import { iso, NOW, onDay, type Project } from "./data"
-  import { useLanguage, useT } from "./i18n"
+  import { useT } from "./i18n"
   import { Choice, LabelledField } from "./kit"
   import { projectPath, projectStatuses } from "./projects-kit"
   import { useProjectsT } from "./projects-strings"
@@ -20,7 +20,6 @@
   let { onClose }: { onClose: () => void } = $props()
   const t = useProjectsT()
   const ui = useT()
-  const language = useLanguage()
   const router = useRouter()
   const store = useStore()
   let creator = $derived(me(store.state))
@@ -62,20 +61,7 @@
 </script>
 
 {#snippet dateField(label: string, value: string | null, onChange: (value: string | null) => void)}
-  <DatePicker locale={language()} {value} onValueChange={(next) => onChange(typeof next === "string" ? next : null)}>
-    <DatePickerField>
-      <DatePickerInput aria-label={label} />
-      <DatePickerTrigger aria-label={t("Open date picker")} />
-    </DatePickerField>
-    <DatePickerContent aria-label={label}>
-      <CalendarHeader>
-        <CalendarPrevious aria-label={t("Previous month")} />
-        <CalendarHeading />
-        <CalendarNext aria-label={t("Next month")} />
-      </CalendarHeader>
-      <CalendarGrid />
-    </DatePickerContent>
-  </DatePicker>
+  <CrmDatePicker {label} {value} {onChange} />
 {/snippet}
 
 <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>

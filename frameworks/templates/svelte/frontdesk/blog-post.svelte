@@ -13,7 +13,8 @@
   import UnpublishDialog from "./blog-unpublish.svelte"
   import type { Post } from "./data"
   import { ErrorPage } from "./errors"
-  import { date } from "./format"
+  import { frontdeskEditorLabels } from "./editor-strings"
+  import { date, localeForLanguage, time } from "./format"
   import { useLanguage, useT, type Message } from "./i18n"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import LinkButton from "./link-button.svelte"
@@ -29,6 +30,7 @@
   const t = useT()
   const language = useLanguage()
   const localDate = (value: string) => date(value, language())
+  const scheduledDate = (value: string) => `${localDate(value)}, ${time(value, language())} UTC`
   let scheduling = $state(false)
   let unpublishing = $state(false)
   let deleting = $state.raw<Post | null>(null)
@@ -58,7 +60,7 @@
   {@const author = store.state.team.find((member) => member.id === subject.authorId)}
   {@const when = subject.publishedAt
     ? fill(t("Published {date}"), { date: localDate(subject.publishedAt) })
-    : subject.scheduledAt ? fill(t("Scheduled for {date}"), { date: `${localDate(subject.scheduledAt)}, ${subject.scheduledAt.slice(11, 16)} UTC` })
+    : subject.scheduledAt ? fill(t("Scheduled for {date}"), { date: scheduledDate(subject.scheduledAt) })
     : fill(t("Draft, edited {date}"), { date: localDate(subject.updatedAt) })}
   {#snippet actions()}
     <LinkButton link={linkProps(router, `${postPath(subject.id)}/edit`)}><Pencil {...icon} />{t("Edit")}</LinkButton>
@@ -95,6 +97,7 @@
         {#snippet render({ props, state, children })}<article {...props} aria-label={subject.title}>{@render children?.(state)}</article>{/snippet}
         <CardContent class="flex flex-col gap-5 py-2 sm:px-8 sm:py-4">
           <RichTextEditor readOnly dir={store.state.appearance.dir} label={t("Post body")} format="html" value={subject.body} layout="document" headingLevels={postHeadings}
+            locale={localeForLanguage(language())} labels={frontdeskEditorLabels(language())}
             class="border-0! [--rich-text-editor-surface:transparent] [--rich-text-editor-measure:68ch]">
             <RichTextEditorViewport class="p-0! wrap-anywhere">
               {#snippet children({ ready })}{#if !ready}<p>{plainText(subject.body)}</p>{/if}{/snippet}
@@ -117,7 +120,7 @@
               {:else}—{/if}
             </Fact>
             {#if subject.publishedAt}<Fact label={t("Published")}><bdi>{localDate(subject.publishedAt)}</bdi></Fact>{/if}
-            {#if subject.scheduledAt}<Fact label={t("Goes live")}><bdi>{localDate(subject.scheduledAt)}, {subject.scheduledAt.slice(11, 16)} UTC</bdi></Fact>{/if}
+            {#if subject.scheduledAt}<Fact label={t("Goes live")}><bdi>{scheduledDate(subject.scheduledAt)}</bdi></Fact>{/if}
             <Fact label={t("Created")}><bdi>{localDate(subject.createdAt)}</bdi></Fact>
             <Fact label={t("Updated")}><bdi>{localDate(subject.updatedAt)}</bdi></Fact>
           </Facts>

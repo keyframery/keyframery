@@ -49,26 +49,26 @@
 >
   {#if dot}
     <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-[var(--ec-c)] group-aria-pressed:bg-white @max-[660px]:hidden"></span>
-    <span dir="auto" class="shrink-0 text-[10.5px] tabular-nums opacity-70 @max-[660px]:sr-only">{item.time}</span>
+    <span dir="auto" data-ec-time="" class="shrink-0 text-[10.5px] tabular-nums opacity-70 @max-[660px]:sr-only">{item.time}</span>
   {/if}
   <!-- A timed event's text, by the room inside it: the title on up to two lines over its range; under
        6rem one line of title over the start time; 30 minutes and shorter, one line of "Title · 9:30 AM".
        The time never clips; the title gives way first. -->
   {#if timed && short}
     <span class="flex min-w-0 items-baseline gap-1">
-      <span class="min-w-0 truncate text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]">{item.event.title}</span>
+      <span dir="auto" class="min-w-0 truncate text-start text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]">{item.event.title}</span>
       <span dir="auto" class="shrink-0 text-[11px] leading-[1.3] whitespace-nowrap tabular-nums opacity-75"><span aria-hidden="true" class="me-1">·</span>{item.time}</span>
     </span>
   {:else if timed}
     <span class="flex min-w-0 flex-col gap-px">
-      <span class="min-w-0 line-clamp-2 text-[12px] leading-[1.25] font-semibold tracking-[-0.005em] break-words @max-[6rem]/ev:line-clamp-1 @max-[6rem]/ev:break-all">{item.event.title}</span>
+      <span dir="auto" class="min-w-0 line-clamp-2 text-start text-[12px] leading-[1.25] font-semibold tracking-[-0.005em] break-words @max-[6rem]/ev:line-clamp-1 @max-[6rem]/ev:break-all">{item.event.title}</span>
       <span dir="auto" class="text-start text-[11px] leading-[1.3] tabular-nums opacity-75">
         <span class="@max-[6rem]/ev:hidden">{keepTimesWhole(item.range)}</span>
         <span class="hidden whitespace-nowrap @max-[6rem]/ev:inline">{item.time}</span>
       </span>
     </span>
   {:else}
-    <span class={cn("block max-w-full min-w-0 truncate text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]",
+    <span dir="auto" class={cn("block max-w-full min-w-0 truncate text-start text-[12px] leading-[1.25] font-semibold tracking-[-0.005em]",
       span && "text-[11px] leading-5", dot && "font-medium", agenda && "text-[13px]", span && month && "@max-[660px]:sr-only")}>{item.event.title}</span>
     {#if agenda}<span dir="auto" class="block min-w-0 truncate text-start text-[11px] leading-[1.3] tabular-nums opacity-75">{item.event.allDay ? copy("All day") : item.range}{category ? " · " + category : ""}</span>{/if}
   {/if}

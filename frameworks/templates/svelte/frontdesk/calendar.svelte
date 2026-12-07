@@ -11,6 +11,7 @@
   import { iso, NOW, type Calendar, type CalendarEvent as EventRecord } from "./data"
   import { ErrorPage } from "./errors"
   import { count, fill, localeForLanguage } from "./format"
+  import { calendarName } from "./calendar-strings"
   import { useLanguage, useT } from "./i18n"
   import { icon, InlineLink, PageHeader, pageStack } from "./kit"
   import LinkButton from "./link-button.svelte"
@@ -35,7 +36,7 @@
   const anchor = $derived(isISODate(date) ? date : civilAt(NOW, zone))
   let calendarFilter: readonly string[] | null | undefined = $state.raw(undefined)
   const visibleCalendarIds = $derived(calendarFilter !== undefined ? calendarFilter : calendar ? null : calendars.filter((item) => item.visible).map((item) => item.id))
-  const calendarChoices = $derived(calendars.map(({ id, name, color }) => ({ id, label: name, color })))
+  const calendarChoices = $derived(calendars.map((item) => ({ id: item.id, label: calendarName(item, language()), color: item.color })))
   const member = $derived(me(workspace))
   const people = $derived(new Map(workspace.team.map(({ id, name }) => [id, name])))
   const events = $derived(workspace.events
@@ -131,7 +132,7 @@
   <ErrorPage code="404" />
 {:else}
   <div class={pageStack}>
-    {#snippet calendarTitle()}<bdi>{calendar?.name}</bdi>{/snippet}
+    {#snippet calendarTitle()}<bdi>{calendar ? calendarName(calendar, language()) : ""}</bdi>{/snippet}
     <PageHeader title={calendar ? calendarTitle : t("Calendar")}
       description={calendar ? undefined : copy("Schedule clinic calls and team events.")}
       back={calendar ? { to: "/calendar", label: t("Calendar") } : undefined} />
@@ -178,7 +179,7 @@
                     {#if item.color}<span aria-hidden="true" class="size-2 rounded-full" style:background={item.color}></span>
                     {:else}<CalendarDays {...icon} />{/if}
                   </span>
-                  <bdi class="truncate">{item.name}</bdi>
+                  <bdi class="truncate">{item.id ? calendarName(item, language()) : item.name}</bdi>
                 </LinkButton>
               {/each}
             </nav>
@@ -235,7 +236,7 @@
       [data-slot="event-calendar-event"][aria-pressed="true"] {
         background: var(--ec-c);
       }
-      [data-slot="event-calendar-event"] > :is([aria-hidden], [dir="auto"]) {
+      [data-slot="event-calendar-event"] > :is([aria-hidden], [data-ec-time]) {
         display: none;
       }
       [data-slot="event-calendar-event"] > span:last-child {

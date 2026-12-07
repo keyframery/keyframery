@@ -4,10 +4,10 @@
 
   import { Button } from "$lib/components/keyframery/button"
   import { Card, CardContent, CardHeader, CardTitle, type CardTitleProps } from "$lib/components/keyframery/card"
-  import { CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious, DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger } from "$lib/components/keyframery/date-picker"
   import { Input } from "$lib/components/keyframery/input"
   import { Textarea } from "$lib/components/keyframery/textarea"
 
+  import CrmDatePicker from "./crm-date-picker.svelte"
   import { DAY, invoiceTotals, iso, NOW } from "./data"
   import { ErrorPage } from "./errors"
   import { money } from "./format"
@@ -129,16 +129,7 @@
               ]} />
             </LabelledField>
             <LabelledField label={t("Due date")} error={errors.due}>
-              <DatePicker value={dueAt} min={issued} onValueChange={(value) => { dueAt = typeof value === "string" ? value : null }}>
-                <DatePickerField>
-                  <DatePickerInput aria-label={t("Due date")} />
-                  <DatePickerTrigger />
-                </DatePickerField>
-                <DatePickerContent>
-                  <CalendarHeader><CalendarPrevious /><CalendarHeading /><CalendarNext /></CalendarHeader>
-                  <CalendarGrid />
-                </DatePickerContent>
-              </DatePicker>
+              <CrmDatePicker label={t("Due date")} value={dueAt} min={issued} onChange={(value) => { dueAt = value }} />
             </LabelledField>
           </CardContent>
         </Card>

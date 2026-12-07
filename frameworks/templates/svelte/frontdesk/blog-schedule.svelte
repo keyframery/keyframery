@@ -2,14 +2,12 @@
   import { untrack } from "svelte"
   import { Button } from "$lib/components/keyframery/button"
   import {
-    CalendarGrid, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrevious,
-    DatePicker, DatePickerContent, DatePickerField, DatePickerInput, DatePickerTrigger,
-  } from "$lib/components/keyframery/date-picker"
-  import {
     Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
   } from "$lib/components/keyframery/dialog"
 
+  import CrmDatePicker from "./crm-date-picker.svelte"
   import { DAY, iso, NOW, type Post } from "./data"
+  import { time as localTime } from "./format"
   import { useLanguage, useT } from "./i18n"
   import { Choice, LabelledField } from "./kit"
   import { useStore } from "./store.svelte"
@@ -56,23 +54,10 @@
       </DialogHeader>
       <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
         <LabelledField label={t("Day")} error={error || null}>
-          <DatePicker locale={language()} value={day} min={tomorrow} onValueChange={(value) => { day = typeof value === "string" ? value : null; error = "" }}>
-            <DatePickerField class="w-full">
-              <DatePickerInput aria-label={t("Day")} />
-              <DatePickerTrigger />
-            </DatePickerField>
-            <DatePickerContent>
-              <CalendarHeader>
-                <CalendarPrevious />
-                <CalendarHeading />
-                <CalendarNext />
-              </CalendarHeader>
-              <CalendarGrid />
-            </DatePickerContent>
-          </DatePicker>
+          <CrmDatePicker label={t("Day")} value={day} min={tomorrow} onChange={(value) => { day = value; error = "" }} />
         </LabelledField>
         <LabelledField label={t("Time (UTC)")}>
-          <Choice label={t("Time (UTC)")} value={time} onChange={(value) => { time = value; error = "" }} options={hours.map((hour) => ({ value: hour, label: hour }))} />
+          <Choice label={t("Time (UTC)")} value={time} onChange={(value) => { time = value; error = "" }} options={hours.map((hour) => ({ value: hour, label: localTime(`1970-01-01T${hour}:00Z`, language()) }))} />
         </LabelledField>
       </div>
       <DialogFooter>

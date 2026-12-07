@@ -17,7 +17,9 @@
   import SearchPreview from "./blog-search-preview.svelte"
   import type { Post } from "./data"
   import { ErrorPage } from "./errors"
-  import { translate, useLanguage, useT } from "./i18n"
+  import { frontdeskEditorLabels } from "./editor-strings"
+  import { count, localeForLanguage } from "./format"
+  import { translate, useLanguage, useListAnnouncement, useT } from "./i18n"
   import { icon, LabelledField, PageHeader, pageStack } from "./kit"
   import { useRouter } from "./router.svelte"
   import { useStore } from "./store.svelte"
@@ -31,6 +33,7 @@
   const router = useRouter()
   const t = useT()
   const language = useLanguage()
+  const announcement = useListAnnouncement()
   let post = $derived(id ? store.state.posts.find((row) => row.id === id) : undefined)
   const initial = untrack(() => post)
   let draft = $state.raw<PostDraft>(initial
@@ -136,14 +139,14 @@
             </div>
           </LabelledField>
           <LabelledField label={t("Excerpt")} name="excerpt" error={errors.excerpt}
-            hint={fill(t("{count} of 200 characters. Shown in lists and search results."), { count: draft.excerpt.trim().length })}>
+            hint={fill(t("{count} of 200 characters. Shown in lists and search results."), { count: count(draft.excerpt.trim().length, language()) })}>
             <Textarea name="excerpt" rows={2} value={draft.excerpt} dir="auto" oninput={(event) => set("excerpt", event.currentTarget.value)} />
           </LabelledField>
           <div class="flex min-w-0 flex-col gap-1.5" data-invalid={errors.body ? "" : undefined}>
             <div id="post-body-label" class="text-[13px] font-medium">{t("Body")}</div>
-            <RichTextEditor label={t("Body")} locale={language()} dir={store.state.appearance.dir} layout="document" format="html" headingLevels={postHeadings}
+            <RichTextEditor label={t("Body")} locale={localeForLanguage(language())} dir={store.state.appearance.dir} layout="document" format="html" headingLevels={postHeadings}
               defaultValue={initial?.body ?? ""} onValueChange={(value) => { if (typeof value === "string") set("body", value) }}
-              counts="words" labels={{ emptyDocument: t("Write the post…") }} invalid={!!errors.body} describedBy={errors.body ? "post-body-error" : undefined}
+              counts="words" labels={frontdeskEditorLabels(language(), { emptyDocument: t("Write the post…") })} invalid={!!errors.body} describedBy={errors.body ? "post-body-error" : undefined}
               class="[--rich-text-editor-body-size:0.9375rem] [--rich-text-editor-min-height:22rem] [--rich-text-editor-inset:1.25rem]" />
             {#if errors.body}<p id="post-body-error" role="alert" class="text-xs text-destructive">{errors.body}</p>{/if}
           </div>
@@ -158,7 +161,7 @@
               : t("Drafts are visible to your team only.")}</p>
             <div class="flex flex-col gap-2">
               <span class="font-medium">{t("Topics")}</span>
-              <Combobox multiple value={draft.tags} onValueChange={(value) => set("tags", value ?? [])} items={topics} autoHighlight>
+              <Combobox announcement={announcement()} multiple value={draft.tags} onValueChange={(value) => set("tags", value ?? [])} items={topics} autoHighlight>
                 <ComboboxControl>
                   <ComboboxChips>
                     {#each draft.tags as tag (tag)}

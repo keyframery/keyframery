@@ -1,3 +1,4 @@
+import type { ListAnnouncement } from "@ui-sdk/svelte/combobox"
 import { getContext, setContext } from "svelte"
 
 import { askStrings } from "./ask-strings"
@@ -13,6 +14,7 @@ import { peopleTitles } from "./people-titles"
 import { settingsStrings } from "./settings-strings"
 import { storeStrings } from "./store-strings"
 import { teamStrings } from "./team-strings"
+import { counted, fill } from "./format"
 import { useStore } from "./store.svelte"
 
 export type Language = "en" | "es" | "ar"
@@ -296,4 +298,16 @@ export function useT() {
   const language = useLanguage()
   const translateKey = (key: Message) => t(language(), key)
   return Object.defineProperty(translateKey, "language", { get: language }) as typeof translateKey & { readonly language: Language }
+}
+
+/** Screen reader text for list changes in the reader's language; undefined keeps the component's English. */
+export function useListAnnouncement(): () => ((change: ListAnnouncement) => string) | undefined {
+  const translate = useT()
+  const announce = (change: ListAnnouncement) => {
+    if (change.type === "removed") return fill(translate("{label} removed"), { label: change.label })
+    if (change.loading) return translate("Loading")
+    if (!change.count) return translate("No results")
+    return counted(translate, change.count, "{count} result", "{count} results")
+  }
+  return () => translate.language === "en" ? undefined : announce
 }
