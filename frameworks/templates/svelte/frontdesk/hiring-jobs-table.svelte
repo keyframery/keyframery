@@ -7,7 +7,7 @@
   import { useDashboardFormat } from "./dashboard-widgets"
   import JobStatus from "./hiring-job-status.svelte"
   import { departments, hiringPath, jobPath, jobStatusName, jobTypeName } from "./hiring-kit"
-  import { type Message, useT } from "./i18n"
+  import { translate, useT } from "./i18n"
   import { InlineLink, PersonAvatar } from "./kit"
   import { useRouter } from "./router.svelte"
   import { toaster, useStore } from "./store.svelte"
@@ -32,7 +32,7 @@
     }
   }))
   let columns: DataTableColumnDef<JobRow>[] = $derived([
-    { id: "title", header: t("Job"), accessor: (job) => `${job.title} ${job.department} ${job.location}`, sortValue: (job) => job.title, hideable: false, searchable: true, cell: title },
+    { id: "title", header: t("Job"), accessor: (job) => `${job.title} ${job.department} ${job.location} ${translate(t.language, job.location)}`, sortValue: (job) => job.title, hideable: false, searchable: true, cell: title },
     { id: "status", header: t("Status"), accessor: (job) => job.status, sortValue: (job) => statusOrder.indexOf(job.status),
       filter: { options: statusOrder.map((value) => ({ value, label: t(jobStatusName[value]) })) }, cell: status },
     { id: "department", header: t("Department"), accessor: (job) => job.department, hideBelow: "lg",
@@ -58,11 +58,11 @@
 {#snippet title(job: JobRow)}
   <div class="flex min-w-0 flex-col items-start">
     <InlineLink to={jobPath(job.id)} class="text-start break-words whitespace-normal">{job.title}</InlineLink>
-    <bdi class="text-xs text-muted-foreground">{job.location}</bdi>
+    <bdi class="text-xs text-muted-foreground">{translate(t.language, job.location)}</bdi>
   </div>
 {/snippet}
 {#snippet status(job: JobRow)}<JobStatus status={job.status} />{/snippet}
-{#snippet department(job: JobRow)}{t(job.department as Message)}{/snippet}
+{#snippet department(job: JobRow)}{translate(t.language, job.department)}{/snippet}
 {#snippet typeCell(job: JobRow)}<span class="whitespace-nowrap text-muted-foreground">{t(jobTypeName[job.type])}</span>{/snippet}
 {#snippet manager(job: JobRow)}<span class="flex items-center gap-2 whitespace-nowrap"><PersonAvatar person={job.manager} />{job.manager?.name ?? t("Unassigned")}</span>{/snippet}
 {#snippet active(job: JobRow)}

@@ -5,7 +5,7 @@
   const text = (value: string) => value.replace(/<[^>]*>/g, "")
 </script>
 
-<div class="max-w-[70ch] space-y-3 pt-5 text-[14px] leading-relaxed">
+<div lang="en" dir="auto" class="max-w-[70ch] space-y-3 pt-5 text-[14px] leading-relaxed">
   {#each blocks as [, tag, value]}
     {#if tag === "h2"}
       <h2 class="pt-1 text-[16px] font-semibold tracking-tight">{text(value)}</h2>

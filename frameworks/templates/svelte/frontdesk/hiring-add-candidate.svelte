@@ -5,7 +5,7 @@
 
   import type { Candidate, Job } from "./data"
   import { sourceName, stamp } from "./hiring-kit"
-  import { useT } from "./i18n"
+  import { translate, useT } from "./i18n"
   import { Choice, LabelledField } from "./kit"
   import { useStore } from "./store.svelte"
   import { fill } from "./team-strings"
@@ -59,7 +59,7 @@
       </LabelledField>
       <div class="grid gap-4 sm:grid-cols-2">
         <LabelledField label={t("Location")} name="location" hint={t("Leave empty to use the job’s location.")}>
-          <Input value={draft.location} oninput={(event) => set("location", event.currentTarget.value)} dir="auto" placeholder={job.location} />
+          <Input value={draft.location} oninput={(event) => set("location", event.currentTarget.value)} dir="auto" placeholder={translate(t.language, job.location)} />
         </LabelledField>
         <LabelledField label={t("Source")}>
           <Choice label={t("Source")} value={draft.source} onChange={(value) => set("source", value as Candidate["source"])}

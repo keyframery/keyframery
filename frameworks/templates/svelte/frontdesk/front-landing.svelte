@@ -5,7 +5,7 @@
 
   import { articles, plans } from "./data"
   import DayViewShot from "./day-view-shot.svelte"
-  import { count, moneyWhole } from "./format"
+  import { count, localeForLanguage, moneyWhole } from "./format"
   import FrontFeatureShot from "./front-feature-shot.svelte"
   import { translate, useLanguage, useT, type Message } from "./i18n"
   import { icon } from "./kit"
@@ -27,6 +27,7 @@
     .map((slug) => articles.find((article) => article.slug === slug)).filter((article) => !!article)
   const language = useLanguage()
   const t = useT()
+  let stepNumber = $derived(new Intl.NumberFormat(localeForLanguage(language()), { minimumIntegerDigits: 2 }).format)
   const router = useRouter()
   let [priceBefore, priceAfter] = $derived(t("Plans from {price} a month.").split("{price}"))
   let [before, after] = $derived(t("{amount} per month").split("{amount}"))
@@ -55,7 +56,7 @@
     <ol class="grid gap-3 sm:grid-cols-3">
       {#each steps as { title, copy }, index (title)}
         <li class="flex flex-col gap-2 border-t border-border pt-4">
-          <span class="text-[13px] font-medium text-muted-foreground tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+          <span class="text-[13px] font-medium text-muted-foreground tabular-nums">{stepNumber(index + 1)}</span>
           <h3 class="text-[16px] font-semibold tracking-tight">{t(title)}</h3>
           <p class="text-[14px] leading-relaxed text-muted-foreground">{t(copy)}</p>
         </li>

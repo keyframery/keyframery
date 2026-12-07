@@ -3,6 +3,7 @@
   import { Badge } from "$lib/components/keyframery/badge"
   import { cn } from "$lib/utils"
 
+  import { count, fill, time } from "./format"
   import { useT } from "./i18n"
 
   let { kind }: { kind: "booking" | "reminders" | "intake" | "locations" } = $props()
@@ -15,9 +16,11 @@
     intake: "A patient's intake checklist in Larkspur, three of four forms complete before the visit.",
     locations: "Today's bookings at three clinic locations, side by side in Larkspur.",
   } as const
-  const services = [["New patient consult", "45", true], ["Follow-up", "20", false], ["Physio session", "60", false]] as const
+  const services = [["New patient consult", 45, true], ["Follow-up", 20, false], ["Physio session", 60, false]] as const
   const days = [["Mon", 7], ["Tue", 8], ["Wed", 9], ["Thu", 10], ["Fri", 11]] as const
-  const slots = ["8:15", "9:00", "9:45", "10:30", "13:15", "14:00"]
+  const slots = [8 * 60 + 15, 9 * 60, 9 * 60 + 45, 10 * 60 + 30, 13 * 60 + 15, 14 * 60]
+  /* A time of day in the reader's digits, without a leading zero. */
+  const clock = (minutes: number) => time(Date.UTC(2026, 11, 8, 0, minutes), t.language).replace(/^[0٠]/, "")
   const steps = [
     { Icon: CalendarCheck, label: "Booked online", detail: "Dec 2 · 14:08", done: true },
     { Icon: Bell, label: "Reminder sent", detail: "Dec 7 · 9:00, a day before", done: true },
@@ -43,7 +46,7 @@
                 </span>
                 {t(name)}
               </span>
-              <span class="shrink-0 text-[12px] text-muted-foreground tabular-nums">{t("{count} min").replace("{count}", minutes)}</span>
+              <span class="shrink-0 text-[12px] text-muted-foreground tabular-nums">{fill(t("{count} min"), { count: count(minutes, t.language) })}</span>
             </span>
           {/each}
         </div>
@@ -51,14 +54,14 @@
           {#each days as [name, day] (day)}
             <span class={cn("flex flex-col items-center rounded-[10px] py-1.5", day === 8 ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
               <span class={cn("text-[11px]", day === 8 ? "opacity-80" : "text-muted-foreground")}>{t(name)}</span>
-              <span class="text-[14px] font-semibold tabular-nums">{day}</span>
+              <span class="text-[14px] font-semibold tabular-nums">{count(day, t.language)}</span>
             </span>
           {/each}
         </div>
         <div class="grid grid-cols-3 gap-1.5">
           {#each slots as slot (slot)}
-            <span dir="ltr" class={cn("rounded-[9px] border py-1.5 text-center text-[12px] font-medium tabular-nums", slot === "9:00"
-              ? "border-[color:var(--fd-swatch,oklch(.56_.11_177))] bg-[color-mix(in_oklab,var(--fd-swatch,oklch(.56_.11_177))_12%,var(--card))] text-foreground" : "border-border")}>{slot}</span>
+            <span dir="ltr" class={cn("rounded-[9px] border py-1.5 text-center text-[12px] font-medium tabular-nums", slot === 9 * 60
+              ? "border-[color:var(--fd-swatch,oklch(.56_.11_177))] bg-[color-mix(in_oklab,var(--fd-swatch,oklch(.56_.11_177))_12%,var(--card))] text-foreground" : "border-border")}>{clock(slot)}</span>
           {/each}
         </div>
       </div>
@@ -67,7 +70,7 @@
         <div class="flex items-center justify-between gap-3 border-b border-border pb-3">
           <span class="min-w-0">
             <span class="block truncate text-[13px] font-semibold">Tomás Vidal</span>
-            <span class="block truncate text-[12px] text-muted-foreground">{t("New patient consult")} · <bdi dir="ltr">9:00</bdi></span>
+            <span class="block truncate text-[12px] text-muted-foreground">{t("New patient consult")} · <bdi dir="ltr">{clock(9 * 60)}</bdi></span>
           </span>
           <Badge variant="success" class="shrink-0">{t("Confirmed")}</Badge>
         </div>
@@ -90,7 +93,7 @@
       <div class={cn(panel, "flex flex-col gap-3")}>
         <div class="flex items-center justify-between gap-3">
           <span class="flex min-w-0 items-center gap-2 text-[13px] font-semibold"><ClipboardCheck {...glyph} class="shrink-0 text-muted-foreground" />{t("Intake before the visit")}</span>
-          <span class="shrink-0 text-[12px] text-muted-foreground tabular-nums">{t("{done} of {total}").replace("{done}", "3").replace("{total}", "4")}</span>
+          <span class="shrink-0 text-[12px] text-muted-foreground tabular-nums">{fill(t("{done} of {total}"), { done: count(3, t.language), total: count(items.length, t.language) })}</span>
         </div>
         <span class="h-1.5 overflow-hidden rounded-full bg-muted"><span class="block h-full w-3/4 rounded-full bg-[color:var(--fd-swatch,oklch(.56_.11_177))]"></span></span>
         <ul class="grid gap-1.5">
@@ -116,7 +119,7 @@
             <li class="grid gap-1.5">
               <span class="flex items-baseline justify-between gap-3 text-[13px]">
                 <span class="flex items-center gap-2"><MapPin {...glyph} class="text-muted-foreground" />{t(name)}</span>
-                <span class="text-[12px] text-muted-foreground tabular-nums" dir="ltr">{booked} / {total}</span>
+                <span class="text-[12px] text-muted-foreground tabular-nums" dir="ltr">{count(booked, t.language)} / {count(total, t.language)}</span>
               </span>
               <span class="h-1.5 overflow-hidden rounded-full bg-muted">
                 <span class="block h-full rounded-full bg-foreground/75" style:width={`${(booked / total) * 100}%`}></span>

@@ -10,7 +10,7 @@
   import { ErrorPage } from "./errors"
   import JobStatus from "./hiring-job-status.svelte"
   import { departments, hiringPath, jobPath, jobStatusName, jobTypeName, stamp } from "./hiring-kit"
-  import { type Message, useT } from "./i18n"
+  import { translate, useT } from "./i18n"
   import { Choice, LabelledField, PageHeader, pageStack } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { linkProps, useRouter } from "./router.svelte"
@@ -100,7 +100,7 @@
             </LabelledField>
             <LabelledField label={t("Hiring manager")} error={errors.hiringManagerId} class="sm:col-span-2">
               <Choice label={t("Hiring manager")} value={draft.hiringManagerId || null} onChange={(value) => set("hiringManagerId", value)}
-                placeholder={t("Choose a hiring manager")} options={managers.map((member) => ({ value: member.id, label: `${member.name} · ${member.title}` }))} />
+                placeholder={t("Choose a hiring manager")} options={managers.map((member) => ({ value: member.id, label: `${member.name} · ${translate(t.language, member.title)}` }))} />
             </LabelledField>
             <LabelledField label={t("Description")} name="description" error={errors.description} hint={t("What the person will do and who they’ll work with.")} class="sm:col-span-2">
               <Textarea name="description" rows={7} value={draft.description} oninput={(event) => set("description", event.currentTarget.value)} dir="auto" />
@@ -125,7 +125,7 @@
             <JobStatus status={draft.status} /><Badge variant="outline">{t(jobTypeName[draft.type])}</Badge>
           </div>
           <p class="text-[15px] font-semibold tracking-tight" dir="auto">{draft.title.trim() || t("Job title")}</p>
-          <p class="text-[13px] text-muted-foreground">{t(draft.department as Message)} · <bdi>{draft.location.trim() || "—"}</bdi></p>
+          <p class="text-[13px] text-muted-foreground">{translate(t.language, draft.department)} · <bdi>{translate(t.language, draft.location.trim()) || "—"}</bdi></p>
           <p class="line-clamp-5 text-[13px] leading-relaxed text-muted-foreground" dir="auto">{draft.description.trim() || t("The description appears here as applicants will read it.")}</p>
         </CardContent>
       </Card>

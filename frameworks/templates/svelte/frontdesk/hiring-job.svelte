@@ -14,7 +14,7 @@
   import { hiringPath, jobPath, jobTypeName, stageColor, stageName } from "./hiring-kit"
   import CandidatePipeline from "./hiring-pipeline.svelte"
   import RejectDialog from "./hiring-reject-dialog.svelte"
-  import { type Message, useT } from "./i18n"
+  import { translate, useT } from "./i18n"
   import { icon, InlineLink, PageHeader, pageStack, PersonAvatar } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { linkProps, useRouter } from "./router.svelte"
@@ -63,7 +63,7 @@
   {@const current = job}
   <div class={pageStack}>
     {#snippet badges()}<JobStatus status={current.status} />{/snippet}
-    {#snippet description()}{t(current.department as Message)} · <bdi>{current.location}</bdi> · {t(jobTypeName[current.type])}{/snippet}
+    {#snippet description()}{translate(t.language, current.department)} · <bdi>{translate(t.language, current.location)}</bdi> · {t(jobTypeName[current.type])}{/snippet}
     {#snippet actions()}
       <LinkButton link={linkProps(router, `${jobPath(id)}/edit`)}><Pencil {...icon} />{t("Edit")}</LinkButton>
       {#if current.status === "open"}
@@ -97,7 +97,7 @@
             {#each candidateStages.filter((stage) => stage.id !== "rejected") as stage (stage.id)}
               {@const n = candidates.filter((candidate) => candidate.stage === stage.id).length}
               <li>
-                <Meter value={n} max={Math.max(1, candidates.length)} aria-label={t(stageName(stage.id))} class="flex flex-col gap-2">
+                <Meter value={n} max={Math.max(1, candidates.length)} aria-label={t(stageName(stage.id))} locale={format().locale} getValueLabel={() => format().number(n)} class="flex flex-col gap-2">
                   <MeterLabel class="text-[12px] text-muted-foreground">{t(stageName(stage.id))}</MeterLabel>
                   <span class="text-[20px] leading-none font-semibold tabular-nums">{format().number(n)}</span>
                   <MeterTrack style={`--meter-fill:${stageColor[stage.id]}`}><MeterIndicator /></MeterTrack>
@@ -114,9 +114,9 @@
             {#if manager}<span class="flex min-w-0 items-center gap-2"><PersonAvatar person={manager} /><InlineLink to={`/profiles/user/${encodeURIComponent(manager.id)}`}>{manager.name}</InlineLink></span>
             {:else}{t("Unassigned")}{/if}
           </Fact>
-          <Fact label={t("Department")}>{t(current.department as Message)}</Fact>
+          <Fact label={t("Department")}>{translate(t.language, current.department)}</Fact>
           <Fact label={t("Employment type")}>{t(jobTypeName[current.type])}</Fact>
-          <Fact label={t("Location")}><bdi>{current.location}</bdi></Fact>
+          <Fact label={t("Location")}><bdi>{translate(t.language, current.location)}</bdi></Fact>
           <Fact label={t("Posted")}><bdi>{format().date(current.createdAt)}</bdi></Fact>
           <Fact label={t("Updated")}><bdi>{format().date(current.updatedAt)}</bdi></Fact>
         </Facts>

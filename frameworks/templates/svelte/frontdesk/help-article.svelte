@@ -46,11 +46,11 @@
       </nav>
     {/if}
     <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
-      <article lang={language() === "en" ? undefined : "en"} class="min-w-0 rounded-[16px] border border-border bg-card p-5 sm:p-8">
+      <article class="min-w-0 rounded-[16px] border border-border bg-card p-5 sm:p-8">
         <header class="border-b border-border pb-5">
           {#if category}<p class="mb-2 text-[13px] font-medium text-muted-foreground">{translate(language(), category.name)}</p>{/if}
-          <h1 data-page-heading tabindex="-1" class="text-3xl font-semibold tracking-tight outline-none">{guide.title}</h1>
-          <p class="mt-3 text-[14px] leading-relaxed text-muted-foreground">{guide.summary}</p>
+          <h1 data-page-heading tabindex="-1" lang="en" dir="auto" class="text-3xl font-semibold tracking-tight outline-none">{guide.title}</h1>
+          <p lang="en" dir="auto" class="mt-3 text-[14px] leading-relaxed text-muted-foreground">{guide.summary}</p>
           <time datetime={guide.updatedAt} class="mt-3 block text-xs text-muted-foreground"><bdi>{date(guide.updatedAt, language())}</bdi></time>
         </header>
         <ArticleBody body={guide.body} />

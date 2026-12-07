@@ -13,6 +13,8 @@
   import StagePicker from "./hiring-stage-picker.svelte"
   import { useT } from "./i18n"
   import { icon, InlineLink, PersonAvatar } from "./kit"
+  import { Roll } from "$lib/components/keyframery/badge"
+  import { count, counted } from "./format"
   import { fill } from "./team-strings"
 
   let { candidates, jobs, editable, move, showJob = true }: { candidates: Candidate[]; jobs: Job[]; editable: boolean; move: MoveCandidate; showJob?: boolean } = $props()
@@ -50,10 +52,15 @@
         <KanbanColumnHeader value={stage.id} class="pe-2 @max-[36.25rem]/kf-kanban:min-h-0 @max-[36.25rem]/kf-kanban:h-0 @max-[36.25rem]/kf-kanban:overflow-hidden @max-[36.25rem]/kf-kanban:py-0">
           <span data-kanban-status-icon="" aria-hidden="true" class="size-1.5 shrink-0 rounded-full" style:background={stageColor[stage.id]}></span>
           <KanbanColumnTitle value={stage.id}>{#snippet render({ props })}<h3 {...props}>{t(stageName(stage.id))}</h3>{/snippet}</KanbanColumnTitle>
-          <KanbanColumnCount value={stage.id} class="ms-auto" />
+          <KanbanColumnCount value={stage.id} class="ms-auto" aria-label={counted(t, value.cardOrder[stage.id].length, "{count} card", "{count} cards")}>
+            {#snippet children(state)}
+              {@const text = count(state.projected, t.language)}
+              <span class="sr-only">{text}</span><Roll {text} class="[mask-image:none]" />
+            {/snippet}
+          </KanbanColumnCount>
         </KanbanColumnHeader>
         <KanbanColumnBody value={stage.id}>
-          <KanbanList value={stage.id}>
+          <KanbanList value={stage.id} aria-label={fill(t("{stage} cards"), { stage: t(stageName(stage.id)) })}>
             {#each value.cardOrder[stage.id] as id (id)}
               {@const candidate = byId.get(id)}
               {#if candidate}
@@ -64,7 +71,7 @@
                     <KanbanCardTitle value={candidate.id} class="min-w-0 flex-1">
                       <InlineLink to={candidatePath(candidate.id)} class="text-start whitespace-normal">{candidate.name}</InlineLink>
                     </KanbanCardTitle>
-                    {#if editable}<KanbanCardHandle value={candidate.id} class="-mt-0.5 -me-1 shrink-0"><GripVertical {...icon} class="size-3.5" /></KanbanCardHandle>{/if}
+                    {#if editable}<KanbanCardHandle value={candidate.id} aria-label={fill(t("Move {name}"), { name: candidate.name })} class="-mt-0.5 -me-1 shrink-0"><GripVertical {...icon} class="size-3.5" /></KanbanCardHandle>{/if}
                   </div>
                   {#if job}<KanbanCardMeta value={candidate.id} class="-mt-1 truncate">{job}</KanbanCardMeta>{/if}
                   <div class="flex items-center justify-between gap-1.5 text-xs text-muted-foreground">

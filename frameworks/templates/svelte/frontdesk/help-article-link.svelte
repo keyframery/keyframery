@@ -13,7 +13,7 @@
 <li>
   <LinkButton variant="ghost" link={linkProps(router, articlePath(article, publicPage))}
     class="h-auto min-h-10 w-full justify-between gap-3 rounded-md bg-none! px-1 py-2.5 text-start whitespace-normal shadow-none!">
-    <span class="min-w-0">
+    <span class="min-w-0" lang="en" dir="auto">
       <span class="block break-words font-medium">{article.title}</span>
       {#if showSummary}<span class="mt-1 block text-[12px] leading-relaxed text-muted-foreground">{article.summary}</span>{/if}
     </span>

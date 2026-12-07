@@ -4,7 +4,7 @@
   import { onDestroy, untrack } from "svelte"
 
   import { Direction } from "$lib/components/keyframery/direction"
-  import { ToastRegion } from "$lib/components/keyframery/toast"
+  import { Toast, ToastAction, ToastClose, ToastDescription, ToastIcon, ToastRegion, ToastTitle } from "$lib/components/keyframery/toast"
 
   import { startAgent, stopAgent } from "./agent"
   import { useApplyAppearance, useRememberAppearance } from "./appearance"
@@ -167,5 +167,14 @@ html.dark[data-fd-accent] { --chart-1: var(--fd-accent); --ring: var(--fd-accent
       {/snippet}
     </svelte:boundary>
   </AskSlot>
-  <ToastRegion {toaster} side="bottom" class="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!" />
+  <ToastRegion {toaster} side="bottom" aria-label={translate(language, "Notifications")} class="max-w-[calc(100vw-24px)] left-3! right-auto! rtl:right-3! rtl:left-auto! max-sm:bottom-[72px]!">
+    {#snippet children(item)}
+      <Toast>
+        <ToastIcon type={item.type} />
+        <div class="flex min-w-0 flex-1 flex-col gap-1 py-0.5"><ToastTitle /><ToastDescription /></div>
+        {#if item.action}<ToastAction />{/if}
+        {#if item.dismissible !== false}<ToastClose aria-label={translate(language, "Dismiss")} />{/if}
+      </Toast>
+    {/snippet}
+  </ToastRegion>
 </Direction>
