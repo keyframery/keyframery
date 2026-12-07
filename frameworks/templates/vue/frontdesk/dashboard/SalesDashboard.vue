@@ -65,7 +65,7 @@ const recent = computed(() => data.value.activities.slice(0, 5).map((entry) => (
           :format-tick="stageTick"
         >
           <StageAxis />
-          <ChartPlot :class="stageLabelGutter">
+          <ChartPlot :points-label="t('Data points')" :class="stageLabelGutter">
             <ChartGrid />
             <ChartCursor />
             <ChartMarks v-slot="{ state: chart }">
@@ -77,7 +77,7 @@ const recent = computed(() => data.value.activities.slice(0, 5).map((entry) => (
                 </ChartBar>
               </template>
             </ChartMarks>
-            <ChartTooltip />
+            <ChartTooltip :total-label="t('Total')" />
           </ChartPlot>
           <ChartXAxis :class="stageLabelGutter" />
         </SeriesChart>

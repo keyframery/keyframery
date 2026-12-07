@@ -1,6 +1,13 @@
-import { summarizeTraffic } from "./data"
+import { summarizeTraffic, type Language } from "./data"
+import { analyticsDimensionStrings } from "./dashboard-strings"
 import { type ReportRow, share, sum } from "./dashboard-widgets"
 import { inRange, type Period, range, type State } from "./store"
+
+/** A traffic source, device or country in the reader's language; pages and unknown labels stay as stored. */
+export function dimensionLabel(label: string, language: Language) {
+  if (language === "en" || !Object.hasOwn(analyticsDimensionStrings, label)) return label
+  return analyticsDimensionStrings[label as keyof typeof analyticsDimensionStrings][language === "es" ? 0 : 1]
+}
 
 export const FUNNEL = [
   { key: "visitors", label: "Visited" },

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ArrowUpRight } from "@lucide/vue"
 
-import { Sparkline } from "@/components/keyframery/sparkline"
+import { Sparkline, SparklinePlot } from "@/components/keyframery/sparkline"
 import { Roll, Stat, StatChart, StatComparison, StatDelta, StatGroup, StatIcon, StatLabel, StatValue } from "@/components/keyframery/stat"
 
 import { type Metric, useDashboardFormat } from "../dashboard-widgets"
+import { fill } from "../format"
 import { useT } from "../i18n"
 import { icon } from "../kit"
 
@@ -15,6 +16,10 @@ const { percent } = useDashboardFormat()
 // Keep the Arabic grouping and decimal marks in the same bidi run as their digits.
 const arabicNumber = /[٠-٩]/
 const unmark = (text: string) => text.replace(/\u061c/g, "")
+/* The sparkline's points are named with the metric and its trend, in the reader's language. */
+const pointsLabel = (label: string, state: { trend: string; change: number; empty: boolean }) => `${label} · ${
+  state.empty ? t("No data in this period.") : state.trend === "flat" ? t("No change")
+    : fill(t(state.trend === "up" ? "Up {percent}" : "Down {percent}"), { percent: percent(Math.abs(state.change)) })}`
 </script>
 
 <template>
@@ -30,7 +35,9 @@ const unmark = (text: string) => text.replace(/\u061c/g, "")
       </StatDelta>
       <StatComparison v-if="item.comparison" class="whitespace-normal">{{ item.comparison }}</StatComparison>
       <StatChart v-if="item.series">
-        <Sparkline :type="item.series.type ?? 'area'" :data="item.series.data" :labels="item.series.labels" :label="item.series.label ?? item.label" :format-value="item.format" :down-is-good="item.downIsGood" />
+        <Sparkline :type="item.series.type ?? 'area'" :data="item.series.data" :labels="item.series.labels" :label="item.series.label ?? item.label" :format-value="item.format" :down-is-good="item.downIsGood" :aria-label="item.series.label ?? item.label">
+          <template #default="{ state }"><SparklinePlot :points-label="pointsLabel(item.series.label ?? item.label, state)" /></template>
+        </Sparkline>
       </StatChart>
     </Stat>
   </StatGroup>

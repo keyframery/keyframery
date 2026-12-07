@@ -60,7 +60,7 @@ const upcoming = computed(() => data.value.upcoming.slice(0, 10).map((task) => (
                   </p>
                 </div>
               </div>
-              <Meter v-if="data.showTasks" :value="done" :max="Math.max(1, tasks)" :aria-label="fill(t('{name} progress'), { name: project.name })" class="col-span-2 row-start-2 flex items-center gap-3 sm:col-span-1 sm:row-start-auto">
+              <Meter v-if="data.showTasks" :value="done" :max="Math.max(1, tasks)" :aria-label="fill(t('{name} progress'), { name: project.name })" :locale="format.locale" class="col-span-2 row-start-2 flex items-center gap-3 sm:col-span-1 sm:row-start-auto">
                 <MeterTrack class="flex-1" :style="{ '--meter-fill': project.color }"><MeterIndicator /></MeterTrack>
                 <span class="w-20 shrink-0 text-end text-[12px] text-muted-foreground tabular-nums">{{ format.number(done) }}/{{ format.number(tasks) }} · {{ format.percent(progress) }}</span>
               </Meter>

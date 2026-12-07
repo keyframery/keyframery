@@ -4,13 +4,13 @@ import { computed, mergeProps, onMounted, onUnmounted, ref } from "vue"
 
 import { Badge } from "@/components/keyframery/badge"
 import { Button } from "@/components/keyframery/button"
-import { Chart, type ChartConfig } from "@/components/keyframery/chart"
+import type { ChartConfig } from "@/components/keyframery/chart"
 import { Progress, ProgressIndicator, ProgressTrack } from "@/components/keyframery/progress"
 import { SegmentedControl, SegmentedControlItem } from "@/components/keyframery/segmented-control"
 import { Roll, Stat, StatComparison, StatGroup, StatIcon, StatLabel, StatValue } from "@/components/keyframery/stat"
 
 import { average, channels, supportFigures, ticketsPath } from "../dashboard-support"
-import { Panel } from "../dashboard-widgets"
+import { Panel, SeriesChart } from "../dashboard-widgets"
 import { NOW } from "../data"
 import { count, localeForLanguage, when } from "../format"
 import { useLanguage } from "../i18n"
@@ -92,8 +92,8 @@ const awaiting = computed(() => data.value.awaiting.slice(0, 5).map((ticket) => 
 
     <div class="grid items-stretch gap-[var(--fd-section)] lg:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)]">
       <Panel :title="t('Ticket volume')" :description="t('Opened and resolved in the last {days} days', { days: integer(period) })">
-        <Chart
-          :aria-label="t('Tickets opened and resolved over time')"
+        <SeriesChart
+          :title="t('Tickets opened and resolved over time')"
           dir="ltr"
           type="bar"
           :data="data.volume"
@@ -102,7 +102,7 @@ const awaiting = computed(() => data.value.awaiting.slice(0, 5).map((ticket) => 
           :category-gap="0.35"
           :format-tick="integer"
           :format-value="integer"
-          :format-category="(label, index) => index % 2 === 0 ? label : ''"
+          :format-category="(label: string, index: number) => index % 2 === 0 ? label : ''"
           class="[--chart-height:15rem] sm:[--chart-height:17rem]"
         />
       </Panel>
@@ -115,7 +115,7 @@ const awaiting = computed(() => data.value.awaiting.slice(0, 5).map((ticket) => 
             <span class="ms-auto tabular-nums">{{ integer(total) }}</span>
             <span class="min-w-9 text-end text-xs text-muted-foreground tabular-nums">{{ percent(share) }}</span>
           </div>
-          <Progress :aria-label="t('{channel} share of opened tickets', { channel: t(channels[channel].name) })" :value="share * 100" class="[--progress-fill:var(--chart-1)]">
+          <Progress :aria-label="t('{channel} share of opened tickets', { channel: t(channels[channel].name) })" :value="share * 100" :locale="localeForLanguage(language)" class="[--progress-fill:var(--chart-1)]">
             <ProgressTrack><ProgressIndicator /></ProgressTrack>
           </Progress>
           <p class="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">

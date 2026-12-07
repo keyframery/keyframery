@@ -38,6 +38,7 @@ function dashboardFormat(language: Language) {
     return (value: string | number) => formatter.format(new Date(value))
   }
   return {
+    locale,
     number: format(),
     compact: compactFormat(),
     money: (cents: number) => money(cents / 100),
@@ -58,8 +59,11 @@ export type DashboardFormat = ReturnType<typeof dashboardFormat>
 export function useDashboardFormat(): DashboardFormat {
   const { state } = useStore()
   const current = computed(() => dashboardFormat(state.appearance.language))
-  const keys = Object.keys(dashboardFormat("en")) as (keyof DashboardFormat)[]
-  return Object.fromEntries(keys.map((key) => [key, (value: never) => current.value[key](value)])) as DashboardFormat
+  const formats = Object.fromEntries((Object.keys(dashboardFormat("en")) as (keyof DashboardFormat)[])
+    .filter((key) => key !== "locale")
+    .map((key) => [key, (value: never) => (current.value[key] as (value: never) => string)(value)]))
+  /* The locale is a getter, so a template that reads it follows the language too. */
+  return Object.defineProperty(formats, "locale", { get: () => current.value.locale, enumerable: true }) as unknown as DashboardFormat
 }
 
 export type Metric = {
