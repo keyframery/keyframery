@@ -119,36 +119,41 @@ const all = {
 }
 fs.writeFileSync(path.join(outDir, "all.json"), JSON.stringify(all, null, 2) + "\n")
 
-/* The admin installs alongside Keyframery components, at the project's components alias. */
-const backroomDir = path.join(root, "frameworks/templates/vue/backroom")
-const backroomFiles = fs.readdirSync(backroomDir, { recursive: true })
-  .filter((file) => /\.(vue|ts|css)$/.test(file))
-  .sort()
-  .map((file) => ({
-    path: `registry/components/backroom/${file}`,
-    type: "registry:component",
-    content: read(path.join(backroomDir, file)).replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/"),
-  }))
-const backroomCode = backroomFiles.map(({ content }) => content).join("\n")
-const backroomComponents = [...new Set([...backroomCode.matchAll(/["']@\/components\/keyframery\/([\w-]+)["']/g)].map((m) => m[1]))].sort()
-for (const slug of backroomComponents) {
-  if (!slugs.includes(slug)) problems.push(`backroom imports missing component ${slug}`)
+/* The admins install alongside Keyframery components, at the project's components alias. */
+function templateItem(slug, title, description) {
+  const dir = path.join(root, `frameworks/templates/vue/${slug}`)
+  const files = fs.readdirSync(dir, { recursive: true })
+    .filter((file) => /\.(vue|ts|css)$/.test(file))
+    .sort()
+    .map((file) => ({
+      path: `registry/components/${slug}/${file}`,
+      type: "registry:component",
+      content: read(path.join(dir, file)).replace(/(["'`])\/demo\//g, "$1https://keyframery.com/demo/"),
+    }))
+  const code = files.map(({ content }) => content).join("\n")
+  const components = [...new Set([...code.matchAll(/["']@\/components\/keyframery\/([\w-]+)["']/g)].map((m) => m[1]))].sort()
+  for (const component of components) {
+    if (!slugs.includes(component)) problems.push(`${slug} imports missing component ${component}`)
+  }
+  const packages = new Set(["@ui-sdk/vue", "@ui-sdk/core"])
+  for (const spec of importsOf(code)) {
+    if (spec !== "vue" && !spec.startsWith("@/")) packages.add(pkgName(spec))
+  }
+  const item = {
+    $schema: SCHEMA,
+    name: slug,
+    type: "registry:block",
+    title,
+    description,
+    dependencies: [...packages].map(pin).sort(),
+    registryDependencies: [`${BASE}/motion.json`, ...components.map((component) => `${BASE}/${component}.json`)],
+    files,
+  }
+  fs.writeFileSync(path.join(outDir, `${slug}.json`), JSON.stringify(item, null, 2) + "\n")
+  return item
 }
-const backroomPackages = new Set(["@ui-sdk/vue", "@ui-sdk/core"])
-for (const spec of importsOf(backroomCode)) {
-  if (spec !== "vue" && !spec.startsWith("@/")) backroomPackages.add(pkgName(spec))
-}
-const backroom = {
-  $schema: SCHEMA,
-  name: "backroom",
-  type: "registry:block",
-  title: "Backroom store admin",
-  description: "A complete store admin for Tideline Prints, built with Keyframery and UI SDK for Vue.",
-  dependencies: [...backroomPackages].map(pin).sort(),
-  registryDependencies: [`${BASE}/motion.json`, ...backroomComponents.map((slug) => `${BASE}/${slug}.json`)],
-  files: backroomFiles,
-}
-fs.writeFileSync(path.join(outDir, "backroom.json"), JSON.stringify(backroom, null, 2) + "\n")
+const backroom = templateItem("backroom", "Backroom store admin", "A complete store admin for Tideline Prints, built with Keyframery and UI SDK for Vue.")
+const frontdesk = templateItem("frontdesk", "Frontdesk SaaS and CRM admin", "A SaaS and CRM workspace for Larkspur, built with Keyframery and UI SDK for Vue.")
 
 /* The index shadcn-vue's directory and `shadcn-vue search` read. */
 fs.writeFileSync(
@@ -158,7 +163,7 @@ fs.writeFileSync(
       $schema: "https://shadcn-vue.com/schema/registry.json",
       name: "keyframery",
       homepage: "https://keyframery.com/docs/installation/vue",
-      items: [motion, ...slugs.map((s) => JSON.parse(read(path.join(outDir, `${s}.json`)))), backroom, all].map(({ $schema, content, files, css, ...rest }) => ({
+      items: [motion, ...slugs.map((s) => JSON.parse(read(path.join(outDir, `${s}.json`)))), backroom, frontdesk, all].map(({ $schema, content, files, css, ...rest }) => ({
         ...rest,
         ...(files ? { files: files.map(({ content, ...f }) => f) } : {}),
       })),
@@ -172,4 +177,4 @@ if (problems.length) {
   console.error(`registry (vue): ${problems.join("; ")}`)
   process.exit(1)
 }
-console.log(`registry (vue): ${slugs.length} components + Backroom + motion + all -> ${path.relative(root, outDir)}`)
+console.log(`registry (vue): ${slugs.length} components + Backroom + Frontdesk + motion + all -> ${path.relative(root, outDir)}`)
