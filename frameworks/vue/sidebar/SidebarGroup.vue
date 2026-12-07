@@ -31,7 +31,7 @@ const onOpenChange = (open: boolean) => {
 </script>
 
 <template>
-  <Collapsible v-if="collapsible" :default-open="defaultOpen" :open="open" @open-change="onOpenChange">
+  <Collapsible v-if="collapsible" :default-open="open === undefined ? defaultOpen : undefined" :open="open" @open-change="onOpenChange">
     <parts.Group v-bind="forwarded" :class="cn(groupClass, attrs.class as any)">
       <template #default="scope"><slot v-bind="scope" /></template>
     </parts.Group>

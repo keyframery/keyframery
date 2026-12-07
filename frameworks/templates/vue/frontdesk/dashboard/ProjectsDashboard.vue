@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { CalendarClock, CircleCheckBig, FolderKanban, ListTodo } from "@lucide/vue"
+import { computed } from "vue"
+
+import { Badge } from "@/components/keyframery/badge"
+import { Meter, MeterIndicator, MeterTrack } from "@/components/keyframery/meter"
+
+import { projectsData, projectsReport, projectStatusName, STATUS, usePeriod } from "../dashboard-projects"
+import { change, dashboardGrid, dashboardStack, Metrics, MixChart, NoRecords, Panel, PanelLink, RankedList, RecordLink, SeriesChart, useDashboardFormat } from "../dashboard-widgets"
+import { TODAY } from "../data"
+import { counted, fill } from "../format"
+import { useT } from "../i18n"
+import { pageStack, PeopleStack } from "../kit"
+import { useStore } from "../store"
+import { boardPath, detailPath } from "../tasks"
+import StandaloneDashboardHeader from "./StandaloneDashboardHeader.vue"
+
+const { state } = useStore()
+const t = useT()
+const format = useDashboardFormat()
+const period = usePeriod()
+const data = computed(() => projectsData(state, period.value))
+const stats = computed(() => {
+  const { active, onHold, open, overdue, completed, completedBefore, onTimeRate, onTimeRateBefore } = data.value
+  const projects = { label: t("Active projects"), value: active, format: format.number, comparison: counted(t, onHold, "{count} on hold", "{count} on hold"), icon: FolderKanban }
+  if (!data.value.showTasks) return [projects]
+  return [
+    projects,
+    { label: t("Open tasks"), value: open.length, format: format.number, comparison: counted(t, overdue.length, "{count} overdue", "{count} overdue"), downIsGood: true, icon: ListTodo },
+    { label: t("Tasks completed"), value: completed.length, format: format.number, delta: change(completed.length, completedBefore.length), comparison: t("vs previous period"), icon: CircleCheckBig },
+    { label: t("On-time completion"), value: onTimeRate, format: format.percent, delta: change(onTimeRate, onTimeRateBefore), comparison: t("vs previous period"), icon: CalendarClock },
+  ]
+})
+const upcoming = computed(() => data.value.upcoming.slice(0, 10).map((task) => ({
+  task,
+  due: format.day(task.dueAt!),
+  late: Date.parse(task.dueAt!) < TODAY,
+  project: state.projects.find((row) => row.id === task.projectId),
+  people: task.assigneeIds.map((id) => state.team.find((member) => member.id === id)),
+  status: STATUS.find((item) => item.id === task.status)!.label,
+})))
+</script>
+
+<template>
+  <div :class="pageStack">
+    <StandaloneDashboardHeader :title="t('Projects dashboard')" :period="period" :report="() => projectsReport(state, period)" name="projects" />
+    <section :aria-label="t('Projects dashboard')" :class="dashboardStack">
+      <Metrics :label="t('Project metrics')" :items="stats" />
+      <div :class="data.showTasks ? dashboardGrid : undefined">
+        <Panel :title="t(data.showTasks ? 'Project progress' : 'Projects')" :description="data.showTasks ? t('Share of each project’s tasks that are done') : undefined" class="lg:col-span-2">
+          <template #action><PanelLink to="/projects">{{ t("All projects") }}</PanelLink></template>
+          <ul class="divide-y divide-border">
+            <li v-for="{ project, tasks, done, progress, lead } in data.projects" :key="project.id" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto]">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden="true" class="size-2 shrink-0 rounded-full" :style="{ background: project.color }" />
+                <div class="min-w-0">
+                  <RecordLink :to="`/projects/${encodeURIComponent(project.id)}`">{{ project.name }}</RecordLink>
+                  <p class="truncate text-[12px] text-muted-foreground">
+                    {{ lead?.name }} · <span :class="{ 'text-destructive': project.status !== 'complete' && Date.parse(project.dueAt) < TODAY }">{{ fill(t("Due {date}"), { date: format.day(project.dueAt) }) }}</span>
+                  </p>
+                </div>
+              </div>
+              <Meter v-if="data.showTasks" :value="done" :max="Math.max(1, tasks)" :aria-label="fill(t('{name} progress'), { name: project.name })" :locale="format.locale" class="col-span-2 row-start-2 flex items-center gap-3 sm:col-span-1 sm:row-start-auto">
+                <MeterTrack class="flex-1" :style="{ '--meter-fill': project.color }"><MeterIndicator /></MeterTrack>
+                <span class="w-20 shrink-0 text-end text-[12px] text-muted-foreground tabular-nums">{{ format.number(done) }}/{{ format.number(tasks) }} · {{ format.percent(progress) }}</span>
+              </Meter>
+              <Badge :variant="project.status === 'active' ? 'success' : project.status === 'on-hold' ? 'outline' : 'secondary'" class="justify-self-end" :class="{ 'col-start-2 sm:col-start-3': !data.showTasks }">{{ t(projectStatusName[project.status]) }}</Badge>
+            </li>
+          </ul>
+        </Panel>
+        <Panel v-if="data.showTasks" :title="t('Tasks by status')" :description="t('Every task across the workspace')">
+          <MixChart :title="t('Tasks')" :items="data.statuses.map((status) => ({ label: t(status.label), value: status.value }))" />
+        </Panel>
+      </div>
+      <div v-if="data.showTasks" :class="dashboardGrid">
+        <Panel :title="t('Open tasks over time')" :description="period === 7 ? t('Open at the end of each day, with tasks created and completed') : t('Open at the end of each week, with tasks created and completed')" class="lg:col-span-2">
+          <SeriesChart
+            :title="t('Open tasks over time')"
+            type="bar"
+            :data="data.series.map((row) => ({ period: format.day(row.from), open: row.open, created: row.created, completed: row.completed }))"
+            :config="{ open: { label: t('Open'), color: 'var(--chart-1)' }, created: { label: t('Created'), color: 'var(--chart-2)' }, completed: { label: t('Completed'), color: 'var(--chart-3)' } }"
+            :format-value="format.number"
+          />
+        </Panel>
+        <Panel :title="t('Workload')" :description="t('Open tasks by assignee')">
+          <template #action><PanelLink to="/tasks">{{ t("All tasks") }}</PanelLink></template>
+          <RankedList :items="data.workload.map(({ member, value }) => ({ label: member.name, value }))" :total="data.open.length" />
+        </Panel>
+      </div>
+      <Panel v-if="data.showTasks" :title="t('Upcoming deadlines')" :description="t('Open tasks due in the next two weeks, overdue first')">
+        <ul v-if="upcoming.length" class="grid gap-x-8 md:grid-cols-2">
+          <li v-for="{ task, due, late, project, people, status } in upcoming" :key="task.id" class="flex min-w-0 items-center gap-3 border-b border-border py-2.5">
+            <span class="w-14 shrink-0 text-[12px] tabular-nums" :class="late ? 'font-medium text-destructive' : 'text-muted-foreground'"><bdi>{{ due }}</bdi></span>
+            <div class="min-w-0 flex-1">
+              <RecordLink :to="detailPath(task, boardPath(task.boardId))">{{ task.title }}</RecordLink>
+              <p class="truncate text-[12px] text-muted-foreground">{{ project?.name ?? t("No project") }} · {{ t(status) }}</p>
+            </div>
+            <PeopleStack :people="people" />
+          </li>
+        </ul>
+        <NoRecords v-else>{{ t("Nothing due in the next two weeks.") }}</NoRecords>
+      </Panel>
+    </section>
+  </div>
+</template>

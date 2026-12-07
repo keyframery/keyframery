@@ -15,7 +15,7 @@ export { default as DataTableSearch } from "./DataTableSearch.vue"
 export { default as DataTableToolbar } from "./DataTableToolbar.vue"
 export { default as DataTableView } from "./DataTableView.vue"
 export { dataTableBodyMotion, dataTableCellMotion, useColumnPresence, useDataTable } from "./parts"
-export type { DataTableColumnDef } from "./types"
+export type { DataTableBulkLabels, DataTableColumnDef, DataTableColumnLabels, DataTableRowLabels, DataTableSearchLabels } from "./types"
 export {
   dataTable,
   type DataTableColumn,

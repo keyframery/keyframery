@@ -19,7 +19,7 @@ import DataTableRow from "./DataTableRow.vue"
 import { Ellipsis } from "./icons"
 import { columnClass, stickyCell } from "./layout"
 import { dataTableBodyMotion, dataTableCellMotion, onElement, useColumnPresence, useDataTable } from "./parts"
-import type { DataTableColumnDef } from "./types"
+import type { DataTableColumnDef, DataTableColumnLabels, DataTableRowLabels } from "./types"
 
 type ContentState = {
   loading: boolean
@@ -37,7 +37,7 @@ type ContentState = {
   label: string
 }
 
-const props = defineProps<{ state: ContentState; rowActions?: (row: any) => VNodeChild; emptyTitle: string; emptyDescription?: string }>()
+const props = defineProps<{ state: ContentState; rowActions?: (row: any) => VNodeChild; emptyTitle: string; emptyDescription?: string; columnLabels?: DataTableColumnLabels; rowLabels?: DataTableRowLabels }>()
 const api = useDataTable()
 const presence = useColumnPresence(
   () => props.state.allColumns as DataTableColumnDef<any>[],
@@ -69,7 +69,7 @@ const tableRef = (el: unknown) => {
       <TableRow>
         <TableHead v-if="props.state.selectable" :class="cn('w-10 ps-4', stickyCell, '@max-[40rem]/data-table:left-0')">
           <Checkbox
-            aria-label="Select every row on this page"
+            :aria-label="props.rowLabels?.selectAll ?? 'Select every row on this page'"
             data-data-table-select-all=""
             :disabled="props.state.loading || !props.state.entries.length"
             :checked="props.state.pageSelection === 'all' ? true : props.state.pageSelection === 'some' ? 'indeterminate' : false"
@@ -95,13 +95,14 @@ const tableRef = (el: unknown) => {
                   :sortable="column.sortable ?? true"
                   :hideable="column.hideable ?? true"
                   :align="column.align"
+                  :labels="props.columnLabels"
                 />
               </div>
             </TableHead>
           </template>
         </DataTableHead>
         <TableHead v-if="props.rowActions" class="w-12 pe-3">
-          <span class="sr-only">Actions</span>
+          <span class="sr-only">{{ props.rowLabels?.actions ?? "Actions" }}</span>
         </TableHead>
       </TableRow>
     </TableHeader>
@@ -119,7 +120,7 @@ const tableRef = (el: unknown) => {
       </template>
       <TableRow v-else-if="props.state.empty" class="hover:bg-transparent">
         <TableCell :colspan="span" class="h-auto p-0 whitespace-normal">
-          <DataTableEmpty :title="props.emptyTitle" :description="props.emptyDescription" />
+          <DataTableEmpty :title="props.emptyTitle" :description="props.emptyDescription" :labels="props.rowLabels" />
         </TableCell>
       </TableRow>
       <template v-else>
@@ -128,7 +129,7 @@ const tableRef = (el: unknown) => {
             <TableRow v-bind="row">
               <TableCell v-if="props.state.selectable" :class="cn('w-10 ps-4', stickyCell, '@max-[40rem]/data-table:left-0')">
                 <Checkbox
-                  :aria-label="`Select ${api.rowLabel(entry.id)}`"
+                  :aria-label="props.rowLabels?.select?.(entry.row, api.rowLabel(entry.id)) ?? `Select ${api.rowLabel(entry.id)}`"
                   :data-data-table-select="entry.id"
                   :checked="props.state.selected.includes(entry.id)"
                   @checked-change="(_checked: unknown, details: { event?: Event }) => api.toggleRow(entry.id, details?.event)"
@@ -148,7 +149,7 @@ const tableRef = (el: unknown) => {
                 <Menu>
                   <MenuTrigger
                     :data-data-table-row-menu="entry.id"
-                    :aria-label="`Actions for ${api.rowLabel(entry.id)}`"
+                    :aria-label="props.rowLabels?.actionsFor?.(entry.row, api.rowLabel(entry.id)) ?? `Actions for ${api.rowLabel(entry.id)}`"
                     class="ms-auto bg-none text-muted-foreground shadow-none dark:bg-none hover:text-foreground data-open:bg-accent data-open:text-foreground dark:shadow-none"
                   >
                     <template #render="{ props: trigger }">

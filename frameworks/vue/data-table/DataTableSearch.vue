@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils"
 
 import { Search, X } from "./icons"
 import { parts, useDataTable } from "./parts"
+import type { DataTableSearchLabels } from "./types"
 
-const props = withDefaults(defineProps<{ placeholder?: string; class?: string }>(), { placeholder: "Search…", class: undefined })
+const props = withDefaults(defineProps<{ placeholder?: string; class?: string; labels?: DataTableSearchLabels }>(), { placeholder: "Search…", class: undefined, labels: undefined })
 const api = useDataTable()
 const setSearch = (value: string, details?: { event?: Event }) => api.setSearch(value, details?.event ?? new Event("input"))
 </script>
@@ -20,14 +21,14 @@ const setSearch = (value: string, details?: { event?: Event }) => api.setSearch(
         </InputGroupAddon>
         <InputGroupInput
           data-data-table-search=""
-          :aria-label="state.label"
+          :aria-label="props.labels?.search ?? state.label"
           :placeholder="props.placeholder ?? 'Search…'"
           :value="state.value"
           :disabled="state.disabled"
           @value-change="setSearch"
         />
         <InputGroupAddon v-if="state.value" align="inline-end">
-          <InputGroupButton size="icon-xs" aria-label="Clear search" @click="(event: MouseEvent) => api.clearSearch(event)">
+          <InputGroupButton size="icon-xs" :aria-label="props.labels?.clear ?? 'Clear search'" @click="(event: MouseEvent) => api.clearSearch(event)">
             <X />
           </InputGroupButton>
         </InputGroupAddon>

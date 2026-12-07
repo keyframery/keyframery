@@ -7,9 +7,10 @@ import { cn } from "@/lib/utils"
 
 import DataTableContentTable from "./DataTableContentTable.vue"
 import { parts } from "./parts"
+import type { DataTableColumnLabels, DataTableRowLabels } from "./types"
 
 const props = withDefaults(
-  defineProps<{ rowActions?: (row: any) => VNodeChild; emptyTitle?: string; emptyDescription?: string; class?: string }>(),
+  defineProps<{ rowActions?: (row: any) => VNodeChild; emptyTitle?: string; emptyDescription?: string; class?: string; columnLabels?: DataTableColumnLabels; rowLabels?: DataTableRowLabels }>(),
   { rowActions: undefined, emptyTitle: "No results", emptyDescription: undefined, class: undefined },
 )
 const slots = useSlots() as { "row-actions"?: (scope: { row: any }) => VNodeChild }
@@ -29,7 +30,7 @@ const base = cn(
 <template>
   <parts.Content :class="cn(base, props.class)">
     <template #default="{ state }">
-      <DataTableContentTable :state="state" :row-actions="actions()" :empty-title="props.emptyTitle ?? 'No results'" :empty-description="props.emptyDescription" />
+      <DataTableContentTable :state="state" :row-actions="actions()" :empty-title="props.emptyTitle ?? 'No results'" :empty-description="props.emptyDescription" :column-labels="props.columnLabels" :row-labels="props.rowLabels" />
     </template>
   </parts.Content>
 </template>

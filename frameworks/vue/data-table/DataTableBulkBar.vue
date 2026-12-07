@@ -10,8 +10,9 @@ import { cn } from "@/lib/utils"
 
 import { X } from "./icons"
 import { bulkBarMotion, parts, useDataTable } from "./parts"
+import type { DataTableBulkLabels } from "./types"
 
-const props = withDefaults(defineProps<{ class?: string; actions?: (selected: string[]) => VNodeChild }>(), { class: undefined, actions: undefined })
+const props = withDefaults(defineProps<{ class?: string; actions?: (selected: string[]) => VNodeChild; labels?: DataTableBulkLabels }>(), { class: undefined, actions: undefined })
 const slots = useSlots() as { default?: (scope: { selected: string[] }) => VNodeChild }
 const api = useDataTable()
 /* While it sinks away the count keeps its last number instead of rolling to 0. */
@@ -30,11 +31,12 @@ Render.props = ["node"]
   <parts.BulkBar :class="cn(bulkBarMotion, props.class)">
     <template #default="{ state }">
       <div :inert="!state.open">
-        <Toolbar aria-label="Selected rows" data-data-table-bulk="" class="gap-1 rounded-[14px] bg-[var(--data-table-bar,var(--popover))] p-1.5 whitespace-nowrap">
-          <ToolbarButton aria-label="Clear selection (Escape)" data-data-table-bulk-clear="" @click="(event: MouseEvent) => api.clearSelection(event)">
+        <Toolbar :aria-label="props.labels?.toolbar ?? 'Selected rows'" data-data-table-bulk="" class="gap-1 rounded-[14px] bg-[var(--data-table-bar,var(--popover))] p-1.5 whitespace-nowrap">
+          <ToolbarButton :aria-label="props.labels?.clear ?? 'Clear selection (Escape)'" data-data-table-bulk-clear="" @click="(event: MouseEvent) => api.clearSelection(event)">
             <X />
           </ToolbarButton>
-          <span class="px-1.5 text-[13px] font-medium text-foreground tabular-nums" aria-live="off"><Roll :text="String(keep(state).count)" /> selected</span>
+          <span class="px-1.5 text-[13px] font-medium text-foreground tabular-nums" aria-live="off"><bdi v-if="props.labels?.selected">{{ props.labels.selected(keep(state).count) }}</bdi>
+            <template v-else><Roll :text="String(keep(state).count)" /> selected</template></span>
           <ToolbarSeparator v-if="hasActions()" />
           <Render v-if="hasActions()" :node="content(keep(state).selected)" />
         </Toolbar>

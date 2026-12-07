@@ -208,7 +208,7 @@ export function calendarModel(state: ModelState) {
   if (view === "month" && ready) {
     for (let date = state.fetchRange.start, row = 0; date < state.fetchRange.end; date = addDays(date, 7), row++) {
       const week = displayDates(state, { start: date, end: addDays(date, 7) })
-      const layout = layoutSpans(source, week, zone, options.eventLimit ?? 3)
+      const layout = layoutSpans(source, week, zone, options.monthEventLimit ?? options.eventLimit ?? 3)
       const cells = week.map((day, col) => {
         const item = cell(day, row, col, "month")
         item.outside = day.slice(0, 7) !== state.date.slice(0, 7)
