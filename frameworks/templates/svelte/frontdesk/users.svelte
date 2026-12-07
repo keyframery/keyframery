@@ -84,7 +84,7 @@
 
 <div class={pageStack}>
   {#snippet description()}
-    <bdi>{t(countKey(rows.length, "1 member", "{count} members"), { count: count(rows.length, language()) })} · {t("{count} active in {workspace}", { count: rows.filter((row) => row.status === "active").length, workspace: store.state.settings.name })}</bdi>
+    <bdi>{t(countKey(rows.length, "1 member", "{count} members"), { count: count(rows.length, language()) })} · {t("{count} active in {workspace}", { count: count(rows.filter((row) => row.status === "active").length, language()), workspace: store.state.settings.name })}</bdi>
   {/snippet}
   {#snippet actions()}
     <LinkButton variant="primary" link={linkProps(router, `${usersPath}/new`)}><UserPlus {...icon} />{t("Create user")}</LinkButton>
