@@ -78,7 +78,6 @@ const all: Template[] = [
     interactions: ["Search pages and records", "Preview role permissions", "Adjust appearance"],
     facts: ["Free", "Light and dark", "Phone to desktop"],
     pages: true,
-    draft: true,
   },
 ]
 
