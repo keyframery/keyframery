@@ -12,11 +12,11 @@
   import { dealPath, dealsPath } from "./crm-deal-paths"
   import { closeDateError } from "./crm-fields"
   import StepperList from "./localized-stepper-list.svelte"
-  import { fill } from "./crm-strings"
-  import { amountMessages, closeDateAt, parseUsd, today } from "./crm-values"
+  import { dealLineName, fill } from "./crm-strings"
+  import { amountMessages, asciiDigits, closeDateAt, parseUsd, today } from "./crm-values"
   import { iso, NOW, type DealLine } from "./data"
-  import { date, money } from "./format"
-  import { useLanguage, useT, type Message } from "./i18n"
+  import { count, date, money } from "./format"
+  import { translate, useLanguage, useListAnnouncement, useT, type Message } from "./i18n"
   import { Choice, icon, LabelledField, pageStack, PageHeader } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { linkProps, useRouter } from "./router.svelte"
@@ -55,7 +55,10 @@
   let lines = $state.raw<DealLine[]>([])
   let quote = $state("")
   let planId = $state(untrack(() => store.state.plans[0]?.id ?? ""))
-  let quantity = $state("1")
+  let quantity = $state<string | null>(null)
+  let quantityText = $derived(quantity ?? count(1, language()))
+  const announcement = useListAnnouncement()
+  const lineName = (line: { name: string; planId?: string }) => dealLineName(line, store.state.plans.find((record) => record.id === line.planId)?.name, t)
   let errors = $state<Errors>({})
   let form = $state<HTMLFormElement>()
   let submitted = false
@@ -121,21 +124,22 @@
 
   function addPlan() {
     if (!plan) return
-    const count = Number(quantity)
-    if (!/^\d+$/.test(quantity.trim()) || !Number.isSafeInteger(count) || count < 1) {
+    const digits = asciiDigits(quantityText.trim())
+    const quantityCount = Number(digits)
+    if (!/^\d+$/.test(digits) || !Number.isSafeInteger(quantityCount) || quantityCount < 1) {
       errors.quantity = t("Enter a whole quantity greater than zero.")
       return
     }
     const existing = lines.find((line) => line.planId === plan?.id)
-    const added = count * (existing?.price ?? plan.yearlyPrice)
+    const added = quantityCount * (existing?.price ?? plan.yearlyPrice)
     if (!Number.isSafeInteger(added + (lines.length ? value : 0))) {
       errors.quantity = t("This quantity makes the deal value too large.")
       return
     }
     lines = existing
-      ? lines.map((line) => line.id === existing.id ? { ...line, quantity: line.quantity + count } : line)
-      : [...lines, { id: newId("deal-line"), name: `${plan.name} annual plan`, planId: plan.id, quantity: count, price: plan.yearlyPrice }]
-    quantity = "1"
+      ? lines.map((line) => line.id === existing.id ? { ...line, quantity: line.quantity + quantityCount } : line)
+      : [...lines, { id: newId("deal-line"), name: `${plan.name} annual plan`, planId: plan.id, quantity: quantityCount, price: plan.yearlyPrice }]
+    quantity = null
     errors = {}
   }
 
@@ -192,7 +196,7 @@
                   <Input value={details.name} onValueChange={(value) => update("name", value)} placeholder={t("e.g. Birchline clinic rollout")} dir="auto" />
                 </LabelledField>
                 <LabelledField label={t("Company")} error={errors.companyId}>
-                  <Combobox items={companyOptions} value={details.companyId} onValueChange={(value) => update("companyId", typeof value === "string" ? value : null)}>
+                  <Combobox announcement={announcement()} items={companyOptions} value={details.companyId} onValueChange={(value) => update("companyId", typeof value === "string" ? value : null)}>
                     <ComboboxControl class="w-full">
                       <ComboboxInput aria-label={t("Company")} aria-invalid={!!errors.companyId} placeholder={t("Search companies")} />
                       <ComboboxTrigger aria-label={t("Show companies")} />
@@ -211,7 +215,7 @@
                 </LabelledField>
                 <LabelledField label={t("Stage")} error={errors.stageId}>
                   <Choice label={t("Stage")} value={details.stageId} onChange={(value) => update("stageId", value)}
-                    options={openStages.map((record) => ({ value: record.id, label: record.name }))} placeholder={t("Choose a stage")} />
+                    options={openStages.map((record) => ({ value: record.id, label: translate(language(), record.name) }))} placeholder={t("Choose a stage")} />
                 </LabelledField>
                 <LabelledField label={t("Expected close date")} error={errors.closeDate}>
                   <div data-close-date="" class="contents">
@@ -234,11 +238,11 @@
                     {#each lines as line (line.id)}
                       <li class="flex items-center gap-2.5 py-2.5">
                         <div class="min-w-0 flex-1">
-                          <p class="text-[13px] font-medium">{line.name}</p>
-                          <p class="text-[12px] text-muted-foreground" dir="auto">{line.quantity} × {money(line.price, language())}</p>
+                          <p class="text-[13px] font-medium">{lineName(line)}</p>
+                          <p class="text-[12px] text-muted-foreground" dir="auto">{count(line.quantity, language())} × {money(line.price, language())}</p>
                         </div>
                         <bdi class="text-[13px] font-medium tabular-nums">{money(line.price * line.quantity, language())}</bdi>
-                        <Button type="button" size="icon" variant="ghost" aria-label={fill(t("Remove {item}"), { item: line.name })}
+                        <Button type="button" size="icon" variant="ghost" aria-label={fill(t("Remove {item}"), { item: lineName(line) })}
                           onclick={() => { lines = lines.filter((item) => item.id !== line.id) }}><Trash2 {...icon} /></Button>
                       </li>
                     {/each}
@@ -251,7 +255,7 @@
                         options={store.state.plans.map((record) => ({ value: record.id, label: `${record.name} · ${money(record.yearlyPrice, language())}` }))} />
                     </LabelledField>
                     <LabelledField label={t("Quantity")} name="quantity" error={errors.quantity}>
-                      <Input dir="ltr" inputmode="numeric" value={quantity} onValueChange={(value) => { quantity = value; errors = {} }}
+                      <Input dir="ltr" inputmode="numeric" value={quantityText} onValueChange={(value) => { quantity = value; errors = {} }}
                         onkeydown={(event) => { if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); addPlan() } }} />
                     </LabelledField>
                     <Button type="button" disabled={!plan} onclick={addPlan}><Plus {...icon} />{t("Add plan")}</Button>
@@ -277,7 +281,7 @@
                   {@render reviewField(t("Company"), company?.name)}
                   {@render reviewField(t("Contact"), contact?.name ?? t("No contact"))}
                   {@render reviewField(t("Owner"), owner?.name)}
-                  {@render reviewField(t("Stage"), stage?.name)}
+                  {@render reviewField(t("Stage"), stage && translate(language(), stage.name))}
                   {@render reviewField(t("Expected close date"), details.closeDate ? date(details.closeDate, language()) : undefined)}
                   {#if details.notes.trim()}{@render reviewField(t("Notes"), details.notes.trim(), true)}{/if}
                 </dl>
@@ -285,7 +289,7 @@
                   <ul aria-label={t("Line items")} class="divide-y divide-border border-y border-border text-[13px]">
                     {#each lines as line (line.id)}
                       <li class="flex items-baseline justify-between gap-2.5 py-2.5">
-                        <span>{line.name} <span class="text-muted-foreground">× {line.quantity}</span></span>
+                        <span>{line.name} <span class="text-muted-foreground">× {count(line.quantity, language())}</span></span>
                         <bdi class="shrink-0 font-medium tabular-nums">{money(line.price * line.quantity, language())}</bdi>
                       </li>
                     {/each}
@@ -313,8 +317,8 @@
         {#if stage}
           <CardContent class="border-t border-border pt-4 text-[13px]">
             <dl class="grid gap-2">
-              <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{t("Stage")}</dt><dd>{stage.name}</dd></div>
-              <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{t("Win probability")}</dt><dd class="tabular-nums">{stage.probability}%</dd></div>
+              <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{t("Stage")}</dt><dd>{translate(language(), stage.name)}</dd></div>
+              <div class="flex justify-between gap-3"><dt class="text-muted-foreground">{t("Win probability")}</dt><dd class="tabular-nums">{fill(t("{number}%"), { number: count(stage.probability, language()) })}</dd></div>
             </dl>
           </CardContent>
         {/if}

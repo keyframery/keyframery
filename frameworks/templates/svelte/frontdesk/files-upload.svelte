@@ -7,6 +7,7 @@
   import type { Folder } from "./data"
   import FileForm from "./files-form.svelte"
   import { useFileSize, useFilesText } from "./files-strings"
+  import { localeForLanguage } from "./format"
   import { useT } from "./i18n"
   import { FILE_SIZE_LIMIT, useStore } from "./store.svelte"
 
@@ -53,7 +54,7 @@
     } catch (failure) {
       if (!open) return
       const message = failure instanceof Error ? failure.message : ""
-      error = message === "There is not enough workspace storage for this upload." ? f(message) : message || f("Could not read the file. Try again.")
+      error = message === "There is not enough workspace storage for this upload." ? f(message) : f("Could not read the file. Try again.")
     } finally {
       if (open) progress = null
     }
@@ -82,7 +83,7 @@
     </FileInputList>
   </FileInput>
   {#if progress !== null}
-    <Progress value={progress} class="[--progress-fill:var(--chart-1)]">
+    <Progress value={progress} locale={localeForLanguage(t.language)} class="[--progress-fill:var(--chart-1)]">
       <ProgressLabel>{f("Uploading")}</ProgressLabel>
       <ProgressValue />
       <ProgressTrack><ProgressIndicator /></ProgressTrack>

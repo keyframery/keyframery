@@ -10,7 +10,7 @@
   import { feedReactions, type FeedEntry } from "./data"
   import EditDialog from "./feed-edit.svelte"
   import { canManage, entryPath, kindName, relatedLabel, userPath } from "./feed-kit"
-  import { ago } from "./format"
+  import { ago, count } from "./format"
   import { useLanguage, useT } from "./i18n"
   import { icon, InlineLink, PersonAvatar } from "./kit"
   import { linkProps, useRouter } from "./router.svelte"
@@ -102,10 +102,10 @@
         {@const mine = !!actor && reaction.memberIds.includes(actor.id)}
         {@const names = reaction.memberIds.map((id) => store.state.team.find((member) => member.id === id)?.name).filter(Boolean).join(", ")}
         <Button size="sm" variant="ghost" disabled={!writable} aria-pressed={mine} title={names}
-          aria-label={fill(t("{emoji} reactions: {count}"), { emoji: reaction.emoji, count: reaction.memberIds.length })}
+          aria-label={fill(t("{emoji} reactions: {count}"), { emoji: reaction.emoji, count: count(reaction.memberIds.length, language()) })}
           onclick={() => react(reaction.emoji)}
           class={cn("h-7 gap-1 rounded-full px-2.5 tabular-nums shadow-[0_0_0_1px_var(--border)]", mine && "bg-[color-mix(in_oklab,var(--chart-1)_14%,transparent)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--chart-1)_45%,transparent)]")}>
-          <span aria-hidden="true">{reaction.emoji}</span>{reaction.memberIds.length}
+          <span aria-hidden="true">{reaction.emoji}</span>{count(reaction.memberIds.length, language())}
         </Button>
       {/each}
       {#if writable}

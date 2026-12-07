@@ -4,6 +4,7 @@
   import { Button } from "$lib/components/keyframery/button"
 
   import { errorCopy, type ErrorCode } from "./errors"
+  import { count } from "./format"
   import { useT } from "./i18n"
   import { icon, WorkspaceMark } from "./kit"
   import LinkButton from "./link-button.svelte"
@@ -16,6 +17,7 @@
   const store = useStore()
   let signedIn = $derived(!!me(store.state) && !store.state.session?.locked)
   let copy = $derived(errorCopy[code])
+  let displayCode = $derived(count(Number(code), t.language))
 
   const goBack = () => {
     /* Back only when there is somewhere to go back to inside the admin; otherwise home. */
@@ -27,7 +29,7 @@
 {#snippet content()}
   <section aria-labelledby="error-title" class="mx-auto flex max-w-[30rem] flex-col items-center text-center">
     <div aria-hidden="true" class="text-[clamp(88px,18vw,148px)] leading-none font-semibold tracking-[-0.06em] text-foreground/[0.09] tabular-nums select-none dark:text-foreground/[0.12]">
-      {code}
+      {displayCode}
     </div>
     <h1 id="error-title" data-page-heading tabindex="-1" class="-mt-3 text-[22px] leading-tight font-semibold tracking-tight outline-none text-balance">
       {t(copy.title)}
@@ -57,7 +59,7 @@
         </LinkButton>
       {/if}
     </div>
-    <p class="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {code}</p>
+    <p class="mt-10 text-[12px] text-muted-foreground tabular-nums">{t("Error")} {displayCode}</p>
   </section>
 {/snippet}
 

@@ -29,9 +29,9 @@
 <Card class="gap-3 max-lg:row-start-1">
   {#snippet render({ props, children, state })}<aside {...props}>{@render children?.(state)}</aside>{/snippet}
   <CardContent>
-    <Progress value={Math.min(used, quota)} max={Math.max(quota, 1)} class="[--progress-fill:var(--chart-1)]">
+    <Progress value={Math.min(used, quota)} max={Math.max(quota, 1)} locale={localeForLanguage(language())} class="[--progress-fill:var(--chart-1)]">
       <ProgressLabel>{f("Storage")}</ProgressLabel>
-      <ProgressValue><bdi>{underPercent ? "<" : ""}{percent}</bdi></ProgressValue>
+      <ProgressValue><bdi dir="ltr">{underPercent ? "<" : ""}{percent}</bdi></ProgressValue>
       <ProgressTrack><ProgressIndicator /></ProgressTrack>
     </Progress>
     <p class="mt-2.5 text-xs text-muted-foreground">
