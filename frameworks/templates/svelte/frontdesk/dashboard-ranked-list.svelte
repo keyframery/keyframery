@@ -22,7 +22,7 @@
   <ul class="flex flex-col gap-4">
     {#each visible as { label, value } (label)}
       <li>
-        <Meter {value} max={Math.max(1, total, value)} aria-label={label} class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+        <Meter {value} max={Math.max(1, total, value)} aria-label={label} locale={formats().locale} class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
           <MeterLabel class="truncate text-[13px] font-medium" title={label}><bdi>{label}</bdi></MeterLabel>
           <div class="flex items-baseline gap-2 text-[12px] tabular-nums">
             <span class="text-muted-foreground">{(format ?? formats().number)(value)}</span>

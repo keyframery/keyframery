@@ -4,7 +4,7 @@
   import { Meter, MeterIndicator, MeterLabel, MeterTrack } from "$lib/components/keyframery/meter"
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "$lib/components/keyframery/table"
 
-  import { analyticsData, FUNNEL } from "./dashboard-analytics"
+  import { analyticsData, dimensionLabel, FUNNEL } from "./dashboard-analytics"
   import { change, dashboardFormat, dashboardGrid, dashboardStack, Metrics, MixChart, NoRecords, Panel, RankedList, SeriesChart, share, sum } from "./dashboard-widgets"
   import { useT } from "./i18n"
   import { type Period, useStore } from "./store.svelte"
@@ -48,7 +48,7 @@
         {#each FUNNEL as { key, label }, i (key)}
           {@const value = totals[key]}
           <li>
-            <Meter value={value} max={Math.max(1, totals.visitors, value)} aria-label={t(label)} class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+            <Meter value={value} max={Math.max(1, totals.visitors, value)} aria-label={t(label)} locale={format.locale} class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
               <MeterLabel class="text-[13px] font-medium"><span aria-hidden="true" class="me-2 text-muted-foreground">{format.number(i + 1)}</span>{t(label)}</MeterLabel>
               <span class="flex items-baseline gap-2 text-[12px] tabular-nums">
                 <bdi class="text-muted-foreground">{format.number(value)}</bdi>
@@ -102,7 +102,8 @@
     {/if}
   </Panel>
   <div class="grid gap-[var(--fd-gap)] lg:grid-cols-2">
-    {#each data.dimensions as { key, label, rows } (key)}
+    {#each data.dimensions as { key, label, rows: stored } (key)}
+      {@const rows = stored.map((row) => ({ ...row, label: dimensionLabel(row.label, t.language) }))}
       <Panel title={t(label)} description={t(key === "pages" ? "Page views in this period" : "Visits in this period")}>
         {#if key === "devices"}
           <MixChart title={t(label)} items={rows} />

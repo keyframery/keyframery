@@ -69,7 +69,7 @@
     <div class={dashboardGrid}>
       <Panel title={t("Storage by type")} description={t("What takes up your space")} class="lg:col-span-2">
         <div class="flex flex-col gap-5">
-          <Meter value={data.used} max={Math.max(1, data.quota)} aria-label={t("Storage used")} class="flex flex-col gap-2">
+          <Meter value={data.used} max={Math.max(1, data.quota)} aria-label={t("Storage used")} locale={format.locale} getValueLabel={() => `${size(data.used)} / ${size(data.quota)}`} class="flex flex-col gap-2">
             <div class="flex items-baseline justify-between gap-3 text-[13px]">
               <span class="font-medium"><bdi>{size(data.used)}</bdi> <span class="font-normal text-muted-foreground">{fill(t("of {quota}"), { quota: size(data.quota) })}</span></span>
               <span class="text-muted-foreground tabular-nums">{fill(t("{size} free"), { size: size(Math.max(0, data.quota - data.used)) })}</span>

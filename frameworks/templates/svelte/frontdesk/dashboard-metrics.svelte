@@ -1,16 +1,21 @@
 <script lang="ts">
   import { ArrowUpRight } from "@lucide/svelte"
 
-  import { Sparkline } from "$lib/components/keyframery/sparkline"
+  import { Sparkline, SparklinePlot } from "$lib/components/keyframery/sparkline"
   import { Roll, Stat, StatChart, StatComparison, StatDelta, StatGroup, StatIcon, StatLabel, StatValue } from "$lib/components/keyframery/stat"
 
   import { type Metric, useDashboardFormat } from "./dashboard-widgets"
+  import { fill } from "./format"
   import { useT } from "./i18n"
   import { icon } from "./kit"
 
   let { label, items }: { label: string; items: Metric[] } = $props()
   const t = useT()
   const format = useDashboardFormat()
+  /* The sparkline's points are named with the metric and its trend, in the reader's language. */
+  const pointsLabel = (label: string, state: { trend: string; change: number; empty: boolean }) => `${label} · ${
+    state.empty ? t("No data in this period.") : state.trend === "flat" ? t("No change")
+      : fill(t(state.trend === "up" ? "Up {percent}" : "Down {percent}"), { percent: format().percent(Math.abs(state.change)) })}`
 </script>
 
 <StatGroup aria-label={label} style={`--stat-group-columns:${Math.max(1, items.length)}`}>
@@ -34,7 +39,9 @@
       {#if item.comparison}<StatComparison class="whitespace-normal">{item.comparison}</StatComparison>{/if}
       {#if item.series}
         <StatChart>
-          <Sparkline type={item.series.type ?? "area"} data={item.series.data} labels={item.series.labels} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} />
+          <Sparkline type={item.series.type ?? "area"} data={item.series.data} labels={item.series.labels} label={item.series.label ?? item.label} formatValue={item.format} downIsGood={item.downIsGood} aria-label={item.series.label ?? item.label}>
+            {#snippet children(state)}<SparklinePlot pointsLabel={pointsLabel(item.series?.label ?? item.label, state)} />{/snippet}
+          </Sparkline>
         </StatChart>
       {/if}
     </Stat>

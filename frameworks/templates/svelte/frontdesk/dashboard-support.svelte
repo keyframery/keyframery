@@ -3,13 +3,13 @@
   import { onMount } from "svelte"
 
   import { Badge } from "$lib/components/keyframery/badge"
-  import { Chart, type ChartConfig } from "$lib/components/keyframery/chart"
+  import type { ChartConfig } from "$lib/components/keyframery/chart"
   import { Progress, ProgressIndicator, ProgressTrack } from "$lib/components/keyframery/progress"
   import { SegmentedControl, SegmentedControlItem } from "$lib/components/keyframery/segmented-control"
   import { Roll, Stat, StatComparison, StatGroup, StatIcon, StatLabel, StatValue } from "$lib/components/keyframery/stat"
 
   import { average, channels, supportFigures } from "./dashboard-support"
-  import { Panel } from "./dashboard-widgets"
+  import { Panel, SeriesChart } from "./dashboard-widgets"
   import { NOW } from "./data"
   import { count, localeForLanguage, when } from "./format"
   import { useLanguage } from "./i18n"
@@ -88,8 +88,8 @@
 
   <div class="grid items-stretch gap-[var(--fd-section)] lg:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)]">
     <Panel title={t("Ticket volume")} description={t("Opened and resolved in the last {days} days", { days: integer(period) })}>
-      <Chart
-        aria-label={t("Tickets opened and resolved over time")}
+      <SeriesChart
+        title={t("Tickets opened and resolved over time")}
         dir="ltr" type="bar" data={data.volume} config={volumeConfig} categoryKey="date" categoryGap={0.35}
         formatTick={integer} formatValue={integer} formatCategory={(label, index) => index % 2 === 0 ? label : ""}
         class="[--chart-height:15rem] sm:[--chart-height:17rem]"
@@ -107,7 +107,7 @@
             <span class="ms-auto tabular-nums">{integer(total)}</span>
             <span class="min-w-9 text-end text-xs text-muted-foreground tabular-nums">{percent(share)}</span>
           </div>
-          <Progress aria-label={t("{channel} share of opened tickets", { channel: t(name) })} value={share * 100} class="[--progress-fill:var(--chart-1)]">
+          <Progress aria-label={t("{channel} share of opened tickets", { channel: t(name) })} value={share * 100} locale={localeForLanguage(language)} class="[--progress-fill:var(--chart-1)]">
             <ProgressTrack><ProgressIndicator /></ProgressTrack>
           </Progress>
           <p class="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">

@@ -64,7 +64,7 @@
               {/each}
             {/snippet}
           </ChartYAxis>
-          <ChartPlot class={stageLabelGutter}>
+          <ChartPlot pointsLabel={t("Data points")} class={stageLabelGutter}>
             {#snippet children()}
               <ChartGrid />
               <ChartCursor />
@@ -83,7 +83,7 @@
                   {/each}
                 {/snippet}
               </ChartMarks>
-              <ChartTooltip />
+              <ChartTooltip totalLabel={t("Total")} />
             {/snippet}
           </ChartPlot>
           <ChartXAxis class={stageLabelGutter} />

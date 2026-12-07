@@ -40,6 +40,7 @@ export function dashboardFormat(language: Language) {
     return (value: string | number) => formatter.format(new Date(value))
   }
   return {
+    locale,
     number: format(),
     compact: compactFormat(),
     money: (cents: number) => money(cents / 100),

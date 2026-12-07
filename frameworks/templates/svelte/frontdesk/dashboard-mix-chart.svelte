@@ -15,7 +15,7 @@
   const formats = useDashboardFormat()
   let slices = $derived(items.filter(({ value }) => value > 0))
   let config = $derived.by(() => {
-    const config: ChartConfig = { value: { label: title } }
+    const config: ChartConfig = { label: { label: t("Category") }, value: { label: title } }
     for (const [index, item] of slices.entries()) {
       config[item.label] = { label: item.label, color: `var(--chart-${index % 5 + 1})` }
     }
@@ -27,13 +27,13 @@
   <NoRecords>{t("No data in this period.")}</NoRecords>
 {:else}
   <Chart aria-label={title} type="donut" data={slices.map((item) => ({ ...item }))} {config} categoryKey="label" formatValue={format ?? formats().number} class="[--chart-height:13rem]">
-    <ChartLegend />
-    <ChartPlot>
+    <ChartLegend aria-label={t("Series")} />
+    <ChartPlot pointsLabel={t("Data points")}>
       <ChartMarks />
       <ChartCenter dir="ltr">
         {#snippet children(point)}<Roll text={point.text} /><span dir="auto">{point.label ?? t("Total")}</span>{/snippet}
       </ChartCenter>
-      <ChartTooltip />
+      <ChartTooltip totalLabel={t("Total")} />
     </ChartPlot>
   </Chart>
 {/if}
