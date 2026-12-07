@@ -172,6 +172,15 @@ for (const slug of slugs) {
   })
 }
 
+/* A template may import a component's core helper directly (core/event-calendar-date). Such a file has no
+   item of its own: it ships with the component whose name it extends, so depend on that component. */
+function owningItem(dep) {
+  if (slugs.includes(dep)) return dep
+  const owner = slugs.filter((slug) => dep.startsWith(`${slug}-`)).sort((a, b) => b.length - a.length)[0]
+  if (!owner) throw new Error(`template imports ${dep}, which no component ships`)
+  return owner
+}
+
 /* ---- templates: whole pages and apps (src/templates/<slug>), installed into components/<slug>/ ---- */
 const templatesDir = src("templates")
 const templateSlugs = fs.existsSync(templatesDir)
@@ -206,7 +215,7 @@ for (const slug of templateSlugs) {
     const code = fs.readFileSync(path.join(server ? serverDir : templateDir, name), "utf8")
     if (!file.endsWith(".css")) {
       npmDeps(code).forEach((d) => deps.add(d))
-      localDeps(code, slug).forEach((d) => reg.add(`@keyframery/${d}`))
+      localDeps(code, slug).forEach((d) => reg.add(`@keyframery/${owningItem(d)}`))
     }
     const rewritten = rewrite(code)
     if (server) {
