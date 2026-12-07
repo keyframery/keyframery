@@ -3,13 +3,15 @@
   import { AgentPointerRoot } from "$lib/components/keyframery/agent-pointer/parts"
 
   import { pointer } from "./agent"
+  import { useT } from "./i18n"
   import PointerPresentation from "./ask-pointer-presentation.svelte"
   import { useStore } from "./store.svelte"
 
   const store = useStore()
+  const t = useT()
 </script>
 
-<AgentPointerRoot dir={store.state.appearance.dir} pointerController={pointer} label="Ask Larkspur" class="pointer-events-none fixed end-3 bottom-3 z-[71]">
+<AgentPointerRoot dir={store.state.appearance.dir} pointerController={pointer} label={t("Ask Larkspur")} class="pointer-events-none fixed end-3 bottom-3 z-[71]">
   {#snippet children(state)}
     <PointerPresentation pointer={state} />
   {/snippet}

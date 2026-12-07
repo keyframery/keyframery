@@ -66,7 +66,7 @@
 
 {#snippet status()}
   <div class="pointer-events-auto flex min-w-0 items-center justify-between gap-2 text-[12px] text-muted-foreground">
-    <p class="min-w-0 wrap-anywhere">{live.message || "Working…"}</p>
+    <p class="min-w-0 wrap-anywhere">{live.message || t("Working…")}</p>
     <AskRunControls includeStop held={live.held} />
   </div>
 {/snippet}

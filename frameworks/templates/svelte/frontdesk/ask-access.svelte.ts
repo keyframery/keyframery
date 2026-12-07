@@ -3,9 +3,12 @@ import { type AskAccess, type AskAvailability, unavailableMessage } from "./ask-
 import { askConfig } from "./ask-config"
 import type { AskError } from "./ask-contract"
 import { playExample } from "./ask-example"
+import { translate, useLanguage, useT } from "./i18n"
 
 /** `endpoint` is read when used: Frontdesk turns Ask off on public pages by passing null. */
 export function createAskAccess(readEndpoint: () => string | null, open: () => boolean): AskAccess {
+  const t = useT()
+  const language = useLanguage()
   let availability = $state<AskAvailability>()
   let attempt = $state(0)
   const refresh = () => {
@@ -38,7 +41,7 @@ export function createAskAccess(readEndpoint: () => string | null, open: () => b
   return {
     get enabled() { return endpoint !== null },
     get status() { return status },
-    waitMessage: "Verifying access…",
+    get waitMessage() { return t("Verifying access…") },
     get challenge() {
       return open() && endpoint && status === "checking" && availability?.siteKey
         ? { key: attempt, endpoint, siteKey: availability.siteKey, onResult }
@@ -48,10 +51,10 @@ export function createAskAccess(readEndpoint: () => string | null, open: () => b
       const error = problem as Partial<AskError> | undefined
       if (error?.code === "verification") {
         refresh()
-        return "Please verify access and try again."
+        return t("Please verify access and try again.")
       }
-      if (error?.code === "limit" && error.reason === "daily") return "You’ve used today’s Ask tries."
-      if (error?.code === "limit" && error.reason !== "task") return "Ask has reached its limit for now."
+      if (error?.code === "limit" && error.reason === "daily") return t("You’ve used today’s Ask tries.")
+      if (error?.code === "limit" && error.reason !== "task") return t("Ask has reached its limit for now.")
     },
     remainingTries(metadata, problem) {
       const error = problem as Partial<AskError> | undefined
@@ -60,6 +63,12 @@ export function createAskAccess(readEndpoint: () => string | null, open: () => b
       if (remaining === undefined || remaining > 3) return
       return remaining
     },
-    example: { label: "Watch a recorded example", request: askConfig.suggestions[2].text, run: playExample },
+    get example() {
+      return {
+        label: t("Watch a recorded example"),
+        request: translate(language(), askConfig.suggestions[2].text),
+        run: async (...args: Parameters<NonNullable<AskAccess["example"]>["run"]>) => translate(language(), await playExample(...args, t("Overview"))),
+      }
+    },
   }
 }

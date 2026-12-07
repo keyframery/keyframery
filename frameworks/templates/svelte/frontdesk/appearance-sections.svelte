@@ -12,6 +12,7 @@
   import AppearanceChoice from "./appearance-choice.svelte"
   import Section from "./appearance-section.svelte"
   import { useT } from "./i18n"
+  import { localeForLanguage } from "./format"
   import { icon } from "./kit"
   import MotionPreview from "./motion-preview.svelte"
   import { type Appearance, DEFAULT_APPEARANCE, useStore } from "./store.svelte"
@@ -96,6 +97,7 @@
         max={2}
         step={0.25}
         onValueChange={(v) => set({ speed: Array.isArray(v) ? v[0] : (v as number) })}
+        locale={localeForLanguage(a.language)}
         format={{ maximumFractionDigits: 2 }}
         class="flex flex-col gap-2.5"
       >

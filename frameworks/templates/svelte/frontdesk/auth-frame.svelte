@@ -6,6 +6,7 @@
   import { cn } from "$lib/utils"
 
   import { useT } from "./i18n"
+  import { fill } from "./format"
   import DayViewShot from "./day-view-shot.svelte"
   import { icon, WorkspaceMark } from "./kit"
   import { useRouter } from "./router.svelte"
@@ -50,7 +51,7 @@
       {@render children()}
       {#if footer}<div class="text-[13px] text-muted-foreground">{@render footer()}</div>{/if}
     </div>
-    <p class="text-[12px] text-muted-foreground"><bdi dir="ltr">© 2026 {store.state.settings.legalName}</bdi></p>
+    <p class="text-[12px] text-muted-foreground"><bdi dir="ltr">{fill(t("© 2026 {company}"), { company: store.state.settings.legalName })}</bdi></p>
   </main>
   {#if split}
     <aside aria-label={t("Sample workspace")} class="hidden min-w-0 items-center justify-center border-s border-border bg-[color-mix(in_oklab,var(--fd-swatch,#187765)_7%,var(--background))] px-8 py-12 lg:flex xl:px-12 dark:bg-[color-mix(in_oklab,var(--fd-accent,#55bdab)_8%,var(--background))]">

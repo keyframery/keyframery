@@ -14,6 +14,7 @@
   import { auth, checkSecondFactor, DEMO_CODE, DEMO_MODE } from "./auth-service"
   import { demoMember, type Member } from "./data"
   import { useT } from "./i18n"
+  import { count, fill } from "./format"
   import { icon, LabelledField } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { linkProps, useRouter } from "./router.svelte"
@@ -145,7 +146,7 @@
         <span>{t("Sample code:")} <bdi class="font-medium text-foreground">{DEMO_CODE}</bdi></span>
       {/if}
       <Button size="sm" variant="ghost" disabled={resendIn > 0 || resending} data-agent-confirm={`Requests a new sample code for ${member.name}`} onclick={resend}>
-        {resendIn > 0 ? t("Resend in {seconds}s").replace("{seconds}", String(resendIn)) : t("Resend code")}
+        {resendIn > 0 ? fill(t("Resend in {seconds}s"), { seconds: count(resendIn, t.language) }) : t("Resend code")}
       </Button>
     </div>
   </AuthFrame>

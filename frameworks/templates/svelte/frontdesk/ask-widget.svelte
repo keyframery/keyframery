@@ -39,7 +39,7 @@
     launcher?.querySelector("button")?.focus({ preventScroll: true })
   }
 
-  useShortcut(() => ask.enabled ? "mod+j" : null, () => ask.show(), { description: "Ask Larkspur" })
+  useShortcut(() => ask.enabled ? "mod+j" : null, () => ask.show(), { description: t("Ask Larkspur") })
   useShortcut(() => ask.open && !ask.undoWarning && !pointer.scope && !pointer.request ? "escape" : null, close, { allowInInput: true })
 
   let width = $derived(viewport.width)
@@ -57,7 +57,7 @@
   }))
   let status = $derived(decision ? t("Approval needed") : ask.working ? t("Working…") : ask.unread ? t("New reply") : "")
   let label = $derived(status ? `${t("Ask Larkspur")}, ${status}` : t("Ask Larkspur"))
-  let launcherWidth = $derived(decision ? 168 : ask.unread || ask.working ? 132 : 76)
+  let launcherWidth = $derived(decision ? (t.language === "es" ? 196 : 168) : ask.unread || ask.working ? 132 : t.language === "es" ? 108 : 76)
   let fit = $derived(full || compact || (width > 24 && height > 24 && placeAsk(viewport, frame, false, {
     width: launcherWidth, height: launcherSize, minWidth: launcherWidth, minHeight: launcherSize,
   })))

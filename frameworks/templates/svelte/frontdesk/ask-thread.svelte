@@ -12,6 +12,7 @@
   import { askConfig, askPermissionModes, type AskPermissionMode } from "./ask-config"
   import { ASK_MAX_MESSAGE_LENGTH } from "./ask-contract"
   import { useAskPointer } from "./ask-pointer-state.svelte"
+  import { counted } from "./format"
   import { translate, useLanguage, useT } from "./i18n"
 
   let { draft = $bindable(), current, enterFocus, compact }: {
@@ -175,7 +176,7 @@
         {/key}
       {/if}
       {#if ask.remainingTries !== undefined}
-        <p class="text-[12px] text-muted-foreground">{ask.remainingTries} {ask.remainingTries === 1 ? "try" : "tries"} left today</p>
+        <p class="text-[12px] text-muted-foreground">{counted(t, ask.remainingTries, "{count} try left today", "{count} tries left today")}</p>
       {/if}
       <form
         bind:this={composer}

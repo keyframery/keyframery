@@ -3,6 +3,7 @@
   import { cn } from "$lib/utils"
 
   import { useLanguage, useT, type Message } from "./i18n"
+  import { fill } from "./format"
   import { WorkspaceMark } from "./kit"
   import LinkButton from "./link-button.svelte"
   import { linkProps, useRouter } from "./router.svelte"
@@ -104,7 +105,7 @@
     </div>
     <div class={width}>
       <div class="flex flex-col-reverse gap-4 border-t border-border py-6 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-[13px] text-muted-foreground"><bdi>© 2026 Larkspur</bdi> · {t("A sample company for the Frontdesk template.")}</p>
+        <p class="text-[13px] text-muted-foreground"><bdi dir="ltr">{fill(t("© 2026 {company}"), { company: "Larkspur" })}</bdi> · {t("A sample company for the Frontdesk template.")}</p>
         <nav aria-label={t("Choose a language")} class="-ms-2 flex flex-wrap gap-1">
           {#each languages as [locale, name] (locale)}
             <a {...linkProps(router, localizedAddress(locale))} hreflang={locale} lang={locale} aria-current={language() === locale ? "true" : undefined}

@@ -9,7 +9,7 @@
   import { approveAskTask, isRiskyChange, taskCanApproveAll } from "./agent"
   import DecisionActions from "./ask-decision-actions.svelte"
   import { approvalVerb } from "./ask-pointer-state.svelte"
-  import { useT } from "./i18n"
+  import { translate, useT } from "./i18n"
 
   let { request, closeOnEscape = true }: { request: ApprovalRequest; closeOnEscape?: boolean } = $props()
   const t = useT()
@@ -34,7 +34,7 @@
     </ApprovalDescription>
   </div>
   <DecisionActions
-    label={approvalVerb(request)} {destructive} onEscape={closeOnEscape ? () => request.deny() : undefined}
+    label={translate(t.language, approvalVerb(request))} {destructive} onEscape={closeOnEscape ? () => request.deny() : undefined}
     approveAll={taskCanApproveAll(request) ? () => approveAskTask(request) : undefined}
   />
 {/snippet}
