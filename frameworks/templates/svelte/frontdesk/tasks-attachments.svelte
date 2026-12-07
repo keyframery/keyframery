@@ -5,7 +5,7 @@
   import { FileInput, FileInputDropzone, FileInputTrigger } from "$lib/components/keyframery/file-input"
 
   import type { Attachment, Task } from "./data"
-  import { useFileSize } from "./files-strings"
+  import { useFileSize, useFilesText } from "./files-strings"
   import { count } from "./format"
   import { useLanguage } from "./i18n"
   import { icon, InlineLink } from "./kit"
@@ -15,6 +15,7 @@
   let { task, writable }: { task: Task; writable: boolean } = $props()
   const store = useStore()
   const taskText = useTaskText()
+  const fileText = useFilesText()
   const size = useFileSize()
   const language = useLanguage()
   let removing = $state<Attachment | null>(null)
@@ -35,7 +36,8 @@
       clear()
     } catch (error) {
       additions.forEach((attachment) => URL.revokeObjectURL(attachment.url))
-      toaster.error(error instanceof Error ? error.message : taskText("Could not attach files."))
+      toaster.error(error instanceof Error && error.message === "There is not enough workspace storage for this upload."
+        ? fileText(error.message) : taskText("Could not attach files."))
     }
   }
 

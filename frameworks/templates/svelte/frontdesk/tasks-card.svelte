@@ -32,7 +32,7 @@
           <Badge variant="secondary" class="max-w-full"><span class="truncate" dir="auto">{label}</span></Badge>
         {/each}
       </div>
-      {#if writable}<KanbanCardHandle value={task.id} class="ms-auto shrink-0 text-muted-foreground"><GripVertical {...icon} /></KanbanCardHandle>{/if}
+      {#if writable}<KanbanCardHandle value={task.id} aria-label={taskText("Move {task}", { task: task.title })} class="ms-auto shrink-0 text-muted-foreground"><GripVertical {...icon} /></KanbanCardHandle>{/if}
     </div>
   {/if}
   <KanbanCardTitle value={task.id} class="leading-tight">
@@ -48,10 +48,10 @@
         </span>
       {/if}
       {#if task.comments.length > 0}
-        <span aria-label={taskText("{count} comments", { count: number(task.comments.length) })} class="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden="true" />{number(task.comments.length)}</span>
+        <span aria-label={taskText(task.comments.length === 1 ? "{count} comment" : "{count} comments", { count: number(task.comments.length) })} class="inline-flex items-center gap-1"><MessageSquare size={13} aria-hidden="true" />{number(task.comments.length)}</span>
       {/if}
       {#if task.attachments.length > 0}
-        <span aria-label={taskText("{count} attachments", { count: number(task.attachments.length) })} class="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden="true" />{number(task.attachments.length)}</span>
+        <span aria-label={taskText(task.attachments.length === 1 ? "{count} attachment" : "{count} attachments", { count: number(task.attachments.length) })} class="inline-flex items-center gap-1"><Paperclip size={13} aria-hidden="true" />{number(task.attachments.length)}</span>
       {/if}
     </div>
     <PeopleStack {people} class="ms-auto" />

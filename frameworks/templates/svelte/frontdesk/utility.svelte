@@ -24,6 +24,7 @@
   import { Timeline, TimelineConnector, TimelineDescription, TimelineItem, TimelineMarker, TimelineTime, TimelineTitle } from "$lib/components/keyframery/timeline"
 
   import { authAddress, AuthFrame } from "./auth"
+  import { time } from "./format"
   import { useT } from "./i18n"
   import { icon, PageHeader, pageStack, WorkspaceMark } from "./kit"
   import LinkButton from "./link-button.svelte"
@@ -96,7 +97,7 @@
       <CalendarClock {...icon} class="mt-0.5 shrink-0 text-muted-foreground" />
       <div class="grid gap-1">
         <p class="font-medium">{t("Maintenance window")}</p>
-        <p class="text-muted-foreground"><time datetime="2026-12-12T03:00:00Z">{localDate("2026-12-12")}</time> · <bdi>03:00–03:30 UTC</bdi></p>
+        <p class="text-muted-foreground"><time datetime="2026-12-12T03:00:00Z">{localDate("2026-12-12")}</time> · <bdi dir="ltr">{time("2026-12-12T03:00:00Z", t.language)}–{time("2026-12-12T03:30:00Z", t.language)} UTC</bdi></p>
         <p class="mt-1 text-muted-foreground">{t("Patient booking stays available during the update.")}</p>
       </div>
     </div>

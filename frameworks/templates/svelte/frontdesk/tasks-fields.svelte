@@ -8,7 +8,7 @@
 
   import CrmDatePicker from "./crm-date-picker.svelte"
   import type { Board, Task, TaskStatus } from "./data"
-  import { useT } from "./i18n"
+  import { translate, useT } from "./i18n"
   import { Choice, icon, LabelledField } from "./kit"
   import { can, useStore } from "./store.svelte"
   import TaskAssignees from "./tasks-assignees.svelte"
@@ -53,7 +53,7 @@
     try {
       const fields = {
         title: title.trim(), description: description.trim(), status, priority, assigneeIds: [...assigneeIds],
-        labels: [...new Set(labels.split(",").map((label) => label.trim()).filter(Boolean))],
+        labels: [...new Set(labels.split(/[,،]/).map((label) => label.trim()).filter(Boolean))],
         dueAt: due ? new Date(`${due}T09:00:00Z`).toISOString() : undefined,
         completedAt: status === "done" ? task?.completedAt ?? now : undefined,
       }
@@ -69,7 +69,8 @@
         onCreated()
       }
     } catch (failure) {
-      error = failure instanceof Error ? failure.message : taskText("The task could not be saved.")
+      const message = failure instanceof Error ? translate(t.language, failure.message) : ""
+      error = message || taskText("The task could not be saved.")
     }
   }
 </script>

@@ -53,12 +53,15 @@
   <KanbanViewport>
     {#each board.columns as column (column.id)}
       <KanbanColumn value={column.id} class="border border-border/65">
+        {@const title = stage(column.title)}
+        {@const cards = taskText(value.cardOrder[column.id].length === 1 ? "{count} card" : "{count} cards", { count: count(value.cardOrder[column.id].length, language()) })}
+        {@const limit = value.columns[column.id]?.wipLimit}
         <KanbanColumnHeader value={column.id}>
           <span aria-hidden="true" data-kanban-status-icon="" class="size-2 shrink-0 rounded-full" style:background-color={column.color}></span>
           <KanbanColumnTitle value={column.id}>
             {#snippet render({ props })}<h2 {...props}>{stage(column.title)}</h2>{/snippet}
           </KanbanColumnTitle>
-          <KanbanColumnCount value={column.id} class="ms-auto rounded-full bg-background px-1.5">
+          <KanbanColumnCount value={column.id} aria-label={limit === undefined ? cards : taskText("{cards}, limit {limit}", { cards, limit: count(limit, language()) })} class="ms-auto rounded-full bg-background px-1.5">
             {#snippet children(state)}
               {@const text = columnCount(state.text)}
               <span class="sr-only">{text}</span><Roll {text} class="[mask-image:none]" />
@@ -66,7 +69,7 @@
           </KanbanColumnCount>
         </KanbanColumnHeader>
         <KanbanColumnBody value={column.id}>
-          <KanbanList value={column.id}>
+          <KanbanList value={column.id} aria-label={taskText("Cards in {stage}", { stage: title })}>
             {#each value.cardOrder[column.id] as id (id)}
               {@const task = byId.get(id)}
               {#if task}<TaskCard {task} {writable} {origin} />{/if}

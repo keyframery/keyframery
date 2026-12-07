@@ -7,10 +7,10 @@
   import { Card, CardContent, CardHeader, CardTitle } from "$lib/components/keyframery/card"
 
   import type { Ticket } from "./data"
-  import { when } from "./format"
+  import { count, when } from "./format"
   import { useLanguage } from "./i18n"
   import { Choice, icon, InlineLink, LabelledField, PageHeader, pageStack, PersonAvatar } from "./kit"
-  import { usePeopleT } from "./people-strings"
+  import { peopleTextOrSelf, usePeopleT } from "./people-strings"
   import { can, useStore } from "./store.svelte"
   import TicketComposer from "./ticket-composer.svelte"
   import MergeTicketDialog from "./ticket-merge-dialog.svelte"
@@ -84,7 +84,7 @@
                     <AttachmentMedia><FileImage {...icon} /></AttachmentMedia>
                     <AttachmentContent>
                       <AttachmentTitle>{file.name}</AttachmentTitle>
-                      <AttachmentDescription>{t("{size} KB", { size: Math.ceil(file.size / 1024) })}</AttachmentDescription>
+                      <AttachmentDescription>{t("{size} KB", { size: count(Math.ceil(file.size / 1024), language()) })}</AttachmentDescription>
                     </AttachmentContent>
                   </Attachment>
                 {/each}
@@ -136,7 +136,7 @@
             {#if ticket.tags.length}
               <div class="flex items-center justify-between gap-2">
                 <dt class="text-muted-foreground">{t("Tags")}</dt>
-                <dd class="flex flex-wrap justify-end gap-1">{#each ticket.tags as tag (tag)}<Badge variant="secondary">{tag}</Badge>{/each}</dd>
+                <dd class="flex flex-wrap justify-end gap-1">{#each ticket.tags as tag (tag)}<Badge variant="secondary">{peopleTextOrSelf(language(), tag)}</Badge>{/each}</dd>
               </div>
             {/if}
           </dl>
