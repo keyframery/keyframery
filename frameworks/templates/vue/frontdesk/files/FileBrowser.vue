@@ -122,7 +122,7 @@ const manage = (id: string, operation: FileOperation) => { selected.value = { id
       <Card class="gap-3 max-lg:row-start-1">
         <template #render="{ props, children }"><aside v-bind="props"><component :is="children" /></aside></template>
         <CardContent>
-          <Progress :value="Math.min(used, quota)" :max="quota" class="[--progress-fill:var(--chart-1)]">
+          <Progress :value="Math.min(used, quota)" :max="quota" :locale="localeForLanguage(language)" class="[--progress-fill:var(--chart-1)]">
             <ProgressLabel>{{ f("Storage") }}</ProgressLabel>
             <ProgressValue><bdi dir="ltr">{{ usagePercent }}</bdi></ProgressValue>
             <ProgressTrack><ProgressIndicator /></ProgressTrack>

@@ -5,6 +5,7 @@ import { computed, mergeProps } from "vue"
 import { Button } from "@/components/keyframery/button"
 
 import { errorCopy, type ErrorCode } from "../errors"
+import { count } from "../format"
 import { useT } from "../i18n"
 import { icon, WorkspaceMark } from "../kit"
 import { linkProps, useRouter } from "../router"
@@ -17,6 +18,7 @@ const t = useT()
 const { state } = useStore()
 const signedIn = computed(() => !!me(state) && !state.session?.locked)
 const copy = computed(() => errorCopy[props.code])
+const displayCode = computed(() => count(Number(props.code), t.language))
 const retryable = computed(() => props.code === "500" || props.code === "503")
 
 const goBack = () => {
@@ -32,7 +34,7 @@ const retry = () => (props.onRetry ?? (() => window.location.reload()))()
     <div v-if="standalone" class="absolute inset-x-0 top-0 flex h-14 items-center gap-2.5 px-5 text-[14px] font-semibold tracking-tight"><WorkspaceMark size="sm" />{{ state.settings.name }}</div>
     <section aria-labelledby="error-title" class="mx-auto flex max-w-[30rem] flex-col items-center text-center">
       <div aria-hidden="true" class="text-[clamp(88px,18vw,148px)] leading-none font-semibold tracking-[-0.06em] text-foreground/[0.09] tabular-nums select-none dark:text-foreground/[0.12]">
-        {{ code }}
+        {{ displayCode }}
       </div>
       <h1 id="error-title" data-page-heading tabindex="-1" class="-mt-3 text-[22px] leading-tight font-semibold tracking-tight outline-none text-balance">
         {{ t(copy.title) }}
@@ -62,7 +64,7 @@ const retry = () => (props.onRetry ?? (() => window.location.reload()))()
           {{ t("Back to the dashboard") }}
         </Button>
       </div>
-      <p class="mt-10 text-[12px] text-muted-foreground tabular-nums">{{ t("Error") }} {{ code }} · <bdi class="break-all">{{ router.basePath }}{{ router.path === "/" ? "" : router.path }}</bdi></p>
+      <p class="mt-10 text-[12px] text-muted-foreground tabular-nums">{{ t("Error") }} {{ displayCode }} · <bdi class="break-all">{{ router.basePath }}{{ router.path === "/" ? "" : router.path }}</bdi></p>
     </section>
   </component>
 </template>

@@ -6,6 +6,7 @@ import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValu
 
 import type { Folder } from "../data"
 import { useFileSize, useFilesText } from "../files-strings"
+import { localeForLanguage } from "../format"
 import { useT } from "../i18n"
 import { FILE_SIZE_LIMIT, useStore } from "../store"
 import FileForm from "./FileForm.vue"
@@ -52,7 +53,7 @@ async function upload() {
   } catch (failure) {
     if (!mounted) return
     const message = failure instanceof Error ? failure.message : ""
-    error.value = message === "There is not enough workspace storage for this upload." ? f(message) : message || f("Could not read the file. Try again.")
+    error.value = message === "There is not enough workspace storage for this upload." ? f(message) : f("Could not read the file. Try again.")
   } finally {
     if (mounted) progress.value = null
   }
@@ -87,7 +88,7 @@ function select(next: readonly File[]) {
         </FileInputItem>
       </FileInputList>
     </FileInput>
-    <Progress v-if="progress !== null" :value="progress" class="[--progress-fill:var(--chart-1)]">
+    <Progress v-if="progress !== null" :value="progress" :locale="localeForLanguage(t.language)" class="[--progress-fill:var(--chart-1)]">
       <ProgressLabel>{{ f("Uploading") }}</ProgressLabel><ProgressValue /><ProgressTrack><ProgressIndicator /></ProgressTrack>
     </Progress>
     <p v-if="tooLarge || error" role="alert" class="text-sm text-destructive">{{ tooLarge ? f("There is not enough workspace storage for this upload.") : error }}</p>

@@ -10,7 +10,7 @@ import { Stepper, StepperPanel } from "@/components/keyframery/stepper"
 import { Textarea } from "@/components/keyframery/textarea"
 
 import { closeDateError } from "../crm-fields"
-import { counted, fill } from "../crm-strings"
+import { counted, dealLineName, fill } from "../crm-strings"
 import { amountMessages, asciiDigits, closeDateAt, parseUsd, today } from "../crm-values"
 import { iso, NOW, type DealLine } from "../data"
 import { count, date, money } from "../format"
@@ -72,6 +72,7 @@ const lines = ref<DealLine[]>([])
 const quote = ref("")
 const planId = ref(state.plans[0]?.id ?? "")
 const quantity = ref<string | null>(null)
+const lineName = (line: { name: string; planId?: string }) => dealLineName(line, state.plans.find((record) => record.id === line.planId)?.name, t)
 const quantityText = computed(() => quantity.value ?? count(1, readerLanguage.value))
 const errors = ref<Errors>({})
 const form = ref<HTMLFormElement>()
@@ -240,11 +241,11 @@ const dealValue = computed(() => priced.value ? money(value.value, readerLanguag
                     <template v-if="lines.length > 0"><ul class="divide-y divide-border border-y border-border" :aria-label='t("Added plans")'>
                         <template v-for="(line) in lines" :key="line.id"><li class="flex items-center gap-2.5 py-2.5">
                             <div class="min-w-0 flex-1">
-                              <p class="text-[13px] font-medium">{{ line.name }}</p>
+                              <p class="text-[13px] font-medium">{{ lineName(line) }}</p>
                               <p class="text-[12px] text-muted-foreground" dir="auto">{{ count(line.quantity, readerLanguage) }} × {{ money(line.price, readerLanguage) }}</p>
                             </div>
                             <bdi class="text-[13px] font-medium tabular-nums">{{ money(line.price * line.quantity, readerLanguage) }}</bdi>
-                            <Button type="button" size="icon" variant="ghost" :aria-label='fill(t("Remove {item}"), { item: line.name })' @click="lines = lines.filter((item) => item.id !== line.id)">
+                            <Button type="button" size="icon" variant="ghost" :aria-label='fill(t("Remove {item}"), { item: lineName(line) })' @click="lines = lines.filter((item) => item.id !== line.id)">
                               <Trash2 v-bind="icon" />
                             </Button>
                           </li></template>
