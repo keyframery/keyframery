@@ -991,6 +991,17 @@ body:has(.lp) [data-theme-toggle] {
   line-height: 1.6;
   color: var(--muted-foreground);
 }
+/* 4.0: the CSS | Motion switch sits beside the method switch, on the right. */
+.kf-install-engine {
+  margin-left: auto;
+}
+.kf-install-engine-note {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
 .kf-install-link {
   color: var(--foreground);
   text-decoration: underline;

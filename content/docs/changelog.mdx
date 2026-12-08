@@ -4,6 +4,24 @@ heading: "Changelog"
 description: "Read what's new in Keyframery, from the Event Calendar and Svelte support to Agent Pointer. Find the release that added a component or changed a motion style."
 ---
 
+## 4.0: Keyframery on Motion
+
+December 2026
+
+Every component and every template now installs two ways: with its motion in plain CSS, as before, or run by [Motion](https://motion.dev). Pick per component, in React, Vue and Svelte. [CSS or Motion](/docs/motion-engine) explains the choice.
+
+- **One switch on every page.** The Installation card has a CSS | Motion switch next to the framework. It remembers your choice, so every page then shows the `-motion` command, such as `npx shadcn@latest add @keyframery/tabs-motion`.
+- **Same component, same feel.** The Motion file installs at the same path as the CSS one, with the same parts and props. Both engines read the same tokens and the same spring, so the five motion styles, presets and reduced motion work the same in each.
+- **All of it.** 99 components, `all-motion` for everything at once, and `backroom-motion`, `frontdesk-motion` and `round-motion` for the templates.
+- **Stacked dialogs step back.** When a dialog opens over another, the one underneath shrinks and dims on the same spring, in both engines.
+- **CSS stays the default.** Nothing changes for an existing install, and the CSS engine still needs no animation package.
+
+**Components**
+
+- **Popups close with their fade.** Menus, the menubar, combobox and the right-click menu fade out before they are removed, instead of vanishing.
+- **Five styles that feel different.** Calm, Springy, Snappy and Playful each move by their own amount, and everyday surfaces such as ⌘K, menus and the sidebar stay quick in every style.
+- **Data Table headers keep their corners.** The open sort button no longer loses the rounded edge on one side, and a right-aligned header now ends where its numbers end.
+
 ## 3.6: Frontdesk, a SaaS and CRM admin
 
 December 2026

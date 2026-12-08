@@ -62,7 +62,25 @@ const tray =
   "flex h-9 items-center rounded-[10px] bg-muted shadow-[inset_0_1px_1px_rgb(0_0_0/0.05),inset_0_0_0_1px_rgb(0_0_0/0.035)] dark:shadow-[inset_0_1px_2px_rgb(0_0_0/0.45),inset_0_0_0_1px_rgb(255_255_255/0.04)]"
 const innerKey = "h-7 rounded-[6px] px-2.5 text-[12px] [--button-radius:6px] [--button-height:1.75rem]"
 
-const command = (code: string) => `npx shadcn@latest add @keyframery/preset-${code}`
+/* The preset is the same for both engines; on Motion the command also sets up the Motion engine, so the
+   <component>-motion installs that follow find it in place. "engine" is the docs' Fumadocs tab group, so the
+   choice made here and on a component page is one choice. */
+type Engine = "css" | "motion"
+const command = (code: string, engine: Engine = "css") =>
+  `npx shadcn@latest add @keyframery/preset-${code}${engine === "motion" ? " @keyframery/motion-engine" : ""}`
+function useEngine() {
+  const [engine, setEngine] = React.useState<Engine>("css")
+  React.useEffect(() => {
+    const saved = sessionStorage.getItem("engine") ?? localStorage.getItem("engine")
+    if (saved === "motion" || saved === "css") setEngine(saved)
+  }, [])
+  const choose = React.useCallback((next: Engine) => {
+    setEngine(next)
+    sessionStorage.setItem("engine", next)
+    localStorage.setItem("engine", next)
+  }, [])
+  return [engine, choose] as const
+}
 
 /* A button that copies, then says so for a moment. */
 function CopyButton({ text, label, done = "Copied", event, icon: Icon = Copy, variant = "default", className }: {
@@ -109,6 +127,7 @@ function readCode(): Preset | null {
 export function CreatePage() {
   const [preset, setPreset] = React.useState<Preset>(START_PRESET)
   const code = encodePreset(preset)
+  const [engine, setEngine] = useEngine()
   /* Set by the visitor's own changes (not a restored link), so only those replay the motion. */
   const touched = React.useRef(false)
   const choose = (next: Preset | ((now: Preset) => Preset)) => {
@@ -201,14 +220,27 @@ export function CreatePage() {
     </div>
   )
 
+  const engineSwitch = (className: string) => (
+    <SegmentedControl aria-label="Motion engine" value={engine} onValueChange={(next) => next && setEngine(next as Engine)} className={cn("shrink-0 [--segmented-control-item-padding:0.5rem]", className)}>
+      <SegmentedControlItem value="css" className="text-[12px]">CSS</SegmentedControlItem>
+      <SegmentedControlItem value="motion" className="text-[12px]">Motion</SegmentedControlItem>
+    </SegmentedControl>
+  )
+
   const actions = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-      <div className={cn(tray, "min-w-0 flex-1 gap-2 ps-3 pe-1 xl:w-[470px] xl:flex-none")}>
-        <code className="min-w-0 flex-1 truncate font-mono text-[12.5px]" data-preset-command>{command(code)}</code>
-        <CopyButton text={() => command(code)} label="Copy" event variant="primary" className={cn(innerKey, "shrink-0")} />
+      <div className={cn(tray, "min-w-0 flex-1 gap-2 ps-3 pe-1 xl:w-[640px] xl:flex-none")}>
+        {/* Too long for the tray, the command loses its start ("npx shadcn…"), never the items that change. */}
+        <code className="min-w-0 flex-1 truncate text-left font-mono text-[12.5px] [direction:rtl]" data-preset-command title={command(code, engine)}>
+          <bdi dir="ltr">{command(code, engine)}</bdi>
+        </code>
+        {engineSwitch("hidden sm:flex")}
+        <CopyButton text={() => command(code, engine)} label="Copy" event variant="primary" className={cn(innerKey, "shrink-0")} />
       </div>
       {/* The same tray as the command: a recessed well holding raised keys, corners concentric (10px out, 4px in, 6px keys). */}
       <div className={cn(tray, "gap-1 p-1")}>
+        {/* On a phone the switch moves down here, so the command keeps the whole first row. */}
+        {engineSwitch("shrink-0 sm:hidden")}
         <CopyButton text={() => presetCss(preset, window.location.origin.includes("localhost") ? window.location.origin : "https://keyframery.com")} label="Copy CSS" className={cn(innerKey, "flex-1 sm:flex-none")} />
         <CopyButton text={() => window.location.href} label="Copy link" icon={Link2} className={cn(innerKey, "flex-1 sm:flex-none")} />
       </div>

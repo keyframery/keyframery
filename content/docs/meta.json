@@ -12,6 +12,7 @@
     "...templates",
     "---Motion---",
     "motion-styles",
+    "motion-engine",
     "moves",
     "theming",
     "presets",

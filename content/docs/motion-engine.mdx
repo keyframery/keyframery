@@ -1,0 +1,70 @@
+---
+title: CSS or Motion
+heading: "Run Keyframery on CSS or on Motion"
+seoTitle: "Keyframery on Motion (motion.dev) or plain CSS"
+description: "Every Keyframery component and template installs two ways: with its motion in plain CSS, or run by Motion (motion.dev). Same parts, same props, same five motion styles and presets."
+faq:
+  - q: "Which one should I pick?"
+    a: "CSS, unless your app already uses Motion. CSS needs no animation package and works in server-rendered pages. Pick Motion when Motion is already in your bundle, or when you want every move driven by one JavaScript engine."
+  - q: "Do the two look different?"
+    a: "No. Both read the same tokens and the same spring, so a Springy tab stretches the same way in each. A few details, such as a checkmark drawing itself, are the same CSS in both installs."
+  - q: "Can I mix them?"
+    a: "Yes, per component. A Motion install also brings the Motion versions of the components it is built from, so it never puts a CSS version back over a Motion one."
+---
+
+Keyframery 4.0 gives every component and every template a second install. The default moves in plain CSS. The `-motion` install is the same component run by [Motion](https://motion.dev).
+
+<Tabs groupId="framework" persist items={["React", "Vue", "Svelte"]}>
+<Tab value="React">
+
+```npm
+npx shadcn@latest add @keyframery/tabs-motion
+```
+
+</Tab>
+<Tab value="Vue">
+
+```npm
+npx shadcn-vue@latest add https://keyframery.com/r/vue/tabs-motion.json
+```
+
+</Tab>
+<Tab value="Svelte">
+
+```npm
+npx shadcn-svelte@latest add https://keyframery.com/r/svelte/tabs-motion.json
+```
+
+</Tab>
+</Tabs>
+
+Every component page has a **CSS | Motion** switch in its Installation card. Your choice is remembered, so every page then shows its `-motion` command.
+
+## What stays the same
+
+- **Parts, props and class names.** The Motion file installs at the same path as the CSS one, so your imports, your markup and every template keep working.
+- **The five motion styles.** `data-motion` on `<html>` (or any element) picks Subtle, Calm, Springy, Snappy or Playful in both engines.
+- **Presets.** A [preset](/docs/presets) sets the speed and bounce for both. Motion reads the same CSS variables the CSS engine does.
+- **Reduced motion.** With `prefers-reduced-motion`, movement stops and fades stay, the same rule as CSS.
+- **Agent view and UI SDK behaviour.** Keyboard, focus and the agent bridge come from UI SDK, untouched by the engine.
+
+## What the Motion install adds
+
+- **`motion`**, the package (version 14).
+- **The Motion engine**: the shared moves (Stretch, Press, Direction and the rest), next to your Keyframery components (in React, `components/keyframery/core/` and `components/keyframery/motion/`). Every `-motion` item depends on it, so it installs once.
+
+## Everything at once
+
+```npm
+npx shadcn@latest add @keyframery/all-motion
+```
+
+For Vue and Svelte, use `https://keyframery.com/r/vue/all-motion.json` or `https://keyframery.com/r/svelte/all-motion.json`.
+
+## Templates
+
+Backroom and Frontdesk have Motion installs in React, Vue and Svelte (`backroom-motion`, `frontdesk-motion`), and Round has one in React (`round-motion`). See each template's page.
+
+## Switching engines
+
+Install the other item over the top. Both write the same files, so the last one you install is the engine you run.

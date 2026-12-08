@@ -56,6 +56,8 @@ The shell around them has a collapsible sidebar (`⌘B`), a command menu (`⌘K`
 npx shadcn@latest add @keyframery/backroom
 ```
 
+On [Motion](/docs/motion-engine) instead of CSS, add `@keyframery/backroom-motion`. It is the same Backroom, with every component it uses installed as its Motion version.
+
 That copies the admin into `components/backroom/` and installs every Keyframery component it uses. Then give it one catch-all route:
 
 ```tsx title="app/admin/[[...path]]/page.tsx"
@@ -76,6 +78,8 @@ In a Vite or Nuxt project set up with [shadcn-vue](/docs/installation/vue):
 ```npm
 npx shadcn-vue@latest add https://keyframery.com/r/vue/backroom.json
 ```
+
+On [Motion](/docs/motion-engine) instead of CSS, add `https://keyframery.com/r/vue/backroom-motion.json`. It is the same Backroom, with every component it uses installed as its Motion version.
 
 That copies the admin into `components/backroom/` and installs every Keyframery component it uses. In Vite, mount it from `App.vue` and serve the same page for `/admin` and everything under it:
 
@@ -124,6 +128,8 @@ In a SvelteKit or Vite project set up with [shadcn-svelte](/docs/installation/sv
 ```npm
 npx shadcn-svelte@latest add https://keyframery.com/r/svelte/backroom.json
 ```
+
+On [Motion](/docs/motion-engine) instead of CSS, add `https://keyframery.com/r/svelte/backroom-motion.json`. It is the same Backroom, with every component it uses installed as its Motion version.
 
 That copies the admin into `lib/components/backroom/` and installs every Keyframery component it uses. In SvelteKit, give it one catch-all route and let it write history through `goto`:
 

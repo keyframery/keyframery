@@ -38,7 +38,12 @@ export type InstallTarget = {
   /** Without its own manual steps (Vue), the Manual view says where the files are. */
   registry?: string
   guide?: { label: string; href: string }
+  /** Keyframery 4.0: the same component on Motion (motion.dev), installed at the same paths. */
+  motion?: { command: string; installs: string[]; registry: string }
 }
+
+const engines = ["CSS", "Motion"] as const
+type Engine = (typeof engines)[number]
 
 const managers = ["npm", "pnpm", "yarn", "bun"] as const
 type Manager = (typeof managers)[number]
@@ -187,7 +192,14 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
   const [framework, setFramework, frameworkRelay] = useGroup("framework", names, names[0])
   const [pm, setPm, pmRelay] = useGroup<Manager>("package-manager", managers, "npm")
   const [method, setMethod] = React.useState<"cli" | "manual">("cli")
-  const target = data.frameworks.find((f) => f.name === framework) ?? data.frameworks[0]
+  /* The engine is a shared, remembered choice like the framework: pick Motion once and every component page
+     shows its -motion install. A page without a Motion item keeps CSS. */
+  const [engine, setEngine, engineRelay] = useGroup<Engine>("engine", engines, "CSS")
+  const base = data.frameworks.find((f) => f.name === framework) ?? data.frameworks[0]
+  const onMotion = engine === "Motion" && Boolean(base.motion)
+  const target: InstallTarget = onMotion && base.motion
+    ? { ...base, command: base.motion.command, installs: base.motion.installs, registry: base.motion.registry }
+    : base
   const [lead, rest] = split(target.command, pm)
   const command = lead ? `${lead} ${rest}` : rest
 
@@ -195,6 +207,7 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
     <div className="kf-install not-prose">
       {frameworkRelay}
       {pmRelay}
+      {engineRelay}
       <div className="kf-install-bar">
         {names.length > 1 ? (
           <SegmentedControl aria-label="Framework" value={framework} onValueChange={(v) => v && setFramework(v as string)}>
@@ -208,6 +221,15 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
         ) : (
           <span />
         )}
+        {base.motion ? (
+          <SegmentedControl aria-label="Motion engine" value={engine} onValueChange={(v) => v && setEngine(v as Engine)} className="kf-install-engine">
+            {engines.map((e) => (
+              <SegmentedControlItem key={e} value={e}>
+                {e}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        ) : null}
         <SegmentedControl aria-label="Install method" value={method} onValueChange={(v) => v && setMethod(v as "cli" | "manual")}>
           <SegmentedControlItem value="cli">CLI</SegmentedControlItem>
           <SegmentedControlItem value="manual">Manual</SegmentedControlItem>
@@ -215,7 +237,7 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
       </div>
 
       {method === "cli" ? (
-        <div className="kf-install-card" key={`cli-${target.name}`}>
+        <div className="kf-install-card" key={`cli-${target.name}-${onMotion ? "motion" : "css"}`}>
           <div className="kf-install-head">
             <SegmentedControl aria-label="Package manager" value={pm} onValueChange={(v) => v && setPm(v as Manager)} className="kf-install-pm">
               {managers.map((m) => (
@@ -272,7 +294,7 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
           </dl>
         </div>
       ) : target.registry ? (
-        <div className="kf-install-card kf-install-manual-note" key={`manual-${target.name}`}>
+        <div className="kf-install-card kf-install-manual-note" key={`manual-${target.name}-${onMotion ? "motion" : "css"}`}>
           <p>
             Every file the CLI adds is listed, with its full source, in the registry item{" "}
             <a href={target.registry} className="kf-install-link">
@@ -294,6 +316,12 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
       {/* Mounted only when open, like a closed tab panel: the steps carry every source file, and rendering them
           hidden would put all of it in the page's HTML a second time (see scripts/check-page-weight.mjs). */}
       {method === "manual" && !target.registry ? <div className="kf-install-manual">{children}</div> : null}
+      {onMotion && method === "cli" ? (
+        <p className="kf-install-engine-note">
+          The same component, run by Motion (motion.dev). It installs at the same paths as the CSS one, so switching is a
+          reinstall. <Link href="/docs/motion-engine" className="kf-install-link">CSS or Motion</Link>
+        </p>
+      ) : null}
     </div>
   )
 }

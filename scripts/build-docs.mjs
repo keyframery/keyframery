@@ -194,6 +194,12 @@ function installData(slug, { onSdk, core, deps, installSlugs, examplesUse }) {
     installs: [...(onSdk ? ["UI SDK"] : []), "Motion tokens"],
     buildsOn: deps.local.map(dep),
     forExamples: examplesUse.map(dep),
+    // Keyframery 4.0: the same component on Motion (motion.dev). Same files at the same paths, plus the engine.
+    motion: {
+      command: `npx shadcn@latest add ${installSlugs.map((name) => `@keyframery/${name}-motion`).join(" ")}`,
+      installs: [...(onSdk ? ["UI SDK"] : []), "Motion tokens", "Motion engine"],
+      registry: `https://keyframery.com/r/${slug}-motion.json`,
+    },
   }
   const frameworks = [react]
   if (hasVue(slug)) {
@@ -209,6 +215,11 @@ function installData(slug, { onSdk, core, deps, installSlugs, examplesUse }) {
       forExamples: examplesUse.map(dep),
       registry: `https://keyframery.com/r/vue/${slug}.json`,
       guide: { label: "Install for Vue", href: "/docs/installation/vue" },
+      motion: {
+        command: `npx shadcn-vue@latest add ${installSlugs.map((name) => `https://keyframery.com/r/vue/${name}-motion.json`).join(" ")}`,
+        installs: [...(onSdk ? ["UI SDK for Vue"] : []), "Motion tokens", "Motion engine"],
+        registry: `https://keyframery.com/r/vue/${slug}-motion.json`,
+      },
     })
   }
   if (hasSvelte(slug)) {
@@ -231,6 +242,11 @@ function installData(slug, { onSdk, core, deps, installSlugs, examplesUse }) {
       forExamples: examplesUse.map(dep),
       registry: url(slug),
       guide: { label: "Install for Svelte", href: "/docs/installation/svelte" },
+      motion: {
+        command: `npx shadcn-svelte@latest add ${installSlugs.map((name) => url(`${name}-motion`)).join(" ")}`,
+        installs: ["UI SDK for Svelte", "Motion tokens", "Motion engine"],
+        registry: url(`${slug}-motion`),
+      },
     })
   }
   return { frameworks }
@@ -356,7 +372,7 @@ for (const slug of slugs) {
       : null,
     {
       q: `Do I need Motion or Framer Motion for the animated ${name}?`,
-      a: `No. Every move is plain CSS, so there is nothing to install besides the component${onSdk ? " and UI SDK" : ""}.`,
+      a: `No. The default install moves in plain CSS, so there is nothing to install besides the component${onSdk ? " and UI SDK" : ""}. If your app already uses Motion (motion.dev), install @keyframery/${slug}-motion instead: the same component, the same five motion styles, run by Motion.`,
     },
     sdk
       ? {
