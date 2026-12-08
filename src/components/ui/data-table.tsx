@@ -459,7 +459,7 @@ function ContentTable({
                 render={<TableHead />}
                 className={cn(dataTableCellMotion, edge, columnClass(column, state.selectable))}
               >
-                <div data-data-table-cell="" className={cn("flex items-center", column.align === "end" && "justify-end", column.align === "center" && "justify-center")}>
+                <div data-data-table-cell="" className={cn("-mx-1.5 flex items-center px-1.5", column.align === "end" && "justify-end", column.align === "center" && "justify-center")}>
                   <DataTableColumnHeader id={column.id} label={column.header} sort={sort} sortable={sortable} hideable={hideable} align={column.align} labels={columnLabels} />
                 </div>
               </DataTableHeadPrimitive>

@@ -61,7 +61,7 @@
           aria-hidden={leaving ? "true" : undefined} class={cn(dataTableCellMotion, edge, columnClass(column, state.selectable))}>
           {#snippet render({ props })}
             <TableHead {...(props as ComponentProps<typeof TableHead>)}>
-              <div data-data-table-cell="" class={cn("flex items-center", column.align === "end" && "justify-end", column.align === "center" && "justify-center")}>
+              <div data-data-table-cell="" class={cn("-mx-1.5 flex items-center px-1.5", column.align === "end" && "justify-end", column.align === "center" && "justify-center")}>
                 <DataTableColumnHeader id={column.id} label={column.header} sort={sortOf(column)}
                   sortable={column.sortable ?? true} hideable={column.hideable ?? true} align={column.align} labels={columnLabels} />
               </div>

@@ -87,7 +87,7 @@ const tableRef = (el: unknown) => {
         >
           <template #render="{ props: head }">
             <TableHead v-bind="head">
-              <div data-data-table-cell="" :class="cn('flex items-center', column.align === 'end' && 'justify-end', column.align === 'center' && 'justify-center')">
+              <div data-data-table-cell="" :class="cn('-mx-1.5 flex items-center px-1.5', column.align === 'end' && 'justify-end', column.align === 'center' && 'justify-center')">
                 <DataTableColumnHeader
                   :id="column.id"
                   :label="column.header"
