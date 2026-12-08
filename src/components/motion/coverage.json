@@ -62,7 +62,8 @@
       {
         "part": "AlertDialogContentPart",
         "moves": [
-          "appear"
+          "appear",
+          "cascade"
         ]
       }
     ],
@@ -158,6 +159,10 @@
     "converted": [],
     "kept": [
       {
+        "part": "BreadcrumbItemPart",
+        "why": "not understood: duration-[calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),12)-1)*calc(36ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-settled/breadcrumb:[transition-delay:0ms]"
+      },
+      {
         "part": "BreadcrumbLinkPart",
         "why": "not understood: no Motion move for its transitions"
       },
@@ -168,6 +173,10 @@
       {
         "part": "path",
         "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "BreadcrumbSeparatorPart",
+        "why": "not understood: duration-[calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),12)-1)*calc(36ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-settled/breadcrumb:[transition-delay:0ms]"
       }
     ]
   },
@@ -264,6 +273,10 @@
   "card": {
     "converted": [],
     "kept": [
+      {
+        "part": "parts.Root",
+        "why": "not understood: animate-[kf-card-in_calc(520ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] [&>*]:animate-[kf-card-part_calc(560ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      },
       {
         "part": "parts.Header",
         "why": "not understood: [&>*]:animate-[kf-card-part_calc(560ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
@@ -414,6 +427,18 @@
     ],
     "kept": [
       {
+        "part": "ComboboxItemPart",
+        "why": "not understood: duration-[calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-ending-style/kf-content:[transition-delay:0ms] group-data-starting-style/kf-content:transition-none"
+      },
+      {
+        "part": "ComboboxCreatePart",
+        "why": "not understood: duration-[calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-ending-style/kf-content:[transition-delay:0ms] group-data-starting-style/kf-content:transition-none"
+      },
+      {
+        "part": "ComboboxSelectAllPart",
+        "why": "not understood: duration-[calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-ending-style/kf-content:[transition-delay:0ms] group-data-starting-style/kf-content:transition-none"
+      },
+      {
         "part": "ComboboxClearPart",
         "why": "not understood: starting:scale-[calc(1-0.5*var(--kf-flourish,1))] changes what Motion animates"
       },
@@ -425,10 +450,26 @@
   },
   "command": {
     "converted": [],
-    "kept": []
+    "kept": [
+      {
+        "part": "CommandItemPart",
+        "why": "not understood: duration-[calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))]"
+      },
+      {
+        "part": "CommandGroupLabelPart",
+        "why": "not understood: duration-[calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))]"
+      }
+    ]
   },
   "context-menu": {
-    "converted": [],
+    "converted": [
+      {
+        "part": "MenuContentPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
     "kept": []
   },
   "data-table": {
@@ -521,7 +562,8 @@
       {
         "part": "DialogContentPart",
         "moves": [
-          "appear"
+          "appear",
+          "cascade"
         ]
       }
     ],
@@ -682,8 +724,20 @@
     "converted": [],
     "kept": [
       {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
         "part": "svg",
         "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
       },
       {
         "part": "path",
@@ -758,6 +812,10 @@
     "converted": [],
     "kept": [
       {
+        "part": "InputGroupRoot",
+        "why": "not understood: data-focus-visible:[transition:outline-offset_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-width_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-color_calc(700ms*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
         "part": "span",
         "why": "rendered conditionally or in a callback (a hook can't run there)"
       }
@@ -782,7 +840,12 @@
   },
   "kbd": {
     "converted": [],
-    "kept": []
+    "kept": [
+      {
+        "part": "KbdRoot",
+        "why": "not understood: data-pressed:duration-[calc(90ms*var(--kf-speed,1))] data-pressed:ease-house"
+      }
+    ]
   },
   "label": {
     "converted": [],
@@ -834,6 +897,20 @@
         "moves": [
           "press"
         ]
+      },
+      {
+        "part": "MenuContentPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
+      },
+      {
+        "part": "MenuSubContentPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
       }
     ],
     "kept": []
@@ -844,6 +921,20 @@
         "part": "MenuTriggerPart",
         "moves": [
           "press"
+        ]
+      },
+      {
+        "part": "MenuContentPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
+      },
+      {
+        "part": "MenuSubContentPart",
+        "moves": [
+          "appear",
+          "cascade"
         ]
       }
     ],
@@ -857,12 +948,16 @@
         "why": "not understood: delay-[calc(60ms*var(--kf-speed,1)*var(--kf-flourish,1))] group-data-starting-style/message:transition-none"
       },
       {
+        "part": "MessageHeaderPart",
+        "why": "not understood: group-data-starting-style/message:transition-none"
+      },
+      {
         "part": "MessageContentPart",
-        "why": "not understood: delay-[calc(50ms*var(--kf-speed,1)*var(--kf-flourish,1))]"
+        "why": "not understood: delay-[calc(50ms*var(--kf-speed,1)*var(--kf-flourish,1))] group-data-starting-style/message:transition-none"
       },
       {
         "part": "MessageFooterPart",
-        "why": "not understood: delay-[calc(320ms*var(--kf-speed,1)*var(--kf-flourish,1))]"
+        "why": "not understood: delay-[calc(320ms*var(--kf-speed,1)*var(--kf-flourish,1))] group-data-starting-style/message:transition-none"
       }
     ]
   },
@@ -899,6 +994,10 @@
   "native-select": {
     "converted": [],
     "kept": [
+      {
+        "part": "NativeSelectControlPart",
+        "why": "not understood: focus-visible:[transition:outline-offset_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-width_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-color_calc((150ms+550ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
       {
         "part": "span",
         "why": "rendered conditionally or in a callback (a hook can't run there)"
@@ -1107,8 +1206,20 @@
         "why": "not understood: no Motion move for its transitions"
       },
       {
+        "part": "span",
+        "why": "not understood: [transition-timing-function:var(--ease-house),var(--ease-pop),var(--ease-spring),var(--ease-house)] [transition-duration:calc((140ms+var(--kf-glyph)*80ms)*var(--kf-speed,1)),calc((160ms+var(--kf-glyph)*260ms)*var(--kf-speed,1)),calc((160ms+var(--kf-glyph)*260ms)*var(--kf-speed,1)),calc((140ms+var(--kf-glyph)*100ms)*var(--kf-speed,1))] [transition-delay:calc(var(--kf-glyph)*60ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "span",
+        "why": "not understood: [transition-timing-function:var(--ease-house),var(--ease-pop),var(--ease-spring),var(--ease-house)] [transition-duration:calc((140ms+var(--kf-glyph)*80ms)*var(--kf-speed,1)),calc((160ms+var(--kf-glyph)*260ms)*var(--kf-speed,1)),calc((160ms+var(--kf-glyph)*260ms)*var(--kf-speed,1)),calc((140ms+var(--kf-glyph)*100ms)*var(--kf-speed,1))] [transition-delay:calc(var(--kf-glyph)*60ms*var(--kf-speed,1))]"
+      },
+      {
         "part": "svg",
         "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "span",
+        "why": "not understood: [transition-timing-function:var(--ease-house),var(--ease-pop),var(--ease-spring),var(--ease-house)] [transition-duration:calc((140ms+var(--kf-glyph)*80ms)*var(--kf-speed,1)),calc((160ms+var(--kf-glyph)*260ms)*var(--kf-speed,1)),calc((160ms+var(--kf-glyph)*260ms)*var(--kf-speed,1)),calc((140ms+var(--kf-glyph)*100ms)*var(--kf-speed,1))] [transition-delay:calc(var(--kf-glyph)*60ms*var(--kf-speed,1))]"
       },
       {
         "part": "parts.Count",
@@ -1490,7 +1601,20 @@
   },
   "toolbar": {
     "converted": [],
-    "kept": []
+    "kept": [
+      {
+        "part": "ToolbarButtonPart",
+        "why": "not understood: not-data-disabled:active:[transition-duration:calc(100ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "ToolbarLinkPart",
+        "why": "not understood: not-data-disabled:active:[transition-duration:calc(100ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "TogglePart",
+        "why": "not understood: not-data-disabled:active:[transition-duration:calc(100ms*var(--kf-speed,1))]"
+      }
+    ]
   },
   "tooltip": {
     "converted": [

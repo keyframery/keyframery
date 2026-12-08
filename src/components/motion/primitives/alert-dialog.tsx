@@ -76,11 +76,11 @@ function AlertDialogContent<Payload = unknown>({
         className={withClass(
           cn(
             "group/alert-dialog",
-            cascade,
+            cn(),
           ),
           className,
         )}
-        {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.nested(el, { scale: 0.95, opacity: 0.7 }), (el) => kf.presence(el, kf.appearing({ ms: 420, ease: "spring", from: { y: [8, 16], scale: [0.95, -0.05], opacity: 0, blur: [0, 8] }, out: { y: [8, 0], scale: [0.96, 0], opacity: 0, blur: [0, 4], ms: 180, ease: "house" } })))}
+        {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.nested(el, { scale: 0.95, opacity: 0.7 }), (el) => kf.presence(el, kf.appearing({ ms: 420, ease: "spring", from: { y: [8, 16], scale: [0.95, -0.05], opacity: 0, blur: [0, 8] }, out: { y: [8, 0], scale: [0.96, 0], opacity: 0, blur: [0, 4], ms: 180, ease: "house" } }, { cascade: true })))}
       />
     </>
   )

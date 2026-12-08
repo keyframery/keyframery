@@ -250,7 +250,16 @@ export function buildSvelteItems() {
       files: [],
     })
   }
-  const items = [motion, ...components, backroom, frontdesk, all, ...motionItems]
+  /* The same admins on Motion: the same files, with every component installed as its Motion version. */
+  const onMotion = (item) => ({
+    ...item,
+    name: `${item.name}-motion`,
+    title: `${item.title} (Motion)`,
+    description: `${item.description} Animated with Motion (motion.dev).`,
+    registryDependencies: [...item.registryDependencies.map((d) => toMotion.get(d) ?? d), itemsUrl("motion-engine")],
+  })
+  const templatesOnMotion = motionSlugs.length ? [onMotion(backroom), onMotion(frontdesk)] : []
+  const items = [motion, ...components, backroom, frontdesk, all, ...motionItems, ...templatesOnMotion]
   const index = {
     $schema: "https://shadcn-svelte.com/schema/registry.json",
     name: "keyframery",

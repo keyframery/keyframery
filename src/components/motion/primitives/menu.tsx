@@ -78,10 +78,10 @@ function MenuTrigger({ ref, className, ...props }: React.ComponentProps<typeof M
 }
 
 function MenuContent<Payload = unknown>({
-  className,
+  ref, className,
   ...props
 }: React.ComponentProps<typeof MenuContentPart<Payload>>) {
-  return <MenuContentPart<Payload> className={withClass(sheet, className)} {...props} />
+  return <MenuContentPart<Payload> className={withClass(cn("group/kf-menu origin-(--transform-origin)", "relative isolate [anchor-scope:--kf-hl]", "before:pointer-events-none before:absolute before:-z-10 before:hidden before:bg-[color-mix(in_oklch,currentColor_9%,transparent)]", "before:[position-anchor:--kf-hl] before:top-[anchor(top)] before:right-[anchor(right)] before:bottom-[anchor(bottom)] before:left-[anchor(left)]", "before:[transition:top_calc(260ms*var(--kf-speed,1))_var(--ease-spring),right_calc(260ms*var(--kf-speed,1))_var(--ease-spring),bottom_calc(260ms*var(--kf-speed,1))_var(--ease-spring),left_calc(260ms*var(--kf-speed,1))_var(--ease-spring),opacity_calc(150ms*var(--kf-speed,1))_var(--ease-house)]", "has-[[data-highlighted],[data-slot=menu-trigger][data-open]]:before:block starting:before:opacity-0", "motion-reduce:before:[transition:none]!"), className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 380, ease: "spring", from: { side: 8, scale: [0.95, -0.09], opacity: 0, blur: [0, 6] }, out: { scale: [0.96, 0], opacity: 0, blur: [0, 2], ms: 150, ease: "house" } }, { cascade: { stepMs: 32, skip: "[data-slot=\"menu-content\"]" } })))} />
 }
 
 /* For a menu opened by a `MenuContextTrigger` (a right-click, a long press or Shift+F10). It has no
@@ -98,10 +98,10 @@ const contextMenuMotion = cn(
 )
 
 function MenuSubContent<Payload = unknown>({
-  className,
+  ref, className,
   ...props
 }: React.ComponentProps<typeof MenuSubContentPart<Payload>>) {
-  return <MenuSubContentPart<Payload> className={withClass(sheet, className)} {...props} />
+  return <MenuSubContentPart<Payload> className={withClass(cn("group/kf-menu origin-(--transform-origin)", "relative isolate [anchor-scope:--kf-hl]", "before:pointer-events-none before:absolute before:-z-10 before:hidden before:bg-[color-mix(in_oklch,currentColor_9%,transparent)]", "before:[position-anchor:--kf-hl] before:top-[anchor(top)] before:right-[anchor(right)] before:bottom-[anchor(bottom)] before:left-[anchor(left)]", "before:[transition:top_calc(260ms*var(--kf-speed,1))_var(--ease-spring),right_calc(260ms*var(--kf-speed,1))_var(--ease-spring),bottom_calc(260ms*var(--kf-speed,1))_var(--ease-spring),left_calc(260ms*var(--kf-speed,1))_var(--ease-spring),opacity_calc(150ms*var(--kf-speed,1))_var(--ease-house)]", "has-[[data-highlighted],[data-slot=menu-trigger][data-open]]:before:block starting:before:opacity-0", "motion-reduce:before:[transition:none]!"), className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 380, ease: "spring", from: { side: 8, scale: [0.95, -0.09], opacity: 0, blur: [0, 6] }, out: { scale: [0.96, 0], opacity: 0, blur: [0, 2], ms: 150, ease: "house" } }, { cascade: { stepMs: 32, skip: "[data-slot=\"menu-content\"]" } })))} />
 }
 
 function MenuItem({ className, ...props }: React.ComponentProps<typeof MenuItemPart>) {

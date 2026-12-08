@@ -188,8 +188,13 @@ export function directionOut(element: HTMLElement, options: { attribute?: string
 }
 
 /** Runs `onEnter` when the element shows and `onLeave` the moment UI SDK marks it as leaving
-    (data-ending-style), in the same task, so UI SDK waits for the animation to finish. Reopened
-    while still leaving, it runs `onEnter` again from wherever the exit had got to. */
+    (data-ending-style). Reopened while still leaving, it runs `onEnter` again from wherever the exit
+    had got to.
+
+    The leave has to start in the very call that sets data-ending-style: UI SDK asks
+    `getAnimations()` right after it, and removes the element at once if nothing is running. A
+    MutationObserver only answers after that, so the element's own setAttribute is wrapped to start
+    the exit synchronously; the observer stays for every other change. */
 export function presence(element: HTMLElement, moves: { onEnter?: (el: HTMLElement) => Cleanup | void; onLeave?: (el: HTMLElement) => unknown }): Cleanup {
   let stopEnter: Cleanup | void | undefined
   let entered = false
@@ -200,8 +205,7 @@ export function presence(element: HTMLElement, moves: { onEnter?: (el: HTMLEleme
     leaving = false
     stopEnter = moves.onEnter?.(element)
   }
-  if (!element.hasAttribute("hidden")) enter()
-  const observer = new MutationObserver(() => {
+  const sync = () => {
     const ending = element.hasAttribute("data-ending-style")
     const hidden = element.hasAttribute("hidden")
     if (ending && !leaving) {
@@ -212,10 +216,20 @@ export function presence(element: HTMLElement, moves: { onEnter?: (el: HTMLEleme
       stopEnter = undefined
       entered = leaving = false
     } else if (!ending && (leaving || !entered)) enter()
-  })
+  }
+  if (!element.hasAttribute("hidden")) enter()
+  const own = Object.prototype.hasOwnProperty.call(element, "setAttribute")
+  const native = element.setAttribute
+  element.setAttribute = function setAttribute(name: string, value: string) {
+    native.call(this, name, value)
+    if (name === "data-ending-style") sync()
+  }
+  const observer = new MutationObserver(sync)
   observer.observe(element, { attributes: true, attributeFilter: ["data-ending-style", "hidden"] })
   return () => {
     observer.disconnect()
+    if (own) element.setAttribute = native
+    else delete (element as { setAttribute?: unknown }).setAttribute
     stopEnter?.()
   }
 }

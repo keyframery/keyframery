@@ -310,6 +310,17 @@ for (const slug of templateSlugs) {
     registryDependencies: [...reg],
     files,
   })
+  /* The same template on Motion: the same files, with every component it uses installed as its Motion
+     version (they share paths, so the template's imports don't change). */
+  items.push({
+    name: `${slug}-motion`,
+    type: "registry:block",
+    title: `${entry?.registryTitle ?? `${title(slug)} landing page`} (Motion)`,
+    description: `${entry?.description ?? `${title(slug)}: a landing page template.`} Animated with Motion (motion.dev).`,
+    dependencies: [...deps].sort(),
+    registryDependencies: ["@keyframery/motion-engine", ...[...reg].map((d) => (slugs.includes(d.replace("@keyframery/", "")) ? `${d}-motion` : d))],
+    files,
+  })
 }
 
 /* "all" installs every component in one go. */

@@ -185,10 +185,19 @@ function templateItem(slug, title, description) {
     files,
   }
   fs.writeFileSync(path.join(outDir, `${slug}.json`), JSON.stringify(item, null, 2) + "\n")
-  return item
+  /* The same admin on Motion: the same files, with every component installed as its Motion version. */
+  const motionItem = {
+    ...item,
+    name: `${slug}-motion`,
+    title: `${title} (Motion)`,
+    description: `${description} Animated with Motion (motion.dev).`,
+    registryDependencies: [`${BASE}/motion.json`, `${BASE}/motion-engine.json`, ...components.map((component) => `${BASE}/${component}-motion.json`)],
+  }
+  fs.writeFileSync(path.join(outDir, `${slug}-motion.json`), JSON.stringify(motionItem, null, 2) + "\n")
+  return [item, motionItem]
 }
-const backroom = templateItem("backroom", "Backroom store admin", "A complete store admin for Tideline Prints, built with Keyframery and UI SDK for Vue.")
-const frontdesk = templateItem("frontdesk", "Frontdesk SaaS and CRM admin", "A SaaS and CRM workspace for Larkspur, built with Keyframery and UI SDK for Vue.")
+const [backroom, backroomMotion] = templateItem("backroom", "Backroom store admin", "A complete store admin for Tideline Prints, built with Keyframery and UI SDK for Vue.")
+const [frontdesk, frontdeskMotion] = templateItem("frontdesk", "Frontdesk SaaS and CRM admin", "A SaaS and CRM workspace for Larkspur, built with Keyframery and UI SDK for Vue.")
 
 /* The index shadcn-vue's directory and `shadcn-vue search` read. */
 fs.writeFileSync(
@@ -203,7 +212,9 @@ fs.writeFileSync(
         ...(motionSlugs.length ? [motionEngine] : []),
         ...slugs.flatMap((s) => [s, ...(motionSlugs.includes(s) ? [`${s}-motion`] : [])]).map((s) => JSON.parse(read(path.join(outDir, `${s}.json`)))),
         backroom,
+        backroomMotion,
         frontdesk,
+        frontdeskMotion,
         all,
         ...(motionSlugs.length ? [allMotion] : []),
       ].map(({ $schema, content, files, css, ...rest }) => ({

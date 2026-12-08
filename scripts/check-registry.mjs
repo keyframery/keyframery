@@ -18,9 +18,9 @@ function installedAt(file) {
   return file.path.replace(/^registry\//, "")
 }
 for (const item of registry.items) for (const file of item.files ?? []) {
-  if (["backroom", "frontdesk"].includes(item.name) && file.target && /^app\/api\/ask\/(templates\/)?[a-z-]+\.ts$/.test(file.target)) {
+  if (["backroom", "frontdesk"].includes(item.name.replace(/-motion$/, "")) && file.target && /^app\/api\/ask\/(templates\/)?[a-z-]+\.ts$/.test(file.target)) {
     assert.equal(file.type, "registry:page")
-    assert.equal(file.path, `registry/templates/${item.name}/${file.target}`)
+    assert.equal(file.path, `registry/templates/${item.name.replace(/-motion$/, "")}/${file.target}`)
     continue
   }
   installedAt(file)

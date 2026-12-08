@@ -195,7 +195,7 @@ function classify(tokens, all = tokens) {
       else if ((m = utility.match(/^(-?)translate-([xy])-(.*)$/)) && lengthOf(m[3])) {
         const [b, f] = lengthOf(m[3])
         target[m[2]] = m[1] ? [-b, -f] : [b, f]
-      } else if (utility === "translate-none") (target.x = [0, 0]), (target.y = [0, 0])
+      } else if (utility === "translate-none" || utility === "[translate:0_0]") (target.x = [0, 0]), (target.y = [0, 0])
       else if (utility === "[translate:var(--kf-from,0_0)]") target.side = 8
       else if ((m = utility.match(/^blur-(.*)$/)) && blurOf(m[1])) target.blur = blurOf(m[1])
       else if ((m = utility.match(/^backdrop-blur-(.*)$/)) && blurOf(m[1])) target.backdropBlur = blurOf(m[1])
@@ -309,7 +309,12 @@ function stringConsts(sf) {
     for (const d of st.declarationList.declarations) {
       if (!ts.isIdentifier(d.name) || !d.initializer) continue
       const lits = literalParts(d.initializer)
-      if (lits) out.set(d.name.text, { decl: d, statement: st, lits })
+      if (lits) out.set(d.name.text, { decl: d, statement: st, lits, sep: "" })
+      /* cn("…", "…"): class lists kept as one const shared by several parts (a menu's sheet). */
+      else if (ts.isCallExpression(d.initializer) && d.initializer.expression.getText() === "cn") {
+        const args = d.initializer.arguments.map(literalParts)
+        if (args.length && args.every(Boolean)) out.set(d.name.text, { decl: d, statement: st, lits: args.flat(), sep: " ", args })
+      }
     }
   }
   return out
@@ -408,7 +413,7 @@ function motionize(slug) {
       ts.forEachChild(n, collect)
     }
     collect(classAttr.initializer)
-    const fromRefs = refs.flatMap((r) => consts.get(r.text).lits.map((l) => l.text))
+    const fromRefs = refs.flatMap((r) => consts.get(r.text).lits.map((l) => l.text).join(consts.get(r.text).sep).split(/\s+/))
     const tokens = [...lits.map((l) => l.text), ...fromRefs].flatMap((s) => s.split(/\s+/)).filter(Boolean)
     const isConverted = (t) => isMotionToken(t) && !isDetail(t)
     const motion = tokens.filter(isConverted)
@@ -470,9 +475,18 @@ function motionize(slug) {
     }
     for (const r of refs) {
       inlinedConsts.add(r.text)
-      const left = `${strip(consts.get(r.text).lits.map((l) => l.text).join(""))} ${pending}`.trim()
-      pending = ""
-      edits.push({ start: r.getStart(), end: r.getEnd(), text: JSON.stringify(left) })
+      const borrowed = consts.get(r.text)
+      if (borrowed.args) {
+        /* Inlined as cn(…) again, one argument per line kept, so the class list stays readable. */
+        const kept = borrowed.args.map((parts) => strip(parts.map((l) => l.text).join(""))).filter(Boolean)
+        if (pending) kept.push(pending)
+        pending = ""
+        edits.push({ start: r.getStart(), end: r.getEnd(), text: `cn(${kept.map((k) => JSON.stringify(k)).join(", ")})` })
+      } else {
+        const left = `${strip(borrowed.lits.map((l) => l.text).join(""))} ${pending}`.trim()
+        pending = ""
+        edits.push({ start: r.getStart(), end: r.getEnd(), text: JSON.stringify(left) })
+      }
     }
     /* The ref: keep the user's, run the moves. */
     const own = attrs.find((a) => ts.isJsxAttribute(a) && a.name.getText() === "ref")

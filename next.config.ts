@@ -56,11 +56,22 @@ const redirects = [...moved].map(([source, destination]) => ({ source, destinati
 const onNetlify = process.env.NETLIFY === "true" || Boolean(process.env.CONTEXT)
 const netlifyEnv: Record<string, string> = onNetlify && process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}
 
+/* KF_ENGINE=motion runs the site on the Motion engine (local preview only, as the lab does): each
+   component with a Motion primitive loads it in place of the CSS one, the swap the <slug>-motion
+   installs make in a project, so templates and demos can be checked on Motion. */
+function motionAliases(): Record<string, string> {
+  if (process.env.KF_ENGINE !== "motion") return {}
+  const dir = path.join(process.cwd(), "src/components/motion/primitives")
+  return Object.fromEntries(
+    fs.readdirSync(dir).filter((f) => f.endsWith(".tsx")).map((f) => [`@/components/primitives/${f.slice(0, -4)}`, `./src/components/motion/primitives/${f}`]),
+  )
+}
+
 const config: NextConfig = {
   reactStrictMode: true,
   env: netlifyEnv,
   typescript: { tsconfigPath: "tsconfig.next.json" },
-  turbopack: { root: path.resolve(process.cwd()) },
+  turbopack: { root: path.resolve(process.cwd()), resolveAlias: motionAliases() },
   async redirects() {
     return [
       // Vercel's own addresses serve the same site; send them to the one address search engines should index.
