@@ -1,0 +1,1623 @@
+{
+  "accordion": {
+    "converted": [
+      {
+        "part": "AccordionPanelPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "agent-pointer": {
+    "converted": [],
+    "kept": []
+  },
+  "alert": {
+    "converted": [
+      {
+        "part": "AlertRoot",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "AlertTitlePart",
+        "why": "not understood: [animation-delay:calc(110ms*var(--kf-speed,1)*var(--kf-flourish,1))] animate-[kf-alert-rise_calc(480ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      },
+      {
+        "part": "AlertDescriptionPart",
+        "why": "not understood: [animation-delay:calc(170ms*var(--kf-speed,1)*var(--kf-flourish,1))] animate-[kf-alert-rise_calc(480ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      },
+      {
+        "part": "AlertClosePart",
+        "why": "not understood: [animation-delay:calc(200ms*var(--kf-speed,1)*var(--kf-flourish,1))] animate-[kf-alert-rise_calc(480ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      }
+    ]
+  },
+  "alert-dialog": {
+    "converted": [
+      {
+        "part": "AlertDialogTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "AlertDialogClosePart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "AlertDialogBackdropPart",
+        "moves": [
+          "appear"
+        ]
+      },
+      {
+        "part": "AlertDialogContentPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "approval": {
+    "converted": [
+      {
+        "part": "div",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "aspect-ratio": {
+    "converted": [
+      {
+        "part": "AspectRatioRoot",
+        "moves": []
+      },
+      {
+        "part": "AvatarImage",
+        "moves": []
+      }
+    ],
+    "kept": []
+  },
+  "attachment": {
+    "converted": [
+      {
+        "part": "AttachmentProgressPart",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "AttachmentRoot",
+        "why": "not understood: data-ending-style:[margin-inline-end:calc((var(--attachment-width,0px)+var(--attachment-gap,0px))*-1*var(--attachment-collapse-x,1))] data-ending-style:[margin-block-end:calc((var(--attachment-height,0px)+var(--attachment-gap,0px))*-1*var(--attachment-collapse-y,0))]"
+      }
+    ]
+  },
+  "autocomplete": {
+    "converted": [
+      {
+        "part": "AutocompleteContentPart",
+        "moves": [
+          "appear"
+        ]
+      },
+      {
+        "part": "AutocompleteTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "AutocompleteClearPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "AutocompleteItemPart",
+        "why": "not understood: duration-[calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-ending-style/kf-content:[transition-delay:0ms] group-data-starting-style/kf-content:transition-none"
+      }
+    ]
+  },
+  "avatar": {
+    "converted": [
+      {
+        "part": "AvatarRoot",
+        "moves": []
+      },
+      {
+        "part": "AvatarImagePart",
+        "moves": []
+      },
+      {
+        "part": "span",
+        "moves": []
+      }
+    ],
+    "kept": []
+  },
+  "badge": {
+    "converted": [],
+    "kept": []
+  },
+  "breadcrumb": {
+    "converted": [
+      {
+        "part": "BreadcrumbLinkPart",
+        "moves": []
+      },
+      {
+        "part": "BreadcrumbPagePart",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "bubble": {
+    "converted": [
+      {
+        "part": "BubbleRoot",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "BubbleGroupRoot",
+        "why": "not understood: *:data-[slot=bubble]:[transition-delay:calc((min(sibling-index(),6)-1)*90ms*var(--kf-speed,1)*var(--kf-flourish,1))]"
+      },
+      {
+        "part": "BubbleContentPart",
+        "why": "not understood: [button&,a&]:transition-[scale] [button&,a&]:duration-[calc(200ms*var(--kf-speed,1))] [button&,a&]:ease-pop"
+      },
+      {
+        "part": "BubbleReactionsPart",
+        "why": "not understood: delay-[calc(260ms*var(--kf-speed,1)*var(--kf-flourish,1))]"
+      }
+    ]
+  },
+  "button": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "ButtonPart",
+        "why": "not understood: not-data-disabled:not-data-pending:active:[transition-duration:calc(150ms*var(--kf-speed,1)),calc(150ms*var(--kf-speed,1)),calc(150ms*var(--kf-speed,1)),calc(150ms*var(--kf-speed,1)),calc(90ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "button-group": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "SeparatorPart",
+        "why": "not understood: data-[orientation=vertical]:animate-[kf-button-group-sep-y_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_both] data-[orientation=horizontal]:animate-[kf-button-group-sep-x_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_both]"
+      }
+    ]
+  },
+  "calendar": {
+    "converted": [
+      {
+        "part": "CalendarPreviousPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "CalendarNextPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "CalendarWeeksPart",
+        "moves": []
+      },
+      {
+        "part": "CalendarDayPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "card": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "parts.Header",
+        "why": "not understood: [&>*]:animate-[kf-card-part_calc(560ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      }
+    ]
+  },
+  "carousel": {
+    "converted": [
+      {
+        "part": "CarouselItemPart",
+        "moves": [
+          "cascade"
+        ]
+      },
+      {
+        "part": "CarouselPreviousPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "CarouselNextPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "CarouselPlayTogglePart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "CarouselIndicatorPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "chart": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "checkbox": {
+    "converted": [
+      {
+        "part": "CheckboxPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "CheckboxIndicatorPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "code-block": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "collapsible": {
+    "converted": [
+      {
+        "part": "CollapsiblePanelPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "color-picker": {
+    "converted": [
+      {
+        "part": "ColorPickerAreaThumbPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "ColorPickerSliderThumbPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "ColorPickerEyeDropperPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "PopoverTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "PopoverContentPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "ColorPickerSwatchItemPart",
+        "why": "not understood: data-selected:animate-[kf-pop_calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-pop)]"
+      }
+    ]
+  },
+  "combobox": {
+    "converted": [
+      {
+        "part": "ComboboxContentPart",
+        "moves": [
+          "appear"
+        ]
+      },
+      {
+        "part": "ComboboxTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "ComboboxClearPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "ComboboxChipPart",
+        "moves": []
+      },
+      {
+        "part": "ComboboxChipRemovePart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "command": {
+    "converted": [],
+    "kept": []
+  },
+  "context-menu": {
+    "converted": [],
+    "kept": []
+  },
+  "data-table": {
+    "converted": [],
+    "kept": []
+  },
+  "date-input": {
+    "converted": [],
+    "kept": []
+  },
+  "date-picker": {
+    "converted": [
+      {
+        "part": "DatePickerTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "DatePickerPresetPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "DatePickerContentPart",
+        "moves": [
+          "appear"
+        ]
+      },
+      {
+        "part": "CalendarPreviousPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "CalendarNextPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "CalendarWeeksPart",
+        "moves": []
+      },
+      {
+        "part": "CalendarDayPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "description-list": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "DescriptionListItemPart",
+        "why": "not understood: animate-[kf-dl-in_calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] [animation-delay:calc((var(--kf-dl,0)*40ms+40ms)*var(--kf-speed,1)*var(--kf-flourish,1))]"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "dialog": {
+    "converted": [
+      {
+        "part": "DialogTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "DialogClosePart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "DialogBackdropPart",
+        "moves": [
+          "appear"
+        ]
+      },
+      {
+        "part": "DialogContentPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "diff-viewer": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "div",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "div",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "direction": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "DirectionRoot",
+        "why": "not understood: data-flipped:data-[dir=rtl]:[&>*]:animate-[kf-dir-rtl_calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_calc((min(sibling-index(),8)-1)*40ms*var(--kf-speed,1)*var(--kf-flourish,1))_backwards] data-flipped:data-[dir=ltr]:[&>*]:animate-[kf-dir-ltr_calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_calc((min(sibling-index(),8)-1)*40ms*var(--kf-speed,1)*var(--kf-flourish,1))_backwards]"
+      },
+      {
+        "part": "DirectionTogglePart",
+        "why": "not understood: active:ease-house"
+      }
+    ]
+  },
+  "drawer": {
+    "converted": [
+      {
+        "part": "DrawerTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "DrawerClosePart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "DrawerContentPart",
+        "moves": [
+          "cascade"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "empty": {
+    "converted": [
+      {
+        "part": "EmptyRoot",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "EmptyMediaPart",
+        "why": "not understood: animate-[kf-empty-pop_calc(560ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-pop)_backwards]"
+      },
+      {
+        "part": "EmptyTitlePart",
+        "why": "not understood: [animation-delay:calc(110ms*var(--kf-speed,1)*var(--kf-flourish,1))] animate-[kf-empty-rise_calc(560ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      },
+      {
+        "part": "EmptyDescriptionPart",
+        "why": "not understood: [animation-delay:calc(170ms*var(--kf-speed,1)*var(--kf-flourish,1))] animate-[kf-empty-rise_calc(560ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      },
+      {
+        "part": "EmptyContentPart",
+        "why": "not understood: *:animate-[kf-empty-rise_calc(560ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      }
+    ]
+  },
+  "event-calendar": {
+    "converted": [],
+    "kept": []
+  },
+  "field": {
+    "converted": [
+      {
+        "part": "FieldErrorPart",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "FieldControlPart",
+        "why": "not understood: focus-visible:[transition:outline-offset_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-width_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-color_calc((150ms+550ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      }
+    ]
+  },
+  "file-input": {
+    "converted": [
+      {
+        "part": "FileInputDropzonePart",
+        "moves": []
+      },
+      {
+        "part": "FileInputTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "FileInputItemRemovePart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "FileInputItemPart",
+        "why": "not understood: [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1)*var(--kf-flourish,1)))]"
+      }
+    ]
+  },
+  "filter": {
+    "converted": [
+      {
+        "part": "ComboboxTrigger",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "FilterBarResetPart",
+        "why": "not understood: data-hidden:duration-[calc(180ms*var(--kf-speed,1))] data-hidden:ease-house"
+      }
+    ]
+  },
+  "form": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "hover-card": {
+    "converted": [
+      {
+        "part": "HoverCardContentPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "image-cropper": {
+    "converted": [
+      {
+        "part": "ImageCropperGridPart",
+        "moves": []
+      },
+      {
+        "part": "ImageCropperRotatePart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "ImageCropperFlipPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "ImageCropperImagePart",
+        "why": "not understood: group-data-dragging/kf-cropper:[transition:opacity_calc(420ms*var(--kf-speed,1))_var(--ease-house),filter_calc(420ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
+        "part": "ImageCropperSelectionPart",
+        "why": "not understood: data-dragging:[transition:box-shadow_calc(320ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
+        "part": "ImageCropperHandlePart",
+        "why": "not understood: group-data-dragging/kf-cropper:[transition:scale_calc(360ms*var(--kf-speed,1))_var(--ease-pop)]"
+      }
+    ]
+  },
+  "input": {
+    "converted": [
+      {
+        "part": "InputClearPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "InputPart",
+        "why": "not understood: focus-visible:[transition:outline-offset_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-width_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-color_calc((150ms+550ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
+        "part": "InputGroupPart",
+        "why": "not understood: has-[input:focus-visible]:[transition:outline-offset_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-width_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-color_calc((150ms+550ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      }
+    ]
+  },
+  "input-group": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "item": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "ItemRoot",
+        "why": "not understood: animate-[kf-item-in_calc(520ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      },
+      {
+        "part": "SeparatorPart",
+        "why": "not understood: animate-[kf-item-line_calc(640ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      }
+    ]
+  },
+  "kanban": {
+    "converted": [],
+    "kept": []
+  },
+  "kbd": {
+    "converted": [],
+    "kept": []
+  },
+  "label": {
+    "converted": [
+      {
+        "part": "LabelPart",
+        "moves": []
+      },
+      {
+        "part": "span",
+        "moves": []
+      }
+    ],
+    "kept": []
+  },
+  "listbox": {
+    "converted": [],
+    "kept": []
+  },
+  "markdown": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "parts.Root",
+        "why": "not understood: *:animate-[kf-markdown-rise_calc(380ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)_backwards]"
+      },
+      {
+        "part": "parts.Caret",
+        "why": "not understood: animate-[kf-markdown-caret_calc(1000ms*var(--kf-speed,1))_var(--ease-house)_infinite]"
+      }
+    ]
+  },
+  "marker": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "MarkerIconPart",
+        "why": "not understood: not-data-pending:animate-[kf-marker-pop_calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-pop)_calc(60ms*var(--kf-speed,1)*var(--kf-flourish,1))_backwards]"
+      },
+      {
+        "part": "MarkerContentPart",
+        "why": "not understood: not-data-pending:animate-[kf-marker-in_calc(480ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] data-pending:animate-[kf-marker-sweep_calc(1800ms*var(--kf-speed,1))_var(--ease-house)_infinite] rtl:data-pending:[animation-direction:reverse]"
+      }
+    ]
+  },
+  "menu": {
+    "converted": [
+      {
+        "part": "MenuTriggerPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "menubar": {
+    "converted": [
+      {
+        "part": "MenuTriggerPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "message": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "MessageAvatarPart",
+        "why": "not understood: delay-[calc(60ms*var(--kf-speed,1)*var(--kf-flourish,1))] group-data-starting-style/message:transition-none"
+      },
+      {
+        "part": "MessageContentPart",
+        "why": "not understood: delay-[calc(50ms*var(--kf-speed,1)*var(--kf-flourish,1))]"
+      },
+      {
+        "part": "MessageFooterPart",
+        "why": "not understood: delay-[calc(320ms*var(--kf-speed,1)*var(--kf-flourish,1))]"
+      }
+    ]
+  },
+  "message-scroller": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "ScrollAreaScrollToEnd",
+        "why": "not understood: not-data-visible:[transition:translate_calc(180ms*var(--kf-speed,1))_var(--ease-house),scale_calc(180ms*var(--kf-speed,1))_var(--ease-house),opacity_calc(150ms*var(--kf-speed,1))_var(--ease-house),filter_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      }
+    ]
+  },
+  "meter": {
+    "converted": [
+      {
+        "part": "MeterIndicatorPart",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "motion-style": {
+    "converted": [],
+    "kept": []
+  },
+  "native-select": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "NativeSelectRoot",
+        "why": "not understood: not-data-disabled:has-[select:active]:[transition-duration:calc(100ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "navigation-menu": {
+    "converted": [
+      {
+        "part": "NavigationMenuTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "NavigationMenuViewportPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "NavigationMenuIndicatorPart",
+        "why": "not understood: data-ready:[transition:--kf-la_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ra_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ta_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ba_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-lb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-rb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-tb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-bb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),opacity_calc(200ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
+        "part": "NavigationMenuContentPart",
+        "why": "not understood: data-[motion=from-end]:data-starting-style:translate-x-[calc(1.75rem*var(--kf-flourish,1))] data-[motion=from-start]:data-starting-style:-translate-x-[calc(1.75rem*var(--kf-flourish,1))] data-[motion=to-start]:data-ending-style:-translate-x-[calc(1.5rem*var(--kf-flourish,1))] data-[motion=to-end]:data-ending-style:translate-x-[calc(1.5rem*var(--kf-flourish,1))]"
+      }
+    ]
+  },
+  "number-input": {
+    "converted": [
+      {
+        "part": "NumberInputControlPart",
+        "moves": []
+      },
+      {
+        "part": "NumberInputDecrementPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "NumberInputIncrementPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "NumberInputGroupPart",
+        "why": "not understood: has-[input:focus-visible]:[transition:outline-offset_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-width_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-color_calc(700ms*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)] data-scrubbing:[transition:outline-offset_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-width_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-color_calc(700ms*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      }
+    ]
+  },
+  "otp-input": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "OTPInputSlotPart",
+        "why": "not understood: group-data-complete/kf-otp:animate-[kf-otp-wave_calc(560ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)_calc(var(--kf-i)*calc(60ms*var(--kf-speed,1))*var(--kf-flourish,1))_both]"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "pagination": {
+    "converted": [
+      {
+        "part": "PaginationLinkPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "PaginationPreviousPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "PaginationNextPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "PaginationFirstPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "PaginationLastPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "PaginationItemPart",
+        "why": "not understood: duration-[calc(300ms*var(--kf-speed,1)*var(--kf-flourish,1))]"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "password-input": {
+    "converted": [
+      {
+        "part": "PasswordInputTogglePart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "PasswordInputRoot",
+        "why": "not understood: has-[input:focus-visible]:[transition:outline-offset_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-width_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-color_calc(700ms*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
+        "part": "PasswordInputControlPart",
+        "why": "not understood: data-visible:animate-[kf-password-reveal_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)]"
+      }
+    ]
+  },
+  "popover": {
+    "converted": [
+      {
+        "part": "PopoverTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "PopoverClosePart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "PopoverContentPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "preferences": {
+    "converted": [],
+    "kept": []
+  },
+  "progress": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "ProgressIndicatorPart",
+        "why": "not understood: data-indeterminate:animate-[kf-progress-slide_1.3s_cubic-bezier(0.65,0,0.35,1)_infinite]"
+      }
+    ]
+  },
+  "prompt-composer": {
+    "converted": [
+      {
+        "part": "FileInputDropzone",
+        "moves": []
+      },
+      {
+        "part": "TriggerMenuInput",
+        "moves": []
+      },
+      {
+        "part": "parts.Count",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "parts.Drop",
+        "why": "not understood: group-data-dragging/prompt-composer-box:duration-[calc(220ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "parts.Attachments",
+        "why": "not understood: has-[[data-slot=attachment]:not([data-removing])]:[transition-duration:calc(380ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "questionnaire": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "radio": {
+    "converted": [
+      {
+        "part": "RadioPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "RadioIndicatorPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "rating": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "RatingItemPart",
+        "why": "not understood: data-filled:[transition-delay:calc((min(sibling-index(),10)-1)*calc(45ms*var(--kf-speed,1)*var(--kf-flourish,1)))] data-partial:[transition-delay:calc((min(sibling-index(),10)-1)*calc(45ms*var(--kf-speed,1)*var(--kf-flourish,1)))] not-data-readonly:data-checked:animate-[kf-rating-pop_calc(520ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-pop)_both]"
+      }
+    ]
+  },
+  "reasoning": {
+    "converted": [
+      {
+        "part": "CollapsibleTriggerPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "parts.Label",
+        "why": "not understood: data-streaming:animate-[kf-reasoning-shimmer_calc(1800ms*var(--kf-speed,1))_var(--ease-house)_infinite]"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "resizable": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "ResizablePanelPart",
+        "why": "not understood: in-data-dragging:transition-none"
+      }
+    ]
+  },
+  "rich-text-editor": {
+    "converted": [],
+    "kept": []
+  },
+  "scroll-area": {
+    "converted": [
+      {
+        "part": "ScrollAreaThumbPart",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "ScrollAreaScrollbarPart",
+        "why": "not understood: data-visible:duration-[calc(240ms*var(--kf-speed,1))]"
+      }
+    ]
+  },
+  "segmented-control": {
+    "converted": [
+      {
+        "part": "SegmentedControlItemPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "SegmentedControlIndicatorPart",
+        "why": "not understood: data-ready:[transition:--kf-la_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ra_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ta_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ba_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-lb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-rb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-tb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-bb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1))]"
+      }
+    ]
+  },
+  "select": {
+    "converted": [
+      {
+        "part": "SelectTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "SelectContentPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "separator": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "SeparatorPart",
+        "why": "not understood: animate-[kf-separator-x_calc(720ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] data-[orientation=vertical]:animate-[kf-separator-y_calc(640ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      },
+      {
+        "part": "span",
+        "why": "not understood: animate-[kf-separator-label_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)_calc(320ms*var(--kf-speed,1)*var(--kf-flourish,1))_backwards]"
+      }
+    ]
+  },
+  "sidebar": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "parts.GroupLabel",
+        "why": "not understood: group-data-collapsed/sidebar:duration-[calc(140ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "parts.MenuBadge",
+        "why": "not understood: group-data-collapsed/sidebar:duration-[calc(120ms*var(--kf-speed,1))]"
+      }
+    ]
+  },
+  "skeleton": {
+    "converted": [
+      {
+        "part": "swap.Fallback",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "swap.Content",
+        "why": "not understood: data-loading:*:duration-[calc(160ms*var(--kf-speed,1))] data-loading:*:ease-house data-loading:*:[transition-delay:0ms]"
+      }
+    ]
+  },
+  "slider": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "SliderIndicatorPart",
+        "why": "not understood: [[data-slot=slider][data-dragging]_&]:[transition:left_calc(200ms*var(--kf-speed,1))_var(--ease-spring),right_calc(200ms*var(--kf-speed,1))_var(--ease-spring),width_calc(200ms*var(--kf-speed,1))_var(--ease-spring),bottom_calc(200ms*var(--kf-speed,1))_var(--ease-spring),height_calc(200ms*var(--kf-speed,1))_var(--ease-spring),scale_calc(260ms*var(--kf-speed,1))_var(--ease-pop)]"
+      },
+      {
+        "part": "SliderThumbPart",
+        "why": "not understood: [[data-slot=slider][data-dragging]_&]:[transition:left_calc(200ms*var(--kf-speed,1))_var(--ease-spring),right_calc(200ms*var(--kf-speed,1))_var(--ease-spring),width_calc(200ms*var(--kf-speed,1))_var(--ease-spring),bottom_calc(200ms*var(--kf-speed,1))_var(--ease-spring),height_calc(200ms*var(--kf-speed,1))_var(--ease-spring),scale_calc(260ms*var(--kf-speed,1))_var(--ease-pop)]"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "sparkline": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "spinner": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "circle",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "line",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "stat": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "stepper": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      }
+    ]
+  },
+  "switch": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "SwitchThumbPart",
+        "why": "not understood: data-checked:[transition:right_calc(260ms*var(--kf-speed,1))_var(--ease-spring),left_calc((260ms+160ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),background-color_calc(200ms*var(--kf-speed,1)),box-shadow_calc(200ms*var(--kf-speed,1))] data-unchecked:[transition:left_calc(260ms*var(--kf-speed,1))_var(--ease-spring),right_calc((260ms+160ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),background-color_calc(200ms*var(--kf-speed,1)),box-shadow_calc(200ms*var(--kf-speed,1))] group-active/kf-switch:[transition:left_calc(200ms*var(--kf-speed,1))_var(--ease-pop),right_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1)),box-shadow_calc(200ms*var(--kf-speed,1))]"
+      }
+    ]
+  },
+  "table": {
+    "converted": [
+      {
+        "part": "TableRowPart",
+        "moves": []
+      }
+    ],
+    "kept": []
+  },
+  "tabs": {
+    "hand": true
+  },
+  "textarea": {
+    "converted": [
+      {
+        "part": "TextareaPart",
+        "moves": []
+      }
+    ],
+    "kept": []
+  },
+  "time-input": {
+    "converted": [],
+    "kept": []
+  },
+  "timeline": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "TimelineItemPart",
+        "why": "not understood: duration-[calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1)*var(--kf-flourish,1)))]"
+      },
+      {
+        "part": "TimelineMarkerPart",
+        "why": "not understood: data-complete:animate-[kf-timeline-pop_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-pop)]"
+      }
+    ]
+  },
+  "toast": {
+    "converted": [
+      {
+        "part": "ToastRegionPart",
+        "moves": []
+      },
+      {
+        "part": "ToastActionPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "ToastClosePart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "ToastPart",
+        "why": "not understood: data-starting-style:data-front:[--y:calc(-110%*var(--dir))] data-starting-style:data-front:[scale:calc(0.95-0.05*var(--kf-flourish,1))] data-ending-style:not-data-swipe-direction:[scale:0.94] data-ending-style:data-[swipe-direction=right]:[--exit-x:100%]"
+      }
+    ]
+  },
+  "toggle": {
+    "converted": [
+      {
+        "part": "TogglePart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "token-input": {
+    "converted": [
+      {
+        "part": "TokenInputTokenPart",
+        "moves": []
+      },
+      {
+        "part": "TokenInputTokenRemovePart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "tool-call": {
+    "converted": [
+      {
+        "part": "CollapsibleTriggerPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "toolbar": {
+    "converted": [],
+    "kept": []
+  },
+  "tooltip": {
+    "converted": [
+      {
+        "part": "TooltipTriggerPart",
+        "moves": [
+          "press"
+        ]
+      },
+      {
+        "part": "TooltipContentPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "trace": {
+    "converted": [
+      {
+        "part": "CollapsibleTriggerPart",
+        "moves": [
+          "press"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "parts.Root",
+        "why": "not understood: *:animate-[kf-trace-row_calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]"
+      },
+      {
+        "part": "parts.Title",
+        "why": "not understood: group-data-[status=running]/trace-line:animate-[kf-trace-shimmer_calc(1800ms*var(--kf-speed,1))_var(--ease-house)_infinite]"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "svg",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "path",
+        "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "span",
+        "why": "rendered conditionally or in a callback (a hook can't run there)"
+      }
+    ]
+  },
+  "tree": {
+    "converted": [
+      {
+        "part": "TreeItemIndicatorPart",
+        "moves": []
+      },
+      {
+        "part": "TreeGroupPart",
+        "moves": [
+          "appear",
+          "cascade"
+        ]
+      }
+    ],
+    "kept": []
+  },
+  "trigger-menu": {
+    "converted": [
+      {
+        "part": "TriggerMenuContentPart",
+        "moves": [
+          "appear"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "part": "TriggerMenuListPart",
+        "why": "not understood: group-data-ending-style/kf-tm:[&>*]:[transition-delay:0ms] group-data-starting-style/kf-tm:[&>*]:[transition:none]"
+      }
+    ]
+  },
+  "waterfall": {
+    "converted": [
+      {
+        "part": "WaterfallIndicatorPart",
+        "moves": []
+      },
+      {
+        "part": "WaterfallTickPart",
+        "moves": []
+      }
+    ],
+    "kept": [
+      {
+        "part": "WaterfallRowPart",
+        "why": "not understood: animate-[kf-waterfall-row_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] [animation-delay:var(--kf-wf-delay)]"
+      },
+      {
+        "part": "WaterfallMarkPart",
+        "why": "not understood: animate-[kf-waterfall-mark_calc(520ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)_calc(240ms*var(--kf-speed,1)*var(--kf-flourish,1))_backwards]"
+      }
+    ]
+  }
+}

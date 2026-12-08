@@ -20,7 +20,7 @@ import { createRequire } from "node:module"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { twMerge } from "tailwind-merge"
 import { generateSvelte } from "./generate-svelte.mjs"
-import { isMotion, moveImports, movesOf, movesScript, suffix, vueMotionLib, writeMotionCore } from "./motion-engine.mjs"
+import { isMotion, moveImportLines, movesOf, movesScript, suffix, vueMotionLib, writeMotionCore } from "./motion-engine.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const fw = path.join(root, "frameworks")
@@ -424,7 +424,7 @@ function vuePart(slug, part) {
     ...(kfImports.length ? [`import { ${kfImports.join(", ")} } from "@/lib/keyframery"`] : []),
     ...(moved.size
       ? [
-          `import { ${moveImports(root, [...moved.keys()].flatMap((n) => n.moves)).join(", ")} } from "@/components/keyframery/core/motion-moves-core"`,
+          ...moveImportLines(root, [...moved.keys()].flatMap((n) => n.moves), "@/components/keyframery/core/motion-moves-core"),
           `import { type Move, vMove } from "@/lib/keyframery-motion"`,
         ]
       : []),
@@ -987,7 +987,7 @@ async function main() {
   for (const d of datas) {
     const vueDir = path.join(fw, "vue" + suffix, d.slug)
     fs.rmSync(vueDir, { recursive: true, force: true })
-    if (overridden.has(d.slug) && !isMotion) {
+    if (overridden.has(d.slug)) {
       fs.cpSync(path.join(overridesDir, d.slug), vueDir, { recursive: true })
       vueReport.overridden.push(d.slug)
       continue

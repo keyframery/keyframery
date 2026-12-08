@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
-import { isMotion, moveImports, movesOf, movesScript, suffix, svelteMotionLib } from "./motion-engine.mjs"
+import { isMotion, moveImportLines, movesOf, movesScript, suffix, svelteMotionLib } from "./motion-engine.mjs"
 import { svelteSlugs } from "./svelte-slugs.mjs"
 
 const contentOnly = new Set([
@@ -213,7 +213,7 @@ function renderPart(slug, part, api) {
     ...[...styledParts].map((name) => `  import ${name} from "./${api.kebab(name)}.svelte"`),
     !headless && '  import { cn } from "$lib/utils"',
     helpers.length && `  import { ${helpers.join(", ")} } from "$lib/keyframery"`,
-    moved.size && `  import { ${moveImports(api.root, [...moved.keys()].flatMap((n) => n.moves)).join(", ")} } from "$lib/components/keyframery/core/motion-moves-core"`,
+    ...(moved.size ? moveImportLines(api.root, [...moved.keys()].flatMap((n) => n.moves), "$lib/components/keyframery/core/motion-moves-core").map((line) => `  ${line}`) : []),
     moved.size && `  import { move, type Move } from "$lib/keyframery-motion"`,
     "",
     `  let { ${defaults.join(", ")} }: ${typeName}${generic ? `<${typeArgs}>` : ""} = $props()`,
@@ -264,7 +264,7 @@ export function generateSvelte(args, datas, api) {
     const data = bySlug.get(slug)
     const dest = path.join(output, slug)
     const override = path.join(fw, "overrides/svelte", slug)
-    if (fs.existsSync(override) && !isMotion) {
+    if (fs.existsSync(override)) {
       fs.rmSync(dest, { recursive: true, force: true })
       fs.cpSync(override, dest, { recursive: true })
       if (fs.existsSync(path.join(root, "src/components/core", `${slug}.ts`))) copyCore(slug)

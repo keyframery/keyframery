@@ -15,6 +15,16 @@ export const suffix = isMotion ? "-motion" : ""
 
 const MOTION_CORE = ["spring", "tokens", "moves"]
 
+/* The import lines a part's moves need: `kf.press(el)` (converted primitives) takes the whole module
+   as kf; a bare `press(el)` (hand-written ones) takes the name. */
+export function moveImportLines(root, moves, from) {
+  const lines = []
+  if (moves.some((m) => /(?<![\w$])kf\./.test(m))) lines.push(`import * as kf from "${from}"`)
+  const named = moveImports(root, moves.map((m) => m.replace(/(?<![\w$])kf\.\w+/g, "")))
+  if (named.length) lines.push(`import { ${named.join(", ")} } from "${from}"`)
+  return lines
+}
+
 /* Names moves.ts exports, to import the ones a part's moves use. */
 let moveNames = null
 export function moveImports(root, moves) {
