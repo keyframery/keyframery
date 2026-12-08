@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
+import { isMotion, moveImports, movesOf, movesScript, suffix, svelteMotionLib } from "./motion-engine.mjs"
 import { svelteSlugs } from "./svelte-slugs.mjs"
 
 const contentOnly = new Set([
@@ -93,6 +94,7 @@ function renderPart(slug, part, api) {
   addSources(part.tree)
   for (const [, spec] of variants) for (const tree of Object.values(spec.values)) addSources(tree)
 
+  const moved = movesOf(part.tree, walk)
   const render = (nodes, state, depth) => (nodes ?? []).map((node) => renderNode(node, state, depth)).join("\n")
 
   function renderNode(node, state, depth) {
@@ -123,6 +125,7 @@ function renderPart(slug, part, api) {
       else if (node.attrs["data-variant"].value === "icon") attrs.push('aria-label={content ? undefined : "Close"}')
     }
     if (own) attrs.push("{...rest}", ...bindingNames.map((name) => `bind:${name}`))
+    if (moved.has(node)) attrs.push(`{@attach move(${moved.get(node)})}`)
     if (own && styleSpeed) {
       attrs.push(role === "portal" ? "style={withSpeedStyle(style, speed())}" : "style={withSpeedStyle(style, speedValue(speed))}")
     }
@@ -210,9 +213,12 @@ function renderPart(slug, part, api) {
     ...[...styledParts].map((name) => `  import ${name} from "./${api.kebab(name)}.svelte"`),
     !headless && '  import { cn } from "$lib/utils"',
     helpers.length && `  import { ${helpers.join(", ")} } from "$lib/keyframery"`,
+    moved.size && `  import { ${moveImports(api.root, [...moved.keys()].flatMap((n) => n.moves)).join(", ")} } from "$lib/components/keyframery/core/motion-moves-core"`,
+    moved.size && `  import { move, type Move } from "$lib/keyframery-motion"`,
     "",
     `  let { ${defaults.join(", ")} }: ${typeName}${generic ? `<${typeArgs}>` : ""} = $props()`,
     ownsSpeed && !wrapSpeed && "  useSpeed(() => speed)",
+    ...movesScript(moved, "  "),
     role === "portal" && "  const speed = useInheritedSpeed()",
     ...part.behaviors.filter((b) => b.kind === "ready-after" && new RegExp(`\\b${b.state}\\b`).test(markup)).flatMap((b) => [
       "",
@@ -236,7 +242,8 @@ export function generateSvelte(args, datas, api) {
   const { root, fw, banner, kebab, sdkModule, renderHandPart, styleFor, write } = api
   const bySlug = new Map(datas.map((data) => [data.slug, data]))
   const targets = args.length ? svelteSlugs.filter((slug) => args.includes(slug)) : svelteSlugs
-  const output = path.join(fw, "svelte")
+  const output = path.join(fw, "svelte" + suffix)
+  if (isMotion) write(path.join(output, "_lib/keyframery-motion.ts"), svelteMotionLib)
   let count = 0
   const copiedCores = new Set()
   const copyCore = (slug) => {
@@ -257,7 +264,7 @@ export function generateSvelte(args, datas, api) {
     const data = bySlug.get(slug)
     const dest = path.join(output, slug)
     const override = path.join(fw, "overrides/svelte", slug)
-    if (fs.existsSync(override)) {
+    if (fs.existsSync(override) && !isMotion) {
       fs.rmSync(dest, { recursive: true, force: true })
       fs.cpSync(override, dest, { recursive: true })
       if (fs.existsSync(path.join(root, "src/components/core", `${slug}.ts`))) copyCore(slug)

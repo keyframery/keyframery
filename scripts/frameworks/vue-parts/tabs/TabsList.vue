@@ -11,9 +11,11 @@ export type TabsListProps = PartProps<typeof SdkTabsList>
    The list draws its own key (the indicator), a raised surface that stretches toward the tab you pick.
    Inside the key: a copy of the labels in the selected colour, clipped to the key and offset by its
    own moving edges, so it stays still while the key passes over it (React: Children.map over the
-   tabs). The copy is drawn from the same slot content as the tabs. */
-import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useSlots } from "vue"
-import { TabsIndicator as TabsIndicatorPart, TabsList as TabsListPart } from "@ui-sdk/vue/tabs"
+   tabs). The copy is drawn from the same slot content as the tabs. The key is the styled
+   TabsIndicator part, so it moves the same way on either engine (CSS, or Motion's stretch). */
+import { computed, useAttrs, useSlots } from "vue"
+import { TabsList as TabsListPart } from "@ui-sdk/vue/tabs"
+import TabsIndicator from "./TabsIndicator.vue"
 import { LabelCopies } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
@@ -26,15 +28,7 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const namedSlots = computed(() => Object.keys(slots).filter((name) => name !== "default"))
-/* Hold the transitions until UI SDK has measured, so the key is simply there on load. */
-const ready = ref(false)
-let readyTimer: ReturnType<typeof setTimeout> | undefined
-onMounted(() => {
-  readyTimer = setTimeout(() => (ready.value = true), 150)
-})
-onBeforeUnmount(() => clearTimeout(readyTimer))
 const list = @@CLASS(TabsList,0,orig)
-const key = @@CLASS(TabsList,1,orig)
 const clip = @@CLASS(TabsList,2,orig)
 const row = @@CLASS(TabsList,3,orig)
 const tabBox = @@CONST(ui/tabs, tabBox)
@@ -44,13 +38,13 @@ const tabBox = @@CONST(ui/tabs, tabBox)
   <TabsListPart v-bind="forwarded" :class="cn(list, attrs.class as any)">
     <template #default="scope">
       <slot v-bind="scope ?? {}" />
-      <TabsIndicatorPart :data-ready="ready || undefined" :aria-hidden="true" :class="key">
+      <TabsIndicator>
         <span :class="clip">
           <span :class="row">
             <LabelCopies :nodes="slots.default?.(scope ?? {})" :box-class="tabBox" />
           </span>
         </span>
-      </TabsIndicatorPart>
+      </TabsIndicator>
     </template>
     <template v-for="name in namedSlots" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />

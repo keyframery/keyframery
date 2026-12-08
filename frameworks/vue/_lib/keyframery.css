@@ -107,12 +107,20 @@
    changes how the whole set moves. Put data-motion on <html> so popups, which render at the end of
    <body>, follow it too. Subtle is the default and needs no attribute. */
 :root {
+  --kf-spring-zeta: 1;
+  --kf-spring-omega: 0;
+  --kf-pop-zeta: 1;
+  --kf-pop-omega: 0;
   --kf-speed: 0.7;
   --kf-flourish: 0;
 }
 /* Subtle: the default. Quick fades and slides, no overshoot and no flourishes: state changes read
    clearly and nothing calls attention to itself. Listed so a subtle area inside a springy page resets to it. */
 [data-motion="subtle"] {
+  --kf-spring-zeta: 1;
+  --kf-spring-omega: 0;
+  --kf-pop-zeta: 1;
+  --kf-pop-omega: 0;
   --kf-speed: 0.7;
   --kf-flourish: 0;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -120,6 +128,10 @@
 }
 /* Springy: a 5% spring, a 16% pop and every flourish. Keyframery's signature motion. */
 [data-motion="springy"] {
+  --kf-spring-zeta: 0.68;
+  --kf-spring-omega: 10.16;
+  --kf-pop-zeta: 0.5;
+  --kf-pop-omega: 13.84;
   --kf-speed: 1;
   --kf-flourish: 1;
   --ease-spring: linear(0, 0.001 0.5%, 0.010 1.5%, 0.036 2.8%, 0.082 4.4%, 0.153 6.3%, 0.247 8.5%, 0.358 10.9%, 0.480 13.5%, 0.604 16.3%, 0.721 19.3%, 0.825 22.4%, 0.911 25.8%, 0.976 29.3%, 1.019 33.0%, 1.044 36.8%, 1.054 40.8%, 1.052 45.0%, 1.044 49.3%, 1.033 53.8%, 1.022 58.4%, 1.012 63.1%, 1.005 68.0%, 1.000 73.0%, 0.998 78.1%, 0.997 83.4%, 0.997 88.8%, 0.998 94.3%, 1);
@@ -127,6 +139,10 @@
 }
 /* Calm: slower, no bounce. For dashboards, finance and long working sessions. */
 [data-motion="calm"] {
+  --kf-spring-zeta: 0.998;
+  --kf-spring-omega: 8.44;
+  --kf-pop-zeta: 0.798;
+  --kf-pop-omega: 8;
   --kf-flourish: 1;
   --kf-speed: 1.35;
   --ease-spring: linear(0, 0.001 0.5%, 0.007 1.5%, 0.024 2.8%, 0.055 4.4%, 0.102 6.4%, 0.163 8.5%, 0.235 10.9%, 0.316 13.5%, 0.400 16.3%, 0.484 19.3%, 0.565 22.4%, 0.641 25.8%, 0.708 29.3%, 0.767 33.0%, 0.818 36.8%, 0.859 40.8%, 0.893 45.0%, 0.920 49.3%, 0.941 53.8%, 0.957 58.4%, 0.970 63.1%, 0.979 68.0%, 0.985 73.0%, 0.990 78.1%, 0.993 83.4%, 0.995 88.8%, 0.997 94.3%, 1);
@@ -134,6 +150,10 @@
 }
 /* Snappy: fast and crisp, almost no overshoot. For developer tools and dense apps. */
 [data-motion="snappy"] {
+  --kf-spring-zeta: 0.848;
+  --kf-spring-omega: 8.04;
+  --kf-pop-zeta: 0.678;
+  --kf-pop-omega: 9.58;
   --kf-flourish: 1;
   --kf-speed: 0.6;
   --ease-spring: linear(0, 0.001 0.5%, 0.007 1.5%, 0.022 2.8%, 0.052 4.4%, 0.098 6.4%, 0.159 8.5%, 0.234 10.9%, 0.319 13.5%, 0.410 16.3%, 0.502 19.3%, 0.592 22.4%, 0.676 25.8%, 0.752 29.3%, 0.816 33.0%, 0.870 36.8%, 0.913 40.8%, 0.946 45.0%, 0.969 49.3%, 0.986 53.8%, 0.996 58.4%, 1.002 63.1%, 1.005 68.0%, 1.006 73.0%, 1.006 78.1%, 1.005 83.4%, 1.004 88.8%, 1.003 94.3%, 1);
@@ -141,6 +161,10 @@
 }
 /* Playful: a little slower, with a 12% spring and a 29% pop. For consumer apps. */
 [data-motion="playful"] {
+  --kf-spring-zeta: 0.56;
+  --kf-spring-omega: 9.72;
+  --kf-pop-zeta: 0.37;
+  --kf-pop-omega: 15.06;
   --kf-flourish: 1;
   --kf-speed: 1.15;
   --ease-spring: linear(0, 0.001 0.5%, 0.010 1.5%, 0.033 2.8%, 0.079 4.4%, 0.149 6.4%, 0.243 8.5%, 0.359 10.9%, 0.489 13.5%, 0.624 16.3%, 0.756 19.3%, 0.875 22.4%, 0.974 25.8%, 1.047 29.3%, 1.095 33.0%, 1.117 36.8%, 1.118 40.8%, 1.104 45.0%, 1.080 49.3%, 1.054 53.8%, 1.029 58.4%, 1.009 63.1%, 0.995 68.0%, 0.988 73.0%, 0.986 78.1%, 0.987 83.4%, 0.991 88.8%, 0.995 94.3%, 1);

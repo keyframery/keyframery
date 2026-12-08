@@ -59,6 +59,29 @@ export function syncSvelte(app = path.join(fw, "test/svelte/src"), slugs = svelt
   }
 }
 
+/* Keyframery 4.0: lays the Motion engine's components (frameworks/{vue,svelte}-motion) over the CSS ones
+   in both test apps, the way a `<slug>-motion` install replaces the files at the same paths. */
+export function syncMotion() {
+  const targets = [
+    ["vue-motion", path.join(fw, "test/vue/src/components/keyframery"), path.join(fw, "test/vue/src/lib")],
+    ["svelte-motion", path.join(fw, "test/svelte/src/lib/components/keyframery"), path.join(fw, "test/svelte/src/lib")],
+  ]
+  const done = []
+  for (const [port, dest, lib] of targets) {
+    const source = path.join(fw, port)
+    if (!fs.existsSync(source)) continue
+    for (const name of fs.readdirSync(source)) {
+      if (name === "_lib") fs.cpSync(path.join(source, name), lib, { recursive: true })
+      else {
+        if (name !== "core") fs.rmSync(path.join(dest, name), { recursive: true, force: true })
+        fs.cpSync(path.join(source, name), path.join(dest, name), { recursive: true })
+        if (name !== "core") done.push(`${port}/${name}`)
+      }
+    }
+  }
+  return done
+}
+
 export function sync() {
   syncVue()
   syncSvelte()
@@ -73,7 +96,9 @@ export function sync() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (process.argv[2] === "svelte") {
+  if (process.argv[2] === "motion") {
+    console.log(`Motion engine laid over the test apps: ${syncMotion().join(" ")}`)
+  } else if (process.argv[2] === "svelte") {
     const slugs = process.argv.slice(3)
     syncSvelte(undefined, slugs.length ? slugs : svelteSlugs)
     console.log(`synced ${slugs.length || svelteSlugs.length} Svelte components into frameworks/test/svelte/src/lib`)

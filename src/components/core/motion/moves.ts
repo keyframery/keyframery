@@ -52,8 +52,15 @@ export function stretch(element: HTMLElement, options: { prefix: string; baseMs?
   const running: { stop(): void }[] = []
   let placed = false
 
+  /* The painted insets also go out as the CSS engine's --kf-la/--kf-lb… pairs, so anything styled
+     against the marker's live position (the tabs' clipped copy of the labels) follows it. */
   const paint = () => {
-    for (const edge of EDGES) element.style[edge] = `${Math.min(fast[edge], slow[edge])}px`
+    for (const edge of EDGES) {
+      const px = `${Math.min(fast[edge], slow[edge])}px`
+      element.style[edge] = px
+      element.style.setProperty(`--kf-${edge[0]}a`, px)
+      element.style.setProperty(`--kf-${edge[0]}b`, px)
+    }
   }
   const target = () => {
     const style = getComputedStyle(element)
@@ -96,7 +103,11 @@ export function stretch(element: HTMLElement, options: { prefix: string; baseMs?
     observer.disconnect()
     resize.disconnect()
     running.forEach((a) => a.stop())
-    for (const edge of EDGES) element.style[edge] = ""
+    for (const edge of EDGES) {
+      element.style[edge] = ""
+      element.style.removeProperty(`--kf-${edge[0]}a`)
+      element.style.removeProperty(`--kf-${edge[0]}b`)
+    }
   }
 }
 

@@ -30,7 +30,10 @@ import { twMerge } from "tailwind-merge"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const src = path.join(root, "src")
-const outDir = path.join(root, "frameworks/classes")
+/* KF_ENGINE=motion reads the Motion engine's primitives (src/components/motion/primitives) where one
+   exists and writes frameworks/classes-motion: the same look, the moves named instead of CSS motion. */
+export const ENGINE = process.env.KF_ENGINE === "motion" ? "motion" : "css"
+const outDir = path.join(root, ENGINE === "motion" ? "frameworks/classes-motion" : "frameworks/classes")
 const sdkDist = path.join(root, "node_modules/@ui-sdk/react/dist")
 const sdkDocs = path.join(root, "node_modules/@ui-sdk/react/docs/components")
 
@@ -114,8 +117,13 @@ function loadFile(file) {
 }
 
 function resolveImportPath(spec) {
-  if (spec.startsWith("@/")) return path.join(src, spec.slice(2)) + ".tsx"
-  return null
+  if (!spec.startsWith("@/")) return null
+  const m = spec.match(/^@\/components\/primitives\/([a-z-]+)$/)
+  if (ENGINE === "motion" && m) {
+    const motion = path.join(src, "components/motion/primitives", m[1] + ".tsx")
+    if (fs.existsSync(motion)) return motion
+  }
+  return path.join(src, spec.slice(2)) + ".tsx"
 }
 
 /* ---------- values ---------- */
@@ -194,6 +202,9 @@ function evalExpr(node, env, ctx) {
     case ts.SyntaxKind.UndefinedKeyword:
       return undefined
   }
+  /* Motion engine: `useMove(ref, engine, (el) => press(el))` names the shared moves the part runs.
+     Carried as source, for the Vue directive and the Svelte attachment. */
+  if (ts.isCallExpression(node) && calleeName(node) === "useMove") return { __moves: node.arguments.slice(1).map((a) => a.getText()) }
   if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression?.(node))
     return evalExpr(node.expression, env, ctx)
   if (ts.isTemplateExpression(node)) {
@@ -598,6 +609,7 @@ function evalJsx(node, env, ctx) {
     delete props.className
     if (cls && cls.__fn) ctx.lose("class-function", `<${tag}> class is a function of state`)
     const el = { t: "el", tag, class: typeof cls === "string" ? cls : "", attrs: cleanAttrs(props, ctx, tag), children: toChildren(children, ctx) }
+    if (el.attrs.__moves) el.moves = el.attrs.__moves
     if (spreadTop) el.receivesProps = true
     return el
   }
@@ -631,6 +643,7 @@ function evalJsx(node, env, ctx) {
       attrs: cleanAttrs(p, ctx, target.name),
       children: toChildren(kids, ctx),
     }
+    if (n.attrs.__moves) n.moves = n.attrs.__moves
     if (spreadTop) n.receivesProps = true
     return n
   }
@@ -678,6 +691,10 @@ function findVariants(fnNode, info) {
 function cleanAttrs(props, ctx, where) {
   const out = {}
   for (let [k, v] of Object.entries(props)) {
+    if (k === "ref" && v && v.__moves) {
+      Object.defineProperty(out, "__moves", { value: v.__moves, enumerable: false })
+      continue
+    }
     if (k === "key" || k === "ref" || k === "style") {
       if (k === "style" && v !== undefined) ctx.lose("style", `${where}: style attribute`)
       continue
@@ -765,7 +782,8 @@ function extrasOf(nodes, out = []) {
 
 export function extract(slug) {
   const uiFile = path.join(src, "components/ui", slug + ".tsx")
-  const primFile = path.join(src, "components/primitives", slug + ".tsx")
+  const motionFile = path.join(src, "components/motion/primitives", slug + ".tsx")
+  const primFile = ENGINE === "motion" && fs.existsSync(motionFile) ? motionFile : path.join(src, "components/primitives", slug + ".tsx")
   const ui = loadFile(uiFile)
   const prim = loadFile(primFile)
   const module = `@ui-sdk/react/${slug}`
