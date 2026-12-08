@@ -212,7 +212,9 @@ export function buildSvelteItems() {
   if (motionSlugs.length) {
     addFolder("motion-core", "registry:component", "keyframery/core/", path.join(motionDir, "core"))
     addFolder("motion-lib", "registry:lib", "", path.join(motionDir, "_lib"))
-    const engineKeys = new Set([...folders.get("motion-core"), ...folders.get("motion-lib")])
+    /* Only the Motion moves and the attachment: svelte-motion/core also holds each component's own core, which
+       ships with that component (as in React and Vue), never as part of the engine. */
+    const engineKeys = new Set([...[...folders.get("motion-core")].filter((key) => /(^|\/)motion-[^/]*-core\.ts$/.test(key)), ...folders.get("motion-lib")])
     const { dependencies: shared } = load("package.json")
     motionItems.push({
       $schema: schema,

@@ -44,7 +44,7 @@ Open the new project folder before running the next commands.
 npx shadcn-svelte@latest init
 ```
 
-This writes `components.json`, the colour tokens and the `cn` helper. Keyframery uses the same tokens, so it matches any shadcn-svelte components you add later.
+When it asks for import aliases, answer with `#lib`: `#lib/components`, `#lib/utils`, `#lib/hooks`, `#lib/components/ui` and `#lib`. New SvelteKit projects no longer have `$lib`, and the CLI stops on an alias your project doesn't define. This writes `components.json`, the colour tokens and the `cn` helper. Keyframery uses the same tokens, so it matches any shadcn-svelte components you add later.
 
 Declare the UI SDK layer before Tailwind in the global CSS file listed in `components.json`. This lets your utility classes take precedence over UI SDK's runtime styles.
 
