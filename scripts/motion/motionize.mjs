@@ -50,6 +50,7 @@ function isMotionToken(token) {
   if (variants.includes("motion-reduce")) return true
   if (variants.some((v) => STATE_VARIANT.test(v))) return true
   if (variants.includes("active") && /^(scale-|duration-)/.test(utility)) return true
+  if (variants.length === 1 && variants[0] === "data-nested-open" && /^(scale-|opacity-)/.test(utility)) return true
   return MOTION_UTILITY.test(utility)
 }
 
@@ -100,7 +101,7 @@ function msOf(utility) {
 
 /* Reads an element's motion tokens into moves, or null when any token is not understood. */
 function classify(tokens, all = tokens) {
-  const r = { press: false, cascade: false, cascadeStep: 40, cascadeSkip: null, direction: false, spec: { from: {}, out: {} }, appear: false }
+  const r = { nested: null, press: false, cascade: false, cascadeStep: 40, cascadeSkip: null, direction: false, spec: { from: {}, out: {} }, appear: false }
   const why = []
   for (const raw of tokens) {
     const token = raw.replace(/!$/, "")
@@ -132,6 +133,14 @@ function classify(tokens, all = tokens) {
         if (deeper) r.cascadeSelect = `:scope > ${deeper.replace(/=([\w-]+)\]/g, '="$1"]')} > *`
         continue
       }
+    }
+    /* A dialog stepping back under one opened over it: the Nested move. */
+    if (v.length === 1 && v[0] === "data-nested-open") {
+      let m
+      if ((m = utility.match(/^scale-\[([\d.]+)\]$/))) (r.nested ??= {}).scale = Number(m[1])
+      else if ((m = utility.match(/^opacity-(\d+)$/))) (r.nested ??= {}).opacity = Number(m[1]) / 100
+      else why.push(token)
+      continue
     }
     /* Tooltips shown instantly (moving between triggers) don't animate. */
     if (v.length === 1 && v[0] === "data-instant" && utility === "transition-none") {
@@ -428,6 +437,7 @@ function motionize(slug) {
     const moves = ["kf.engine"]
     usedMoves.add("engine")
     if (c.press) moves.push("(el) => kf.press(el)"), usedMoves.add("press")
+    if (c.nested) moves.push(`(el) => kf.nested(el, ${specText(c.nested)})`), usedMoves.add("nested")
     const spec = { ...(c.spec.ms ? { ms: c.spec.ms } : {}), ...(c.spec.ease ? { ease: c.spec.ease } : {}), ...(c.spec.instant ? { instant: true } : {}) }
     const cascadeOptions = [c.cascadeSelect && `select: ${JSON.stringify(c.cascadeSelect)}`, c.cascadeStep !== 40 && `stepMs: ${c.cascadeStep}`, c.cascadeSkip && `skip: ${JSON.stringify(c.cascadeSkip)}`].filter(Boolean)
     const cascadeArg = cascadeOptions.length ? `{ ${cascadeOptions.join(", ")} }` : "true"

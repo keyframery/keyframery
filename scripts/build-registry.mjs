@@ -201,24 +201,32 @@ for (const slug of slugs) {
     files.push({ path: `registry/${rel}`, type: "registry:component" })
   }
   if (!descriptions[slug]) console.warn(`! no description for ${slug} in content/components.json`)
-  if (motionSlugs.includes(slug)) {
+  /* Every component has a Motion install. Where it has a Motion primitive, that primitive replaces the
+     CSS one at the same path; where it has none (nothing Motion can add), the files are the CSS ones.
+     Either way the components it is built from arrive as their Motion installs too, so installing one
+     Motion item never brings back a CSS primitive over a Motion one. */
+  {
     const primRel = `components/keyframery/primitives/${slug}.tsx`
-    const code = fs.readFileSync(motionPrimitive(slug), "utf8")
-    const out = path.join(root, motionSourcePrefix(slug), primRel)
-    fs.mkdirSync(path.dirname(out), { recursive: true })
-    fs.writeFileSync(out, rewrite(code))
     const mdeps = new Set(deps)
-    npmDeps(code).forEach((d) => (d === "motion" ? mdeps.add(pin("motion")) : mdeps.add(d)))
     const mreg = new Set([...reg, "@keyframery/motion-engine"])
-    localDeps(code, slug).forEach((d) => mreg.add(`@keyframery/${d}`))
+    let mfiles = files
+    if (motionSlugs.includes(slug)) {
+      const code = fs.readFileSync(motionPrimitive(slug), "utf8")
+      const out = path.join(root, motionSourcePrefix(slug), primRel)
+      fs.mkdirSync(path.dirname(out), { recursive: true })
+      fs.writeFileSync(out, rewrite(code))
+      npmDeps(code).forEach((d) => (d === "motion" ? mdeps.add(pin("motion")) : mdeps.add(d)))
+      localDeps(code, slug).forEach((d) => mreg.add(`@keyframery/${d}`))
+      mfiles = files.map((f) => (f.path === `registry/${primRel}` ? { ...f, path: `${motionSourcePrefix(slug)}${primRel}` } : f))
+    }
     items.push({
       name: `${slug}-motion`,
       type: "registry:component",
       title: `${title(slug)} (Motion)`,
       description: `${descriptions[slug] ?? `${title(slug)} for UI SDK, animated.`} Animated with Motion (motion.dev).`,
       dependencies: [...mdeps].sort(),
-      registryDependencies: [...mreg],
-      files: files.map((f) => (f.path === `registry/${primRel}` ? { ...f, path: `${motionSourcePrefix(slug)}${primRel}` } : f)),
+      registryDependencies: [...mreg].map((d) => (slugs.includes(d.replace("@keyframery/", "")) ? `${d}-motion` : d)),
+      files: mfiles,
     })
   }
   items.push({
@@ -318,8 +326,8 @@ items.push({
   name: "all-motion",
   type: "registry:item",
   title: "All components (Motion)",
-  description: `Every Keyframery UI component (${slugs.length}), animated with Motion (motion.dev) where a Motion version exists, and the motion tokens.`,
-  registryDependencies: ["@keyframery/motion", "@keyframery/motion-engine", ...slugs.map((s) => `@keyframery/${motionSlugs.includes(s) ? `${s}-motion` : s}`)],
+  description: `Every Keyframery UI component (${slugs.length}), animated with Motion (motion.dev), and the motion tokens.`,
+  registryDependencies: ["@keyframery/motion", "@keyframery/motion-engine", ...slugs.map((s) => `@keyframery/${s}-motion`)],
 })
 
 const registry = {

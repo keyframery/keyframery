@@ -74,7 +74,7 @@ function componentItem(slug, dir, motionEngine = false) {
   for (const m of code.matchAll(/["']@\/components\/keyframery\/([\w-]+)["']/g))
     if (m[1] !== slug && m[1] !== "core") {
       if (!slugs.includes(m[1])) problems.push(`${slug} imports missing component ${m[1]}`)
-      reg.add(`${BASE}/${m[1]}.json`)
+      reg.add(`${BASE}/${m[1]}${motionEngine ? "-motion" : ""}.json`)
     }
   const cores = [...coresOf(code)].sort()
   for (const c of cores) for (const spec of importsOf(read(path.join(vueDir, "core", `${c}.ts`))))
@@ -101,17 +101,10 @@ for (const slug of slugs) componentItem(slug, path.join(vueDir, slug))
 /* ---- Keyframery 4.0: the Motion engine. motion-engine = the shared moves (core/motion-*-core.ts) and
    lib/keyframery-motion.ts (the v-move directive); <slug>-motion = the component on Motion. ---- */
 const motionDir = path.join(root, "frameworks/vue-motion")
-/* A <slug>-motion item only where the Motion engine changes the component: a folder the same as the
-   CSS one would install the same files under a second name. */
-const sameFolder = (a, b) => {
-  const list = (dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile()).sort()
-  const files = list(a)
-  return JSON.stringify(files) === JSON.stringify(list(b)) && files.every((f) => read(path.join(a, f)) === read(path.join(b, f)))
-}
-const motionSlugs = fs.existsSync(motionDir)
-  ? fs.readdirSync(motionDir).filter((d) => slugs.includes(d) && !sameFolder(path.join(motionDir, d), path.join(root, "frameworks/vue", d))).sort()
-  : []
-for (const slug of motionSlugs) componentItem(slug, path.join(motionDir, slug), true)
+/* Every component has a Motion install: its vue-motion folder where the Motion engine changes it, else
+   the CSS folder. Components it is built from arrive as their Motion installs too. */
+const motionSlugs = fs.existsSync(motionDir) ? slugs : []
+for (const slug of motionSlugs) componentItem(slug, fs.existsSync(path.join(motionDir, slug)) ? path.join(motionDir, slug) : path.join(vueDir, slug), true)
 const motionEngine = {
   $schema: SCHEMA,
   name: "motion-engine",
@@ -157,7 +150,7 @@ const allMotion = {
   type: "registry:item",
   title: "All components (Motion)",
   description: `Every Keyframery component for Vue (${slugs.length}), on Motion (motion.dev) where a Motion version exists, and the motion tokens.`,
-  registryDependencies: [`${BASE}/motion.json`, `${BASE}/motion-engine.json`, ...slugs.map((s) => `${BASE}/${motionSlugs.includes(s) ? `${s}-motion` : s}.json`)],
+  registryDependencies: [`${BASE}/motion.json`, `${BASE}/motion-engine.json`, ...slugs.map((s) => `${BASE}/${s}-motion.json`)],
 }
 if (motionSlugs.length) fs.writeFileSync(path.join(outDir, "all-motion.json"), JSON.stringify(allMotion, null, 2) + "\n")
 

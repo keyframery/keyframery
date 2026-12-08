@@ -54,6 +54,26 @@ export function press(element: HTMLElement, options: { scale?: number; inMs?: nu
   }
 }
 
+/* ---------------------------------------------------------------- Nested */
+
+/** Nested: a dialog steps back while another opens over it (UI SDK sets `data-nested-open` on it), and
+    comes forward again when that one closes. The same spring as its own entrance. */
+export function nested(element: HTMLElement, state: { scale?: number; opacity?: number } = {}): Cleanup {
+  const { scale = 0.95, opacity = 0.7 } = state
+  let back = element.hasAttribute("data-nested-open")
+  const observer = new MutationObserver(() => {
+    const now = element.hasAttribute("data-nested-open")
+    if (now === back) return
+    back = now
+    const tokens = readMotion(element)
+    const to = now ? { scale, opacity } : { scale: 1, opacity: 1 }
+    if (tokens.reduced) Object.assign(element.style, { scale: String(to.scale), opacity: String(to.opacity) })
+    else animate(element, to, transition(tokens, "spring", 420))
+  })
+  observer.observe(element, { attributes: true, attributeFilter: ["data-nested-open"] })
+  return () => observer.disconnect()
+}
+
 /* ---------------------------------------------------------------- Stretch */
 
 type Edge = "top" | "right" | "bottom" | "left"

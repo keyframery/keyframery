@@ -58,14 +58,15 @@
         "moves": [
           "appear"
         ]
-      }
-    ],
-    "kept": [
+      },
       {
         "part": "AlertDialogContentPart",
-        "why": "not understood: data-nested-open:scale-[0.95] changes what Motion animates"
+        "moves": [
+          "appear"
+        ]
       }
-    ]
+    ],
+    "kept": []
   },
   "approval": {
     "converted": [],
@@ -516,14 +517,15 @@
         "moves": [
           "appear"
         ]
-      }
-    ],
-    "kept": [
+      },
       {
         "part": "DialogContentPart",
-        "why": "not understood: data-nested-open:scale-[0.95] changes what Motion animates"
+        "moves": [
+          "appear"
+        ]
       }
-    ]
+    ],
+    "kept": []
   },
   "diff-viewer": {
     "converted": [],
