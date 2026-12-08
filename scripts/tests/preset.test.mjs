@@ -16,7 +16,8 @@ const compile = (path, dependencies = {}) => {
 
 const codec = compile("../../site/lib/preset.ts")
 const theming = JSON.parse(read("../../content/theming.json"))
-const tokens = compile("../../site/lib/preset-tokens.ts", { "./preset": codec, "../../content/theming.json": { __esModule: true, default: theming } })
+const spring = compile("../../src/components/core/motion/spring.ts")
+const tokens = compile("../../site/lib/preset-tokens.ts", { "../../src/components/core/motion/spring": spring, "./preset": codec, "../../content/theming.json": { __esModule: true, default: theming } })
 const { DEFAULT_PRESET, PRESET_FIELDS, START_PRESET, decodePreset, encodePreset, randomPreset, isPresetCode } = codec
 
 /* A small deterministic generator, so the random round trips are the same on every run. */

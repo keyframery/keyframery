@@ -7,6 +7,7 @@
    the default preset is the look the components ship with (scripts/tests/preset.test.mjs checks). */
 
 import theming from "../../content/theming.json"
+import { springEasing as springCurve, springForOvershoot, STYLE_SPRINGS, type SpringShape } from "../../src/components/core/motion/spring"
 import { DEFAULT_PRESET, encodePreset, type Preset } from "./preset"
 
 export type TokenSet = Record<string, string>
@@ -217,22 +218,13 @@ export const BOUNCES: Record<Preset["bounce"], { label: string; spring: number; 
   bouncy: { label: "Bouncy", spring: 0.14, pop: 0.3 },
 }
 
-/* A damped spring, settled by the end, as a CSS linear() easing. Overshoot 0 is critically damped. */
+/* A damped spring, settled by the end, as a CSS linear() easing. Overshoot 0 is critically damped.
+   The math is shared with the Motion engine (src/components/core/motion/spring.ts). */
 export function springEasing(overshoot: number): string {
-  const zeta = overshoot <= 0 ? 1 : -Math.log(overshoot) / Math.sqrt(Math.PI ** 2 + Math.log(overshoot) ** 2)
-  const at = (omega: number, t: number) => {
-    if (zeta >= 1) return 1 - Math.exp(-omega * t) * (1 + omega * t)
-    const damped = omega * Math.sqrt(1 - zeta ** 2)
-    return 1 - Math.exp(-zeta * omega * t) * (Math.cos(damped * t) + (zeta / Math.sqrt(1 - zeta ** 2)) * Math.sin(damped * t))
-  }
-  // The slowest spring that has settled (within 0.3%) over the last tenth.
-  let omega = 4
-  while (omega < 60 && Array.from({ length: 11 }, (_, i) => 0.9 + i / 100).some((t) => Math.abs(at(omega, t) - 1) > 0.003)) omega += 0.25
-  const points = Array.from({ length: 39 }, (_, i) => (i + 1) / 40).map((t) => round(at(omega, t)).toFixed(3))
-  return `linear(0, ${points.join(", ")}, 1)`
+  return springCurve(springForOvershoot(overshoot))
 }
 
-export type Motion = { speed: number; flourish: number; spring: string; pop: string }
+export type Motion = { speed: number; flourish: number; spring: string; pop: string; springShape: SpringShape; popShape: SpringShape }
 
 /** The motion the preset's default style resolves to, and the CSS variables that differ from what ships (Subtle). */
 export function presetMotion(preset: Preset): Motion & { vars: Record<string, string> } {
@@ -241,20 +233,32 @@ export function presetMotion(preset: Preset): Motion & { vars: Record<string, st
   const speed = round(style.speed / Number(preset.speed))
   const spring = bounce.spring === null ? style.spring : springEasing(bounce.spring)
   const pop = bounce.pop === null ? style.pop : springEasing(bounce.pop)
+  const springShape: SpringShape = bounce.spring === null ? STYLE_SPRINGS[preset.motion].spring : springForOvershoot(bounce.spring)
+  const popShape: SpringShape = bounce.pop === null ? STYLE_SPRINGS[preset.motion].pop : springForOvershoot(bounce.pop)
   const flourish = style.flourish
   const shipped = STYLES.subtle
+  const shippedShapes = STYLE_SPRINGS.subtle
   const vars: Record<string, string> = {}
   if (speed !== shipped.speed) vars["--kf-speed"] = String(speed)
   if (flourish !== shipped.flourish) vars["--kf-flourish"] = String(flourish)
   if (spring !== shipped.spring) vars["--ease-spring"] = spring
   if (pop !== shipped.pop) vars["--ease-pop"] = pop
-  return { speed, flourish, spring, pop, vars }
+  /* The same curves as numbers, for the Motion engine (it cannot read a linear() easing). */
+  if (springShape.zeta !== shippedShapes.spring.zeta || springShape.omega !== shippedShapes.spring.omega) {
+    vars["--kf-spring-zeta"] = String(round(springShape.zeta))
+    vars["--kf-spring-omega"] = String(round(springShape.omega))
+  }
+  if (popShape.zeta !== shippedShapes.pop.zeta || popShape.omega !== shippedShapes.pop.omega) {
+    vars["--kf-pop-zeta"] = String(round(popShape.zeta))
+    vars["--kf-pop-omega"] = String(round(popShape.omega))
+  }
+  return { speed, flourish, spring, pop, springShape, popShape, vars }
 }
 
 /* Reduced motion, gentler: for visitors who ask their system for less motion, every style loses
    its overshoot and flourishes and runs at 0.7× the duration, which is Subtle. The components
    already drop their larger moves under prefers-reduced-motion; this calms what remains. */
-export const GENTLE = { "--kf-speed": "0.7", "--kf-flourish": "0", "--ease-spring": "var(--ease-house)", "--ease-pop": "var(--ease-house)" }
+export const GENTLE = { "--kf-speed": "0.7", "--kf-flourish": "0", "--ease-spring": "var(--ease-house)", "--ease-pop": "var(--ease-house)", "--kf-spring-omega": "0", "--kf-pop-omega": "0" }
 
 /* ---------- The whole preset ---------- */
 
