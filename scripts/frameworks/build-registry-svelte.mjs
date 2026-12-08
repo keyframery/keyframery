@@ -201,7 +201,53 @@ export function buildSvelteItems() {
     registryDependencies: [itemsUrl("motion"), ...svelteSlugs.map(itemsUrl)],
     files: [],
   }
-  const items = [motion, ...components, backroom, frontdesk, all]
+  /* ---- Keyframery 4.0: the Motion engine. Built last: the Motion files take the same install paths as
+     the CSS ones, so they are laid over them only once every CSS item above has its content. ---- */
+  const motionDir = path.join(root, "frameworks/svelte-motion")
+  const motionSlugs = fs.existsSync(motionDir) ? svelteSlugs.filter((slug) => fs.existsSync(path.join(motionDir, slug))) : []
+  const motionItems = []
+  if (motionSlugs.length) {
+    addFolder("motion-core", "registry:component", "keyframery/core/", path.join(motionDir, "core"))
+    addFolder("motion-lib", "registry:lib", "", path.join(motionDir, "_lib"))
+    const engineKeys = new Set([...folders.get("motion-core"), ...folders.get("motion-lib")])
+    const { dependencies: shared } = load("package.json")
+    motionItems.push({
+      $schema: schema,
+      name: "motion-engine",
+      type: "registry:lib",
+      title: "Motion engine",
+      description: "Keyframery 4.0's Motion engine for Svelte: the shared moves run with Motion (motion.dev) on the same tokens and five motion styles, and the move attachment. Every <component>-motion item depends on it.",
+      dependencies: [`motion@${shared.motion.replace(/^[\^~]/, "")}`],
+      registryDependencies: [itemsUrl("motion")],
+      files: cleanFiles(engineKeys),
+    })
+    for (const slug of motionSlugs) {
+      addFolder(slug, "registry:component", `keyframery/${slug}/`, path.join(motionDir, slug))
+      const { keys, dependencies, registryDependencies } = collect(slug)
+      for (const key of keys) if (engineKeys.has(key)) keys.delete(key)
+      const css = components.find((c) => c.name === slug)
+      motionItems.push({
+        ...css,
+        name: `${slug}-motion`,
+        title: `${css.title} (Motion)`,
+        description: `${css.description} Animated with Motion (motion.dev).`,
+        /* motion itself arrives with motion-engine, pinned. */
+        dependencies: dependencies.filter((d) => d !== "motion"),
+        registryDependencies: [...registryDependencies, itemsUrl("motion-engine")],
+        files: cleanFiles(keys),
+      })
+    }
+    motionItems.push({
+      $schema: schema,
+      name: "all-motion",
+      type: "registry:block",
+      title: "All components (Motion)",
+      description: `Every Keyframery component for Svelte (${svelteSlugs.length}), on Motion (motion.dev) where a Motion version exists, and the motion tokens.`,
+      registryDependencies: [itemsUrl("motion"), itemsUrl("motion-engine"), ...svelteSlugs.map((s) => itemsUrl(motionSlugs.includes(s) ? `${s}-motion` : s))],
+      files: [],
+    })
+  }
+  const items = [motion, ...components, backroom, frontdesk, all, ...motionItems]
   const index = {
     $schema: "https://shadcn-svelte.com/schema/registry.json",
     name: "keyframery",

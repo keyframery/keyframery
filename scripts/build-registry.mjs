@@ -41,6 +41,10 @@ const title = (slug) =>
    maps "@/components" and "@/lib" onto the project's own aliases. */
 function rewrite(code) {
   return code
+    /* Keyframery 4.0's Motion engine: the shared moves and React's useMove. */
+    .replace(/"@\/components\/core\/motion\/([a-z-]+)"/g, '"@/components/keyframery/core/motion-$1-core"')
+    .replace(/(["'])\.\/(spring|tokens|moves)\1/g, '$1./motion-$2-core$1')
+    .replaceAll('"@/components/motion/use-move"', '"@/components/keyframery/motion/use-move"')
     .replaceAll('"@/components/primitives/', '"@/components/keyframery/primitives/')
     .replace(/"@\/components\/core\/([a-z0-9-]+)"/g, '"@/components/keyframery/core/$1-core"')
     .replaceAll('"@/components/ui/', '"@/components/keyframery/')
@@ -126,6 +130,35 @@ fs.mkdirSync(path.join(genDir, "lib"), { recursive: true })
 fs.copyFileSync(src("lib/keyframery.tsx"), path.join(genDir, "lib/keyframery.tsx"))
 
 const items = [motionItem]
+
+/* ---- Keyframery 4.0: the Motion engine (motion.dev). `motion-engine` ships the shared moves; each
+   `<slug>-motion` item is the component with its primitive swapped for the Motion one, installed at
+   the very same path, so the styled file, templates and imports don't change. ---- */
+const motionPrimitive = (slug) => src("components/motion/primitives", `${slug}.tsx`)
+const motionSlugs = slugs.filter((slug) => fs.existsSync(motionPrimitive(slug)))
+/* Where a Motion file is written for the build, and where it installs (patched in after shadcn build). */
+const motionSourcePrefix = (slug) => `registry/motion/${slug}/`
+{
+  const files = []
+  for (const [from, rel] of [
+    ...["spring", "tokens", "moves"].map((n) => [src("components/core/motion", `${n}.ts`), `components/keyframery/core/motion-${n}-core.ts`]),
+    [src("components/motion/use-move.ts"), "components/keyframery/motion/use-move.ts"],
+  ]) {
+    fs.mkdirSync(path.dirname(path.join(genDir, rel)), { recursive: true })
+    fs.writeFileSync(path.join(genDir, rel), rewrite(fs.readFileSync(from, "utf8")))
+    files.push({ path: `registry/${rel}`, type: "registry:component" })
+  }
+  items.push({
+    name: "motion-engine",
+    type: "registry:item",
+    title: "Motion engine",
+    description:
+      "Keyframery 4.0's Motion engine: the shared moves (Stretch, Press, Direction and the rest) run with Motion (motion.dev), reading the same tokens and five motion styles as the CSS engine. Every <component>-motion item depends on it.",
+    dependencies: [pin("motion")],
+    registryDependencies: ["@keyframery/motion"],
+    files,
+  })
+}
 /* Shared core helpers travel with the components that use them, without installing unrelated UI. */
 for (const name of ["agent-content"]) {
   const rel = `components/keyframery/core/${name}-core.ts`
@@ -161,6 +194,26 @@ for (const slug of slugs) {
     files.push({ path: `registry/${rel}`, type: "registry:component" })
   }
   if (!descriptions[slug]) console.warn(`! no description for ${slug} in content/components.json`)
+  if (motionSlugs.includes(slug)) {
+    const primRel = `components/keyframery/primitives/${slug}.tsx`
+    const code = fs.readFileSync(motionPrimitive(slug), "utf8")
+    const out = path.join(root, motionSourcePrefix(slug), primRel)
+    fs.mkdirSync(path.dirname(out), { recursive: true })
+    fs.writeFileSync(out, rewrite(code))
+    const mdeps = new Set(deps)
+    npmDeps(code).forEach((d) => (d === "motion" ? mdeps.add(pin("motion")) : mdeps.add(d)))
+    const mreg = new Set([...reg, "@keyframery/motion-engine"])
+    localDeps(code, slug).forEach((d) => mreg.add(`@keyframery/${d}`))
+    items.push({
+      name: `${slug}-motion`,
+      type: "registry:component",
+      title: `${title(slug)} (Motion)`,
+      description: `${descriptions[slug] ?? `${title(slug)} for UI SDK, animated.`} Animated with Motion (motion.dev).`,
+      dependencies: [...mdeps].sort(),
+      registryDependencies: [...mreg],
+      files: files.map((f) => (f.path === `registry/${primRel}` ? { ...f, path: `${motionSourcePrefix(slug)}${primRel}` } : f)),
+    })
+  }
   items.push({
     name: slug,
     type: "registry:component",
@@ -253,6 +306,15 @@ items.push({
   registryDependencies: ["@keyframery/motion", ...slugs.map((s) => `@keyframery/${s}`)],
 })
 
+/* "all-motion": every component, on Motion where it has a Motion version. */
+items.push({
+  name: "all-motion",
+  type: "registry:item",
+  title: "All components (Motion)",
+  description: `Every Keyframery UI component (${slugs.length}), animated with Motion (motion.dev) where a Motion version exists, and the motion tokens.`,
+  registryDependencies: ["@keyframery/motion", "@keyframery/motion-engine", ...slugs.map((s) => `@keyframery/${motionSlugs.includes(s) ? `${s}-motion` : s}`)],
+})
+
 const registry = {
   $schema: "https://ui.shadcn.com/schema/registry.json",
   name: "keyframery",
@@ -266,6 +328,13 @@ execFileSync(path.join(root, "node_modules/.bin/shadcn"), ["build", "registry.js
   cwd: root,
   stdio: "inherit",
 })
+/* Each Motion primitive was built from its own folder; it installs at the CSS primitive's path. */
+for (const slug of motionSlugs) {
+  const file = path.join(outDir, `${slug}-motion.json`)
+  const item = JSON.parse(fs.readFileSync(file, "utf8"))
+  for (const f of item.files) f.path = f.path.replace(motionSourcePrefix(slug), "registry/")
+  fs.writeFileSync(file, JSON.stringify(item, null, 2) + "\n")
+}
 console.log(`registry: ${slugs.length} components + ${templateSlugs.length} templates + motion + all -> ${path.relative(root, outDir)}`)
 
 /* The website loads each demo on demand. List them for it (the lab finds them with a glob). */
