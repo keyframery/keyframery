@@ -22,7 +22,7 @@ const props = defineProps<{
 const api = useDataTable()
 const SortIcon = computed(() => (props.sort === "ascending" ? ArrowUp : props.sort === "descending" ? ArrowDown : ChevronsUpDown))
 const iconClass = computed(() =>
-  cn("size-3.5 transition-[opacity,rotate] duration-[calc(420ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none", props.sort === "none" && "opacity-45"),
+  cn("size-3.5 transition-[opacity,rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none", props.sort === "none" && "opacity-45"),
 )
 function onAction(value: string) {
   const event = new Event("select")

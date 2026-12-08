@@ -13,7 +13,7 @@
 
   let { class: className, children: content, ...rest }: ComboboxChipRemoveProps = $props()
   const moves: Move[] = [kf.engine, (el) => kf.press(el)]
-  const classes = "grid size-[18px] cursor-pointer place-items-center rounded-[5px] text-muted-foreground outline-none hover:bg-foreground/[0.08] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-3"
+  const classes = "[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none] grid size-[18px] cursor-pointer place-items-center rounded-[5px] text-muted-foreground outline-none hover:bg-foreground/[0.08] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-3"
 </script>
 
 <SdkComboboxChipRemove {...rest} {@attach move(moves)} class={cn(classes, className)}>

@@ -100,7 +100,7 @@ function AutocompleteTrigger({ className, ...props }: React.ComponentProps<typeo
       className={withClass(
         cn(
           press,
-          "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(420ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none",
+          "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(280ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none",
         ),
         className,
       )}

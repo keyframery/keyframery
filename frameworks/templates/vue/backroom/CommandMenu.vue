@@ -120,8 +120,9 @@ function run(value: string) {
 
 <template>
   <Dialog :open="open.command" @open-change="setOpen('command', $event)">
-    <DialogBackdrop />
-    <DialogContent class="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px]">
+    <!-- Opened from the keyboard many times a day, so it opens and closes at once (--kf-speed 0). -->
+    <DialogBackdrop class="[--kf-speed:0]" />
+    <DialogContent class="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px] [--kf-speed:0]">
       <DialogTitle class="sr-only">Search and commands</DialogTitle>
       <Command aria-label="Search and commands" :on-action="run" class="rounded-none bg-transparent shadow-none dark:shadow-none">
         <CommandSearch>

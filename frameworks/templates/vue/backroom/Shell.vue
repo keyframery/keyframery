@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* The signed-in frame: sidebar, sticky header, skip link, navigation progress and the panels. */
+/* The signed-in frame: sidebar, sticky header, skip link and the panels. */
 import { computed, onMounted, onScopeDispose, ref, type CSSProperties } from "vue"
 
 import { Button } from "@/components/keyframery/button"
@@ -8,7 +8,6 @@ import { SidebarInset, SidebarProvider } from "@/components/keyframery/sidebar"
 import { cn } from "@/lib/utils"
 
 import type { Crumb } from "./router"
-import { useRouter } from "./router"
 import AppSidebar from "./shell/AppSidebar.vue"
 import Header from "./shell/Header.vue"
 import ShellPanels from "./shell/ShellPanels.vue"
@@ -19,7 +18,6 @@ defineOptions({ inheritAttrs: false })
 defineProps<{ crumbs: Crumb[] }>()
 
 const { state, actions } = useStore()
-const router = useRouter()
 const shell = provideShellState()
 const appearance = computed(() => state.appearance)
 /* A rail by default between tablet and laptop widths; a column above. */
@@ -99,18 +97,4 @@ const insetClass = cn(
       <ShellPanels />
     </SidebarProvider>
   </Direction>
-  <div
-    v-if="router.visits"
-    :key="router.visits"
-    aria-hidden="true"
-    class="pointer-events-none fixed inset-x-0 top-0 z-[70] h-0.5 origin-left bg-[var(--chart-1)] opacity-0 animate-[br-progress_calc(620ms*var(--kf-speed,1))_var(--ease-house)_forwards] rtl:origin-right motion-reduce:hidden"
-  />
 </template>
-
-<style>
-@keyframes br-progress {
-  0% { scale: 0 1; opacity: 1 }
-  70% { scale: .92 1; opacity: 1 }
-  100% { scale: 1 1; opacity: 0 }
-}
-</style>

@@ -404,8 +404,6 @@ export const ChartTooltip = defineComponent({
   props: {
     indicator: { type: String as PropType<"dot" | "line" | "dashed">, default: "dot" },
     hideLabel: { type: Boolean, default: false },
-    /** The word before a stack's total, for a reader in another language. */
-    totalLabel: { type: String, default: "Total" },
   },
   setup(props, { attrs, slots }) {
     const base = cn(
@@ -426,7 +424,7 @@ export const ChartTooltip = defineComponent({
           ...state.rows.map((row) =>
             h(ChartTooltipItem, { key: row.key, value: row.key }, () => [h("span", { "data-indicator": "" }), h("span", null, row.label), h(Roll, { text: row.text })]),
           ),
-          state.total ? h(ChartTooltipTotal, { key: "total" }, () => [h("span", null, props.totalLabel), h(Roll, { text: state.total!.text })]) : null,
+          state.total ? h(ChartTooltipTotal, { key: "total" }, () => [h("span", null, "Total"), h(Roll, { text: state.total!.text })]) : null,
         ]),
     })
   },
@@ -495,9 +493,7 @@ export const ChartTable = defineComponent({
 export const ChartPlot = defineComponent({
   name: "ChartPlot",
   inheritAttrs: false,
-  /** `pointsLabel` names the points' list for a screen reader, "Data points" by default. */
-  props: { pointsLabel: { type: String, default: undefined } },
-  setup(props, { attrs, slots }) {
+  setup(_, { attrs, slots }) {
     /* A size container, so a ring's overlays can place themselves in the ring's own units. */
     return usePart(chart, "plot", undefined, () => merged(attrs, "relative min-h-0 min-w-0 [grid-area:plot] [container-type:size] touch-pan-y"), {
       tag: "div",
@@ -505,7 +501,7 @@ export const ChartPlot = defineComponent({
         h(Fragment, { key: "content" }, [
           content(slots as Slots, state, () => [h(ChartGrid), h(ChartCursor), h(ChartMarks), h(ChartCenter), h(ChartTooltip)]),
         ]),
-        h(ChartPoints, { key: "points", ...(props.pointsLabel ? { "aria-label": props.pointsLabel } : {}) }),
+        h(ChartPoints, { key: "points" }),
       ],
     })
   },

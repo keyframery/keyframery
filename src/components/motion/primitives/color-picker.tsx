@@ -41,6 +41,9 @@ export * from "@ui-sdk/react/color-picker"
 
 const popKeyframes = "@keyframes kf-pop{from{scale:.7}to{scale:1}}"
 
+const thumb =
+  "transition-[scale,box-shadow] duration-[calc(320ms*var(--kf-speed,1))] ease-pop hover:scale-[calc(1+0.1*var(--kf-flourish,1))] active:scale-[calc(1+0.35*var(--kf-flourish,1))] motion-reduce:transition-none!"
+
 function ColorPickerArea({ className, ...props }: React.ComponentProps<typeof ColorPickerAreaPart>) {
   return <ColorPickerAreaPart className={withClass("group/kf-track", className)} {...props} />
 }
@@ -49,30 +52,30 @@ function ColorPickerSlider({ className, ...props }: React.ComponentProps<typeof 
   return <ColorPickerSliderPart className={withClass("group/kf-track", className)} {...props} />
 }
 
-function ColorPickerAreaThumb({ ref, className, ...props }: React.ComponentProps<typeof ColorPickerAreaThumbPart>) {
+function ColorPickerAreaThumb({ className, ...props }: React.ComponentProps<typeof ColorPickerAreaThumbPart>) {
   return (
     <ColorPickerAreaThumbPart
       className={withClass(
         cn(
-          "hover:scale-[calc(1+0.1*var(--kf-flourish,1))]", "group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))]",
+          thumb, "group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))]",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props}
     />
   )
 }
 
-function ColorPickerSliderThumb({ ref, className, ...props }: React.ComponentProps<typeof ColorPickerSliderThumbPart>) {
+function ColorPickerSliderThumb({ className, ...props }: React.ComponentProps<typeof ColorPickerSliderThumbPart>) {
   return (
     <ColorPickerSliderThumbPart
       className={withClass(
         cn(
-          "hover:scale-[calc(1+0.1*var(--kf-flourish,1))]", "group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))]",
+          thumb, "group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))]",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props}
     />
   )
 }
@@ -101,7 +104,7 @@ function ColorPickerSwatchItem({ className, ...props }: React.ComponentProps<typ
 function ColorPickerEyeDropper({ ref, className, ...props }: React.ComponentProps<typeof ColorPickerEyeDropperPart>) {
   return (
     <ColorPickerEyeDropperPart
-      className={withClass("", className)}
+      className={withClass("[transition:background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]", className)}
       {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
     />
   )
@@ -117,7 +120,8 @@ function ColorPickerTrigger({ ref, className, ...props }: React.ComponentProps<t
     <PopoverTriggerPart
       className={withClass(
         cn(
-          "[&>svg]:transition-[rotate] [&>svg]:duration-[calc(420ms*var(--kf-speed,1))] [&>svg]:ease-spring data-open:[&>svg]:rotate-180 motion-reduce:[&>svg]:transition-none",
+          "[transition:background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]",
+          "[&>svg]:transition-[rotate] [&>svg]:duration-[calc(280ms*var(--kf-speed,1))] [&>svg]:ease-spring data-open:[&>svg]:rotate-180 motion-reduce:[&>svg]:transition-none",
         ),
         className,
       )}

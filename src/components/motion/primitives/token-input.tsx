@@ -27,17 +27,18 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
 
 export * from "@ui-sdk/react/token-input"
 
-function TokenInputToken({ ref, className, ...props }: React.ComponentProps<typeof TokenInputTokenPart>) {
+function TokenInputToken({ className, ...props }: React.ComponentProps<typeof TokenInputTokenPart>) {
   return (
     <TokenInputTokenPart
       className={withClass(
         cn(
-          "inline-block origin-center",
+          "inline-block origin-center motion-reduce:transition-none! transition-[scale,opacity,filter] duration-[calc(420ms*var(--kf-speed,1))] ease-pop",
           "starting:scale-[calc(0.95-0.55*var(--kf-flourish,1))] starting:opacity-0 starting:blur-[calc(3px*var(--kf-flourish,1))]",
+          "motion-reduce:transition-none!",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine)}
+      {...props}
     />
   )
 }
@@ -45,7 +46,7 @@ function TokenInputToken({ ref, className, ...props }: React.ComponentProps<type
 function TokenInputTokenRemove({ ref, className, ...props }: React.ComponentProps<typeof TokenInputTokenRemovePart>) {
   return (
     <TokenInputTokenRemovePart
-      className={withClass("", className)}
+      className={withClass("[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]", className)}
       {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
     />
   )

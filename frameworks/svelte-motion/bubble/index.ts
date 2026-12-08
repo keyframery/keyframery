@@ -1,0 +1,5 @@
+export { default as Bubble, type BubbleProps } from "./bubble.svelte"
+export { default as BubbleContent, type BubbleContentProps } from "./bubble-content.svelte"
+export { default as BubbleGroup, type BubbleGroupProps } from "./bubble-group.svelte"
+export { default as BubbleReactions, type BubbleReactionsProps } from "./bubble-reactions.svelte"
+export { bubble, bubbleGroup, type BubbleOptions, type BubbleVariant } from "$lib/components/keyframery/core/bubble-core"

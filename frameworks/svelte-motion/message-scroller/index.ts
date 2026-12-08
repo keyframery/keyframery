@@ -1,0 +1,8 @@
+export { default as MessageScroller, type MessageScrollerProps } from "./message-scroller.svelte"
+export { default as MessageScrollerButton, type MessageScrollerButtonProps } from "./message-scroller-button.svelte"
+export { default as MessageScrollerContent, type MessageScrollerContentProps } from "./message-scroller-content.svelte"
+export { default as MessageScrollerItem, type MessageScrollerItemProps } from "./message-scroller-item.svelte"
+export { default as MessageScrollerLabel, type MessageScrollerLabelProps } from "./message-scroller-label.svelte"
+export { default as MessageScrollerViewport, type MessageScrollerViewportProps } from "./message-scroller-viewport.svelte"
+export { createScrollAreaController } from "@ui-sdk/svelte/scroll-area"
+export type { MessageScrollerOptions, MessageScrollerScroller, MessageScrollerUnreadReason } from "$lib/components/keyframery/core/message-scroller-core"

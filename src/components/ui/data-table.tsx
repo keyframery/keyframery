@@ -311,7 +311,7 @@ function DataTableColumnHeader({ id, label, sort, sortable, hideable, align, lab
     <SortIcon
       {...icon}
       className={cn(
-        "size-3.5 transition-[opacity,rotate] duration-[calc(420ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none",
+        "size-3.5 transition-[opacity,rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none",
         sort === "none" && "opacity-45",
       )}
     />

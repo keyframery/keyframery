@@ -50,7 +50,7 @@ export const comboboxRow = cn(
 )
 export const comboboxTrigger = cn(
   comboboxPress,
-  "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(420ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none",
+  "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(280ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none",
 )
 export const comboboxContent = cn(
   "group/kf-content origin-(--transform-origin) transition-[opacity,scale,translate,filter] duration-[calc(380ms*var(--kf-speed,1))] ease-spring",

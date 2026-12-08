@@ -101,7 +101,16 @@ for (const slug of slugs) componentItem(slug, path.join(vueDir, slug))
 /* ---- Keyframery 4.0: the Motion engine. motion-engine = the shared moves (core/motion-*-core.ts) and
    lib/keyframery-motion.ts (the v-move directive); <slug>-motion = the component on Motion. ---- */
 const motionDir = path.join(root, "frameworks/vue-motion")
-const motionSlugs = fs.existsSync(motionDir) ? fs.readdirSync(motionDir).filter((d) => slugs.includes(d)).sort() : []
+/* A <slug>-motion item only where the Motion engine changes the component: a folder the same as the
+   CSS one would install the same files under a second name. */
+const sameFolder = (a, b) => {
+  const list = (dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile()).sort()
+  const files = list(a)
+  return JSON.stringify(files) === JSON.stringify(list(b)) && files.every((f) => read(path.join(a, f)) === read(path.join(b, f)))
+}
+const motionSlugs = fs.existsSync(motionDir)
+  ? fs.readdirSync(motionDir).filter((d) => slugs.includes(d) && !sameFolder(path.join(motionDir, d), path.join(root, "frameworks/vue", d))).sort()
+  : []
 for (const slug of motionSlugs) componentItem(slug, path.join(motionDir, slug), true)
 const motionEngine = {
   $schema: SCHEMA,

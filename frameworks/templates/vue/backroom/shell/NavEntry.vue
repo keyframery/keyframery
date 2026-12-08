@@ -78,7 +78,7 @@ watch(activeChild, (child) => {
             <component :is="item.icon" v-if="item.icon" v-bind="icon" class="rtl:[&.lucide-chevron-right]:-scale-x-100" />
             <SidebarLabel>{{ item.label }}</SidebarLabel>
             <SidebarMenuBadge v-if="count > 0" :aria-label="`${count} to do`">{{ count }}</SidebarMenuBadge>
-            <ChevronRight v-bind="icon" class="ms-auto size-3.5 text-muted-foreground transition-[rotate] duration-[calc(380ms*var(--kf-speed,1))] ease-spring group-data-[panel-open]/nav-parent:rotate-90 rtl:-scale-x-100 motion-reduce:transition-none" />
+            <ChevronRight v-bind="icon" class="ms-auto size-3.5 text-muted-foreground transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-[panel-open]/nav-parent:rotate-90 rtl:-scale-x-100 motion-reduce:transition-none" />
           </SidebarMenuButton>
         </template>
       </CollapsibleTriggerPart>

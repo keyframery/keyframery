@@ -88,7 +88,7 @@ function WaterfallIndicator({ className, ...props }: React.ComponentProps<typeof
     <WaterfallIndicatorPart
       className={withClass(
         cn(
-          "transition-[rotate] duration-[calc(380ms*var(--kf-speed,1))] ease-spring data-expanded:rotate-90 rtl:data-expanded:-rotate-90",
+          "transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring data-expanded:rotate-90 rtl:data-expanded:-rotate-90",
           "motion-reduce:transition-none!",
         ),
         className,

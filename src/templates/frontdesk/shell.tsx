@@ -1,7 +1,7 @@
 "use client"
 
 /* The frame every signed-in page sits in: the sidebar (a column, an icon rail, or a sheet on a
-   phone), the sticky header, the skip link, the progress line on navigation, and the panels the
+   phone), the sticky header, the skip link, and the panels the
    header opens. Pages render inside <main>.
 
    Sidebar styles: "inset" sets the page on a raised sheet beside the sidebar, "floating" lifts the
@@ -119,7 +119,6 @@ export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.R
         </SidebarInset>
         <ShellPanels />
       </SidebarProvider>
-      <ProgressLine />
     </ShellStateProvider>
   )
 }
@@ -168,24 +167,6 @@ function SkipLink() {
     >
       {t("Skip to content")}
     </Button>
-  )
-}
-
-/** A thin line across the top that runs on every navigation. */
-function ProgressLine() {
-  const { visits } = useRouter()
-  if (!visits) return null
-  return (
-    <>
-      <style href="fd-progress" precedence="default">
-        {"@keyframes fd-progress{0%{scale:0 1;opacity:1}70%{scale:.92 1;opacity:1}100%{scale:1 1;opacity:0}}"}
-      </style>
-      <div
-        key={visits}
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-0.5 origin-left bg-[var(--chart-1)] opacity-0 animate-[fd-progress_calc(620ms*var(--kf-speed,1))_var(--ease-house)_forwards] rtl:origin-right motion-reduce:hidden"
-      />
-    </>
   )
 }
 

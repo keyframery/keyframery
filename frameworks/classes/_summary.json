@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-04T07:53:29.645Z",
+  "generated": "2026-12-08T06:34:31.749Z",
   "count": 55,
   "components": {
     "accordion": {
@@ -11,8 +11,8 @@
         "css": false
       },
       "lost": {
-        "children-transform": [
-          "AccordionPanel: React.Children.map(content, (child) => typeof child === \"string\" || typeof child === \"number\" ? <p>{child}</p> : child, ): React.Children.map rewrites some children; they render unchanged"
+        "js": [
+          "AccordionPanel: flush()"
         ],
         "extra-elements": [
           "AccordionTrigger: renders <span class=\"min-w-0 flex-1…\">, <span class=\"grid size-6 shrink-0 place-items-center …\">, <svg class=\"size-4 transition-[rotate] duration-[cal…\">, <path> (carried by the framework wrappers; a stylesheet alone cannot add them)"

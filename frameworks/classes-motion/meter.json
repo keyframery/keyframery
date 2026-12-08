@@ -52,7 +52,7 @@
           "module": "@ui-sdk/react/meter",
           "slot": "meter-indicator",
           "slotDocumented": false,
-          "class": "block h-full rounded-[var(--meter-radius,9999px)] bg-[var(--meter-fill,var(--primary))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] group-data-high/meter:bg-[var(--meter-danger,var(--destructive))]",
+          "class": "block h-full [transition:width_calc(700ms*var(--kf-speed,1))_var(--ease-spring),background-color_calc(300ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:transition-none! rounded-[var(--meter-radius,9999px)] bg-[var(--meter-fill,var(--primary))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] group-data-high/meter:bg-[var(--meter-danger,var(--destructive))]",
           "attrs": {},
           "children": [
             {
@@ -60,9 +60,6 @@
               "fallback": null,
               "scoped": false
             }
-          ],
-          "moves": [
-            "kf.engine"
           ],
           "receivesProps": true
         }
@@ -234,7 +231,7 @@
   },
   "slots": {
     "meter": "group/meter grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-[var(--meter-gap,0.5rem)]",
-    "meter-indicator": "block h-full rounded-[var(--meter-radius,9999px)] bg-[var(--meter-fill,var(--primary))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] group-data-high/meter:bg-[var(--meter-danger,var(--destructive))]",
+    "meter-indicator": "block h-full [transition:width_calc(700ms*var(--kf-speed,1))_var(--ease-spring),background-color_calc(300ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:transition-none! rounded-[var(--meter-radius,9999px)] bg-[var(--meter-fill,var(--primary))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] group-data-high/meter:bg-[var(--meter-danger,var(--destructive))]",
     "meter-label": "truncate text-[13px] leading-5 font-medium text-[color:var(--meter-ink,var(--foreground))]",
     "meter-track": "overflow-hidden relative col-span-full h-[var(--meter-height,0.375rem)] w-full rounded-[var(--meter-radius,9999px)] bg-[var(--meter-track,var(--muted))] shadow-[inset_0_1px_2px_rgb(0_0_0/0.07),inset_0_0_0_1px_rgb(0_0_0/0.035)] dark:shadow-[inset_0_1px_2px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(255_255_255/0.04)]",
     "meter-value": "col-start-2 text-[13px] leading-5 text-[color:var(--meter-value-ink,var(--muted-foreground))] tabular-nums transition-colors duration-[calc(150ms*var(--kf-speed,1))] group-data-high/meter:text-[color:var(--meter-danger,var(--destructive))] motion-reduce:transition-none!",

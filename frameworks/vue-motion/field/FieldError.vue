@@ -10,8 +10,6 @@ export type FieldErrorProps = PartProps<typeof SdkFieldError>
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { FieldError as FieldErrorPart } from "@ui-sdk/vue/field"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
-const c0 = "overflow-hidden [interpolate-size:allow-keywords] starting:h-0 starting:translate-y-[calc(1rem*var(--kf-flourish,1))] starting:opacity-0 starting:blur-[calc(4px*var(--kf-flourish,1))] text-[12px] leading-4 font-medium text-[color:var(--field-error,var(--destructive))] starting:mt-[calc(-1*var(--field-gap,0.375rem))]"
+const c0 = "overflow-hidden [interpolate-size:allow-keywords] [transition:height_calc(520ms*var(--kf-speed,1))_var(--ease-house),margin_calc(520ms*var(--kf-speed,1))_var(--ease-house),opacity_calc(420ms*var(--kf-speed,1))_var(--ease-house),translate_calc(760ms*var(--kf-speed,1))_var(--ease-spring),filter_calc(520ms*var(--kf-speed,1))_var(--ease-house)] starting:h-0 starting:translate-y-[calc(1rem*var(--kf-flourish,1))] starting:opacity-0 starting:blur-[calc(4px*var(--kf-flourish,1))] motion-reduce:[transition:none]! text-[12px] leading-4 font-medium text-[color:var(--field-error,var(--destructive))] starting:mt-[calc(-1*var(--field-gap,0.375rem))]"
 </script>
 
 <template>
-  <FieldErrorPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <FieldErrorPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

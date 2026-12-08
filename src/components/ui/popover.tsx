@@ -98,7 +98,7 @@ function PopoverTrigger({
             "data-open:bg-[color-mix(in_oklab,var(--popover-key,var(--background)),var(--foreground)_3%)] dark:data-open:bg-[color-mix(in_oklab,var(--popover-key,var(--accent)),var(--foreground)_7%)]",
           ],
           props.render && "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          "[&_[data-slot=popover-chevron]]:text-[color:var(--popover-muted,var(--muted-foreground))] [&_[data-slot=popover-chevron]]:transition-transform [&_[data-slot=popover-chevron]]:duration-[calc(380ms*var(--kf-speed,1))] [&_[data-slot=popover-chevron]]:ease-spring",
+          "[&_[data-slot=popover-chevron]]:text-[color:var(--popover-muted,var(--muted-foreground))] [&_[data-slot=popover-chevron]]:transition-transform [&_[data-slot=popover-chevron]]:duration-[calc(280ms*var(--kf-speed,1))] [&_[data-slot=popover-chevron]]:ease-spring",
           "data-open:[&_[data-slot=popover-chevron]]:rotate-180 motion-reduce:[&_[data-slot=popover-chevron]]:transition-none",
         ),
         className,

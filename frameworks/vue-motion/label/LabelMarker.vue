@@ -8,8 +8,6 @@ export type LabelMarkerProps = ElementProps<"span">
 
 <script setup lang="ts">
 import { computed, useAttrs } from "vue"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -20,13 +18,11 @@ const forwarded = computed<any>(() => {
   const { class: _class, ...rest } = attrs
   return rest
 })
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
-const c0 = "inline-block origin-left scale-[calc(1-0.18*var(--kf-flourish,1))] opacity-60 group-data-focused/kf-label:scale-100 group-data-focused/kf-label:opacity-100 group-data-invalid/kf-label:scale-100 group-data-invalid/kf-label:opacity-100 group-data-invalid/kf-label:translate-y-[calc(-1px*var(--kf-flourish,1))] rounded-[var(--label-marker-radius,9999px)] bg-[var(--label-marker,var(--muted))] px-1.5 py-[3px] text-[10.5px] leading-none font-medium text-[color:var(--label-marker-ink,var(--muted-foreground))] [transition:scale_calc(420ms*var(--kf-speed,1))_var(--ease-pop),opacity_calc(420ms*var(--kf-speed,1))_var(--ease-pop),translate_calc(420ms*var(--kf-speed,1))_var(--ease-pop),color_calc(180ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(180ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:[transition:none]! group-data-focused/kf-label:bg-[color-mix(in_oklab,var(--label-marker,var(--foreground))_7%,transparent)] group-data-focused/kf-label:text-[color:var(--label-focus,var(--foreground))] group-data-invalid/kf-label:bg-[color-mix(in_oklab,var(--label-invalid,var(--destructive))_10%,transparent)] group-data-invalid/kf-label:text-[color:var(--label-invalid,var(--destructive))]"
+const c0 = "inline-block origin-left scale-[calc(1-0.18*var(--kf-flourish,1))] opacity-60 transition-[scale,opacity,translate] duration-[calc(420ms*var(--kf-speed,1))] ease-pop group-data-focused/kf-label:scale-100 group-data-focused/kf-label:opacity-100 group-data-invalid/kf-label:scale-100 group-data-invalid/kf-label:opacity-100 group-data-invalid/kf-label:translate-y-[calc(-1px*var(--kf-flourish,1))] motion-reduce:transition-none! rounded-[var(--label-marker-radius,9999px)] bg-[var(--label-marker,var(--muted))] px-1.5 py-[3px] text-[10.5px] leading-none font-medium text-[color:var(--label-marker-ink,var(--muted-foreground))] [transition:scale_calc(420ms*var(--kf-speed,1))_var(--ease-pop),opacity_calc(420ms*var(--kf-speed,1))_var(--ease-pop),translate_calc(420ms*var(--kf-speed,1))_var(--ease-pop),color_calc(180ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(180ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:[transition:none]! group-data-focused/kf-label:bg-[color-mix(in_oklab,var(--label-marker,var(--foreground))_7%,transparent)] group-data-focused/kf-label:text-[color:var(--label-focus,var(--foreground))] group-data-invalid/kf-label:bg-[color-mix(in_oklab,var(--label-invalid,var(--destructive))_10%,transparent)] group-data-invalid/kf-label:text-[color:var(--label-invalid,var(--destructive))]"
 </script>
 
 <template>
-  <span data-slot="label-marker" v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <span data-slot="label-marker" v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <slot></slot>
   </span>
 </template>

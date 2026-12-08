@@ -1,6 +1,6 @@
 <script lang="ts">
   /* The frame every signed-in page sits in: the sidebar (a column, an icon rail, or a sheet on a
-     phone), the sticky header, the skip link, the progress line on navigation, and the panels the
+     phone), the sticky header, the skip link, and the panels the
      header opens. Pages render inside <main>.
 
      Sidebar styles: "inset" sets the page on a raised sheet beside the sidebar, "floating" lifts the
@@ -128,23 +128,3 @@
   </SidebarInset>
   <ShellPanels />
 </SidebarProvider>
-
-<!-- A thin line across the top that runs on every navigation. -->
-{#if router.visits}
-  {#key router.visits}
-    <div
-      aria-hidden="true"
-      class="pointer-events-none fixed inset-x-0 top-0 z-[70] h-0.5 origin-left bg-[var(--chart-1)] opacity-0 animate-[fd-progress_calc(620ms*var(--kf-speed,1))_var(--ease-house)_forwards] rtl:origin-right motion-reduce:hidden"
-    ></div>
-  {/key}
-{/if}
-
-<style>
-  :global {
-    @keyframes fd-progress {
-      0% { scale: 0 1; opacity: 1 }
-      70% { scale: .92 1; opacity: 1 }
-      100% { scale: 1 1; opacity: 0 }
-    }
-  }
-</style>

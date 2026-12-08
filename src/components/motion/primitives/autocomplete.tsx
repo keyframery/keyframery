@@ -33,6 +33,9 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
 
 export * from "@ui-sdk/react/autocomplete"
 
+const press =
+  "transition-[scale,color,background-color,opacity] duration-[calc(200ms*var(--kf-speed,1))] ease-pop active:scale-[calc(1-0.1*var(--kf-flourish,1))] motion-reduce:transition-none!"
+
 function AutocompleteContent({ ref, className, ...props }: React.ComponentProps<typeof AutocompleteContentPart>) {
   return (
     <AutocompleteContentPart
@@ -95,7 +98,7 @@ function AutocompleteTrigger({ ref, className, ...props }: React.ComponentProps<
       className={withClass(
         cn(
           "",
-          "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(420ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none",
+          "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(280ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none [transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]",
         ),
         className,
       )}
@@ -105,16 +108,16 @@ function AutocompleteTrigger({ ref, className, ...props }: React.ComponentProps<
 }
 
 /* Only in the page while there is text, so it pops in from its starting style. */
-function AutocompleteClear({ ref, className, ...props }: React.ComponentProps<typeof AutocompleteClearPart>) {
+function AutocompleteClear({ className, ...props }: React.ComponentProps<typeof AutocompleteClearPart>) {
   return (
     <AutocompleteClearPart
       className={withClass(
         cn(
-          "", "starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0",
+          press, "duration-[calc(360ms*var(--kf-speed,1))] starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props}
     />
   )
 }

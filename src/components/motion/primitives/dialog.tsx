@@ -65,7 +65,7 @@ function DialogBackdrop({ ref, className, ...props }: React.ComponentProps<typeo
    then its sections cascade in. It leaves quickly, sinking a little. The fade, an 8px rise and a
    0.95 scale are feedback; the extra rise, the deeper scale and the blur scale with --kf-flourish. */
 function DialogContent<Payload = unknown>({
-  ref, className,
+  className,
   ...props
 }: React.ComponentProps<typeof DialogContentPart<Payload>>) {
   return (
@@ -76,13 +76,18 @@ function DialogContent<Payload = unknown>({
       <DialogContentPart<Payload>
         className={withClass(
           cn(
-            "group/dialog",
+            "group/dialog transition-[opacity,scale,translate,filter] duration-[calc(420ms*var(--kf-speed,1))] ease-spring",
+            "data-starting-style:translate-y-[calc(8px+16px*var(--kf-flourish,1))] data-starting-style:scale-[calc(0.95-0.05*var(--kf-flourish,1))] data-starting-style:opacity-0 data-starting-style:blur-[calc(8px*var(--kf-flourish,1))]",
+            /* As a sheet it slides up from the bottom edge instead, so no unfold, blur or nudge toward a trigger. */
+            "data-[presentation=sheet]:data-starting-style:scale-100 data-[presentation=sheet]:data-starting-style:blur-none data-[presentation=sheet]:data-starting-style:translate-none data-[presentation=sheet]:data-ending-style:scale-100 data-[presentation=sheet]:data-ending-style:blur-none data-[presentation=sheet]:data-ending-style:translate-none",
+            "data-ending-style:translate-y-2 data-ending-style:scale-[0.96] data-ending-style:opacity-0 data-ending-style:blur-[calc(4px*var(--kf-flourish,1))] data-ending-style:duration-[calc(180ms*var(--kf-speed,1))] data-ending-style:ease-house",
             "data-nested-open:scale-[0.95] data-nested-open:opacity-70",
             cascade,
+            "motion-reduce:transition-none!",
           ),
           className,
         )}
-        {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 420, ease: "spring", from: { y: [8, 16], scale: [0.95, -0.05], opacity: 0, blur: [0, 8] }, out: { y: [8, 0], scale: [0.96, 0], opacity: 0, blur: [0, 4], ms: 180, ease: "house" } })))}
+        {...props}
       />
     </>
   )

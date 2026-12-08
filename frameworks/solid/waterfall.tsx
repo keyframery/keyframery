@@ -54,7 +54,7 @@ export function WaterfallHeaderRow(props: Parameters<typeof WaterfallHeaderRowPa
   )
 }
 
-const WaterfallIndicatorClass0 = "transition-[rotate] duration-[calc(380ms*var(--kf-speed,1))] ease-spring data-expanded:rotate-90 rtl:data-expanded:-rotate-90 motion-reduce:transition-none! grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] text-[color:var(--waterfall-muted,var(--muted-foreground))] hover:bg-foreground/[0.06] hover:text-[color:var(--waterfall-ink,var(--foreground))]"
+const WaterfallIndicatorClass0 = "transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring data-expanded:rotate-90 rtl:data-expanded:-rotate-90 motion-reduce:transition-none! grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] text-[color:var(--waterfall-muted,var(--muted-foreground))] hover:bg-foreground/[0.06] hover:text-[color:var(--waterfall-ink,var(--foreground))]"
 const WaterfallIndicatorClass1 = "size-3.5"
 export function WaterfallIndicator(props: Parameters<typeof WaterfallIndicatorPart>[0]) {
   const rest = omit(props as any, "class", "children")

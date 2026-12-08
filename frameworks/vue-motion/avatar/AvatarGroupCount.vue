@@ -12,8 +12,6 @@ export type AvatarGroupCountProps = Omit<ElementProps<"span">, keyof OwnProps> &
 
 <script setup lang="ts">
 import { computed, useAttrs } from "vue"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,8 +22,6 @@ const forwarded = computed<any>(() => {
   const { class: _class, ...rest } = attrs
   return rest
 })
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
 /* Classes for each combination of size, as React's cn resolves them. */
 const p0Size: Record<string, string> = {
   "md": "size-[var(--avatar-size,2rem)] text-[11px]",
@@ -33,12 +29,12 @@ const p0Size: Record<string, string> = {
   "lg": "size-[var(--avatar-size,2.5rem)] text-[13px]"
 }
 const k = computed(() => [
-  cn("relative inline-grid shrink-0 place-items-center overflow-hidden rounded-[var(--avatar-radius,calc(infinity*1px))] bg-[var(--avatar-face,var(--muted))] align-middle select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)] dark:after:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] ring-[color:var(--avatar-ring,var(--background))] in-data-[slot=avatar-group]:ring-2 font-medium text-[color:var(--avatar-ink,var(--muted-foreground))] tabular-nums", p0Size[props.size]),
+  cn("transition-[translate] duration-[calc(460ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none! relative inline-grid shrink-0 place-items-center overflow-hidden rounded-[var(--avatar-radius,calc(infinity*1px))] bg-[var(--avatar-face,var(--muted))] align-middle select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)] dark:after:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] ring-[color:var(--avatar-ring,var(--background))] in-data-[slot=avatar-group]:ring-2 font-medium text-[color:var(--avatar-ink,var(--muted-foreground))] tabular-nums", p0Size[props.size]),
 ])
 </script>
 
 <template>
-  <span data-slot="avatar-group-count" v-bind="forwarded" v-move="moves" :class="cn(k[0], attrs.class as any)">
+  <span data-slot="avatar-group-count" v-bind="forwarded" :class="cn(k[0], attrs.class as any)">
     <slot></slot>
   </span>
 </template>

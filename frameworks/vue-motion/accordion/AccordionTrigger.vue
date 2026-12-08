@@ -32,7 +32,7 @@ const c0 = "group/accordion-trigger flex w-full cursor-pointer items-center gap-
         <slot v-bind="scope ?? {}"></slot>
       </span>
       <span :aria-hidden="true" class="grid size-6 shrink-0 place-items-center rounded-full text-[color:var(--accordion-muted,var(--muted-foreground))] [transition:background-color_calc(150ms*var(--kf-speed,1)),color_calc(150ms*var(--kf-speed,1)),scale_calc(220ms*var(--kf-speed,1))_var(--ease-pop)] group-hover/accordion-trigger:bg-foreground/[0.06] group-hover/accordion-trigger:text-[color:var(--accordion-ink,var(--foreground))] group-active/accordion-trigger:scale-[calc(1-0.1*var(--kf-flourish,1))] group-active/accordion-trigger:bg-foreground/[0.1] group-data-open/accordion-trigger:text-[color:var(--accordion-ink,var(--foreground))] group-data-disabled/accordion-trigger:bg-transparent group-data-disabled/accordion-trigger:scale-100 group-data-disabled/accordion-trigger:text-[color:var(--accordion-muted,var(--muted-foreground))] motion-reduce:transition-none!">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-4 transition-[rotate] duration-[calc(480ms*var(--kf-speed,1))] ease-spring group-data-open/accordion-trigger:rotate-180 motion-reduce:transition-none!">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-4 transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/accordion-trigger:rotate-180 motion-reduce:transition-none!">
           <path d="m4 6 4 4 4-4" />
         </svg>
       </span>

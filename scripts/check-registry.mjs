@@ -24,7 +24,19 @@ for (const item of registry.items) for (const file of item.files ?? []) {
     continue
   }
   installedAt(file)
-  assert.match(file.path, /^registry\/(components|lib)\//, `${file.path} must sit under registry/components or registry/lib`)
+  /* A Motion item's own files sit under registry/motion/<slug>/, beside the CSS ones they shadow; the
+     build writes their public/r paths back to registry/components, so both install at the same place. */
+  const motion = item.name.endsWith("-motion") && item.name !== "all-motion" ? `(motion/${item.name.slice(0, -7)}/)?` : ""
+  assert.match(file.path, new RegExp(`^registry/${motion}(components|lib)/`), `${file.path} must sit under registry/components or registry/lib`)
+}
+/* Every component with a Motion primitive has a <slug>-motion item that installs the Motion primitive at
+   the CSS primitive's path. */
+for (const file of fs.readdirSync(path.join(root, "src/components/motion/primitives")).filter((f) => f.endsWith(".tsx"))) {
+  const slug = file.slice(0, -4)
+  assert.ok(items.has(`${slug}-motion`), `Missing registry item ${slug}-motion`)
+  const generated = JSON.parse(fs.readFileSync(path.join(root, "public/r", `${slug}-motion.json`), "utf8"))
+  assert.ok(generated.files.some((f) => installedAt(f) === `components/keyframery/primitives/${slug}.tsx`), `${slug}-motion does not install its primitive at components/keyframery/primitives/${slug}.tsx`)
+  assert.ok(generated.registryDependencies.some((d) => d.endsWith("motion-engine")), `${slug}-motion does not depend on motion-engine`)
 }
 for (const slug of slugs) {
   const item = items.get(slug)
@@ -119,7 +131,14 @@ const svelte = buildSvelteItems()
 const svelteSlugs = [...svelte.values()].filter((item) => item.type === "registry:component").map((item) => item.name)
 const vue = JSON.parse(fs.readFileSync(path.join(root, "public/r/vue/registry.json"), "utf8"))
 const vueSlugs = vue.items.filter((item) => item.type === "registry:component").map((item) => item.name)
-assert.deepEqual(svelteSlugs, vueSlugs, "Svelte must install the same component catalog as Vue")
+const cssOnly = (list) => list.filter((name) => !name.endsWith("-motion")).toSorted()
+assert.deepEqual(cssOnly(svelteSlugs), cssOnly(vueSlugs), "Svelte must install the same component catalog as Vue")
+/* Motion items: Vue's hand-written ports (frameworks/overrides/vue) stay on CSS until they get moves of
+   their own, so Svelte may have Motion versions Vue lacks, never the other way round. */
+const VUE_MOTION_PENDING = ["calendar", "date-picker", "menubar", "pagination", "token-input", "tree"]
+const motionOf = (list) => list.filter((name) => name.endsWith("-motion")).map((name) => name.slice(0, -7))
+assert.deepEqual(motionOf(vueSlugs).filter((slug) => !motionOf(svelteSlugs).includes(slug)), [], "Vue has a Motion item Svelte lacks")
+assert.deepEqual(motionOf(svelteSlugs).filter((slug) => !motionOf(vueSlugs).includes(slug)).toSorted(), VUE_MOTION_PENDING.filter((slug) => motionOf(svelteSlugs).includes(slug)), "Svelte's Motion items differ from Vue's beyond the known hand-written ports")
 
 const backroomVueDir = path.join(root, "frameworks/templates/vue/backroom")
 const backroomVue = JSON.parse(fs.readFileSync(path.join(root, "public/r/vue/backroom.json"), "utf8"))

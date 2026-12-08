@@ -58,24 +58,22 @@
         "moves": [
           "appear"
         ]
-      },
-      {
-        "part": "AlertDialogContentPart",
-        "moves": [
-          "appear"
-        ]
-      }
-    ],
-    "kept": []
-  },
-  "approval": {
-    "converted": [
-      {
-        "part": "div",
-        "moves": []
       }
     ],
     "kept": [
+      {
+        "part": "AlertDialogContentPart",
+        "why": "not understood: data-nested-open:scale-[0.95] changes what Motion animates"
+      }
+    ]
+  },
+  "approval": {
+    "converted": [],
+    "kept": [
+      {
+        "part": "div",
+        "why": "not understood: no Motion move for its transitions"
+      },
       {
         "part": "svg",
         "why": "SVG (Draw stays CSS)"
@@ -83,29 +81,28 @@
     ]
   },
   "aspect-ratio": {
-    "converted": [
+    "converted": [],
+    "kept": [
       {
         "part": "AspectRatioRoot",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       },
       {
         "part": "AvatarImage",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       }
-    ],
-    "kept": []
+    ]
   },
   "attachment": {
-    "converted": [
-      {
-        "part": "AttachmentProgressPart",
-        "moves": []
-      }
-    ],
+    "converted": [],
     "kept": [
       {
         "part": "AttachmentRoot",
         "why": "not understood: data-ending-style:[margin-inline-end:calc((var(--attachment-width,0px)+var(--attachment-gap,0px))*-1*var(--attachment-collapse-x,1))] data-ending-style:[margin-block-end:calc((var(--attachment-height,0px)+var(--attachment-gap,0px))*-1*var(--attachment-collapse-y,0))]"
+      },
+      {
+        "part": "AttachmentProgressPart",
+        "why": "not understood: no Motion move for its transitions"
       }
     ]
   },
@@ -122,54 +119,51 @@
         "moves": [
           "press"
         ]
-      },
-      {
-        "part": "AutocompleteClearPart",
-        "moves": [
-          "press"
-        ]
       }
     ],
     "kept": [
       {
         "part": "AutocompleteItemPart",
         "why": "not understood: duration-[calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))] [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-ending-style/kf-content:[transition-delay:0ms] group-data-starting-style/kf-content:transition-none"
+      },
+      {
+        "part": "AutocompleteClearPart",
+        "why": "not understood: starting:scale-[calc(1-0.5*var(--kf-flourish,1))] changes what Motion animates"
       }
     ]
   },
   "avatar": {
-    "converted": [
+    "converted": [],
+    "kept": [
       {
         "part": "AvatarRoot",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       },
       {
         "part": "AvatarImagePart",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       },
       {
         "part": "span",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       }
-    ],
-    "kept": []
+    ]
   },
   "badge": {
     "converted": [],
     "kept": []
   },
   "breadcrumb": {
-    "converted": [
+    "converted": [],
+    "kept": [
       {
         "part": "BreadcrumbLinkPart",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       },
       {
         "part": "BreadcrumbPagePart",
-        "moves": []
-      }
-    ],
-    "kept": [
+        "why": "not understood: no Motion move for its transitions"
+      },
       {
         "part": "path",
         "why": "SVG (Draw stays CSS)"
@@ -253,17 +247,18 @@
         ]
       },
       {
-        "part": "CalendarWeeksPart",
-        "moves": []
-      },
-      {
         "part": "CalendarDayPart",
         "moves": [
           "press"
         ]
       }
     ],
-    "kept": []
+    "kept": [
+      {
+        "part": "CalendarWeeksPart",
+        "why": "not understood: no Motion move for its transitions"
+      }
+    ]
   },
   "card": {
     "converted": [],
@@ -276,12 +271,6 @@
   },
   "carousel": {
     "converted": [
-      {
-        "part": "CarouselItemPart",
-        "moves": [
-          "cascade"
-        ]
-      },
       {
         "part": "CarouselPreviousPart",
         "moves": [
@@ -307,7 +296,12 @@
         ]
       }
     ],
-    "kept": []
+    "kept": [
+      {
+        "part": "CarouselItemPart",
+        "why": "not understood: not-data-active:opacity-40 changes what Motion animates"
+      }
+    ]
   },
   "chart": {
     "converted": [],
@@ -363,18 +357,6 @@
   "color-picker": {
     "converted": [
       {
-        "part": "ColorPickerAreaThumbPart",
-        "moves": [
-          "press"
-        ]
-      },
-      {
-        "part": "ColorPickerSliderThumbPart",
-        "moves": [
-          "press"
-        ]
-      },
-      {
         "part": "ColorPickerEyeDropperPart",
         "moves": [
           "press"
@@ -394,6 +376,14 @@
       }
     ],
     "kept": [
+      {
+        "part": "ColorPickerAreaThumbPart",
+        "why": "not understood: group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))] changes what Motion animates"
+      },
+      {
+        "part": "ColorPickerSliderThumbPart",
+        "why": "not understood: group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))] changes what Motion animates"
+      },
       {
         "part": "ColorPickerSwatchItemPart",
         "why": "not understood: data-selected:animate-[kf-pop_calc(460ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-pop)]"
@@ -415,23 +405,22 @@
         ]
       },
       {
-        "part": "ComboboxClearPart",
-        "moves": [
-          "press"
-        ]
-      },
-      {
-        "part": "ComboboxChipPart",
-        "moves": []
-      },
-      {
         "part": "ComboboxChipRemovePart",
         "moves": [
           "press"
         ]
       }
     ],
-    "kept": []
+    "kept": [
+      {
+        "part": "ComboboxClearPart",
+        "why": "not understood: starting:scale-[calc(1-0.5*var(--kf-flourish,1))] changes what Motion animates"
+      },
+      {
+        "part": "ComboboxChipPart",
+        "why": "not understood: no Motion move for its transitions"
+      }
+    ]
   },
   "command": {
     "converted": [],
@@ -482,17 +471,18 @@
         ]
       },
       {
-        "part": "CalendarWeeksPart",
-        "moves": []
-      },
-      {
         "part": "CalendarDayPart",
         "moves": [
           "press"
         ]
       }
     ],
-    "kept": []
+    "kept": [
+      {
+        "part": "CalendarWeeksPart",
+        "why": "not understood: no Motion move for its transitions"
+      }
+    ]
   },
   "description-list": {
     "converted": [],
@@ -526,15 +516,14 @@
         "moves": [
           "appear"
         ]
-      },
-      {
-        "part": "DialogContentPart",
-        "moves": [
-          "appear"
-        ]
       }
     ],
-    "kept": []
+    "kept": [
+      {
+        "part": "DialogContentPart",
+        "why": "not understood: data-nested-open:scale-[0.95] changes what Motion animates"
+      }
+    ]
   },
   "diff-viewer": {
     "converted": [],
@@ -587,15 +576,14 @@
         "moves": [
           "press"
         ]
-      },
-      {
-        "part": "DrawerContentPart",
-        "moves": [
-          "cascade"
-        ]
       }
     ],
-    "kept": []
+    "kept": [
+      {
+        "part": "DrawerContentPart",
+        "why": "not understood: *:opacity-[calc(0.55+var(--kf-sheet-progress,1)*0.45)] changes what Motion animates"
+      }
+    ]
   },
   "empty": {
     "converted": [
@@ -630,25 +618,20 @@
     "kept": []
   },
   "field": {
-    "converted": [
-      {
-        "part": "FieldErrorPart",
-        "moves": []
-      }
-    ],
+    "converted": [],
     "kept": [
       {
         "part": "FieldControlPart",
         "why": "not understood: focus-visible:[transition:outline-offset_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-width_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-color_calc((150ms+550ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
+        "part": "FieldErrorPart",
+        "why": "not understood: no Motion move for its transitions"
       }
     ]
   },
   "file-input": {
     "converted": [
-      {
-        "part": "FileInputDropzonePart",
-        "moves": []
-      },
       {
         "part": "FileInputTriggerPart",
         "moves": [
@@ -663,6 +646,10 @@
       }
     ],
     "kept": [
+      {
+        "part": "FileInputDropzonePart",
+        "why": "not understood: no Motion move for its transitions"
+      },
       {
         "part": "FileInputItemPart",
         "why": "not understood: [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1)*var(--kf-flourish,1)))]"
@@ -717,10 +704,6 @@
   "image-cropper": {
     "converted": [
       {
-        "part": "ImageCropperGridPart",
-        "moves": []
-      },
-      {
         "part": "ImageCropperRotatePart",
         "moves": [
           "press"
@@ -743,20 +726,17 @@
         "why": "not understood: data-dragging:[transition:box-shadow_calc(320ms*var(--kf-speed,1))_var(--ease-house)]"
       },
       {
+        "part": "ImageCropperGridPart",
+        "why": "not understood: no Motion move for its transitions"
+      },
+      {
         "part": "ImageCropperHandlePart",
         "why": "not understood: group-data-dragging/kf-cropper:[transition:scale_calc(360ms*var(--kf-speed,1))_var(--ease-pop)]"
       }
     ]
   },
   "input": {
-    "converted": [
-      {
-        "part": "InputClearPart",
-        "moves": [
-          "press"
-        ]
-      }
-    ],
+    "converted": [],
     "kept": [
       {
         "part": "InputPart",
@@ -765,6 +745,10 @@
       {
         "part": "InputGroupPart",
         "why": "not understood: has-[input:focus-visible]:[transition:outline-offset_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-width_calc((150ms+750ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-spring),outline-color_calc((150ms+550ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
+        "part": "InputClearPart",
+        "why": "not understood: starting:scale-[calc(1-0.5*var(--kf-flourish,1))] changes what Motion animates"
       }
     ]
   },
@@ -799,17 +783,17 @@
     "kept": []
   },
   "label": {
-    "converted": [
+    "converted": [],
+    "kept": [
       {
         "part": "LabelPart",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       },
       {
         "part": "span",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       }
-    ],
-    "kept": []
+    ]
   },
   "listbox": {
     "converted": [],
@@ -894,16 +878,15 @@
     ]
   },
   "meter": {
-    "converted": [
-      {
-        "part": "MeterIndicatorPart",
-        "moves": []
-      }
-    ],
+    "converted": [],
     "kept": [
       {
         "part": "span",
         "why": "rendered conditionally or in a callback (a hook can't run there)"
+      },
+      {
+        "part": "MeterIndicatorPart",
+        "why": "not understood: no Motion move for its transitions"
       }
     ]
   },
@@ -961,10 +944,6 @@
   "number-input": {
     "converted": [
       {
-        "part": "NumberInputControlPart",
-        "moves": []
-      },
-      {
         "part": "NumberInputDecrementPart",
         "moves": [
           "press"
@@ -981,6 +960,10 @@
       {
         "part": "NumberInputGroupPart",
         "why": "not understood: has-[input:focus-visible]:[transition:outline-offset_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-width_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-color_calc(700ms*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)] data-scrubbing:[transition:outline-offset_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-width_calc(900ms*var(--kf-speed,1))_var(--ease-spring),outline-color_calc(700ms*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)]"
+      },
+      {
+        "part": "NumberInputControlPart",
+        "why": "not understood: no Motion move for its transitions"
       }
     ]
   },
@@ -1098,26 +1081,17 @@
       },
       {
         "part": "ProgressIndicatorPart",
-        "why": "not understood: data-indeterminate:animate-[kf-progress-slide_1.3s_cubic-bezier(0.65,0,0.35,1)_infinite]"
+        "why": "not understood: data-indeterminate:animate-[kf-progress-slide_calc(1300ms*var(--kf-speed,1))_cubic-bezier(0.65,0,0.35,1)_infinite]"
       }
     ]
   },
   "prompt-composer": {
-    "converted": [
+    "converted": [],
+    "kept": [
       {
         "part": "FileInputDropzone",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       },
-      {
-        "part": "TriggerMenuInput",
-        "moves": []
-      },
-      {
-        "part": "parts.Count",
-        "moves": []
-      }
-    ],
-    "kept": [
       {
         "part": "parts.Drop",
         "why": "not understood: group-data-dragging/prompt-composer-box:duration-[calc(220ms*var(--kf-speed,1))]"
@@ -1127,8 +1101,16 @@
         "why": "not understood: has-[[data-slot=attachment]:not([data-removing])]:[transition-duration:calc(380ms*var(--kf-speed,1))]"
       },
       {
+        "part": "TriggerMenuInput",
+        "why": "not understood: no Motion move for its transitions"
+      },
+      {
         "part": "svg",
         "why": "SVG (Draw stays CSS)"
+      },
+      {
+        "part": "parts.Count",
+        "why": "not understood: no Motion move for its transitions"
       }
     ]
   },
@@ -1201,16 +1183,15 @@
     "kept": []
   },
   "scroll-area": {
-    "converted": [
-      {
-        "part": "ScrollAreaThumbPart",
-        "moves": []
-      }
-    ],
+    "converted": [],
     "kept": [
       {
         "part": "ScrollAreaScrollbarPart",
         "why": "not understood: data-visible:duration-[calc(240ms*var(--kf-speed,1))]"
+      },
+      {
+        "part": "ScrollAreaThumbPart",
+        "why": "not understood: no Motion move for its transitions"
       }
     ]
   },
@@ -1284,13 +1265,12 @@
     ]
   },
   "skeleton": {
-    "converted": [
+    "converted": [],
+    "kept": [
       {
         "part": "swap.Fallback",
-        "moves": []
-      }
-    ],
-    "kept": [
+        "why": "not understood: no Motion move for its transitions"
+      },
       {
         "part": "swap.Content",
         "why": "not understood: data-loading:*:duration-[calc(160ms*var(--kf-speed,1))] data-loading:*:ease-house data-loading:*:[transition-delay:0ms]"
@@ -1372,25 +1352,25 @@
     ]
   },
   "table": {
-    "converted": [
+    "converted": [],
+    "kept": [
       {
         "part": "TableRowPart",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       }
-    ],
-    "kept": []
+    ]
   },
   "tabs": {
     "hand": true
   },
   "textarea": {
-    "converted": [
+    "converted": [],
+    "kept": [
       {
         "part": "TextareaPart",
-        "moves": []
+        "why": "not understood: no Motion move for its transitions"
       }
-    ],
-    "kept": []
+    ]
   },
   "time-input": {
     "converted": [],
@@ -1412,10 +1392,6 @@
   "toast": {
     "converted": [
       {
-        "part": "ToastRegionPart",
-        "moves": []
-      },
-      {
         "part": "ToastActionPart",
         "moves": [
           "press"
@@ -1429,6 +1405,10 @@
       }
     ],
     "kept": [
+      {
+        "part": "ToastRegionPart",
+        "why": "not understood: no Motion move for its transitions"
+      },
       {
         "part": "ToastPart",
         "why": "not understood: data-starting-style:data-front:[--y:calc(-110%*var(--dir))] data-starting-style:data-front:[scale:calc(0.95-0.05*var(--kf-flourish,1))] data-ending-style:not-data-swipe-direction:[scale:0.94] data-ending-style:data-[swipe-direction=right]:[--exit-x:100%]"
@@ -1449,17 +1429,18 @@
   "token-input": {
     "converted": [
       {
-        "part": "TokenInputTokenPart",
-        "moves": []
-      },
-      {
         "part": "TokenInputTokenRemovePart",
         "moves": [
           "press"
         ]
       }
     ],
-    "kept": []
+    "kept": [
+      {
+        "part": "TokenInputTokenPart",
+        "why": "not understood: no Motion move for its transitions"
+      }
+    ]
   },
   "tool-call": {
     "converted": [
@@ -1569,10 +1550,6 @@
   "tree": {
     "converted": [
       {
-        "part": "TreeItemIndicatorPart",
-        "moves": []
-      },
-      {
         "part": "TreeGroupPart",
         "moves": [
           "appear",
@@ -1580,7 +1557,12 @@
         ]
       }
     ],
-    "kept": []
+    "kept": [
+      {
+        "part": "TreeItemIndicatorPart",
+        "why": "not understood: no Motion move for its transitions"
+      }
+    ]
   },
   "trigger-menu": {
     "converted": [
@@ -1599,24 +1581,23 @@
     ]
   },
   "waterfall": {
-    "converted": [
-      {
-        "part": "WaterfallIndicatorPart",
-        "moves": []
-      },
-      {
-        "part": "WaterfallTickPart",
-        "moves": []
-      }
-    ],
+    "converted": [],
     "kept": [
       {
         "part": "WaterfallRowPart",
         "why": "not understood: animate-[kf-waterfall-row_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] [animation-delay:var(--kf-wf-delay)]"
       },
       {
+        "part": "WaterfallIndicatorPart",
+        "why": "not understood: no Motion move for its transitions"
+      },
+      {
         "part": "WaterfallMarkPart",
         "why": "not understood: animate-[kf-waterfall-mark_calc(520ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)_calc(240ms*var(--kf-speed,1)*var(--kf-flourish,1))_backwards]"
+      },
+      {
+        "part": "WaterfallTickPart",
+        "why": "not understood: no Motion move for its transitions"
       }
     ]
   }

@@ -87,5 +87,4 @@ export default defineComponent({
 <style>
 /* Rows rise (or drop) in with a little blur; the bulk bar rises. Backwards fill, so a delayed row is hidden on its first frame. */
 @keyframes kf-data-table-row { from { opacity: 0; translate: 0 var(--kf-dt-from, 8px); filter: blur(3px) } }
-@keyframes kf-data-table-rise { from { opacity: 0; translate: 0 calc(8px + 6px * var(--kf-flourish, 1)); scale: calc(.96 - .02 * var(--kf-flourish, 1)); filter: blur(calc(6px * var(--kf-flourish, 1))) } }
 </style>

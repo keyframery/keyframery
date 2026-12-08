@@ -11,7 +11,7 @@ const rest = computed(() => {
 })
 const slots = useSlots()
 const names = computed(() => Object.keys(slots).filter((n) => n !== 'default'))
-const base = "transition-[rotate] duration-[calc(380ms*var(--kf-speed,1))] ease-spring data-expanded:rotate-90 rtl:data-expanded:-rotate-90 motion-reduce:transition-none! grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] text-[color:var(--waterfall-muted,var(--muted-foreground))] hover:bg-foreground/[0.06] hover:text-[color:var(--waterfall-ink,var(--foreground))]"
+const base = "transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring data-expanded:rotate-90 rtl:data-expanded:-rotate-90 motion-reduce:transition-none! grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] text-[color:var(--waterfall-muted,var(--muted-foreground))] hover:bg-foreground/[0.06] hover:text-[color:var(--waterfall-ink,var(--foreground))]"
 </script>
 
 <template>

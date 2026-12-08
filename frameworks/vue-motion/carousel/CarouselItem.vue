@@ -10,8 +10,6 @@ export type CarouselItemProps = PartProps<typeof SdkCarouselItem>
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { CarouselItem as CarouselItemPart } from "@ui-sdk/vue/carousel"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.presence(el, { onEnter: (e) => kf.cascadeIn(e) })]
-const c0 = "not-data-active:opacity-40 not-data-active:*:scale-[calc(1-0.1*var(--kf-flourish,1))] not-data-active:*:blur-[calc(2px*var(--kf-flourish,1))] min-w-0 shrink-0 grow-0 basis-full"
+const c0 = "transition-opacity duration-[calc(460ms*var(--kf-speed,1))] ease-house *:transition-[scale,filter] *:duration-[calc(520ms*var(--kf-speed,1))] *:ease-spring not-data-active:opacity-40 not-data-active:*:scale-[calc(1-0.1*var(--kf-flourish,1))] not-data-active:*:blur-[calc(2px*var(--kf-flourish,1))] motion-reduce:transition-none! motion-reduce:*:transition-none min-w-0 shrink-0 grow-0 basis-full"
 </script>
 
 <template>
-  <CarouselItemPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <CarouselItemPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

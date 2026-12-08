@@ -116,7 +116,7 @@ function ColorPickerTrigger({ className, ...props }: React.ComponentProps<typeof
       className={withClass(
         cn(
           "transition-[scale,background-color] duration-[calc(200ms*var(--kf-speed,1))] ease-pop active:scale-[calc(1-0.04*var(--kf-flourish,1))] motion-reduce:transition-none!",
-          "[&>svg]:transition-[rotate] [&>svg]:duration-[calc(420ms*var(--kf-speed,1))] [&>svg]:ease-spring data-open:[&>svg]:rotate-180 motion-reduce:[&>svg]:transition-none",
+          "[&>svg]:transition-[rotate] [&>svg]:duration-[calc(280ms*var(--kf-speed,1))] [&>svg]:ease-spring data-open:[&>svg]:rotate-180 motion-reduce:[&>svg]:transition-none",
         ),
         className,
       )}

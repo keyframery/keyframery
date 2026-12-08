@@ -10,8 +10,6 @@ export type AvatarImageProps = PartProps<typeof SdkAvatarImage>
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { AvatarImage as AvatarImagePart } from "@ui-sdk/vue/avatar"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
-const c0 = "not-data-[loading-status=loaded]:scale-[calc(1+0.25*var(--kf-flourish,1))] not-data-[loading-status=loaded]:blur-[calc(10px*var(--kf-flourish,1))] starting:scale-[calc(1+0.25*var(--kf-flourish,1))] starting:opacity-0 starting:blur-[calc(10px*var(--kf-flourish,1))] absolute inset-0 size-full object-cover"
+const c0 = "[transition:opacity_calc(420ms*var(--kf-speed,1))_var(--ease-house),filter_calc(560ms*var(--kf-speed,1))_var(--ease-house),scale_calc(680ms*var(--kf-speed,1))_var(--ease-spring)] not-data-[loading-status=loaded]:scale-[calc(1+0.25*var(--kf-flourish,1))] not-data-[loading-status=loaded]:blur-[calc(10px*var(--kf-flourish,1))] starting:scale-[calc(1+0.25*var(--kf-flourish,1))] starting:opacity-0 starting:blur-[calc(10px*var(--kf-flourish,1))] motion-reduce:transition-none! absolute inset-0 size-full object-cover"
 </script>
 
 <template>
-  <AvatarImagePart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <AvatarImagePart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

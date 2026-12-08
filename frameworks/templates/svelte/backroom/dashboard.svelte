@@ -20,18 +20,7 @@
   let tab = $derived(router.query.get("tab") === "analytics" ? "analytics" : "overview")
   let [from, to] = $derived(range(period))
   let loading = $state(false)
-  let previous: Period | undefined
 
-  $effect(() => {
-    const current = period
-    const changed = previous !== undefined && previous !== current
-    previous = current
-    if (!changed) return
-    loading = true
-    const speed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kf-speed")) || 1
-    const timer = setTimeout(() => loading = false, 700 * speed)
-    return () => clearTimeout(timer)
-  })
 
   function exportCsv() {
     const { rows, name } = downloadOrdersCsv(store.state, period)

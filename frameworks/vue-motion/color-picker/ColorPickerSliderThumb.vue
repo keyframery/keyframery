@@ -10,8 +10,6 @@ export type ColorPickerSliderThumbProps = PartProps<typeof SdkColorPickerSliderT
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { ColorPickerSliderThumb as ColorPickerSliderThumbPart } from "@ui-sdk/vue/color-picker"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.press(el)]
-const c0 = "hover:scale-[calc(1+0.1*var(--kf-flourish,1))] group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))] absolute size-[var(--color-picker-thumb-size,18px)] -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full bg-(--color-picker-color) outline-none shadow-[0_0_0_2.5px_rgb(255_255_255),0_0_0_3.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.3)] dark:shadow-[0_0_0_2.5px_rgb(255_255_255),0_0_0_3.5px_rgb(0_0_0/0.5),0_2px_8px_rgb(0_0_0/0.6)] active:cursor-grabbing focus-visible:shadow-[0_0_0_2.5px_rgb(255_255_255),0_0_0_4.5px_var(--ring),0_2px_6px_rgb(0_0_0/0.3)] data-disabled:cursor-not-allowed data-readonly:cursor-default z-10 data-[orientation=horizontal]:top-1/2 data-[orientation=vertical]:left-1/2"
+const c0 = "transition-[scale,box-shadow] duration-[calc(320ms*var(--kf-speed,1))] ease-pop hover:scale-[calc(1+0.1*var(--kf-flourish,1))] active:scale-[calc(1+0.35*var(--kf-flourish,1))] motion-reduce:transition-none! group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))] absolute size-[var(--color-picker-thumb-size,18px)] -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full bg-(--color-picker-color) outline-none shadow-[0_0_0_2.5px_rgb(255_255_255),0_0_0_3.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.3)] dark:shadow-[0_0_0_2.5px_rgb(255_255_255),0_0_0_3.5px_rgb(0_0_0/0.5),0_2px_8px_rgb(0_0_0/0.6)] active:cursor-grabbing focus-visible:shadow-[0_0_0_2.5px_rgb(255_255_255),0_0_0_4.5px_var(--ring),0_2px_6px_rgb(0_0_0/0.3)] data-disabled:cursor-not-allowed data-readonly:cursor-default z-10 data-[orientation=horizontal]:top-1/2 data-[orientation=vertical]:left-1/2"
 </script>
 
 <template>
-  <ColorPickerSliderThumbPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <ColorPickerSliderThumbPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

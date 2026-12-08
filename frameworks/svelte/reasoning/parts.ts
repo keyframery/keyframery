@@ -33,7 +33,7 @@ export const triggerClass = cn(
 )
 
 export const chevronClass =
-  "inline-grid shrink-0 place-items-center transition-[rotate] duration-[calc(460ms*var(--kf-speed,1))] ease-spring group-data-open/reasoning-trigger:rotate-90 rtl:-scale-x-100 motion-reduce:transition-none!"
+  "inline-grid shrink-0 place-items-center transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/reasoning-trigger:rotate-90 rtl:-scale-x-100 motion-reduce:transition-none!"
 
 /* Height and Cascade, from Keyframery's collapsible panel, then the look: the thinking hangs off a
    hairline in smaller muted text and scrolls once it gets long. */

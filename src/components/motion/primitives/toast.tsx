@@ -37,7 +37,7 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
 
 export * from "@ui-sdk/react/toast"
 
-function ToastRegion({ ref, className, ...props }: React.ComponentProps<typeof ToastRegionPart>) {
+function ToastRegion({ className, ...props }: React.ComponentProps<typeof ToastRegionPart>) {
   return (
     <ToastRegionPart
       className={withClass(
@@ -48,10 +48,11 @@ function ToastRegion({ ref, className, ...props }: React.ComponentProps<typeof T
           "data-[align=end]:right-4 data-[align=end]:left-auto data-[align=start]:right-auto data-[align=start]:left-4",
           "data-[align=center]:right-auto data-[align=center]:left-1/2 data-[align=center]:-translate-x-1/2",
           "h-(--toast-front-height) data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*10px)]",
+          "transition-[height] duration-[calc(380ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none!",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine)}
+      {...props}
     />
   )
 }

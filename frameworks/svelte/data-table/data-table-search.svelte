@@ -2,9 +2,8 @@
   import type { ComponentProps } from "svelte"
   import { type PartProps } from "$lib/keyframery"
   import { parts, useDataTable } from "./parts"
-  import type { DataTableSearchLabels } from "./types"
 
-  type OwnProps = { placeholder?: string; class?: string; labels?: DataTableSearchLabels
+  type OwnProps = { placeholder?: string; class?: string
   }
 
   export type DataTableSearchProps = Omit<PartProps<ComponentProps<typeof parts.Search>>, keyof OwnProps> & OwnProps
@@ -15,7 +14,7 @@
   import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "$lib/components/keyframery/input-group"
   import { cn } from "$lib/utils"
   import Icon from "./icon.svelte"
-  let { placeholder = "Search…", labels, class: className, ...rest }: DataTableSearchProps = $props()
+  let { placeholder = "Search…", class: className, ...rest }: DataTableSearchProps = $props()
   const api = useDataTable()
   const setSearch = (value: string, details?: { event?: Event }) => api.setSearch(value, details?.event)
 </script>
@@ -26,10 +25,10 @@
       <InputGroupAddon>
         <Icon name="Search" />
       </InputGroupAddon>
-      <InputGroupInput data-data-table-search="" aria-label={labels?.search ?? state.label} placeholder={placeholder ?? 'Search…'} value={state.value} disabled={state.disabled} onValueChange={setSearch} />
+      <InputGroupInput data-data-table-search="" aria-label={state.label} placeholder={placeholder ?? 'Search…'} value={state.value} disabled={state.disabled} onValueChange={setSearch} />
       {#if state.value}
         <InputGroupAddon align="inline-end">
-          <InputGroupButton size="icon-xs" aria-label={labels?.clear ?? "Clear search"} onclick={(event: MouseEvent) => api.clearSearch(event)}>
+          <InputGroupButton size="icon-xs" aria-label="Clear search" onclick={(event: MouseEvent) => api.clearSearch(event)}>
             <Icon name="X" />
           </InputGroupButton>
         </InputGroupAddon>

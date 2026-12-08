@@ -1,5 +1,6 @@
 // Builds shadcn-svelte items for https://keyframery.com/r/svelte/<slug>.json.
 // Run scripts/build-registry.mjs first to refresh the shared motion tokens.
+import { isDeepStrictEqual } from "node:util"
 import fs from "node:fs"
 import path from "node:path"
 import ts from "typescript"
@@ -204,7 +205,16 @@ export function buildSvelteItems() {
   /* ---- Keyframery 4.0: the Motion engine. Built last: the Motion files take the same install paths as
      the CSS ones, so they are laid over them only once every CSS item above has its content. ---- */
   const motionDir = path.join(root, "frameworks/svelte-motion")
-  const motionSlugs = fs.existsSync(motionDir) ? svelteSlugs.filter((slug) => fs.existsSync(path.join(motionDir, slug))) : []
+  /* A <slug>-motion item only where the Motion engine changes the component: a folder the same as the
+     CSS one would install the same files under a second name. */
+  const sameFolder = (a, b) => {
+    const list = (dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile()).sort()
+    const files = list(a)
+    return isDeepStrictEqual(files, list(b)) && files.every((f) => fs.readFileSync(path.join(a, f), "utf8") === fs.readFileSync(path.join(b, f), "utf8"))
+  }
+  const motionSlugs = fs.existsSync(motionDir)
+    ? svelteSlugs.filter((slug) => fs.existsSync(path.join(motionDir, slug)) && !sameFolder(path.join(motionDir, slug), path.join(root, "frameworks/svelte", slug)))
+    : []
   const motionItems = []
   if (motionSlugs.length) {
     addFolder("motion-core", "registry:component", "keyframery/core/", path.join(motionDir, "core"))

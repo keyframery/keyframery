@@ -10,8 +10,6 @@ export type ImageCropperGridProps = PartProps<typeof SdkImageCropperGrid>
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { ImageCropperGrid as ImageCropperGridPart } from "@ui-sdk/vue/image-cropper"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
-const c0 = "opacity-0 data-dragging:opacity-100 before:absolute before:inset-y-0 before:left-1/3 before:right-1/3 before:border-x before:border-[color:var(--image-cropper-grid,rgb(255_255_255/0.5))] before:content-[''] after:absolute after:inset-x-0 after:top-1/3 after:bottom-1/3 after:border-y after:border-[color:var(--image-cropper-grid,rgb(255_255_255/0.5))] after:content-['']"
+const c0 = "opacity-0 transition-opacity duration-[calc(240ms*var(--kf-speed,1))] ease-house data-dragging:opacity-100 motion-reduce:transition-none! before:absolute before:inset-y-0 before:left-1/3 before:right-1/3 before:border-x before:border-[color:var(--image-cropper-grid,rgb(255_255_255/0.5))] before:content-[''] after:absolute after:inset-x-0 after:top-1/3 after:bottom-1/3 after:border-y after:border-[color:var(--image-cropper-grid,rgb(255_255_255/0.5))] after:content-['']"
 </script>
 
 <template>
-  <ImageCropperGridPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <ImageCropperGridPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

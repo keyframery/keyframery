@@ -1055,6 +1055,10 @@ async function main() {
       styleFor: (data, texts) => vueStyleFor(data, texts, blocksCache ??= styleBlocks(datas)),
       write,
     })
+    /* The Rich Text Editor's stylesheet comes from React's, as in the CSS pass below. */
+    for (const port of ["vue-motion", "svelte-motion"]) {
+      if (fs.existsSync(path.join(fw, port, "rich-text-editor"))) write(path.join(fw, port, "rich-text-editor", "rich-text-editor.css"), sourceStyles().get("kf-rich-text-editor"))
+    }
     console.log(`vue-motion: ${vueReport.generated.length} generated`)
     return
   }

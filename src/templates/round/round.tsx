@@ -17,7 +17,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 
 import { Claim } from "./claim"
 import { currencies, nav, type CurrencyId } from "./data"
-import { CurrencyProvider, Magnetic, motionSpeed, prefersReducedMotion, usePage } from "./parts"
+import { CurrencyProvider, Magnetic, motionFlourish, motionSpeed, prefersReducedMotion, usePage } from "./parts"
 import { Arrow, Last, Pricing, Talk } from "./rest"
 import { SplitRing } from "./ring"
 import { Settle } from "./settle"
@@ -62,7 +62,7 @@ export function RoundLanding() {
               y: [from.top + from.height / 2 - (to.top + to.height / 2), 0],
               scale: [from.width / to.width, 1],
             },
-            { type: "spring", duration: 1.2 * pace, bounce: 0.24 },
+            { type: "spring", duration: 1.2 * pace, bounce: 0.24 * Math.min(motionFlourish(root), 1.4) },
           )
         }
         html.style.overflow = ""

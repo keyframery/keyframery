@@ -202,7 +202,7 @@
           "module": "@ui-sdk/react/waterfall",
           "slot": "waterfall-indicator",
           "slotDocumented": true,
-          "class": "data-expanded:rotate-90 rtl:data-expanded:-rotate-90 grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] text-[color:var(--waterfall-muted,var(--muted-foreground))] hover:bg-foreground/[0.06] hover:text-[color:var(--waterfall-ink,var(--foreground))]",
+          "class": "transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring data-expanded:rotate-90 rtl:data-expanded:-rotate-90 motion-reduce:transition-none! grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] text-[color:var(--waterfall-muted,var(--muted-foreground))] hover:bg-foreground/[0.06] hover:text-[color:var(--waterfall-ink,var(--foreground))]",
           "attrs": {},
           "children": [
             {
@@ -236,9 +236,6 @@
               ],
               "scoped": false
             }
-          ],
-          "moves": [
-            "kf.engine"
           ],
           "receivesProps": true
         }
@@ -356,7 +353,7 @@
           "module": "@ui-sdk/react/waterfall",
           "slot": "waterfall-tick",
           "slotDocumented": false,
-          "class": "absolute start-(--waterfall-tick) top-2 -translate-x-1/2 text-[10.5px] leading-none font-normal whitespace-nowrap tabular-nums first:translate-x-0 last:-translate-x-full",
+          "class": "absolute start-(--waterfall-tick) transition-[inset-inline-start] duration-[calc(560ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none! top-2 -translate-x-1/2 text-[10.5px] leading-none font-normal whitespace-nowrap tabular-nums first:translate-x-0 last:-translate-x-full",
           "attrs": {},
           "children": [
             {
@@ -364,9 +361,6 @@
               "fallback": null,
               "scoped": false
             }
-          ],
-          "moves": [
-            "kf.engine"
           ],
           "receivesProps": true
         }
@@ -382,11 +376,11 @@
     "waterfall-cell": "flex h-full items-center whitespace-nowrap text-[color:var(--waterfall-muted,var(--muted-foreground))] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
     "waterfall-column-header": "relative flex h-full items-center",
     "waterfall-header-row": "col-span-full grid grid-cols-subgrid items-center gap-x-[var(--waterfall-gap,0.75rem)] px-3 mb-1 h-12 border-b border-border text-[11px] font-medium text-[color:var(--waterfall-muted,var(--muted-foreground))]",
-    "waterfall-indicator": "data-expanded:rotate-90 rtl:data-expanded:-rotate-90 grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] text-[color:var(--waterfall-muted,var(--muted-foreground))] hover:bg-foreground/[0.06] hover:text-[color:var(--waterfall-ink,var(--foreground))]",
+    "waterfall-indicator": "transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring data-expanded:rotate-90 rtl:data-expanded:-rotate-90 motion-reduce:transition-none! grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] text-[color:var(--waterfall-muted,var(--muted-foreground))] hover:bg-foreground/[0.06] hover:text-[color:var(--waterfall-ink,var(--foreground))]",
     "waterfall-mark": "absolute start-(--waterfall-mark) transition-[inset-inline-start,opacity] duration-[calc(560ms*var(--kf-speed,1))] ease-spring data-outside:opacity-0 animate-[kf-waterfall-mark_calc(520ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)_calc(240ms*var(--kf-speed,1)*var(--kf-flourish,1))_backwards] motion-reduce:animate-none! motion-reduce:transition-none! pointer-events-none bottom-1.5 z-10 -translate-x-1/2 rounded-full bg-[color-mix(in_oklab,var(--waterfall-marker-color,var(--ring))_12%,transparent)] px-1.5 py-[3px] text-[10.5px] leading-none font-medium whitespace-nowrap text-[color:var(--waterfall-marker-color,var(--ring))] after:absolute after:top-full after:left-1/2 after:h-[999px] after:w-px after:bg-[color-mix(in_oklab,var(--waterfall-marker-color,var(--ring))_50%,transparent)] after:content-['']",
     "waterfall-row": "[--kf-wf-i:attr(aria-posinset_type(<integer>),1)] [--kf-wf-delay:calc((min(var(--kf-wf-i),10)-1)*calc(36ms*var(--kf-speed,1))*var(--kf-flourish,1))] animate-[kf-waterfall-row_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] [animation-delay:var(--kf-wf-delay)] motion-reduce:animate-none! col-span-full grid grid-cols-subgrid items-center gap-x-[var(--waterfall-gap,0.75rem)] px-3 h-[var(--waterfall-height,2rem)] cursor-default hover:bg-foreground/[0.03] data-selected:bg-accent dark:data-selected:bg-accent/70 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
     "waterfall-row-header": "flex h-full min-w-0 items-center gap-1 truncate font-medium ps-[calc((var(--waterfall-level)-1)*14px)] not-data-branch:ps-[calc((var(--waterfall-level)-1)*14px+20px)] data-[level=2]:font-normal data-[level=2]:text-[color:var(--waterfall-muted,var(--muted-foreground))] data-[level=2]:data-selected:text-[color:var(--waterfall-ink,var(--foreground))] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-    "waterfall-tick": "absolute start-(--waterfall-tick) top-2 -translate-x-1/2 text-[10.5px] leading-none font-normal whitespace-nowrap tabular-nums first:translate-x-0 last:-translate-x-full"
+    "waterfall-tick": "absolute start-(--waterfall-tick) transition-[inset-inline-start] duration-[calc(560ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none! top-2 -translate-x-1/2 text-[10.5px] leading-none font-normal whitespace-nowrap tabular-nums first:translate-x-0 last:-translate-x-full"
   },
   "styles": {
     "kf-waterfall": "@keyframes kf-waterfall-row{from{opacity:0;translate:0 6px;filter:blur(3px)}}@keyframes kf-waterfall-bar{from{scale:0 1}}@keyframes kf-waterfall-mark{from{opacity:0;clip-path:inset(0 0 100% 0)}}"

@@ -12,7 +12,7 @@
   let { class: className, children: content, ...rest }: CollapsibleTriggerProps = $props()
   const classes = "group/collapsible-trigger flex h-[var(--collapsible-height,2.25rem)] w-full cursor-pointer items-center gap-[var(--collapsible-gap,0.75rem)] rounded-[var(--collapsible-radius,9px)] bg-[var(--collapsible-face,transparent)] px-2.5 text-left text-[length:var(--collapsible-font,13px)] leading-none font-medium text-[color:var(--collapsible-muted,var(--muted-foreground))] outline-none select-none [transition:color_calc(150ms*var(--kf-speed,1)),background-color_calc(150ms*var(--kf-speed,1)),scale_calc(220ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:transition-none! not-data-disabled:hover:bg-[var(--collapsible-face,color-mix(in_oklab,var(--foreground)_4.5%,transparent))] not-data-disabled:hover:text-[color:var(--collapsible-ink,var(--foreground))] not-data-disabled:active:scale-[calc(1-0.02*var(--kf-flourish,1))] not-data-disabled:active:bg-[color-mix(in_oklab,var(--collapsible-face,transparent),var(--foreground)_7%)] data-open:text-[color:var(--collapsible-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-disabled:cursor-not-allowed data-disabled:opacity-40"
   const classes1 = "min-w-0 flex-1 truncate"
-  const classes2 = "size-4 shrink-0 transition-[rotate] duration-[calc(480ms*var(--kf-speed,1))] ease-spring group-data-open/collapsible-trigger:rotate-180 motion-reduce:transition-none!"
+  const classes2 = "size-4 shrink-0 transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/collapsible-trigger:rotate-180 motion-reduce:transition-none!"
 </script>
 
 <SdkCollapsibleTrigger {...rest} class={cn(classes, className)}>

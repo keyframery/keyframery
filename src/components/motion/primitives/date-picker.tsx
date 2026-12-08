@@ -201,19 +201,21 @@ function CalendarGrid({
 /* Direction: the new weeks come 28px from the side the months turned to, blurred, on a spring.
    The slide and blur scale with --kf-flourish; the fade stays. */
 function CalendarWeeks({
-  ref, className,
+  className,
   children,
   ...props
 }: React.ComponentProps<typeof CalendarWeeksPart>) {
   return (
     <CalendarWeeksPart
       className={cn(
+        "transition-[opacity,filter,translate] duration-[calc(460ms*var(--kf-speed,1))] ease-spring",
         "starting:opacity-0 starting:blur-[calc(6px*var(--kf-flourish,1))]",
         "group-data-[direction=none]/picker-content:starting:opacity-100 group-data-[direction=none]/picker-content:starting:blur-none",
         "group-data-[direction=next]/picker-content:starting:translate-x-[calc(1.75rem*var(--kf-flourish,1))] group-data-[direction=previous]/picker-content:starting:-translate-x-[calc(1.75rem*var(--kf-flourish,1))]",
+        "motion-reduce:transition-none!",
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine)}
+      {...props}
     >
       {children ?? ((cell) => <CalendarDay value={cell.date} />)}
     </CalendarWeeksPart>

@@ -52,7 +52,7 @@ function Alert({ ref, className, children, ...props }: React.ComponentProps<type
         {keyframes}
       </style>
       <AlertRoot
-        className={withClass(className, "group/alert [interpolate-size:allow-keywords]",
+        className={withClass(className, "group/alert [interpolate-size:allow-keywords] [transition:padding-block_calc(520ms*var(--kf-speed,1))_var(--ease-spring),margin-block_calc(520ms*var(--kf-speed,1))_var(--ease-spring)] motion-reduce:[transition:none]",
           "",
           "",
           "",

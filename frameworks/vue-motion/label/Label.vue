@@ -16,8 +16,6 @@ export type LabelProps = Omit<PartProps<typeof SdkLabel>, keyof OwnProps> & OwnP
 import { computed, onBeforeUnmount, ref, useAttrs, useSlots, watch } from "vue"
 import { Label as LabelPart } from "@ui-sdk/vue/label"
 import { useSpeed } from "@/lib/keyframery"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -72,13 +70,11 @@ watch(
 onBeforeUnmount(() => stop?.())
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
-const c0 = "group/kf-label inline-flex items-center gap-[var(--label-gap,0.375rem)] text-[length:var(--label-font,13px)] leading-none font-medium text-[color:var(--label-ink,var(--muted-foreground))] select-none data-focused:text-[color:var(--label-focus,var(--foreground))] data-invalid:text-[color:var(--label-invalid,var(--destructive))] has-[[data-disabled]]:opacity-50"
+const c0 = "group/kf-label transition-[color] duration-[calc(180ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none! inline-flex items-center gap-[var(--label-gap,0.375rem)] text-[length:var(--label-font,13px)] leading-none font-medium text-[color:var(--label-ink,var(--muted-foreground))] select-none data-focused:text-[color:var(--label-focus,var(--foreground))] data-invalid:text-[color:var(--label-invalid,var(--destructive))] has-[[data-disabled]]:opacity-50"
 </script>
 
 <template>
-  <LabelPart ref="labelRef" :data-focused="focused || undefined" :data-invalid="invalid || undefined" v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <LabelPart ref="labelRef" :data-focused="focused || undefined" :data-invalid="invalid || undefined" v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

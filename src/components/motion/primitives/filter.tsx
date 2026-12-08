@@ -127,7 +127,7 @@ function FilterTrigger({ className, ...props }: React.ComponentProps<typeof Comb
   const { setAnchor } = useFilter("FilterTrigger")
   /* The filter around it is what agents use (`setValue`, `toggle`, `clear`); the combobox inside
      would only repeat it under the same name. */
-  return <ComboboxTrigger  data-agent-hidden="" className={withClass("", className)} {...props} ref={useMove(setAnchor as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <ComboboxTrigger  data-agent-hidden="" className={withClass("[transition:background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),box-shadow_calc(200ms*var(--kf-speed,1))_var(--ease-pop),color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]", className)} {...props} ref={useMove(setAnchor as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
 }
 
 /* The filter's state, kept current in parts the root's render doesn't reach (children passed in

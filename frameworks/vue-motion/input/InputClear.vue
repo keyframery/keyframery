@@ -10,8 +10,6 @@ export type InputClearProps = PartProps<typeof SdkInputClear>
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { InputClear as InputClearPart } from "@ui-sdk/vue/input"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const namedSlots = computed(() => Object.keys(slots).filter((name) => name !== "default"))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.press(el)]
-const c0 = "starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:rotate-[calc(-45deg*var(--kf-flourish,1))] starting:opacity-0 -mr-1.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-3.5"
+const c0 = "[transition:scale_calc(300ms*var(--kf-speed,1))_var(--ease-pop),opacity_calc(200ms*var(--kf-speed,1))_var(--ease-house),rotate_calc(300ms*var(--kf-speed,1))_var(--ease-pop),color_calc(150ms*var(--kf-speed,1)),background-color_calc(150ms*var(--kf-speed,1))] starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:rotate-[calc(-45deg*var(--kf-flourish,1))] starting:opacity-0 active:scale-[calc(1-0.15*var(--kf-flourish,1))] motion-reduce:[transition:none]! -mr-1.5 grid size-6 shrink-0 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:size-3.5"
 </script>
 
 <template>
-  <InputClearPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <InputClearPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template #default="scope">
       <slot v-bind="scope ?? {}">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

@@ -113,7 +113,7 @@ function ToolCallTrigger({ ref, className, children, ...props }: React.Component
   return (
     <CollapsibleTriggerPart
       className={withClass(
-        "group/tool-call-trigger",
+        "group/tool-call-trigger [transition:background-color_calc(220ms*var(--kf-speed,1))_var(--ease-pop),color_calc(220ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]",
         className,
       )}
       {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
@@ -124,7 +124,7 @@ function ToolCallTrigger({ ref, className, children, ...props }: React.Component
           <span
             data-slot="tool-call-chevron"
             aria-hidden
-            className="inline-grid shrink-0 place-items-center transition-[rotate] duration-[calc(420ms*var(--kf-speed,1))] ease-spring group-data-open/tool-call-trigger:rotate-180 motion-reduce:transition-none!"
+            className="inline-grid shrink-0 place-items-center transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/tool-call-trigger:rotate-180 motion-reduce:transition-none!"
           >
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="size-3.5">
               <path d="m4 6 4 4 4-4" />

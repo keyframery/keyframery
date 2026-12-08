@@ -3,8 +3,7 @@
   import type { PartProps } from "$lib/keyframery"
   import { parts, plotClass } from "./parts"
 
-  /** `pointsLabel` names the points' list for a screen reader; the summary by default. */
-  export type SparklinePlotProps = PartProps<ComponentProps<typeof parts.Plot>> & { pointsLabel?: string }
+  export type SparklinePlotProps = PartProps<ComponentProps<typeof parts.Plot>>
 </script>
 
 <script lang="ts">
@@ -19,7 +18,7 @@
   import SparklineReadout from "./sparkline-readout.svelte"
   import SparklinePoints from "./sparkline-points.svelte"
 
-  let { pointsLabel, class: className, children: content, ...rest }: SparklinePlotProps = $props()
+  let { class: className, children: content, ...rest }: SparklinePlotProps = $props()
 
 </script>
 
@@ -37,6 +36,6 @@
       <SparklineEnd />
       <SparklineReadout />
     {/if}
-    <SparklinePoints {...pointsLabel ? { "aria-label": pointsLabel } : {}} />
+    <SparklinePoints />
   {/snippet}
 </parts.Plot>

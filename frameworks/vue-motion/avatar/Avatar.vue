@@ -17,8 +17,6 @@ export type AvatarProps = Omit<PartProps<typeof SdkAvatar>, keyof OwnProps> & Ow
 import { computed, useAttrs, useSlots } from "vue"
 import { Avatar as AvatarPart } from "@ui-sdk/vue/avatar"
 import { useSpeed } from "@/lib/keyframery"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -35,8 +33,6 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
 /* Classes for each combination of size, as React's cn resolves them. */
 const p0Size: Record<string, string> = {
   "md": "size-[var(--avatar-size,2rem)] text-[11px]",
@@ -44,12 +40,12 @@ const p0Size: Record<string, string> = {
   "lg": "size-[var(--avatar-size,2.5rem)] text-[13px]"
 }
 const k = computed(() => [
-  cn("[&:is(button,a)]:active:scale-[calc(1-0.08*var(--kf-flourish,1))] relative inline-grid shrink-0 place-items-center overflow-hidden rounded-[var(--avatar-radius,calc(infinity*1px))] bg-[var(--avatar-face,var(--muted))] align-middle select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)] dark:after:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] ring-[color:var(--avatar-ring,var(--background))] in-data-[slot=avatar-group]:ring-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&:is(button,a)]:cursor-pointer", p0Size[props.size]),
+  cn("[transition:translate_calc(460ms*var(--kf-speed,1))_var(--ease-spring),scale_calc(220ms*var(--kf-speed,1))_var(--ease-pop)] [&:is(button,a)]:active:scale-[calc(1-0.08*var(--kf-flourish,1))] motion-reduce:transition-none! relative inline-grid shrink-0 place-items-center overflow-hidden rounded-[var(--avatar-radius,calc(infinity*1px))] bg-[var(--avatar-face,var(--muted))] align-middle select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)] dark:after:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] ring-[color:var(--avatar-ring,var(--background))] in-data-[slot=avatar-group]:ring-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&:is(button,a)]:cursor-pointer", p0Size[props.size]),
 ])
 </script>
 
 <template>
-  <AvatarPart :data-size="props.size" v-bind="forwarded" v-move="moves" :class="cn(k[0], attrs.class as any)">
+  <AvatarPart :data-size="props.size" v-bind="forwarded" :class="cn(k[0], attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

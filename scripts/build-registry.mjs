@@ -105,6 +105,13 @@ const motionItem = {
   dependencies: ["clsx", "tailwind-merge"],
   registryDependencies: ["utils"],
   files: [{ path: "registry/lib/keyframery.tsx", type: "registry:lib" }],
+  /* Tailwind's bare `transition` follows the motion style too (shadcn writes these to @theme inline). */
+  cssVars: {
+    theme: {
+      "--default-transition-duration": "calc(150ms * var(--kf-speed, 1))",
+      "--default-transition-timing-function": "var(--ease-house)",
+    },
+  },
   css: {
     "@layer base": {
       ":root": {

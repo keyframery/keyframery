@@ -37,6 +37,9 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
 
 export * from "@ui-sdk/react/combobox"
 
+const press =
+  "transition-[scale,color,background-color,opacity] duration-[calc(200ms*var(--kf-speed,1))] ease-pop active:scale-[calc(1-0.1*var(--kf-flourish,1))] motion-reduce:transition-none!"
+
 /* Rows that cascade while the content they sit in has its starting style, and that anchor the
    gliding highlight while highlighted. Only opacity, translate and filter carry the delay. */
 const row = cn(
@@ -101,7 +104,7 @@ function ComboboxTrigger({ ref, className, ...props }: React.ComponentProps<type
       className={withClass(
         cn(
           "",
-          "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(420ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none",
+          "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(280ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none [transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]",
         ),
         className,
       )}
@@ -111,32 +114,32 @@ function ComboboxTrigger({ ref, className, ...props }: React.ComponentProps<type
 }
 
 /* Only in the page while there is text, so it pops in from its starting style. */
-function ComboboxClear({ ref, className, ...props }: React.ComponentProps<typeof ComboboxClearPart>) {
+function ComboboxClear({ className, ...props }: React.ComponentProps<typeof ComboboxClearPart>) {
   return (
     <ComboboxClearPart
       className={withClass(
         cn(
-          "", "starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0",
+          press, "duration-[calc(360ms*var(--kf-speed,1))] starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props}
     />
   )
 }
 
 /* A chip pops in when its value is added. */
-function ComboboxChip<T = string>({ ref, className, ...props }: React.ComponentProps<typeof ComboboxChipPart<T>>) {
+function ComboboxChip<T = string>({ className, ...props }: React.ComponentProps<typeof ComboboxChipPart<T>>) {
   return (
     <ComboboxChipPart<T>
-      className={withClass("starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0", className)}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine)}
+      className={withClass("transition-[scale,opacity] duration-[calc(380ms*var(--kf-speed,1))] ease-pop starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 motion-reduce:transition-none!", className)}
+      {...props}
     />
   )
 }
 
 function ComboboxChipRemove({ ref, className, ...props }: React.ComponentProps<typeof ComboboxChipRemovePart>) {
-  return <ComboboxChipRemovePart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <ComboboxChipRemovePart className={withClass("[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
 }
 
 export {

@@ -13,7 +13,7 @@
 
   let { class: className, children: content, ...rest }: TokenInputTokenRemoveProps = $props()
   const moves: Move[] = [kf.engine, (el) => kf.press(el)]
-  const classes = "grid size-[18px] cursor-pointer place-items-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-[color:var(--token-input-ink,var(--foreground))] in-data-selected:text-[color:color-mix(in_oklab,var(--token-input-ink,var(--primary-foreground))_70%,transparent)] in-data-selected:hover:bg-primary-foreground/15 in-data-selected:hover:text-primary-foreground data-disabled:pointer-events-none data-disabled:opacity-40 data-readonly:hidden [&_svg]:size-3"
+  const classes = "[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none] grid size-[18px] cursor-pointer place-items-center rounded-[5px] text-muted-foreground hover:bg-foreground/[0.08] hover:text-[color:var(--token-input-ink,var(--foreground))] in-data-selected:text-[color:color-mix(in_oklab,var(--token-input-ink,var(--primary-foreground))_70%,transparent)] in-data-selected:hover:bg-primary-foreground/15 in-data-selected:hover:text-primary-foreground data-disabled:pointer-events-none data-disabled:opacity-40 data-readonly:hidden [&_svg]:size-3"
 </script>
 
 <SdkTokenInputTokenRemove {...rest} {@attach move(moves)} class={cn(classes, className)}>

@@ -75,16 +75,17 @@ function ImageCropperSelection({ className, ...props }: React.ComponentProps<typ
 }
 
 /* The thirds fade in while you drag, and out when you let go. */
-function ImageCropperGrid({ ref, className, ...props }: React.ComponentProps<typeof ImageCropperGridPart>) {
+function ImageCropperGrid({ className, ...props }: React.ComponentProps<typeof ImageCropperGridPart>) {
   return (
     <ImageCropperGridPart
       className={withClass(
         cn(
-          "opacity-0 data-dragging:opacity-100",
+          "opacity-0 transition-opacity duration-[calc(240ms*var(--kf-speed,1))] ease-house data-dragging:opacity-100",
+          "motion-reduce:transition-none!",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine)}
+      {...props}
     />
   )
 }

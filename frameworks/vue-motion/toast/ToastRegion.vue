@@ -16,8 +16,6 @@ export type ToastRegionProps = Omit<PartProps<typeof SdkToastRegion>, keyof OwnP
 import { computed, onMounted, ref, useAttrs, useSlots } from "vue"
 import { ToastRegion as ToastRegionPart } from "@ui-sdk/vue/toast"
 import { useSpeed } from "@/lib/keyframery"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 import Toast from "./Toast.vue"
 import ToastAction from "./ToastAction.vue"
@@ -46,13 +44,11 @@ onMounted(() => {
 })
 const slots = useSlots()
 const namedSlots = computed(() => Object.keys(slots).filter((name) => name !== "default"))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
-const c0 = "fixed z-50 m-0 max-w-[calc(100vw-32px)] overflow-visible border-0 bg-transparent p-0 text-start [--dir:-1] data-[side=top]:[--dir:1] data-[side=bottom]:top-auto data-[side=bottom]:bottom-[calc(16px+var(--keyboard-inset,0px))] data-[side=top]:top-4 data-[side=top]:bottom-auto data-[align=end]:right-4 data-[align=end]:left-auto data-[align=start]:right-auto data-[align=start]:left-4 data-[align=center]:right-auto data-[align=center]:left-1/2 data-[align=center]:-translate-x-1/2 h-(--toast-front-height) data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*10px)] group/region w-[var(--toast-width,360px)] outline-none focus-visible:rounded-[16px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+const c0 = "fixed z-50 m-0 max-w-[calc(100vw-32px)] overflow-visible border-0 bg-transparent p-0 text-start [--dir:-1] data-[side=top]:[--dir:1] data-[side=bottom]:top-auto data-[side=bottom]:bottom-[calc(16px+var(--keyboard-inset,0px))] data-[side=top]:top-4 data-[side=top]:bottom-auto data-[align=end]:right-4 data-[align=end]:left-auto data-[align=start]:right-auto data-[align=start]:left-4 data-[align=center]:right-auto data-[align=center]:left-1/2 data-[align=center]:-translate-x-1/2 h-(--toast-front-height) data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*10px)] transition-[height] duration-[calc(380ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none! group/region w-[var(--toast-width,360px)] outline-none focus-visible:rounded-[16px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
 </script>
 
 <template>
-  <ToastRegionPart ref="regionRef" v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <ToastRegionPart ref="regionRef" v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template #default="scope">
       <slot v-bind="scope ?? {}">
         <Toast>

@@ -44,7 +44,7 @@ function NavigationMenuTrigger({ ref, className, ...props }: React.ComponentProp
     <NavigationMenuTriggerPart
       className={withClass(
         cn(
-          "[&>svg]:transition-[rotate] [&>svg]:duration-[calc(460ms*var(--kf-speed,1))] [&>svg]:ease-spring data-open:[&>svg]:rotate-180",
+          "[&>svg]:transition-[rotate] [&>svg]:duration-[calc(280ms*var(--kf-speed,1))] [&>svg]:ease-spring data-open:[&>svg]:rotate-180",
           "motion-reduce:[&>svg]:transition-none",
         ),
         className,
@@ -95,7 +95,7 @@ function NavigationMenuViewport({ ref, className, ...props }: React.ComponentPro
     <NavigationMenuViewportPart
       className={withClass(
         cn(
-          "origin-(--transform-origin)",
+          "origin-(--transform-origin) [transition:width_calc(440ms*var(--kf-speed,1))_var(--ease-spring),left_calc(440ms*var(--kf-speed,1))_var(--ease-spring),top_calc(440ms*var(--kf-speed,1))_var(--ease-spring)] motion-reduce:[transition:none]",
         ),
         className,
       )}

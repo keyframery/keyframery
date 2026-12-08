@@ -59,10 +59,10 @@ export const bulkBarMotion = cn(
   "transition-[height,margin-top] duration-[calc(240ms*var(--kf-speed,1))] ease-house data-open:duration-[calc(380ms*var(--kf-speed,1))]",
   "[&>*]:pointer-events-auto [&>*]:absolute [&>*]:bottom-0 [&>*]:origin-bottom",
   "[&>*]:transition-[opacity,translate,scale,filter]",
-  "data-open:[&>*]:animate-[kf-data-table-rise_calc(460ms*var(--kf-speed,1))_var(--ease-spring)_backwards]",
-  "data-closed:[&>*]:pointer-events-none data-closed:[&>*]:translate-y-[calc(8px+4px*var(--kf-flourish,1))] data-closed:[&>*]:scale-[0.96] data-closed:[&>*]:opacity-0 data-closed:[&>*]:blur-[calc(4px*var(--kf-flourish,1))]",
+  "data-open:[&>*]:duration-[calc(460ms*var(--kf-speed,1))] data-open:[&>*]:ease-spring",
+  "data-closed:[&>*]:pointer-events-none data-closed:[&>*]:translate-y-[calc(8px+6px*var(--kf-flourish,1))] data-closed:[&>*]:scale-[calc(0.96-0.02*var(--kf-flourish,1))] data-closed:[&>*]:opacity-0 data-closed:[&>*]:blur-[calc(6px*var(--kf-flourish,1))]",
   "data-closed:[&>*]:duration-[calc(160ms*var(--kf-speed,1))] data-closed:[&>*]:ease-house",
-  "motion-reduce:transition-none motion-reduce:[&>*]:animate-none motion-reduce:[&>*]:transition-none",
+  "motion-reduce:transition-none motion-reduce:[&>*]:transition-none",
 )
 
 /* ---------------------------------------------------------------- the handle */

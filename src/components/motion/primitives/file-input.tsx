@@ -28,18 +28,20 @@ export * from "@ui-sdk/react/file-input"
 /* While files are over it, the zone lifts toward them on a spring. The lift scales with --kf-flourish;
    the colour change stays. */
 function FileInputDropzone({
-  ref, className,
+  className,
   ...props
 }: React.ComponentProps<typeof FileInputDropzonePart>) {
   return (
     <FileInputDropzonePart
       className={withClass(
         cn(
+          "[transition:translate_calc(460ms*var(--kf-speed,1))_var(--ease-spring),scale_calc(460ms*var(--kf-speed,1))_var(--ease-spring),border-color_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house),box-shadow_calc(200ms*var(--kf-speed,1))_var(--ease-house)]",
           "data-dragging:-translate-y-[calc(0.375rem*var(--kf-flourish,1))] data-dragging:scale-[calc(1+0.02*var(--kf-flourish,1))]",
+          "motion-reduce:[transition:none]!",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine)}
+      {...props}
     />
   )
 }
@@ -49,6 +51,7 @@ function FileInputTrigger({ ref, className, ...props }: React.ComponentProps<typ
     <FileInputTriggerPart
       className={withClass(
         cn(
+          "[transition:box-shadow_calc(120ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(120ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:[transition:none]",
         ),
         className,
       )}
@@ -84,6 +87,7 @@ function FileInputItemRemove({
     <FileInputItemRemovePart
       className={withClass(
         cn(
+          "[transition:color_calc(150ms*var(--kf-speed,1)),background-color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none]",
         ),
         className,
       )}

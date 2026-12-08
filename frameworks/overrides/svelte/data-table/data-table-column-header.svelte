@@ -26,7 +26,7 @@
   let { id, label, sort, sortable, hideable, align, labels }: DataTableColumnHeaderProps = $props()
   const api = useDataTable()
   const SortIcon = $derived(sort === "ascending" ? "ArrowUp" : sort === "descending" ? "ArrowDown" : "ChevronsUpDown")
-  const iconClass = $derived(cn("size-3.5 transition-[opacity,rotate] duration-[calc(420ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none", sort === "none" && "opacity-45"))
+  const iconClass = $derived(cn("size-3.5 transition-[opacity,rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none", sort === "none" && "opacity-45"))
   function onAction(value: string, { event }: MenuActionDetails) {
     if (value === "asc") api.setSort(id, "ascending", event)
     else if (value === "desc") api.setSort(id, "descending", event)

@@ -99,7 +99,7 @@ function msOf(utility) {
 /* ---------- recipes ---------- */
 
 /* Reads an element's motion tokens into moves, or null when any token is not understood. */
-function classify(tokens) {
+function classify(tokens, all = tokens) {
   const r = { press: false, cascade: false, cascadeStep: 40, cascadeSkip: null, direction: false, spec: { from: {}, out: {} }, appear: false }
   const why = []
   for (const raw of tokens) {
@@ -207,7 +207,67 @@ function classify(tokens) {
     else why.push(token)
   }
   if (why.length) return { ok: false, why }
+  /* An element with no move keeps its CSS: stripping its transitions would make it snap. */
+  if (!r.press && !r.appear && !r.cascade && !r.direction) return { ok: false, why: ["no Motion move for its transitions"] }
+  /* A property Motion animates that another state also changes (a thumb that grows on hover, a row that
+     slides while dragged) can't be on both clocks: the element stays on CSS. */
+  const clash = all.find((raw) => {
+    const { variants, utility } = splitToken(raw.replace(/!$/, ""))
+    if (!variants.length || isMotionToken(raw) || isDetail(raw)) return false
+    return /^-?(scale-|translate-|opacity-|blur-|backdrop-blur-|h-)/.test(utility)
+  })
+  if (clash) return { ok: false, why: [`${clash} changes what Motion animates`] }
+  /* What Motion doesn't animate (a hover colour, a shadow, a chevron's turn) keeps a CSS transition of its
+     own, with the timing it had. */
+  r.leftover = leftover(tokens)
   return { ok: true, ...r }
+}
+
+/* Splits at commas outside brackets: calc(a, b) stays whole. */
+function topLevel(text) {
+  const out = []
+  let depth = 0
+  let cur = ""
+  for (const ch of text) {
+    if (ch === "(" || ch === "[") depth++
+    if (ch === ")" || ch === "]") depth--
+    if (ch === "," && !depth) (out.push(cur), (cur = ""))
+    else cur += ch
+  }
+  if (cur) out.push(cur)
+  return out
+}
+
+const MOVED = new Set(["opacity", "scale", "translate", "transform", "filter", "backdrop-filter", "height", "margin-top", "padding-top", "padding-bottom"])
+
+/* The element's own transitions for the properties Motion leaves alone, as one [transition:…] utility
+   (or "" when Motion covers them all). */
+function leftover(tokens) {
+  const own = tokens.map((raw) => splitToken(raw.replace(/!$/, ""))).filter((t) => !t.variants.length).map((t) => t.utility)
+  let duration = "calc(150ms*var(--kf-speed,1))"
+  let ease = "var(--ease-house)"
+  for (const u of own) {
+    let m
+    if ((m = u.match(/^duration-\[(.+)\]$/))) duration = m[1]
+    else if ((m = u.match(/^duration-(\d+)$/))) duration = `${m[1]}ms`
+    else if ((m = u.match(/^ease-(house|spring|pop)$/))) ease = `var(--ease-${m[1]})`
+  }
+  const parts = []
+  const add = (prop, timing = `${duration}_${ease}`) => !MOVED.has(prop) && !parts.some((p) => p.startsWith(`${prop}_`)) && parts.push(`${prop}_${timing}`)
+  for (const u of own) {
+    let m
+    if (u === "transition" || u === "transition-all") ["color", "background-color", "border-color", "box-shadow"].forEach((p) => add(p))
+    else if (u === "transition-colors") ["color", "background-color", "border-color"].forEach((p) => add(p))
+    else if (u === "transition-shadow") add("box-shadow")
+    else if ((m = u.match(/^transition-\[([^\]]+)\]$/))) topLevel(m[1]).forEach((p) => add(p))
+    else if ((m = u.match(/^\[transition-property:(.+)\]$/))) topLevel(m[1]).forEach((p) => add(p))
+    else if ((m = u.match(/^\[transition:(.+)\]$/)) && m[1] !== "none")
+      for (const part of topLevel(m[1])) {
+        const [prop, ...timing] = part.split("_")
+        add(prop, timing.length ? timing.join("_") : undefined)
+      }
+  }
+  return parts.length ? `[transition:${parts.join(",")}] motion-reduce:[transition:none]` : ""
 }
 
 /* A spec as readable source: { ms: 380, ease: "spring", from: { … } }. */
@@ -359,7 +419,7 @@ function motionize(slug) {
       report.kept.push({ part: where, why: "rendered conditionally or in a callback (a hook can't run there)" })
       continue
     }
-    const c = classify(motion)
+    const c = classify(motion, tokens)
     if (!c.ok) {
       report.kept.push({ part: where, why: `not understood: ${c.why.slice(0, 4).join(" ")}` })
       continue
@@ -387,8 +447,10 @@ function motionize(slug) {
     }
     /* Strip the motion classes from the element's own literals; inline any const it borrows. */
     const strip = (s) => s.split(/(\s+)/).filter((t) => !t.trim() || !isConverted(t)).join("").replace(/\s+/g, " ").trim()
+    let pending = c.leftover
     for (const l of lits) {
-      const left = strip(l.text)
+      let left = strip(l.text)
+      if (pending) (left = `${left} ${pending}`.trim()), (pending = "")
       const call = l.parent
       /* An argument of cn() left empty goes, with its comma and the comment above it. */
       if (!left && ts.isCallExpression(call) && call.expression.getText() === "cn" && call.arguments.length > 1) {
@@ -398,7 +460,9 @@ function motionize(slug) {
     }
     for (const r of refs) {
       inlinedConsts.add(r.text)
-      edits.push({ start: r.getStart(), end: r.getEnd(), text: JSON.stringify(strip(consts.get(r.text).lits.map((l) => l.text).join(""))) })
+      const left = `${strip(consts.get(r.text).lits.map((l) => l.text).join(""))} ${pending}`.trim()
+      pending = ""
+      edits.push({ start: r.getStart(), end: r.getEnd(), text: JSON.stringify(left) })
     }
     /* The ref: keep the user's, run the moves. */
     const own = attrs.find((a) => ts.isJsxAttribute(a) && a.name.getText() === "ref")

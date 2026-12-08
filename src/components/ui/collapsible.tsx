@@ -72,7 +72,7 @@ function CollapsibleTrigger({
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="size-4 shrink-0 transition-[rotate] duration-[calc(480ms*var(--kf-speed,1))] ease-spring group-data-open/collapsible-trigger:rotate-180 motion-reduce:transition-none!"
+            className="size-4 shrink-0 transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/collapsible-trigger:rotate-180 motion-reduce:transition-none!"
           >
             <path d="m4 6 4 4 4-4" />
           </svg>

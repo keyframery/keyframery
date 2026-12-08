@@ -68,7 +68,8 @@ function ProgressTrack({ className, ...props }: React.ComponentProps<typeof Prog
 }
 
 /* The fill moves to each new width on a spring (it overshoots a little and settles). While the
-   amount is unknown, a 40% bar slides through the track; with reduced motion it rests full width. */
+   amount is unknown, a 40% bar slides through the track, at the style's speed (an even ease, since it
+   loops); with reduced motion it rests full width. */
 function ProgressIndicator({ className, ...props }: React.ComponentProps<typeof ProgressIndicatorPart>) {
   return (
     <>
@@ -79,7 +80,7 @@ function ProgressIndicator({ className, ...props }: React.ComponentProps<typeof 
         className={withClass(
           cn(
             "block h-full [transition:width_calc(700ms*var(--kf-speed,1))_var(--ease-spring),background-color_calc(300ms*var(--kf-speed,1))_var(--ease-house)]",
-            "data-indeterminate:w-2/5 data-indeterminate:animate-[kf-progress-slide_1.3s_cubic-bezier(0.65,0,0.35,1)_infinite]",
+            "data-indeterminate:w-2/5 data-indeterminate:animate-[kf-progress-slide_calc(1300ms*var(--kf-speed,1))_cubic-bezier(0.65,0,0.35,1)_infinite]",
             "motion-reduce:transition-none! motion-reduce:data-indeterminate:w-full motion-reduce:data-indeterminate:animate-none!",
           ),
           className,

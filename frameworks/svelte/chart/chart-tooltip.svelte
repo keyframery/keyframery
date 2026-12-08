@@ -3,7 +3,7 @@
   import { type PartProps } from "$lib/keyframery"
   import { parts, tooltipMotion } from "./parts"
 
-  export type ChartTooltipProps = PartProps<ComponentProps<typeof parts.Tooltip>> & { indicator?: "dot" | "line" | "dashed"; hideLabel?: boolean; totalLabel?: string }
+  export type ChartTooltipProps = PartProps<ComponentProps<typeof parts.Tooltip>> & { indicator?: "dot" | "line" | "dashed"; hideLabel?: boolean }
 </script>
 
 <script lang="ts">
@@ -13,7 +13,7 @@
   import ChartTooltipItem from "./chart-tooltip-item.svelte"
   import ChartTooltipTotal from "./chart-tooltip-total.svelte"
   import Roll from "./roll.svelte"
-  let { indicator = "dot", hideLabel = false, totalLabel = "Total", class: className, children: content, ...rest }: ChartTooltipProps = $props()
+  let { indicator = "dot", hideLabel = false, class: className, children: content, ...rest }: ChartTooltipProps = $props()
   const base = cn(
     "min-w-[8.5rem] rounded-[10px] bg-[var(--chart-tooltip,var(--popover))] px-2.5 py-2 text-[12px] text-popover-foreground",
     "shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.08),0_12px_32px_-8px_rgb(0_0_0/0.18)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_12px_32px_-8px_rgb(0_0_0/0.7)]",
@@ -34,7 +34,7 @@
       {#each state.rows as row (row.key)}
         <ChartTooltipItem value={row.key}><span data-indicator=""></span><span>{row.label}</span><Roll text={row.text} /></ChartTooltipItem>
       {/each}
-      {#if state.total}<ChartTooltipTotal><span>{totalLabel}</span><Roll text={state.total.text} /></ChartTooltipTotal>{/if}
+      {#if state.total}<ChartTooltipTotal><span>Total</span><Roll text={state.total.text} /></ChartTooltipTotal>{/if}
     {/if}
   {/snippet}
 </parts.Tooltip>

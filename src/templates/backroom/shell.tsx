@@ -1,7 +1,7 @@
 "use client"
 
 /* The frame every signed-in page sits in: the sidebar (a column, an icon rail, or a sheet on a
-   phone), the sticky header, the skip link, the progress line on navigation, and the panels the
+   phone), the sticky header, the skip link, and the panels the
    header opens. Pages render inside <main>.
 
    Sidebar styles: "inset" sets the page on a raised sheet beside the sidebar, "floating" lifts the
@@ -106,7 +106,6 @@ export function Shell({ crumbs, children }: { crumbs: Crumb[]; children: React.R
           <ShellPanels />
         </SidebarProvider>
       </Direction>
-      <ProgressLine />
     </ShellStateProvider>
   )
 }
@@ -148,24 +147,6 @@ function SkipLink() {
     >
       Skip to content
     </Button>
-  )
-}
-
-/** A thin line across the top that runs on every navigation. */
-function ProgressLine() {
-  const { visits } = useRouter()
-  if (!visits) return null
-  return (
-    <>
-      <style href="br-progress" precedence="default">
-        {"@keyframes br-progress{0%{scale:0 1;opacity:1}70%{scale:.92 1;opacity:1}100%{scale:1 1;opacity:0}}"}
-      </style>
-      <div
-        key={visits}
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-0.5 origin-left bg-[var(--chart-1)] opacity-0 animate-[br-progress_calc(620ms*var(--kf-speed,1))_var(--ease-house)_forwards] rtl:origin-right motion-reduce:hidden"
-      />
-    </>
   )
 }
 
@@ -299,7 +280,7 @@ function NavEntry({ item }: { item: NavItem }) {
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTriggerPart render={<SidebarMenuButton className="group/nav-parent" />}>
           {face}
-          <ChevronRight {...icon} className="ms-auto size-3.5 text-muted-foreground transition-[rotate] duration-[calc(380ms*var(--kf-speed,1))] ease-spring group-data-[panel-open]/nav-parent:rotate-90 rtl:-scale-x-100 motion-reduce:transition-none" />
+          <ChevronRight {...icon} className="ms-auto size-3.5 text-muted-foreground transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-[panel-open]/nav-parent:rotate-90 rtl:-scale-x-100 motion-reduce:transition-none" />
         </CollapsibleTriggerPart>
         <CollapsiblePanel>
           <SidebarMenu className="relative ms-[1.375rem] mt-px border-s border-border ps-2">

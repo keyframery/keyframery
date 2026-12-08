@@ -170,7 +170,7 @@
                     {
                       "t": "el",
                       "tag": "svg",
-                      "class": "size-4 transition-[rotate] duration-[calc(480ms*var(--kf-speed,1))] ease-spring group-data-open/accordion-trigger:rotate-180 motion-reduce:transition-none!",
+                      "class": "size-4 transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/accordion-trigger:rotate-180 motion-reduce:transition-none!",
                       "attrs": {
                         "viewBox": "0 0 16 16",
                         "fill": "none",

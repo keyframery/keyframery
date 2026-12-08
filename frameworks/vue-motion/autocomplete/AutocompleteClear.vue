@@ -10,8 +10,6 @@ export type AutocompleteClearProps = PartProps<typeof SdkAutocompleteClear>
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { AutocompleteClear as AutocompleteClearPart } from "@ui-sdk/vue/autocomplete"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const namedSlots = computed(() => Object.keys(slots).filter((name) => name !== "default"))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.press(el)]
-const c0 = "starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--autocomplete-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 right-1 group-has-[[data-slot=autocomplete-trigger]]/control:right-8 [&_svg]:size-3.5"
+const c0 = "transition-[scale,color,background-color,opacity] ease-pop active:scale-[calc(1-0.1*var(--kf-flourish,1))] motion-reduce:transition-none! duration-[calc(360ms*var(--kf-speed,1))] starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--autocomplete-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 right-1 group-has-[[data-slot=autocomplete-trigger]]/control:right-8 [&_svg]:size-3.5"
 </script>
 
 <template>
-  <AutocompleteClearPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <AutocompleteClearPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template #default="scope">
       <slot v-bind="scope ?? {}">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

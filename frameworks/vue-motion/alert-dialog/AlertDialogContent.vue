@@ -11,8 +11,6 @@ export type AlertDialogContentProps = PartProps<typeof SdkAlertDialogContent>
 import { computed, useAttrs, useSlots } from "vue"
 import { AlertDialogContent as AlertDialogContentPart } from "@ui-sdk/vue/alert-dialog"
 import { useSpeedStyle } from "@/lib/keyframery"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -30,13 +28,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 420, ease: "spring", from: { y: [8, 16], scale: [0.95, -0.05], opacity: 0, blur: [0, 8] }, out: { y: [8, 0], scale: [0.96, 0], opacity: 0, blur: [0, 4], ms: 180, ease: "house" } }))]
-const c0 = "group/alert-dialog data-nested-open:scale-[0.95] data-nested-open:opacity-70 [&>*:not([data-slot$=-close],[data-slot$=-arrow])]:animate-[kf-cascade_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] [&>*:not([data-slot$=-close],[data-slot$=-arrow])]:[animation-delay:calc((calc(40ms*var(--kf-speed,1))+(min(sibling-index(),10)-1)*calc(40ms*var(--kf-speed,1)))*var(--kf-flourish,1))] motion-reduce:[&>*]:animate-none fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(var(--alert-dialog-width,400px),calc(100vw-32px))] max-w-none overflow-y-auto overscroll-contain border-0 p-5 outline-none backdrop:bg-transparent rounded-[var(--alert-dialog-radius,18px)] bg-[var(--alert-dialog-face,var(--popover))] text-[color:var(--alert-dialog-ink,var(--popover-foreground))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.08),0_24px_56px_-12px_rgb(0_0_0/0.28)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_24px_56px_-12px_rgb(0_0_0/0.8)]"
+const c0 = "group/alert-dialog transition-[opacity,scale,translate,filter] duration-[calc(420ms*var(--kf-speed,1))] ease-spring data-starting-style:translate-y-[calc(0.5rem+1rem*var(--kf-flourish,1))] data-starting-style:scale-[calc(0.95-0.05*var(--kf-flourish,1))] data-starting-style:opacity-0 data-starting-style:blur-[calc(8px*var(--kf-flourish,1))] data-ending-style:translate-y-2 data-ending-style:scale-[0.96] data-ending-style:opacity-0 data-ending-style:blur-[calc(4px*var(--kf-flourish,1))] data-ending-style:duration-[calc(180ms*var(--kf-speed,1))] data-ending-style:ease-house data-nested-open:scale-[0.95] data-nested-open:opacity-70 [&>*:not([data-slot$=-close],[data-slot$=-arrow])]:animate-[kf-cascade_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] [&>*:not([data-slot$=-close],[data-slot$=-arrow])]:[animation-delay:calc((calc(40ms*var(--kf-speed,1))+(min(sibling-index(),10)-1)*calc(40ms*var(--kf-speed,1)))*var(--kf-flourish,1))] motion-reduce:[&>*]:animate-none motion-reduce:transition-none! fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(var(--alert-dialog-width,400px),calc(100vw-32px))] max-w-none overflow-y-auto overscroll-contain border-0 p-5 outline-none backdrop:bg-transparent rounded-[var(--alert-dialog-radius,18px)] bg-[var(--alert-dialog-face,var(--popover))] text-[color:var(--alert-dialog-ink,var(--popover-foreground))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.08),0_24px_56px_-12px_rgb(0_0_0/0.28)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_24px_56px_-12px_rgb(0_0_0/0.8)]"
 </script>
 
 <template>
-  <AlertDialogContentPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <AlertDialogContentPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

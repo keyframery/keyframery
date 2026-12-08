@@ -29,7 +29,7 @@ const forwarded = computed(() => {
           stroke-width="1.5"
           stroke-linecap="round"
           stroke-linejoin="round"
-          class="size-3 -rotate-90 transition-[rotate] duration-[calc(480ms*var(--kf-speed,1))] ease-spring group-data-open/sidebar-group:rotate-0 motion-reduce:transition-none!"
+          class="size-3 -rotate-90 transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/sidebar-group:rotate-0 motion-reduce:transition-none!"
         >
           <path d="m4 6 4 4 4-4" />
         </svg>

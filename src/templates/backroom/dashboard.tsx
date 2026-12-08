@@ -44,7 +44,8 @@ export function Dashboard() {
   const router = useRouter()
   const period = state.period
   const tab = router.query.get("tab") === "analytics" ? "analytics" : "overview"
-  const loading = usePeriodLoading(period)
+  /* The figures are local: a new period shows at once, with no placeholder wait (audit 2). */
+  const loading = false
   const [from, to] = range(period)
 
   const exportCsv = () => {
@@ -97,23 +98,6 @@ export function Dashboard() {
       </Tabs>
     </div>
   )
-}
-
-/** True for a moment after the period changes, so the figures show their placeholders at their own size. */
-function usePeriodLoading(period: Period) {
-  const [loading, setLoading] = React.useState(false)
-  const first = React.useRef(true)
-  React.useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    setLoading(true)
-    const speed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kf-speed")) || 1
-    const timer = setTimeout(() => setLoading(false), 700 * speed)
-    return () => clearTimeout(timer)
-  }, [period])
-  return loading
 }
 
 /* ------------------------------------------------------------------ overview */

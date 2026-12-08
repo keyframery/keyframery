@@ -40,8 +40,7 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
    stylesheet (`--kf-row`, set by nth-child on the table body), so the two tables cascade alike.
    The cascade scales with --kf-flourish: at 0 the new rows are simply there. */
 const keyframes =
-  "@keyframes kf-data-table-row{from{opacity:0;translate:0 var(--kf-dt-from,8px);filter:blur(3px)}}" +
-  "@keyframes kf-data-table-rise{from{opacity:0;translate:0 calc(8px + 6px * var(--kf-flourish,1));scale:calc(.96 - .02 * var(--kf-flourish,1));filter:blur(calc(6px * var(--kf-flourish,1)))}}"
+  "@keyframes kf-data-table-row{from{opacity:0;translate:0 var(--kf-dt-from,8px);filter:blur(3px)}}"
 
 /** For the table body: the cascade, with the direction from the content part's `data-direction`. */
 const dataTableBodyMotion = cn(
@@ -261,16 +260,18 @@ function DataTableBulkBar({ className, children, ...props }: Part<"bulk-bar">) {
           /* Height: while rows are selected the bar has a room of its own between the content and
              what follows, opened once on the first selection and closed when it clears, so it never
              covers a row. While the content runs past the screen it floats at the bottom of the view.
-             Its rise is feedback (fade, 8px, 0.96); the extra travel and the blur scale with --kf-flourish. */
+             Its rise is feedback (fade, 8px, 0.96); the extra travel and the blur scale with --kf-flourish.
+             Rise and sink are one transition, so selecting again while it sinks turns it around from
+             where it is instead of starting the rise over from the bottom. */
           "pointer-events-none sticky bottom-4 z-20 flex justify-center",
           "-mt-3 h-0 data-open:mt-0 data-open:h-[var(--data-table-bar-room,2.5rem)]",
           "transition-[height,margin-top] duration-[calc(240ms*var(--kf-speed,1))] ease-house data-open:duration-[calc(380ms*var(--kf-speed,1))]",
           "[&>*]:pointer-events-auto [&>*]:absolute [&>*]:bottom-0 [&>*]:origin-bottom",
           "[&>*]:transition-[opacity,translate,scale,filter]",
-          "data-open:[&>*]:animate-[kf-data-table-rise_calc(460ms*var(--kf-speed,1))_var(--ease-spring)_backwards]",
-          "data-closed:[&>*]:pointer-events-none data-closed:[&>*]:translate-y-[calc(8px+4px*var(--kf-flourish,1))] data-closed:[&>*]:scale-[0.96] data-closed:[&>*]:opacity-0 data-closed:[&>*]:blur-[calc(4px*var(--kf-flourish,1))]",
+          "data-open:[&>*]:duration-[calc(460ms*var(--kf-speed,1))] data-open:[&>*]:ease-spring",
+          "data-closed:[&>*]:pointer-events-none data-closed:[&>*]:translate-y-[calc(8px+6px*var(--kf-flourish,1))] data-closed:[&>*]:scale-[calc(0.96-0.02*var(--kf-flourish,1))] data-closed:[&>*]:opacity-0 data-closed:[&>*]:blur-[calc(6px*var(--kf-flourish,1))]",
           "data-closed:[&>*]:duration-[calc(160ms*var(--kf-speed,1))] data-closed:[&>*]:ease-house",
-          "motion-reduce:transition-none motion-reduce:[&>*]:animate-none motion-reduce:[&>*]:transition-none",
+          "motion-reduce:transition-none motion-reduce:[&>*]:transition-none",
         ),
         className,
       ),

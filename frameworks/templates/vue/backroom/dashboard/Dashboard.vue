@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Download } from "@lucide/vue"
-import { computed, ref, watch } from "vue"
+import { computed, ref } from "vue"
 
 import { Button } from "@/components/keyframery/button"
 import { SegmentedControl, SegmentedControlItem } from "@/components/keyframery/segmented-control"
@@ -23,14 +23,8 @@ const period = computed(() => state.period)
 const tab = computed(() => router.query.get("tab") === "analytics" ? "analytics" : "overview")
 const dates = computed(() => range(period.value))
 
-/* Show the placeholders at the content's own size after a period change. */
+/* The figures are local: a new period shows at once, with no placeholder wait (audit 2). */
 const loading = ref(false)
-watch(period, (_, __, onCleanup) => {
-  loading.value = true
-  const speed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--kf-speed")) || 1
-  const timer = setTimeout(() => { loading.value = false }, 700 * speed)
-  onCleanup(() => clearTimeout(timer))
-})
 
 function exportCsv() {
   const { rows, name } = downloadOrdersCsv(state, period.value)

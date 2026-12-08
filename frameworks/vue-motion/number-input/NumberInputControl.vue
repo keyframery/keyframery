@@ -10,8 +10,6 @@ export type NumberInputControlProps = PartProps<typeof SdkNumberInputControl>
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { NumberInputControl as NumberInputControlPart } from "@ui-sdk/vue/number-input"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
-const c0 = "in-[[data-slot=number-input-group]:has([data-slot=number-input-increment]:not([data-disabled]):active)]:translate-x-[calc(3px*var(--kf-flourish,1))] in-[[data-slot=number-input-group]:has([data-slot=number-input-decrement]:not([data-disabled]):active)]:-translate-x-[calc(3px*var(--kf-flourish,1))] h-full w-full min-w-0 flex-1 bg-transparent text-center text-[13px] font-medium text-[color:var(--number-input-ink,var(--foreground))] tabular-nums outline-none placeholder:text-muted-foreground/70 data-disabled:cursor-not-allowed data-disabled:text-muted-foreground"
+const c0 = "transition-[translate] duration-[calc(300ms*var(--kf-speed,1))] ease-pop motion-reduce:transition-none! in-[[data-slot=number-input-group]:has([data-slot=number-input-increment]:not([data-disabled]):active)]:translate-x-[calc(3px*var(--kf-flourish,1))] in-[[data-slot=number-input-group]:has([data-slot=number-input-decrement]:not([data-disabled]):active)]:-translate-x-[calc(3px*var(--kf-flourish,1))] h-full w-full min-w-0 flex-1 bg-transparent text-center text-[13px] font-medium text-[color:var(--number-input-ink,var(--foreground))] tabular-nums outline-none placeholder:text-muted-foreground/70 data-disabled:cursor-not-allowed data-disabled:text-muted-foreground"
 </script>
 
 <template>
-  <NumberInputControlPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <NumberInputControlPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

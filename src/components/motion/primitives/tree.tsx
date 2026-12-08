@@ -125,16 +125,17 @@ function Tree<Mode extends TreeMode = "single">({
   )
 }
 
-function TreeItemIndicator({ ref, className, ...props }: React.ComponentProps<typeof TreeItemIndicatorPart>) {
+function TreeItemIndicator({ className, ...props }: React.ComponentProps<typeof TreeItemIndicatorPart>) {
   return (
     <TreeItemIndicatorPart
       className={withClass(
         cn(
-          "data-expanded:rotate-90",
+          "[transition:rotate_calc(280ms*var(--kf-speed,1))_var(--ease-pop),color_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)] data-expanded:rotate-90",
+          "motion-reduce:[transition:none]!",
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine)}
+      {...props}
     />
   )
 }

@@ -31,7 +31,7 @@ const c0 = "group/collapsible-trigger flex h-[var(--collapsible-height,2.25rem)]
       <span class="min-w-0 flex-1 truncate">
         <slot v-bind="scope ?? {}"></slot>
       </span>
-      <svg :aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 transition-[rotate] duration-[calc(480ms*var(--kf-speed,1))] ease-spring group-data-open/collapsible-trigger:rotate-180 motion-reduce:transition-none!">
+      <svg :aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/collapsible-trigger:rotate-180 motion-reduce:transition-none!">
         <path d="m4 6 4 4 4-4" />
       </svg>
     </template>

@@ -112,8 +112,9 @@
 </script>
 
 <Dialog open={shell.open.command} onOpenChange={(next) => shell.setOpen("command", next)}>
-  <DialogBackdrop />
-  <DialogContent class="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px]">
+  <!-- Opened from the keyboard many times a day, so it opens and closes at once (--kf-speed 0). -->
+  <DialogBackdrop class="[--kf-speed:0]" />
+  <DialogContent class="mt-[min(14vh,120px)] mb-auto p-0 [--dialog-width:560px] [--kf-speed:0]">
     <DialogTitle class="sr-only">{t("Search and commands")}</DialogTitle>
     <Command bind:query announcement={announcement()} aria-label={t("Search and commands")} onAction={run} class="rounded-none bg-transparent shadow-none dark:shadow-none">
       <CommandSearch>

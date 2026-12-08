@@ -87,7 +87,7 @@
         {#snippet render({ props })}
           <SidebarMenuButton {...props} class="group/nav-parent">
             {@render face()}
-            <ChevronRight {...icon} class="ms-auto size-3.5 text-muted-foreground transition-[rotate] duration-[calc(380ms*var(--kf-speed,1))] ease-spring group-data-[panel-open]/nav-parent:rotate-90 rtl:-scale-x-100 motion-reduce:transition-none" />
+            <ChevronRight {...icon} class="ms-auto size-3.5 text-muted-foreground transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-[panel-open]/nav-parent:rotate-90 rtl:-scale-x-100 motion-reduce:transition-none" />
           </SidebarMenuButton>
         {/snippet}
       </CollapsibleTrigger>

@@ -3,8 +3,7 @@
   import { type PartProps } from "$lib/keyframery"
   import { parts } from "./parts"
 
-  /** `pointsLabel` names the points' list for a screen reader, "Data points" by default. */
-  export type ChartPlotProps = PartProps<ComponentProps<typeof parts.Plot>> & { pointsLabel?: string }
+  export type ChartPlotProps = PartProps<ComponentProps<typeof parts.Plot>>
 </script>
 
 <script lang="ts">
@@ -16,7 +15,7 @@
   import ChartMarks from "./chart-marks.svelte"
   import ChartCenter from "./chart-center.svelte"
   import ChartTooltip from "./chart-tooltip.svelte"
-  let { pointsLabel, class: className, children: content, ...rest }: ChartPlotProps = $props()
+  let { class: className, children: content, ...rest }: ChartPlotProps = $props()
   const base = cn(
     "[&_[data-slot=chart-point]]:rounded-[10px] [&_[data-slot=chart-point]]:focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]",
     "group-data-[type=pie]/chart:[&_[data-slot=chart-point]]:rounded-full group-data-[type=donut]/chart:[&_[data-slot=chart-point]]:rounded-full",
@@ -30,6 +29,6 @@
     {#if content}{@render content(state)}{:else}
       <ChartGrid /><ChartCursor /><ChartMarks /><ChartCenter /><ChartTooltip />
     {/if}
-    <ChartPoints {...pointsLabel ? { "aria-label": pointsLabel } : {}} />
+    <ChartPoints />
   {/snippet}
 </parts.Plot>

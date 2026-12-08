@@ -13,7 +13,6 @@ import { provideShellState } from "../shell-state"
 import { useStore } from "../store"
 import AppSidebar from "./AppSidebar.vue"
 import Header from "./Header.vue"
-import ProgressLine from "./ProgressLine.vue"
 import ShellPanels from "./ShellPanels.vue"
 import SkipLink from "./SkipLink.vue"
 
@@ -95,5 +94,4 @@ const insetClass = cn(
     </SidebarInset>
     <ShellPanels />
   </SidebarProvider>
-  <ProgressLine />
 </template>

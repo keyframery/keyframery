@@ -121,7 +121,7 @@ function TableHead({
       strokeLinecap: "round",
       strokeLinejoin: "round",
       className: cn(
-        "transition-[rotate,opacity] duration-[calc(420ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none",
+        "transition-[rotate,opacity] duration-[calc(280ms*var(--kf-speed,1))] ease-spring motion-reduce:transition-none",
         "data-[sort=descending]:rotate-180 data-[sort=none]:opacity-0",
       ),
       children: <path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" />,

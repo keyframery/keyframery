@@ -40,7 +40,7 @@ function DrawerClose({ ref, className, ...props }: React.ComponentProps<typeof D
   return <DrawerClosePart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
 }
 
-function DrawerContent({ ref, className, ...props }: React.ComponentProps<typeof DrawerContentPart>) {
+function DrawerContent({ className, ...props }: React.ComponentProps<typeof DrawerContentPart>) {
   return (
     <>
       <style href="kf-cascade" precedence="default">
@@ -49,13 +49,16 @@ function DrawerContent({ ref, className, ...props }: React.ComponentProps<typeof
       <DrawerContentPart
         className={withClass(
           cn(
+            "[&>*:not([data-slot$=-close],[data-slot$=-arrow])]:animate-[kf-cascade_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]",
+            "[&>*:not([data-slot$=-close],[data-slot$=-arrow])]:[animation-delay:calc((calc(60ms*var(--kf-speed,1))+(min(sibling-index(),10)-1)*calc(40ms*var(--kf-speed,1)))*var(--kf-flourish,1))]",
             /* While the sheet is dragged away, what is inside fades back with it. --drawer-progress
                does not inherit, so it is copied into a variable that does. */
             "[--kf-sheet-progress:var(--drawer-progress,1)] *:opacity-[calc(0.55+var(--kf-sheet-progress,1)*0.45)]",
+            "motion-reduce:[&>*]:animate-none",
           ),
           className,
         )}
-        {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.presence(el, { onEnter: (e) => kf.cascadeIn(e) }))}
+        {...props}
       />
     </>
   )

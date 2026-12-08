@@ -10,7 +10,7 @@
   import { cn } from "$lib/utils"
 
   let { class: className, children: content, ...rest }: ProgressIndicatorProps = $props()
-  const classes = "block h-full [transition:width_calc(700ms*var(--kf-speed,1))_var(--ease-spring),background-color_calc(300ms*var(--kf-speed,1))_var(--ease-house)] data-indeterminate:w-2/5 data-indeterminate:animate-[kf-progress-slide_1.3s_cubic-bezier(0.65,0,0.35,1)_infinite] motion-reduce:transition-none! motion-reduce:data-indeterminate:w-full motion-reduce:data-indeterminate:animate-none! rounded-[var(--progress-radius,9999px)] bg-[var(--progress-fill,var(--primary))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] data-complete:bg-[var(--progress-complete,oklch(0.62_0.16_150))] motion-reduce:data-indeterminate:opacity-30"
+  const classes = "block h-full [transition:width_calc(700ms*var(--kf-speed,1))_var(--ease-spring),background-color_calc(300ms*var(--kf-speed,1))_var(--ease-house)] data-indeterminate:w-2/5 data-indeterminate:animate-[kf-progress-slide_calc(1300ms*var(--kf-speed,1))_cubic-bezier(0.65,0,0.35,1)_infinite] motion-reduce:transition-none! motion-reduce:data-indeterminate:w-full motion-reduce:data-indeterminate:animate-none! rounded-[var(--progress-radius,9999px)] bg-[var(--progress-fill,var(--primary))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] data-complete:bg-[var(--progress-complete,oklch(0.62_0.16_150))] motion-reduce:data-indeterminate:opacity-30"
 </script>
 
 <SdkProgressIndicator {...rest} class={cn(classes, className)} children={content} />

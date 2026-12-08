@@ -26,7 +26,7 @@ const slots = useSlots()
 const namedSlots = computed(() => Object.keys(slots).filter((name) => name !== "default"))
 /* Motion engine: the moves this part runs on its element. */
 const moves: Move[] = [kf.engine, (el) => kf.press(el)]
-const c0 = "grid size-8 shrink-0 cursor-pointer place-items-center rounded-[9px] bg-[var(--color-picker-face,var(--background))] text-[color:var(--color-picker-ink,var(--foreground))] outline-none shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--color-picker-face,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] hover:bg-[var(--color-picker-face,var(--accent))] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover data-disabled:pointer-events-none data-disabled:opacity-40 data-unsupported:hidden [&_svg]:size-4"
+const c0 = "[transition:background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none] grid size-8 shrink-0 cursor-pointer place-items-center rounded-[9px] bg-[var(--color-picker-face,var(--background))] text-[color:var(--color-picker-ink,var(--foreground))] outline-none shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--color-picker-face,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] hover:bg-[var(--color-picker-face,var(--accent))] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover data-disabled:pointer-events-none data-disabled:opacity-40 data-unsupported:hidden [&_svg]:size-4"
 </script>
 
 <template>

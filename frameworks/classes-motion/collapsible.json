@@ -103,7 +103,7 @@
                 {
                   "t": "el",
                   "tag": "svg",
-                  "class": "size-4 shrink-0 transition-[rotate] duration-[calc(480ms*var(--kf-speed,1))] ease-spring group-data-open/collapsible-trigger:rotate-180 motion-reduce:transition-none!",
+                  "class": "size-4 shrink-0 transition-[rotate] duration-[calc(280ms*var(--kf-speed,1))] ease-spring group-data-open/collapsible-trigger:rotate-180 motion-reduce:transition-none!",
                   "attrs": {
                     "aria-hidden": true,
                     "viewBox": "0 0 16 16",

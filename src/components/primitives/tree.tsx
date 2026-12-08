@@ -125,7 +125,7 @@ function TreeItemIndicator({ className, ...props }: React.ComponentProps<typeof 
     <TreeItemIndicatorPart
       className={withClass(
         cn(
-          "[transition:rotate_calc(520ms*var(--kf-speed,1))_var(--ease-pop),color_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)] data-expanded:rotate-90",
+          "[transition:rotate_calc(280ms*var(--kf-speed,1))_var(--ease-pop),color_calc(150ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(150ms*var(--kf-speed,1))_var(--ease-house)] data-expanded:rotate-90",
           "motion-reduce:[transition:none]!",
         ),
         className,

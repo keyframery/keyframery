@@ -79,7 +79,7 @@
           "module": "@ui-sdk/react/combobox",
           "slot": "combobox-chip",
           "slotDocumented": true,
-          "class": "starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 inline-flex h-7 max-w-full items-center gap-1 rounded-[7px] pr-1 pl-2 text-[12px] leading-none font-medium whitespace-nowrap outline-none bg-[var(--combobox-face,var(--background))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--combobox-face,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] focus-visible:ring-2 focus-visible:ring-ring data-disabled:opacity-60",
+          "class": "transition-[scale,opacity] duration-[calc(380ms*var(--kf-speed,1))] ease-pop starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 motion-reduce:transition-none! inline-flex h-7 max-w-full items-center gap-1 rounded-[7px] pr-1 pl-2 text-[12px] leading-none font-medium whitespace-nowrap outline-none bg-[var(--combobox-face,var(--background))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--combobox-face,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] focus-visible:ring-2 focus-visible:ring-ring data-disabled:opacity-60",
           "attrs": {},
           "children": [
             {
@@ -87,9 +87,6 @@
               "fallback": null,
               "scoped": false
             }
-          ],
-          "moves": [
-            "kf.engine"
           ],
           "receivesProps": true
         }
@@ -112,7 +109,7 @@
           "module": "@ui-sdk/react/combobox",
           "slot": "combobox-chip-remove",
           "slotDocumented": true,
-          "class": "grid size-[18px] cursor-pointer place-items-center rounded-[5px] text-muted-foreground outline-none hover:bg-foreground/[0.08] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-3",
+          "class": "[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none] grid size-[18px] cursor-pointer place-items-center rounded-[5px] text-muted-foreground outline-none hover:bg-foreground/[0.08] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-3",
           "attrs": {},
           "children": [
             {
@@ -237,7 +234,7 @@
           "module": "@ui-sdk/react/combobox",
           "slot": "combobox-clear",
           "slotDocumented": true,
-          "class": "starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 right-1 group-has-[[data-slot=combobox-trigger]]/control:right-8 [&_svg]:size-3.5",
+          "class": "transition-[scale,color,background-color,opacity] ease-pop active:scale-[calc(1-0.1*var(--kf-flourish,1))] motion-reduce:transition-none! duration-[calc(360ms*var(--kf-speed,1))] starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 right-1 group-has-[[data-slot=combobox-trigger]]/control:right-8 [&_svg]:size-3.5",
           "attrs": {},
           "children": [
             {
@@ -271,10 +268,6 @@
               ],
               "scoped": false
             }
-          ],
-          "moves": [
-            "kf.engine",
-            "(el) => kf.press(el)"
           ],
           "receivesProps": true
         }
@@ -858,7 +851,7 @@
           "module": "@ui-sdk/react/combobox",
           "slot": "combobox-trigger",
           "slotDocumented": true,
-          "class": "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(420ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-4 right-1",
+          "class": "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(280ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none [transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none] absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-4 right-1",
           "attrs": {},
           "children": [
             {
@@ -971,11 +964,11 @@
   },
   "slots": {
     "combobox-arrow": "size-2.5 rotate-45 rounded-[2px] bg-[var(--combobox-face,var(--popover))]",
-    "combobox-chip": "starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 inline-flex h-7 max-w-full items-center gap-1 rounded-[7px] pr-1 pl-2 text-[12px] leading-none font-medium whitespace-nowrap outline-none bg-[var(--combobox-face,var(--background))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--combobox-face,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] focus-visible:ring-2 focus-visible:ring-ring data-disabled:opacity-60",
-    "combobox-chip-remove": "grid size-[18px] cursor-pointer place-items-center rounded-[5px] text-muted-foreground outline-none hover:bg-foreground/[0.08] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-3",
+    "combobox-chip": "transition-[scale,opacity] duration-[calc(380ms*var(--kf-speed,1))] ease-pop starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 motion-reduce:transition-none! inline-flex h-7 max-w-full items-center gap-1 rounded-[7px] pr-1 pl-2 text-[12px] leading-none font-medium whitespace-nowrap outline-none bg-[var(--combobox-face,var(--background))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--combobox-face,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] focus-visible:ring-2 focus-visible:ring-ring data-disabled:opacity-60",
+    "combobox-chip-remove": "[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none] grid size-[18px] cursor-pointer place-items-center rounded-[5px] text-muted-foreground outline-none hover:bg-foreground/[0.08] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-3",
     "combobox-chips": "flex min-h-[var(--combobox-height,2.25rem)] w-full min-w-0 flex-wrap items-center gap-1 rounded-[10px] bg-[var(--combobox-face,var(--background))] p-1 text-[13px] shadow-[0_0_0_1px_rgb(0_0_0/0.09),0_1px_2px_rgb(0_0_0/0.05)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)] transition-shadow duration-[calc(150ms*var(--kf-speed,1))] motion-reduce:transition-none! hover:shadow-[0_0_0_1px_rgb(0_0_0/0.16),0_1px_2px_rgb(0_0_0/0.05)] dark:hover:shadow-[0_0_0_1px_rgb(255_255_255/0.16)] has-[input:focus-visible]:shadow-[0_0_0_1px_var(--ring)] has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ring/25 dark:has-[input:focus-visible]:shadow-[0_0_0_1px_var(--ring)] data-disabled:cursor-not-allowed data-disabled:opacity-50 group-has-[[data-slot=combobox-trigger]]/control:pr-9",
     "combobox-chips-overflow": "px-1.5 text-[12px] leading-none whitespace-nowrap text-muted-foreground tabular-nums",
-    "combobox-clear": "starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 right-1 group-has-[[data-slot=combobox-trigger]]/control:right-8 [&_svg]:size-3.5",
+    "combobox-clear": "transition-[scale,color,background-color,opacity] ease-pop active:scale-[calc(1-0.1*var(--kf-flourish,1))] motion-reduce:transition-none! duration-[calc(360ms*var(--kf-speed,1))] starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 right-1 group-has-[[data-slot=combobox-trigger]]/control:right-8 [&_svg]:size-3.5",
     "combobox-content": "group/kf-content origin-(--transform-origin) group/content flex w-(--anchor-width) min-w-[200px] flex-col rounded-[var(--combobox-radius,14px)] bg-[var(--combobox-face,var(--popover))] text-[color:var(--combobox-ink,var(--popover-foreground))] outline-none [--list-height:var(--available-height)] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.08),0_12px_32px_-8px_rgb(0_0_0/0.18)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_12px_32px_-8px_rgb(0_0_0/0.7)] data-[presentation=sheet]:m-0 data-[presentation=sheet]:w-auto! data-[presentation=sheet]:min-w-0! data-[presentation=sheet]:max-w-none! data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:pt-6 data-[presentation=sheet]:pb-[calc(0.75rem+env(safe-area-inset-bottom))] data-[presentation=sheet]:[&>[data-slot=combobox-header]]:px-3 data-[presentation=sheet]:[&>[data-slot=combobox-header]]:pb-1 data-[presentation=sheet]:after:pointer-events-none data-[presentation=sheet]:after:absolute data-[presentation=sheet]:after:top-2 data-[presentation=sheet]:after:left-1/2 data-[presentation=sheet]:after:h-1 data-[presentation=sheet]:after:w-9 data-[presentation=sheet]:after:-translate-x-1/2 data-[presentation=sheet]:after:rounded-full data-[presentation=sheet]:after:bg-foreground/15 data-[presentation=sheet]:after:content-['']",
     "combobox-list": "before:ease-spring relative isolate [anchor-scope:--kf-hl] before:pointer-events-none before:absolute before:-z-10 before:opacity-0 before:[position-anchor:--kf-hl] before:top-[anchor(top)] before:right-[anchor(right)] before:bottom-[anchor(bottom)] before:left-[anchor(left)] before:transition-[top,right,bottom,left,opacity] before:duration-[calc(260ms*var(--kf-speed,1))] before:ease-spring has-[[data-highlighted]]:before:opacity-100 motion-reduce:before:transition-none! max-h-[min(calc(var(--list-height,100vh)-8px),18rem)] scroll-py-1.5 overflow-y-auto overscroll-contain rounded-[var(--combobox-radius,14px)] p-1.5 outline-none group-has-[[data-slot=combobox-empty][data-empty]]/content:hidden before:rounded-[8px] before:bg-[var(--combobox-accent,var(--accent))]",
     "combobox-control": "group/control relative flex w-full items-center [&>svg]:pointer-events-none [&>svg]:absolute [&>svg]:top-2.5 [&>svg]:left-3 [&>svg]:size-4 [&>svg]:text-muted-foreground",
@@ -992,7 +985,7 @@
     "combobox-select-all": "transition-[opacity,translate,filter] duration-[calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))] ease-spring [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-starting-style/kf-content:translate-y-2 group-data-starting-style/kf-content:opacity-0 group-data-starting-style/kf-content:blur-[4px] group-data-ending-style/kf-content:[transition-delay:0ms] group-data-starting-style/kf-content:transition-none data-highlighted:[anchor-name:--kf-hl] motion-reduce:transition-none! group/item relative flex min-h-8 cursor-default items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-[13px] leading-[1.3] outline-none select-none data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-40 font-medium data-unchecked:font-normal",
     "combobox-separator": "-mx-1.5 my-1.5 h-px bg-border",
     "combobox-status": "px-4 pt-3 pb-1 text-[12px] text-muted-foreground empty:hidden",
-    "combobox-trigger": "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(420ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-4 right-1",
+    "combobox-trigger": "[&_svg]:transition-[rotate] [&_svg]:duration-[calc(280ms*var(--kf-speed,1))] [&_svg]:ease-spring data-open:[&_svg]:rotate-180 motion-reduce:[&_svg]:transition-none [transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none] absolute top-1 grid size-7 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--combobox-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-4 right-1",
     "combobox-value-icon": "pointer-events-none absolute top-2.5 left-3 grid size-4 place-items-center text-muted-foreground [&_svg]:size-4"
   },
   "styles": {},

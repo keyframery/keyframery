@@ -17,7 +17,7 @@
   let focused = $state(false)
   let invalid = $state(false)
 
-  const classes = "group/kf-label inline-flex items-center gap-[var(--label-gap,0.375rem)] text-[length:var(--label-font,13px)] leading-none font-medium text-[color:var(--label-ink,var(--muted-foreground))] select-none data-focused:text-[color:var(--label-focus,var(--foreground))] data-invalid:text-[color:var(--label-invalid,var(--destructive))] has-[[data-disabled]]:opacity-50"
+  const classes = "group/kf-label transition-[color] duration-[calc(180ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none! inline-flex items-center gap-[var(--label-gap,0.375rem)] text-[length:var(--label-font,13px)] leading-none font-medium text-[color:var(--label-ink,var(--muted-foreground))] select-none data-focused:text-[color:var(--label-focus,var(--foreground))] data-invalid:text-[color:var(--label-invalid,var(--destructive))] has-[[data-disabled]]:opacity-50"
   const invalidSelector = '[aria-invalid="true"],[data-invalid]'
   const attachment = {
     [createAttachmentKey()](element: HTMLElement) {

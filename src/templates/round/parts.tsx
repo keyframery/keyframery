@@ -85,8 +85,9 @@ export function Magnetic({ children, pull = 0.3 }: { children: React.ReactNode; 
       onPointerMove={(event) => {
         if (event.pointerType !== "mouse") return
         const box = event.currentTarget.getBoundingClientRect()
-        x.set((event.clientX - box.left - box.width / 2) * pull)
-        y.set((event.clientY - box.top - box.height / 2) * pull)
+        const lean = motionFlourish(event.currentTarget) * pull
+        x.set((event.clientX - box.left - box.width / 2) * lean)
+        y.set((event.clientY - box.top - box.height / 2) * lean)
       }}
       onPointerLeave={() => {
         x.set(0)
@@ -145,6 +146,28 @@ export function useSeen<T extends Element>(threshold = 0.4) {
 export function motionSpeed(element: Element | null) {
   if (!element) return 1
   return parseFloat(getComputedStyle(element).getPropertyValue("--kf-speed")) || 1
+}
+
+/** How much decoration the motion style wants (Subtle 0, Calm 0.6, Playful 1.35): travel, blur, bounce, lean. */
+export function motionFlourish(element: Element | null) {
+  if (!element) return 1
+  const value = parseFloat(getComputedStyle(element).getPropertyValue("--kf-flourish"))
+  return Number.isFinite(value) ? value : 1
+}
+
+/** The motion style in force on an element, read once it mounts and again when the style changes. */
+export function useMotionStyle(ref: React.RefObject<Element | null>) {
+  const [style, setStyle] = React.useState({ pace: 1, flourish: 1 })
+  React.useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const read = () => setStyle({ pace: motionSpeed(element), flourish: motionFlourish(element) })
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion", "style", "class"] })
+    return () => observer.disconnect()
+  }, [ref])
+  return style
 }
 
 export const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches

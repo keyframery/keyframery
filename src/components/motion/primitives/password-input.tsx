@@ -75,6 +75,7 @@ function PasswordInputToggle({
     <PasswordInputTogglePart
       className={withClass(
         cn(
+          "[transition:color_calc(150ms*var(--kf-speed,1)),background-color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none]",
           "[&_svg]:[transition:scale_calc(440ms*var(--kf-speed,1))_var(--ease-pop),rotate_calc(440ms*var(--kf-speed,1))_var(--ease-pop),opacity_calc(200ms*var(--kf-speed,1))_var(--ease-house)]",
           "[&_svg]:starting:scale-[calc(1-0.6*var(--kf-flourish,1))] [&_svg]:starting:-rotate-[calc(90deg*var(--kf-flourish,1))] [&_svg]:starting:opacity-0",
           "motion-reduce:[&_svg]:[transition:none]",

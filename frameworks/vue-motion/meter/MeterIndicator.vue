@@ -10,8 +10,6 @@ export type MeterIndicatorProps = PartProps<typeof SdkMeterIndicator>
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue"
 import { MeterIndicator as MeterIndicatorPart } from "@ui-sdk/vue/meter"
-import * as kf from "@/components/keyframery/core/motion-moves-core"
-import { type Move, vMove } from "@/lib/keyframery-motion"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
@@ -24,13 +22,11 @@ const forwarded = computed<any>(() => {
 })
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
-/* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine]
-const c0 = "block h-full rounded-[var(--meter-radius,9999px)] bg-[var(--meter-fill,var(--primary))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] group-data-high/meter:bg-[var(--meter-danger,var(--destructive))]"
+const c0 = "block h-full [transition:width_calc(700ms*var(--kf-speed,1))_var(--ease-spring),background-color_calc(300ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:transition-none! rounded-[var(--meter-radius,9999px)] bg-[var(--meter-fill,var(--primary))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] group-data-high/meter:bg-[var(--meter-danger,var(--destructive))]"
 </script>
 
 <template>
-  <MeterIndicatorPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <MeterIndicatorPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

@@ -2,7 +2,8 @@
    Colours: change the six --rnd-* values. Every section then picks a tone (data-tone) that maps them
    onto the shadcn tokens, so the UI SDK controls inside each section follow along.
    Motion: every duration is multiplied by --kf-speed and every easing reads Keyframery's three curves,
-   so the four motion styles (Calm, Springy, Snappy, Playful) change the whole page. */
+   so the five motion styles change the whole page. --kf-flourish scales the decoration: the travel,
+   blur and lean of each arrival. In Subtle (flourish 0) things only fade. */
 
 .rnd {
   --rnd-blue: #2431e0;
@@ -13,6 +14,7 @@
   --rnd-sky: #a8d4ff;
 
   --rnd-t: var(--kf-speed, 1);
+  --rnd-f: var(--kf-flourish, 1);
   --rnd-house: var(--ease-house, cubic-bezier(0.22, 1, 0.36, 1));
   --rnd-spring: var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
   --rnd-pop: var(--ease-pop, cubic-bezier(0.34, 1.56, 0.64, 1));
@@ -413,8 +415,8 @@
   }
   &[data-ready] [data-reveal]:not([data-in]) {
     opacity: 0;
-    translate: 0 34px;
-    filter: blur(8px);
+    translate: 0 calc(34px * var(--rnd-f));
+    filter: blur(calc(8px * var(--rnd-f)));
   }
   &[data-ready] [data-reveal]:not([data-in]) .rnd-line > span {
     translate: 0 130%;
@@ -1022,8 +1024,8 @@
   & .rnd-settle:not([data-done]) .rnd-settle-title > span:last-child,
   & .rnd-settle[data-done] .rnd-settle-title > span:first-child {
     opacity: 0;
-    translate: 0 0.5em;
-    filter: blur(6px);
+    translate: 0 calc(0.5em * var(--rnd-f));
+    filter: blur(calc(6px * var(--rnd-f)));
   }
   & .rnd-meter {
     display: grid;
@@ -1596,20 +1598,20 @@
 @keyframes rnd-rise {
   from {
     opacity: 0;
-    translate: 0 14px;
+    translate: 0 calc(14px * var(--rnd-f));
   }
 }
 @keyframes rnd-bill-in {
   from {
     opacity: 0;
-    translate: 28px 0;
-    filter: blur(6px);
+    translate: calc(28px * var(--rnd-f)) 0;
+    filter: blur(calc(6px * var(--rnd-f)));
   }
 }
 @keyframes rnd-row-in {
   from {
     opacity: 0;
-    translate: 0 10px;
+    translate: 0 calc(10px * var(--rnd-f));
   }
 }
 

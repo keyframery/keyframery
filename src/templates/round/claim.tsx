@@ -9,7 +9,7 @@ import * as React from "react"
 import { Toggle } from "@/components/primitives/toggle"
 
 import { bills, person, type PersonId } from "./data"
-import { Face, Money, useScrollProgress } from "./parts"
+import { Face, Money, useMotionStyle, useScrollProgress } from "./parts"
 
 /* The statement, in pieces. A string is plain words; a person is a chip with their face. */
 const statement: (string | PersonId)[] = [
@@ -62,6 +62,8 @@ const peopleById: Record<string, ReturnType<typeof person>> = Object.fromEntries
 
 export function Claim() {
   const [billId, setBillId] = React.useState(bills[0].id)
+  const billArea = React.useRef<HTMLDivElement>(null)
+  const { pace, flourish } = useMotionStyle(billArea)
   /* Who shares each item, per bill, so a bill keeps its changes while you look at another. */
   const [claims, setClaims] = React.useState(() => Object.fromEntries(bills.map((bill) => [bill.id, bill.items.map((item) => item.who)])))
   const bill = bills.find((candidate) => candidate.id === billId)!
@@ -115,15 +117,15 @@ export function Claim() {
               </p>
             </div>
 
-            <div data-reveal>
+            <div data-reveal ref={billArea}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={bill.id}
                   className="rnd-bill"
-                  initial={{ opacity: 0, x: 40, filter: "blur(8px)" }}
+                  initial={{ opacity: 0, x: 40 * flourish, filter: `blur(${8 * flourish}px)` }}
                   animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, x: -28, filter: "blur(6px)", transition: { duration: 0.16, ease: "easeIn" } }}
-                  transition={{ type: "spring", duration: 0.62, bounce: 0.18 }}
+                  exit={{ opacity: 0, x: -28 * flourish, filter: `blur(${6 * flourish}px)`, transition: { duration: 0.16 * pace, ease: "easeIn" } }}
+                  transition={{ type: "spring", duration: 0.62 * pace, bounce: 0.18 * Math.min(flourish, 1.4) }}
                 >
                   <div className="rnd-bill-head">
                     <div>

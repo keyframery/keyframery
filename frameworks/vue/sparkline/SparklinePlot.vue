@@ -22,9 +22,7 @@ export default defineComponent({
   name: "SparklinePlot",
   inheritAttrs: false,
   slots: Object as PartSlots<typeof sparkline, "plot">,
-  /** `pointsLabel` names the points' list for a screen reader; the summary by default. */
-  props: { pointsLabel: { type: String, default: undefined } },
-  setup(props, { attrs, slots }) {
+  setup(_props, { attrs, slots }) {
     return usePart(sparkline, "plot", undefined, () => ({ ...attrs, class: cn(plotClass, attrs.class as string) }), {
       tag: "div",
       children: (state) => [
@@ -40,7 +38,7 @@ export default defineComponent({
               h(SparklineEnd),
               h(SparklineReadout),
             ]),
-        h(SparklinePoints, props.pointsLabel ? { "aria-label": props.pointsLabel } : {}),
+        h(SparklinePoints),
       ],
     })
   },
