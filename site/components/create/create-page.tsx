@@ -221,7 +221,17 @@ export function CreatePage() {
   )
 
   const engineSwitch = (className: string) => (
-    <SegmentedControl aria-label="Motion engine" value={engine} onValueChange={(next) => next && setEngine(next as Engine)} className={cn("shrink-0 [--segmented-control-item-padding:0.5rem]", className)}>
+    /* It sits inside a tray that is already a recessed well, so it drops its own track and matches the
+       tray's 28px keys instead of drawing a second well. */
+    <SegmentedControl
+      aria-label="Motion engine"
+      value={engine}
+      onValueChange={(next) => next && setEngine(next as Engine)}
+      className={cn(
+        "shrink-0 bg-transparent shadow-none dark:shadow-none [--segmented-control-height:1.75rem] [--segmented-control-item-padding:0.5rem] [--segmented-control-key-radius:6px]",
+        className,
+      )}
+    >
       <SegmentedControlItem value="css" className="text-[12px]">CSS</SegmentedControlItem>
       <SegmentedControlItem value="motion" className="text-[12px]">Motion</SegmentedControlItem>
     </SegmentedControl>
