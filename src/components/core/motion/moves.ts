@@ -217,7 +217,13 @@ export function presence(element: HTMLElement, moves: { onEnter?: (el: HTMLEleme
       entered = leaving = false
     } else if (!ending && (leaving || !entered)) enter()
   }
-  if (!element.hasAttribute("hidden")) enter()
+  /* Shown on its first render: animate only when UI SDK marks the open (data-starting-style), as
+     the CSS twin does. A part that is simply open when the page draws (a default-open accordion)
+     stays still, so nothing grows under the reader or changes size while a layout measures it. */
+  if (!element.hasAttribute("hidden")) {
+    if (element.hasAttribute("data-starting-style")) enter()
+    else entered = true
+  }
   const own = Object.prototype.hasOwnProperty.call(element, "setAttribute")
   const native = element.setAttribute
   element.setAttribute = function setAttribute(name: string, value: string) {
