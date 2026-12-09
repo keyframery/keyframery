@@ -1,11 +1,12 @@
 "use client"
 
-/* /labs: the guitar, playable right here, and the one line that hands it to an AI.
+/* /labs/guitar: the guitar, playable right here, and the one line that hands it to an AI.
 
    The instrument on the page is the same UI SDK primitive the npx server drives; here a visitor
    presses the buttons, there an agent calls the same actions over MCP. */
 
 import { Check, Copy } from "lucide-react"
+import Link from "next/link"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
@@ -81,11 +82,14 @@ const STEPS = [
   { n: "3", t: "Your AI plays", d: "Every tool call becomes a UI SDK action on the guitar, and the answer carries what it heard. Nothing goes through our servers." },
 ]
 
-export function LabsPage() {
+export function GuitarLabPage() {
   return (
     <div className="mx-auto flex w-full max-w-[1180px] flex-col px-4 pt-14 pb-24 sm:px-6 md:pt-20">
       <header className="flex max-w-[760px] flex-col">
-        <p className="text-[13px] font-medium text-muted-foreground">Labs · Guitar</p>
+        <p className="text-[13px] font-medium text-muted-foreground">
+          <Link href="/labs" className="hover:text-foreground">Labs</Link>
+          <span aria-hidden> · </span>Guitar
+        </p>
         <h1 className="mt-4 text-[36px] leading-[1.05] font-semibold tracking-tight text-balance md:text-[54px]">
           Give your AI a guitar.
           <span className="text-muted-foreground"> It plays, and it hears itself.</span>

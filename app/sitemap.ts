@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next"
 import { SITE } from "@site/lib/shared"
 import { allPosts, AUTHORS, authorPath } from "@site/lib/blog"
 import { allDates as dateList, lastChanged } from "@site/lib/dates"
+import { LABS, labPath } from "@site/lib/labs"
 import { source } from "@site/lib/source"
 
 /* Every page that should be indexed: the home page, the legal pages, every docs page, the blog and its authors. The Markdown copies
@@ -21,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: SITE, lastModified: new Date(lastChanged("/") ?? lastModified), changeFrequency: "weekly", priority: 1 },
     { url: `${SITE}/create`, lastModified: new Date(lastChanged("/create") ?? lastModified), changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE}/labs`, lastModified: new Date(lastChanged("/labs") ?? lastModified), changeFrequency: "weekly", priority: 0.75 },
+    ...LABS.map((lab) => ({ url: `${SITE}${labPath(lab)}`, lastModified: new Date(lastChanged(labPath(lab)) ?? lab.added), changeFrequency: "weekly" as const, priority: 0.75 })),
     ...docs,
     { url: `${SITE}/blog`, lastModified, changeFrequency: "weekly", priority: 0.7 },
     ...allPosts().map((p) => ({ url: `${SITE}${p.url}`, lastModified: new Date(p.data.updated ?? p.data.published), changeFrequency: "monthly" as const, priority: 0.65 })),

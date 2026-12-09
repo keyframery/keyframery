@@ -1,31 +1,32 @@
-import { LabsPage } from "@site/components/labs/labs-page"
+import { LabsIndex } from "@site/components/labs/labs-index"
+import { LABS, labPath } from "@site/lib/labs"
 import { JsonLd, pageMetadata } from "@site/lib/seo"
 import { SITE } from "@site/lib/shared"
 
 export const metadata = pageMetadata({
-  title: "Labs: a guitar your AI can play over MCP",
+  title: "Labs: things your AI can pick up and use",
   description:
-    "A real-sounding guitar in your browser that Claude, Cursor or any MCP client can play, tune and hear. Run npx keyframery guitar and ask your AI for a song.",
+    "Experiments built on UI SDK that you can try in the browser and hand to Claude, Cursor or any MCP client with one npx line. Starting with a guitar your AI can play and hear.",
   path: "/labs",
 })
 
 const data = {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "Keyframery Labs Guitar",
+  "@type": "CollectionPage",
+  name: "Keyframery Labs",
   url: `${SITE}/labs`,
-  applicationCategory: "DeveloperApplication",
-  operatingSystem: "Any",
-  description: "An MCP server and UI SDK component: a guitar that AI agents play in the browser and hear back.",
-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   isPartOf: { "@id": `${SITE}/#website` },
+  mainEntity: {
+    "@type": "ItemList",
+    itemListElement: LABS.map((lab, i) => ({ "@type": "ListItem", position: i + 1, name: lab.name, url: `${SITE}${labPath(lab)}` })),
+  },
 }
 
 export default function Page() {
   return (
     <>
       <JsonLd data={data} />
-      <LabsPage />
+      <LabsIndex />
     </>
   )
 }
