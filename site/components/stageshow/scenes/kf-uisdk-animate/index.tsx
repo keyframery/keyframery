@@ -1,4 +1,4 @@
-import { Bar, Button, Card, Collapse, Menu, Popover, Row, Stage, Text, Window, type Act } from '../../kit'
+import { Button, Card, Collapse, Icon, Menu, Popover, Row, Stage, Text, Window, type Act } from '../../kit'
 import './kfb.css'
 
 // A UI SDK menu animated by a few lines of CSS. UI SDK puts
@@ -12,8 +12,9 @@ import './kfb.css'
 // data-ending-style rule lights; a copy of the row opens under it and carries
 // the rows below. Reset: Cmd+Z folds the copy away.
 //
-// Real strings: Options, Rename, Duplicate, Archive, Launch plan (and its
-// copy), menu.css and its rule.
+// Real strings: Projects, Options, Rename, Duplicate, Archive, Launch plan
+// (and its copy), the other projects with their dates, menu.css and its rule.
+// No placeholder bars: every row is a project a team would keep.
 
 type Phase = 'start' | 'end' | null
 type S = { menu: boolean; active?: number; phase: Phase; copy: boolean; wash: boolean }
@@ -22,6 +23,15 @@ const initial: S = { menu: false, phase: null, copy: false, wash: false }
 const poster: S = { ...initial, menu: true, active: 1, phase: 'start' }
 const REST = { wide: { x: 300, y: 70 }, compact: { x: 220, y: 72 } }
 const ITEMS = ['Rename', 'Duplicate', 'Archive']
+// The rest of the list: real projects, newest first
+const OTHERS = [
+  ['Pricing page', 'Dec 8'],
+  ['Onboarding emails', 'Dec 5'],
+  ['Q1 roadmap', 'Dec 1'],
+  ['Brand refresh', 'Nov 27'],
+  ['Support macros', 'Nov 21'],
+] as const
+const tile = <span className="kfb-tile"><Icon name="file" size={14} /></span>
 
 async function script(a: Act<S>) {
   await a.wait(800)
@@ -81,16 +91,16 @@ export default function KfUiSdkAnimate() {
             <Window url={layout === 'wide' ? 'localhost:3000/projects' : undefined} className="kfb-app">
               <div className="kfb-page">
                 <div className="kfb-head">
-                  <Bar w={104} h={9} tone={4} />
+                  <span className="kfb-title">Projects</span>
                   <Button className="kfb-options" data-target="options" data-open={s.menu || undefined}>Options</Button>
                 </div>
                 <div className="kfb-list">
-                  <Row className="kfb-row" selected lead={<span className="kfb-tile" />} title={<Text>Launch plan</Text>} meta={<Bar w={36} h={6} tone={2} />} />
+                  <Row className="kfb-row" selected lead={tile} title={<Text>Launch plan</Text>} meta={<span className="kfb-date">Today</span>} />
                   <Collapse open={s.copy}>
-                    <Row className="kfb-row" data-wash={s.wash || undefined} lead={<span className="kfb-tile" />} title={<Text>Launch plan copy</Text>} meta={<Bar w={36} h={6} tone={2} />} />
+                    <Row className="kfb-row" data-wash={s.wash || undefined} lead={tile} title={<Text>Launch plan copy</Text>} meta={<span className="kfb-date">Now</span>} />
                   </Collapse>
-                  {[92, 120, 76, 104, 84].map((w, i) => (
-                    <Row key={i} className="kfb-row" lead={<span className="kfb-tile" data-faint />} title={<Bar w={w} h={7} tone={3} />} meta={<Bar w={30} h={6} tone={2} />} />
+                  {OTHERS.map(([name, date]) => (
+                    <Row key={name} className="kfb-row" lead={tile} title={<span className="kfb-project">{name}</span>} meta={<span className="kfb-date">{date}</span>} />
                   ))}
                 </div>
               </div>

@@ -95,6 +95,14 @@
   white-space: nowrap;
 }
 
+.kfc .kfc-sub {
+  margin-top: 2px;
+  color: var(--ss-text);
+  font-size: 12.5px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
 .kfc .kfc-list {
   margin-top: 12px;
   width: 560px;
@@ -175,10 +183,15 @@
   width: 100%;
 }
 
-/* Filler rows: the meter in ink, so only the story's rows carry the accent */
-.kfc .kfc-row--fill .ss-meter__fill {
-  background: var(--ss-ink-4);
+/* The sum of the two: in ink, so the accent stays on the choice */
+.kfc .kfc-row--sum .ss-meter__fill {
+  background: var(--ss-ink-5);
 }
+
+.kfc .kfc-row--sum .kfc-label {
+  color: var(--ss-text);
+}
+
 
 .kfc .kfc-sk {
   overflow: hidden;
@@ -234,14 +247,14 @@
   --ss-term-path: #7d8cff;
   --ss-term-sigil: #8fa0ff;
   position: absolute;
-  top: 223px;
+  top: 282px;
   left: 32px;
   width: 316px;
   box-shadow: var(--ss-shadow-satellite);
 }
 
 .kfc .ss-stage[data-layout='compact'] .kfc-term {
-  top: 217px;
+  top: 266px;
   left: 40px;
   width: 302px;
 }

@@ -33,6 +33,12 @@ export const COVERS = {
     wide: [720, 380],
     compact: [358, 360],
   },
+  "best-animated-shadcn-libraries": {
+    label:
+      "Animation: a table of the JavaScript each library adds, gzipped. For tabs alone, Keyframery adds 34.4 KB, Aceternity UI 64.2 KB and Animate UI 79.0 KB. Switched to tabs, dialog and tooltip together, the figures become 82.5, 69.7 and 106.7 KB. Keyframery and Animate UI have keyboard support; Aceternity UI has none.",
+    wide: [720, 380],
+    compact: [358, 360],
+  },
   author: {
     label:
       "Animation: the command npx shadcn@latest add @keyframery/tabs runs in a terminal and creates 3 files. Then, in an app, the selected tab slides from Overview to Activity.",

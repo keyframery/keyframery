@@ -1,4 +1,4 @@
-import { Bar, Card, Segmented, Stage, Window, type Act } from '../../kit'
+import { Card, Segmented, Stage, Window, type Act } from '../../kit'
 import './kfa.css'
 
 // UI SDK tabs in a shadcn project. The selected tab carries
@@ -11,9 +11,18 @@ import './kfa.css'
 // it; Cmd+S saves; a beat later the Account tab fills with the primary
 // colour and holds. Reset: Cmd+Z, Cmd+S, the tab goes back to unstyled.
 //
-// Real strings: Account, Billing, tabs.tsx and the two classes.
+// Real strings: the page title and its line, Account, Billing, the three
+// account fields with their values, tabs.tsx and the two classes. No
+// placeholder bars.
 
 type S = { cls: string; sel: boolean; editing: boolean; dirty: boolean; styled: boolean }
+
+// The Account panel: what a settings page asks for
+const FIELDS = [
+  ['Name', 'Maya Chen'],
+  ['Email', 'maya@example.com'],
+  ['Username', 'mayachen'],
+] as const
 
 const BEFORE = 'data-selected:bg-primary'
 const AFTER = 'data-[selected]:bg-primary'
@@ -103,23 +112,17 @@ export default function KfUiSdkShadcn() {
           <Window url={layout === 'wide' ? 'localhost:3000/settings' : undefined} className="kfa-app">
             <div className="kfa-page">
               <div className="kfa-head">
-                <Bar w={112} h={9} tone={4} />
-                <Bar w={184} h={6} tone={2} />
+                <span className="kfa-title">Settings</span>
+                <span className="kfa-sub">Manage your account and billing.</span>
               </div>
               <Segmented className="kfa-tabs" items={['Account', 'Billing']} value={0} data-styled={s.styled || undefined} />
               <Card className="kfa-panel" gap={14}>
-                <div className="kfa-field">
-                  <Bar w={44} h={6} tone={3} />
-                  <div className="kfa-input"><Bar w={96} h={6} tone={2} /></div>
-                </div>
-                <div className="kfa-field">
-                  <Bar w={60} h={6} tone={3} />
-                  <div className="kfa-input"><Bar w={132} h={6} tone={2} /></div>
-                </div>
-                <div className="kfa-field">
-                  <Bar w={38} h={6} tone={3} />
-                  <div className="kfa-input"><Bar w={80} h={6} tone={2} /></div>
-                </div>
+                {FIELDS.map(([label, value]) => (
+                  <div key={label} className="kfa-field">
+                    <span className="kfa-label">{label}</span>
+                    <div className="kfa-input">{value}</div>
+                  </div>
+                ))}
               </Card>
             </div>
           </Window>

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Avatar, Bar, Caret, Chart, Prompt, Stage, Window, type Act } from '../../kit'
+import { Avatar, Caret, Chart, Icon, Prompt, Stage, Window, type Act } from '../../kit'
 import './kf-author.css'
 
 // An author's hero: one command installs a component, then the component
@@ -9,11 +9,20 @@ import './kf-author.css'
 // from that side. The reset has its causes in view: Overview is clicked
 // back, then the terminal is cleared with cmd+K.
 //
-// Real strings: the command, its answer and the three tab labels. All else
-// is placeholder.
+// Real strings: the command, its answer and the three files it writes, the
+// tab labels, and a project page a team would keep: its title, two stats and
+// the activity behind the second tab. No placeholder bars.
 
 const CMD = 'npx shadcn@latest add @keyframery/tabs'
 const TABS = ['Overview', 'Activity', 'Settings']
+// What `shadcn add @keyframery/tabs` writes: the part, its primitive and the motion file
+const FILES = ['components/keyframery/tabs.tsx', 'components/keyframery/primitives/tabs.tsx', 'lib/keyframery.tsx']
+const ACTIVITY = [
+  ['Maya Chen', 'Moved Pricing page to Review', '2m'],
+  ['Leo Park', 'Commented on Launch plan', '18m'],
+  ['Ines Ruiz', 'Uploaded launch-video.mp4', '1h'],
+  ['Sam Okafor', 'Closed 3 tasks', '3h'],
+] as const
 
 type Phase = 'idle' | 'running' | 'done'
 type S = { typed: string; phase: Phase; tab: number; cleared: boolean }
@@ -83,14 +92,12 @@ export default function KfAuthor() {
                 className="kfe-app"
                 sidebar={wide ? <SidebarFiller /> : undefined}
                 sidebarWidth={194}
-                lead={wide ? <Bar w={86} h={7} tone={2} /> : undefined}
-                toolbar={wide ? <span className="kfe-tools"><Bar w={22} h={22} r={6} tone={1} /><Bar w={22} h={22} r={6} tone={1} /></span> : undefined}
               >
                 <div className="kfe-page">
                   {wide && (
                     <div className="kfe-head">
-                      <Bar w={148} h={11} r={4} tone={4} />
-                      <Bar w={212} h={6} tone={2} />
+                      <span className="kfe-title">Launch plan</span>
+                      <span className="kfe-sub">Public beta on 18 December</span>
                     </div>
                   )}
                   <KfeTabs value={s.tab} />
@@ -119,9 +126,9 @@ export default function KfAuthor() {
                     <span className="kfe-term__done">Created 3 files</span>
                   </div>
                   {wide &&
-                    [176, 150, 164].map((w, i) => (
-                      <div key={i} className="kfe-term__line kfe-term__file" data-show={s.phase === 'done' || undefined} style={{ ['--i' as string]: i }}>
-                        <Bar w={w} h={5} r={2.5} className="kfe-term__bar" style={{ background: 'rgba(255, 255, 255, 0.16)' }} />
+                    FILES.map((f, i) => (
+                      <div key={f} className="kfe-term__line kfe-term__file" data-show={s.phase === 'done' || undefined} style={{ ['--i' as string]: i }}>
+                        - {f}
                       </div>
                     ))}
                   <Prompt path="~" className="kfe-term__next" data-show={s.phase === 'done' || undefined}>
@@ -139,15 +146,18 @@ export default function KfAuthor() {
   )
 }
 
+// Two places, the second open; the terminal sits over the rest of the sidebar
 function SidebarFiller() {
   return (
     <div className="kfe-side">
-      {[92, 74, 104, 66].map((w, i) => (
-        <div key={i} className="kfe-side__item" data-on={i === 1 || undefined}>
-          <Bar w={14} h={14} r={4} tone={i === 1 ? 4 : 3} />
-          <Bar w={w} h={7} tone={i === 1 ? 4 : 2} />
-        </div>
-      ))}
+      <div className="kfe-side__item">
+        <Icon name="home" size={14} />
+        Home
+      </div>
+      <div className="kfe-side__item" data-on>
+        <Icon name="file" size={14} />
+        Projects
+      </div>
     </div>
   )
 }
@@ -191,13 +201,13 @@ function OverviewPanel({ wide }: { wide: boolean }) {
   return (
     <div className="kfe-overview">
       <div className="kfe-card">
-        <Bar w={58} h={6} tone={2} />
-        <Bar w={84} h={12} r={4} tone={4} />
-        <Chart className="kfe-chart" data={[6, 9, 7, 12, 10, 15, 13, 18]} width={wide ? 300 : 254} height={64} dot={false} />
+        <span className="kfe-label">Signups this week</span>
+        <span className="kfe-stat">1,284</span>
+        <Chart className="kfe-chart" data={[6, 9, 7, 12, 10, 15, 13, 18]} width={wide ? 300 : 254} height={wide ? 84 : 64} dot={false} />
       </div>
       <div className="kfe-card kfe-card--row">
-        <Bar w={46} h={6} tone={2} />
-        <Bar w={110} h={6} tone={3} />
+        <span className="kfe-label">Open tasks</span>
+        <span className="kfe-value">12 of 40</span>
       </div>
     </div>
   )
@@ -206,19 +216,13 @@ function OverviewPanel({ wide }: { wide: boolean }) {
 function ActivityPanel() {
   return (
     <div className="kfe-activity">
-      {[
-        [96, 150],
-        [80, 124],
-        [104, 138],
-        [72, 112],
-      ].map(([t, sub], i) => (
-        <div key={i} className="kfe-act" style={{ ['--i' as string]: i }}>
-          <Avatar plain size={26} className="kfe-act__av" />
+      {ACTIVITY.map(([who, what, when], i) => (
+        <div key={who} className="kfe-act" style={{ ['--i' as string]: i }}>
+          <Avatar name={who} size={24} className="kfe-act__av" />
           <div className="kfe-act__text">
-            <Bar w={t as number} h={7} tone={4} />
-            <Bar w={sub as number} h={6} tone={2} />
+            <span className="kfe-act__who">{who}</span> <span className="kfe-act__what">{what.charAt(0).toLowerCase() + what.slice(1)}</span>
           </div>
-          <Bar w={28} h={6} tone={2} className="kfe-act__meta" />
+          <span className="kfe-act__meta">{when}</span>
         </div>
       ))}
     </div>

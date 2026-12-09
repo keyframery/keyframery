@@ -15,6 +15,7 @@ const SCENES: Record<CoverName, ComponentType> = {
   "what-is-vercel-ui-sdk": dynamic(() => import("./scenes/kf-uisdk-animate"), { ssr: false }),
   "shadcn-skill-vs-mcp": dynamic(() => import("./scenes/kf-skill-vs-mcp"), { ssr: false }),
   "best-claude-code-skills-ui-animation": dynamic(() => import("./scenes/kf-skills-test"), { ssr: false }),
+  "best-animated-shadcn-libraries": dynamic(() => import("./scenes/kf-bundle-compare"), { ssr: false }),
   author: dynamic(() => import("./scenes/kf-author"), { ssr: false }),
 }
 

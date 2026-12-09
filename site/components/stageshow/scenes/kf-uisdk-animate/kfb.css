@@ -78,16 +78,37 @@
     transition-duration: 0.15s;
   }
 
+  .kfb-title {
+    color: var(--ss-text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  /* A project's file mark: one icon in a quiet tile */
   .kfb-tile {
-    display: block;
+    display: grid;
+    place-items: center;
+    flex: none;
     width: 22px;
     height: 22px;
     border-radius: 6px;
-    background: var(--ss-ink-4);
+    background: var(--ss-well);
+    color: var(--ss-icon);
   }
 
-  .kfb-tile[data-faint] {
-    background: var(--ss-ink-3);
+  /* The rest of the list: regular weight, so the story's row leads */
+  .kfb-project {
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .kfb-date {
+    color: var(--ss-text-faint);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .kfb-menu {

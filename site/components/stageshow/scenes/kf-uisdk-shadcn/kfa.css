@@ -49,7 +49,27 @@
   .kfa-head {
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 4px;
+  }
+
+  .kfa-title {
+    color: var(--ss-text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  .kfa-sub {
+    color: var(--ss-text);
+    font-size: 12.5px;
+    line-height: 17px;
+  }
+
+  .kfa-label {
+    color: var(--ss-text-strong);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 16px;
   }
 
   /* shadcn's TabsList: a muted track; the selected tab has no fill until
@@ -91,7 +111,7 @@
   .kfa-field {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 3px;
   }
 
   .kfa-input {
@@ -99,6 +119,9 @@
     align-items: center;
     height: 32px;
     padding: 0 12px;
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    white-space: nowrap;
     border-radius: var(--ss-radius-md);
     box-shadow: inset 0 0 0 1px var(--ss-line);
   }
