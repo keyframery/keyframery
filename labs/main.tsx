@@ -81,7 +81,7 @@ function App() {
           <span className="text-[15px] text-muted-foreground">Guitar</span>
         </div>
       </header>
-      <GuitarLab sampleBase="./samples">
+      <GuitarLab sampleBase="./samples" lookBase="./look">
         <Bridge />
       </GuitarLab>
       <footer className="mt-auto pt-6 text-[12px] text-muted-foreground">

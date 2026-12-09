@@ -4,6 +4,9 @@ import * as React from "react"
 
 import { INSTRUMENTS, TUNINGS, type Instrument, type PlayedNote } from "@/labs/guitar/core"
 import { noteName } from "@/labs/guitar/theory"
+import {
+  between, boardEndMm, boardHalf, BUTTON_Y, CY, fretX, H, K, NUT, PICK_X, PIN_X, post, px, py, SADDLE, SCALE, SOUNDHOLE, stringY, stringYmm, W, type Body,
+} from "@/labs/guitar/geometry"
 import { Guitar, GuitarStatus, useGuitar, useGuitarState } from "@/labs/guitar/primitive"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -12,41 +15,41 @@ import { cn } from "@/lib/utils"
 
 export * from "@/labs/guitar/primitive"
 
-/* ---------- Geometry: a real scale, frets placed by the rule of 18 (12th root of 2) ---------- */
+/* ---------- The instrument: a studio photograph of the guitar, with everything that moves drawn on top ---------- */
 
-const W = 1640
-const H = 460
-const CROP = 66
-const CY = 230
-const NUT = 212
-const SADDLE = 1530
-const SCALE = SADDLE - NUT
-const FRETS = 20
-const fretX = (n: number) => NUT + SCALE * (1 - 2 ** (-n / 12))
-const BOARD_END = fretX(FRETS) + 12
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-const boardHalf = (x: number) => lerp(55, 66, (x - NUT) / (BOARD_END - NUT))
-const stringHalf = (x: number) => lerp(44, 60, (x - NUT) / SCALE)
-/** y of a string (1 = high E, on top like tab) at x. */
-const stringY = (s: number, x: number) => CY - stringHalf(x) + ((s - 1) / 5) * 2 * stringHalf(x)
-const between = (n: number) => (n <= 0 ? NUT + 14 : fretX(n) - (fretX(n) - fretX(n - 1)) * 0.46)
-const GAUGE = [1.15, 1.45, 1.95, 2.45, 2.95, 3.5]
+/* The photograph (scripts/guitar-render.py) and this overlay share src/labs/guitar/geometry.ts, so each string
+   leaves its tuner post, crosses the nut and lands on the saddle exactly where the picture puts them. */
 
-type Look = { top: string; grainA: string; grainB: string; wound: [string, string]; plain: string; woundFrom: number; electric: boolean; nylon: boolean }
-const LOOKS: Record<Instrument, Look> = {
-  "acoustic-steel": { top: "spruce", grainA: "", grainB: "", wound: ["#c8a067", "#7d5d33"], plain: "#dcdcd8", woundFrom: 3, electric: false, nylon: false },
-  "acoustic-nylon": { top: "cedar", grainA: "", grainB: "", wound: ["#d8d8d4", "#8a8a86"], plain: "#efe6d6", woundFrom: 4, electric: false, nylon: true },
-  "electric-clean": { top: "burst", grainA: "", grainB: "", wound: ["#d2d2ce", "#7f7f7b"], plain: "#dededa", woundFrom: 4, electric: true, nylon: false },
-  "electric-jazz": { top: "burst", grainA: "", grainB: "", wound: ["#d2d2ce", "#7f7f7b"], plain: "#dededa", woundFrom: 3, electric: true, nylon: false },
-  "electric-crunch": { top: "burst", grainA: "", grainB: "", wound: ["#d2d2ce", "#7f7f7b"], plain: "#dededa", woundFrom: 4, electric: true, nylon: false },
-  "electric-lead": { top: "black", grainA: "", grainB: "", wound: ["#d2d2ce", "#7f7f7b"], plain: "#dededa", woundFrom: 4, electric: true, nylon: false },
+type Finish = "spruce" | "cedar" | "burst" | "black"
+const FINISH: Record<Instrument, Finish> = {
+  "acoustic-steel": "spruce",
+  "acoustic-nylon": "cedar",
+  "electric-clean": "burst",
+  "electric-jazz": "burst",
+  "electric-crunch": "burst",
+  "electric-lead": "black",
 }
+const BODY: Record<Finish, Body> = { spruce: "acoustic", cedar: "classical", burst: "electric", black: "electric" }
 
-/* ---------- The instrument ---------- */
+/** String gauges in mm, high E first, and how each set looks. */
+type Set = { gauge: number[]; wound: number; plain: string; windA: string; windB: string; shine: number }
+const SETS: Record<Body, Set> = {
+  acoustic: { gauge: [0.3, 0.41, 0.61, 0.81, 1.07, 1.35], wound: 3, plain: "#e9eae6", windA: "#d9b27a", windB: "#8a6236", shine: 0.6 },
+  classical: { gauge: [0.71, 0.82, 1.03, 0.75, 0.89, 1.1], wound: 4, plain: "#efe8da", windA: "#e4e4e0", windB: "#8c8c88", shine: 0.35 },
+  electric: { gauge: [0.25, 0.33, 0.43, 0.66, 0.91, 1.17], wound: 4, plain: "#eeefec", windA: "#e2e3e0", windB: "#7e7f7c", shine: 0.6 },
+}
+/** Where each string ends behind the saddle: a bridge pin, the tie block, the tailpiece. */
+const TAIL: Record<Body, number> = { acoustic: PIN_X, classical: 668, electric: 690 }
+/** How high the strings sit (mm) over the fretboard and over the top: how far their shadows fall. */
+const LIFT = { board: 2.2, top: 9 }
+const SHADOW = 0.9 // shadow drop per mm of height, for the key light's angle
+
+const BUTTON = 28 * K
+const sw = (mm: number) => Math.max(0.75, mm * K * 1.25)
 
 type Ring = { t0: number; amp: number; x1: number; tau: number }
 
-export function GuitarInstrument({ className }: { className?: string }) {
+export function GuitarInstrument({ className, lookBase = "/labs/guitar/look" }: { className?: string; lookBase?: string }) {
   const api = useGuitar()
   const instrument = useGuitarState(s => s.instrument)
   const capo = useGuitarState(s => s.capo)
@@ -54,13 +57,19 @@ export function GuitarInstrument({ className }: { className?: string }) {
   const chord = useGuitarState(s => s.now.chord)
   const tuningNotes = useGuitarState(s => s.tuningNotes)
   const detune = useGuitarState(s => s.detune)
-  const look = LOOKS[instrument]
+  const finish = FINISH[instrument]
+  const body = BODY[finish]
+  const set = SETS[body]
+  const id = React.useId().replace(/:/g, "")
   const lenses = React.useRef<(SVGPathElement | null)[]>([])
   const rings = React.useRef<(Ring | null)[]>([null, null, null, null, null, null])
   const pick = React.useRef<SVGGElement | null>(null)
   const frame = React.useRef(0)
   const pickRest = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const reduced = React.useRef(false)
+  const pickX = px(PICK_X[body])
+  const boardEnd = px(boardEndMm(body))
+  const tail = px(TAIL[body])
 
   React.useEffect(() => {
     reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -75,7 +84,7 @@ export function GuitarInstrument({ className }: { className?: string }) {
       if (!ring) { path.setAttribute("d", ""); return }
       const age = now - ring.t0
       const a = ring.amp * Math.exp(-age / ring.tau) * (reduced.current ? 0.4 : 0.86 + 0.14 * Math.sin(age * 0.09 + i))
-      if (a < 0.06) { rings.current[i] = null; path.setAttribute("d", ""); return }
+      if (a < 0.05) { rings.current[i] = null; path.setAttribute("d", ""); return }
       alive = true
       const s = i + 1
       const x1 = ring.x1
@@ -84,7 +93,7 @@ export function GuitarInstrument({ className }: { className?: string }) {
       const y1 = stringY(s, x1)
       const y2 = stringY(s, x2)
       const ym = (y1 + y2) / 2
-      const h = a * (2.4 + (6 - s) * 0.5) * 2
+      const h = a * (1.6 + (6 - s) * 0.35) * 2
       path.setAttribute("d", `M${x1},${y1} Q${xm},${ym - h} ${x2},${y2} Q${xm},${ym + h} ${x1},${y1}Z`)
     })
     frame.current = alive ? requestAnimationFrame(draw) : 0
@@ -92,319 +101,159 @@ export function GuitarInstrument({ className }: { className?: string }) {
 
   React.useEffect(() => api.onNote((note: PlayedNote) => {
     const index = note.string - 1
-    const fretAt = note.fret
-    const x1 = note.technique === "harmonic" ? NUT : fretAt > 0 ? fretX(fretAt) : NUT
+    const x1 = note.technique === "harmonic" ? NUT : note.fret > 0 ? fretX(note.fret) : NUT
     const tau = note.technique === "dead" ? 70 : note.technique === "palm-mute" ? 160 : note.technique === "let-ring" || note.technique === "harmonic" ? 1700 : 1100
     rings.current[index] = { t0: performance.now(), amp: Math.min(1.1, note.velocity + 0.2), x1, tau }
     if (!frame.current) frame.current = requestAnimationFrame(draw)
     const g = pick.current
     if (g) {
       g.style.transitionDuration = "38ms"
-      g.style.transform = `translate(0px, ${stringY(note.string, 1330) - CY}px)`
+      g.style.transform = `translate(0px, ${stringY(note.string, pickX) - CY}px)`
       if (pickRest.current) clearTimeout(pickRest.current)
       pickRest.current = setTimeout(() => {
         g.style.transitionDuration = "420ms"
-        g.style.transform = "translate(0px, 92px)"
+        g.style.transform = `translate(0px, ${PICK_REST}px)`
       }, 520)
     }
-  }), [api, capo, draw])
+  }), [api, capo, draw, pickX])
 
   React.useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
-  const capoX = capo > 0 ? fretX(capo) - (fretX(capo) - fretX(capo - 1)) * 0.32 : NUT - 60
+  const capoX = capo > 0 ? fretX(capo) - (fretX(capo) - fretX(capo - 1)) * 0.3 : NUT - 80
 
   return (
-    <svg viewBox={`0 ${CROP} ${W} ${H - CROP * 2}`} className={cn("block h-auto w-full select-none", className)} role="img" aria-label={`${INSTRUMENTS[instrument].label}, ${tuningNotes.map(noteName).join(" ")}${capo ? `, capo ${capo}` : ""}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className={cn("block h-auto w-full select-none", className)} role="img" aria-label={`${INSTRUMENTS[instrument].label}, ${tuningNotes.map(noteName).join(" ")}${capo ? `, capo ${capo}` : ""}`}>
       <defs>
-        <filter id="kf-g-rosewood" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.21" numOctaves="3" seed="7" />
-          <feColorMatrix values="0.15 0 0 0 0.13  0.085 0 0 0 0.074  0.06 0 0 0 0.05  0 0 0 0 1" />
+        <filter id={`${id}-soft`} x="-5%" y="-200%" width="110%" height="500%"><feGaussianBlur stdDeviation="1.6" /></filter>
+        <filter id={`${id}-drop`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" /></filter>
+        <filter id={`${id}-tortoise`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="4" seed="4" />
+          <feColorMatrix values="0 0 0 0.95 -0.3  0 0 0 0.48 -0.17  0 0 0 0.14 -0.04  0 0 0 0 0.97" />
           <feComposite in2="SourceGraphic" operator="in" />
         </filter>
-        <filter id="kf-g-ebony" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.004 0.16" numOctaves="2" seed="3" />
-          <feColorMatrix values="0.07 0 0 0 0.07  0.05 0 0 0 0.05  0.04 0 0 0 0.04  0 0 0 0 1" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
-        <filter id="kf-g-spruce" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.0012 0.075" numOctaves="3" seed="11" />
-          <feColorMatrix values="0.13 0 0 0 0.79  0.12 0 0 0 0.635  0.1 0 0 0 0.42  0 0 0 0 1" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
-        <filter id="kf-g-cedar" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.0012 0.07" numOctaves="3" seed="5" />
-          <feColorMatrix values="0.14 0 0 0 0.62  0.1 0 0 0 0.37  0.07 0 0 0 0.2  0 0 0 0 1" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
-        <filter id="kf-g-tortoise" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="2" />
-          <feColorMatrix values="0 0 0 0.9 -0.25  0 0 0 0.45 -0.14  0 0 0 0.12 -0.03  0 0 0 0 0.96" />
-          <feComponentTransfer><feFuncA type="linear" slope="0" intercept="0.94" /></feComponentTransfer>
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
-        <filter id="kf-g-soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.4" /></filter>
-        <filter id="kf-g-shadow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
-        <radialGradient id="kf-g-light" cx="0.28" cy="0.2" r="0.95">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.2" />
-          <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.45" />
-        </radialGradient>
-        <radialGradient id="kf-g-burst" cx="0.62" cy="0.5" r="0.7">
-          <stop offset="0" stopColor="#f0b04a" />
-          <stop offset="0.45" stopColor="#c8741f" />
-          <stop offset="0.75" stopColor="#5a2209" />
-          <stop offset="1" stopColor="#1a0a04" />
-        </radialGradient>
-        <radialGradient id="kf-g-black" cx="0.4" cy="0.3" r="0.9">
-          <stop offset="0" stopColor="#2b2b2e" />
-          <stop offset="1" stopColor="#060607" />
-        </radialGradient>
-        <radialGradient id="kf-g-hole" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#060403" />
-          <stop offset="0.8" stopColor="#120b06" />
-          <stop offset="1" stopColor="#2a1a0e" />
-        </radialGradient>
-        <radialGradient id="kf-g-pearl" cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.45" stopColor="#e9eef2" />
-          <stop offset="0.75" stopColor="#d8cfe0" />
-          <stop offset="1" stopColor="#c8dcd8" />
-        </radialGradient>
-        <linearGradient id="kf-g-fret" x1="0" x2="1">
-          <stop offset="0" stopColor="#77777a" />
-          <stop offset="0.45" stopColor="#f6f6f2" />
-          <stop offset="0.6" stopColor="#d4d4d0" />
-          <stop offset="1" stopColor="#6c6c6f" />
-        </linearGradient>
-        <linearGradient id="kf-g-bone" x1="0" x2="1">
-          <stop offset="0" stopColor="#cfc2a4" />
-          <stop offset="0.5" stopColor="#f3ecdc" />
-          <stop offset="1" stopColor="#bfb090" />
-        </linearGradient>
-        <linearGradient id="kf-g-chrome" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fbfbfb" />
-          <stop offset="0.45" stopColor="#a9abaf" />
-          <stop offset="0.55" stopColor="#7b7e83" />
-          <stop offset="1" stopColor="#e4e5e7" />
-        </linearGradient>
-        <linearGradient id="kf-g-board-shade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#000" stopOpacity="0.4" />
-          <stop offset="0.18" stopColor="#000" stopOpacity="0" />
-          <stop offset="0.82" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.5" />
-        </linearGradient>
-        <pattern id="kf-g-wound" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(68)">
-          <rect width="2.6" height="2.6" fill={look.wound[0]} />
-          <rect width="0.9" height="2.6" fill={look.wound[1]} />
+        <pattern id={`${id}-wound`} width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(70)">
+          <rect width="2.2" height="2.2" fill={set.windA} />
+          <rect width="0.8" height="2.2" fill={set.windB} />
         </pattern>
-        <clipPath id="kf-g-board-clip"><path d={boardPath()} /></clipPath>
-        <clipPath id="kf-g-body-clip"><path d={bodyPath()} /></clipPath>
-        <clipPath id="kf-g-head-clip"><path d={headPath()} /></clipPath>
+        <linearGradient id={`${id}-rubber`} x1="0" x2="1">
+          <stop offset="0" stopColor="#3a3a3d" />
+          <stop offset="0.45" stopColor="#18181a" />
+          <stop offset="1" stopColor="#060607" />
+        </linearGradient>
+        <linearGradient id={`${id}-chrome`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fbfbfb" />
+          <stop offset="0.5" stopColor="#8d9095" />
+          <stop offset="1" stopColor="#e3e4e6" />
+        </linearGradient>
+        <mask id={`${id}-top`}>
+          <rect width={W} height={H} fill="#fff" />
+          {body !== "electric" && <circle cx={px(SOUNDHOLE.x)} cy={CY} r={SOUNDHOLE.r * K} fill="#000" />}
+        </mask>
       </defs>
 
-      {/* Body */}
-      <g clipPath="url(#kf-g-body-clip)">
-        {look.top === "spruce" || look.top === "cedar"
-          ? <rect x="900" y="0" width="760" height={H} filter={`url(#kf-g-${look.top})`} />
-          : <rect x="900" y="0" width="760" height={H} fill={`url(#kf-g-${look.top})`} />}
-        <rect x="900" y="0" width="760" height={H} fill="url(#kf-g-light)" />
-        {!look.electric && <Rosette />}
-        {!look.electric && !look.nylon && <path d="M1330,92 C1372,112 1418,96 1440,60 C1470,10 1460,-20 1440,-20 L1250,-20 C1262,30 1290,76 1330,92Z" filter="url(#kf-g-tortoise)" />}
-        {look.electric && <Pickups instrument={instrument} />}
-        <path d={bodyPath()} fill="none" stroke="#f1e6cf" strokeWidth="5" />
-        <path d={bodyPath()} fill="none" stroke="#1a0f08" strokeWidth="2" transform="translate(5,0)" />
-      </g>
-      <Bridge electric={look.electric} nylon={look.nylon} />
+      {/* The photograph */}
+      <image href={`${lookBase}/${finish}.webp`} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
 
-      {/* Headstock */}
-      <path d={headPath()} transform="translate(4,10)" fill="#000" opacity="0.45" filter="url(#kf-g-shadow)" />
-      <g clipPath="url(#kf-g-head-clip)">
-        <rect x="0" y="0" width={NUT} height={H} filter="url(#kf-g-ebony)" />
-        <rect x="0" y="0" width={NUT} height={H} fill="url(#kf-g-light)" />
-      </g>
-      <path d={headPath()} fill="none" stroke="#000" strokeOpacity="0.6" strokeWidth="1.5" />
-      <path d={`M${NUT - 34},${CY - 14} q-12,14 0,28 h22 v-28 z`} fill="#0b0b0c" stroke="#3a3a3a" strokeWidth="1" />
-      <text x="86" y={CY + 5} fill="#c9c9c6" fillOpacity="0.55" fontSize="15" fontWeight="600" letterSpacing="1.5" textAnchor="middle" fontFamily="Inter, system-ui, sans-serif">keyframery</text>
-      {[1, 2, 3, 4, 5, 6].map(s => <Tuner key={s} string={s} cents={detune[6 - s]} note={tuningNotes[6 - s]} />)}
+      {/* Tuner buttons: each turns as its string's pitch moves */}
+      {[1, 2, 3, 4, 5, 6].map(s => <Tuner key={s} string={s} cents={detune[6 - s]} note={tuningNotes[6 - s]} href={`${lookBase}/button.webp`} />)}
 
-      {/* Neck shadow on the body, then the fretboard */}
-      <path d={boardPath()} transform="translate(0,9)" fill="#000" opacity="0.5" filter="url(#kf-g-shadow)" />
-      <g clipPath="url(#kf-g-board-clip)">
-        <rect x={NUT} y="0" width={BOARD_END - NUT} height={H} filter={look.electric && instrument === "electric-lead" ? "url(#kf-g-ebony)" : "url(#kf-g-rosewood)"} />
-        <rect x={NUT} y={CY - 70} width={BOARD_END - NUT} height="140" fill="url(#kf-g-board-shade)" />
-        {[3, 5, 7, 9, 15, 17, 19].map(n => <circle key={n} cx={between(n)} cy={CY} r={n > 12 ? 6.5 : 7.5} fill="url(#kf-g-pearl)" />)}
-        <circle cx={between(12)} cy={CY - 26} r="7.5" fill="url(#kf-g-pearl)" />
-        <circle cx={between(12)} cy={CY + 26} r="7.5" fill="url(#kf-g-pearl)" />
-        {Array.from({ length: FRETS }, (_, i) => i + 1).map(n => (
-          <g key={n}>
-            <rect x={fretX(n) + 2} y="0" width="4" height={H} fill="#000" opacity="0.35" />
-            <rect x={fretX(n) - 2.4} y="0" width="4.8" height={H} fill="url(#kf-g-fret)" />
-          </g>
-        ))}
+      {/* String shadows: close on the fretboard, dropped further on the top */}
+      <g opacity="0.42" filter={`url(#${id}-soft)`}>
+        {[1, 2, 3, 4, 5, 6].map(s => {
+          const d = LIFT.board * SHADOW * K
+          return <line key={s} x1={NUT} y1={stringY(s, NUT) + d} x2={boardEnd} y2={stringY(s, boardEnd) + d} stroke="#000" strokeWidth={sw(set.gauge[s - 1]) + 0.8} />
+        })}
       </g>
-      <path d={boardPath()} fill="none" stroke="#efe2c6" strokeOpacity="0.75" strokeWidth="1.6" />
-      <rect x={NUT - 7} y={CY - boardHalf(NUT) - 1} width="12" height={boardHalf(NUT) * 2 + 2} rx="2" fill="url(#kf-g-bone)" />
+      <g opacity="0.3" filter={`url(#${id}-soft)`} mask={`url(#${id}-top)`}>
+        {[1, 2, 3, 4, 5, 6].map(s => {
+          const d = LIFT.top * SHADOW * K
+          return <line key={s} x1={boardEnd} y1={stringY(s, boardEnd) + d} x2={SADDLE} y2={stringY(s, SADDLE) + d * 0.6} stroke="#000" strokeWidth={sw(set.gauge[s - 1]) + 1.2} />
+        })}
+      </g>
 
-      {/* Strings: shadow, headstock run, body run, the blur of a ringing string */}
+      {/* Strings: post to nut, nut to saddle, saddle to where they're anchored; a ringing string blurs */}
       {[6, 5, 4, 3, 2, 1].map(s => {
-        const wound = s >= look.woundFrom
-        const color = wound ? "url(#kf-g-wound)" : look.plain
-        const post = postOf(s)
-        const width = GAUGE[s - 1] * (look.nylon ? 1.15 : 1)
+        const wound = s >= set.wound
+        const color = wound ? `url(#${id}-wound)` : set.plain
+        const p = post(s)
+        const w = sw(set.gauge[s - 1])
+        const yNut = stringY(s, NUT)
+        const ySad = stringY(s, SADDLE)
+        const yTail = py(stringYmm(s, SCALE) * (body === "electric" ? 0.92 : 1))
+        const toward = p.y < CY ? 1 : -1
         return (
           <g key={s}>
-            <line x1={NUT} y1={stringY(s, NUT) + 5} x2={SADDLE} y2={stringY(s, SADDLE) + 7} stroke="#000" strokeOpacity="0.4" strokeWidth={width + 1} filter="url(#kf-g-soft)" />
-            <line x1={post.x} y1={post.y} x2={NUT} y2={stringY(s, NUT)} stroke={color} strokeWidth={width} strokeLinecap="round" />
-            <line x1={NUT} y1={stringY(s, NUT)} x2={SADDLE} y2={stringY(s, SADDLE)} stroke={color} strokeWidth={width} />
-            <line x1={NUT} y1={stringY(s, NUT) - width * 0.3} x2={SADDLE} y2={stringY(s, SADDLE) - width * 0.3} stroke="#fff" strokeOpacity={wound ? 0.28 : 0.55} strokeWidth="0.5" />
-            <path ref={el => { lenses.current[s - 1] = el }} fill={wound ? look.wound[0] : look.plain} fillOpacity="0.32" />
-            <circle cx={post.x} cy={post.y} r="5.5" fill="url(#kf-g-chrome)" stroke="#333" strokeWidth="0.8" />
+            <circle cx={p.x} cy={p.y} r={3.6 * K} fill="none" stroke={wound ? set.windB : set.plain} strokeOpacity="0.9" strokeWidth={w + 0.6} />
+            <circle cx={p.x} cy={p.y} r={3.6 * K - w} fill="none" stroke={wound ? set.windA : "#ffffff"} strokeOpacity="0.55" strokeWidth="0.7" />
+            <line x1={p.x} y1={p.y + toward * 3.4 * K} x2={NUT} y2={yNut} stroke={color} strokeWidth={w} strokeLinecap="round" />
+            <line x1={NUT} y1={yNut} x2={SADDLE} y2={ySad} stroke={color} strokeWidth={w} />
+            <line x1={NUT} y1={yNut - w * 0.28} x2={SADDLE} y2={ySad - w * 0.28} stroke="#fff" strokeOpacity={wound ? 0.22 : set.shine} strokeWidth={Math.max(0.35, w * 0.3)} />
+            <line x1={SADDLE} y1={ySad} x2={tail} y2={yTail} stroke={color} strokeWidth={w} strokeLinecap="round" />
+            <path ref={el => { lenses.current[s - 1] = el }} fill={wound ? set.windA : set.plain} fillOpacity="0.3" />
           </g>
         )
       })}
 
       {/* Capo */}
       <g style={{ transform: `translateX(${capoX}px)`, transition: "transform 420ms cubic-bezier(.2,.8,.2,1), opacity 200ms", opacity: capo > 0 ? 1 : 0 }}>
-        <rect x="-9" y={CY - 92} width="18" height="184" rx="7" fill="#111" />
-        <rect x="-6" y={CY - 86} width="12" height="172" rx="5" fill="#232325" />
-        <rect x="-11" y={CY - 106} width="22" height="22" rx="5" fill="url(#kf-g-chrome)" />
-        <rect x="-4" y={CY + 84} width="8" height="40" rx="3" fill="url(#kf-g-chrome)" />
+        <rect x="-4" y={CY - boardHalf(capoX) - 7} width="13" height={boardHalf(capoX) * 2 + 14} rx="6" fill="#000" opacity="0.45" filter={`url(#${id}-drop)`} />
+        <rect x="-6" y={CY - boardHalf(capoX) - 9} width="12" height={boardHalf(capoX) * 2 + 18} rx="6" fill={`url(#${id}-rubber)`} />
+        <rect x="-8" y={CY - boardHalf(capoX) - 26} width="16" height="20" rx="5" fill={`url(#${id}-chrome)`} stroke="#4a4c50" strokeWidth="0.6" />
       </g>
 
-      {/* Fingers: where the hand holds each string now */}
+      {/* Fingers: where the hand presses each string now */}
       {held.map((fret, index) => {
         const s = 6 - index
         if (fret === null) return null
-        const at = fret
-        const x = at > 0 ? between(at) : NUT + 16
-        const y = stringY(s, x)
-        const midi = tuningNotes[index] + at
+        const x = fret > 0 ? between(fret) : NUT - 12
+        const y = stringY(s, fret > 0 ? x : NUT)
         return (
           <g key={index} style={{ transform: `translate(${x}px, ${y}px)`, transition: "transform 90ms ease-out" }}>
-            <circle r={at > 0 ? 12.5 : 9} fill={at > 0 ? "#fff6e6" : "none"} stroke="#ffd79a" strokeWidth={at > 0 ? 0 : 2.5} opacity={at > 0 ? 0.95 : 0.9} />
-            {at > 0 && <text y="3.6" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#3b2412" fontFamily="Inter, system-ui, sans-serif">{noteName(midi).replace(/-?\d+$/, "")}</text>}
+            {fret > 0
+              ? <>
+                  <circle r="7.6" cy="1.6" fill="#000" opacity="0.4" filter={`url(#${id}-drop)`} />
+                  <circle r="6.8" fill="#f6f2ea" />
+                  <circle r="6.8" fill="none" stroke="#000" strokeOpacity="0.18" strokeWidth="0.8" />
+                </>
+              : <circle r="4.6" fill="none" stroke="#f6f2ea" strokeOpacity="0.9" strokeWidth="1.6" />}
           </g>
         )
       })}
 
       {/* Strings the chord leaves out */}
       {chord && held.map((fret, index) => fret === null && (
-        <text key={index} x={NUT - 20} y={stringY(6 - index, NUT) + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#ffd79a" fillOpacity="0.85" fontFamily="Inter, system-ui, sans-serif">×</text>
+        <g key={index} transform={`translate(${NUT - 12}, ${stringY(6 - index, NUT)})`} stroke="#f6f2ea" strokeOpacity="0.85" strokeWidth="1.5" strokeLinecap="round">
+          <line x1="-3.4" y1="-3.4" x2="3.4" y2="3.4" />
+          <line x1="-3.4" y1="3.4" x2="3.4" y2="-3.4" />
+        </g>
       ))}
 
       {/* The pick */}
-      <g ref={pick} style={{ transform: "translate(0px, 92px)", transition: "transform 420ms cubic-bezier(.2,.8,.2,1)" }}>
-        <g transform={`translate(1330, ${CY}) rotate(-24)`}>
-          <path d="M0,-16 C13,-16 17,-6 10,6 C6,12 2,17 0,19 C-2,17 -6,12 -10,6 C-17,-6 -13,-16 0,-16Z" transform="translate(3,6)" fill="#000" opacity="0.4" filter="url(#kf-g-soft)" />
-          <path d="M0,-16 C13,-16 17,-6 10,6 C6,12 2,17 0,19 C-2,17 -6,12 -10,6 C-17,-6 -13,-16 0,-16Z" filter="url(#kf-g-tortoise)" />
+      <g ref={pick} style={{ transform: `translate(0px, ${PICK_REST}px)`, transition: "transform 420ms cubic-bezier(.2,.8,.2,1)" }}>
+        <g transform={`translate(${pickX}, ${CY}) rotate(-24) scale(1.35)`}>
+          <path d="M0,-16 C13,-16 17,-6 10,6 C6,12 2,17 0,19 C-2,17 -6,12 -10,6 C-17,-6 -13,-16 0,-16Z" transform="translate(4,7)" fill="#000" opacity="0.45" filter={`url(#${id}-drop)`} />
+          <path d="M0,-16 C13,-16 17,-6 10,6 C6,12 2,17 0,19 C-2,17 -6,12 -10,6 C-17,-6 -13,-16 0,-16Z" filter={`url(#${id}-tortoise)`} />
+          <path d="M0,-16 C13,-16 17,-6 10,6 C6,12 2,17 0,19 C-2,17 -6,12 -10,6 C-17,-6 -13,-16 0,-16Z" fill="none" stroke="#fff" strokeOpacity="0.18" strokeWidth="0.8" />
         </g>
       </g>
     </svg>
   )
 }
 
-function boardPath() {
-  const a = boardHalf(NUT)
-  const b = boardHalf(BOARD_END)
-  return `M${NUT},${CY - a} L${BOARD_END},${CY - b} Q${BOARD_END + 6},${CY} ${BOARD_END},${CY + b} L${NUT},${CY + a} Z`
-}
+/** Where the pick waits: below the strings, off the treble side. */
+const PICK_REST = 78
 
-function bodyPath() {
-  const top = CY - boardHalf(960) - 2
-  const bottom = CY + boardHalf(960) + 2
-  return `M962,${top} C928,${top - 30} 922,70 952,-12 L1700,-12 L1700,${H + 12} L952,${H + 12} C922,${H - 70} 928,${bottom + 30} 962,${bottom} Z`
-}
-
-function headPath() {
-  return `M${NUT},${CY - 54} L${NUT - 14},${CY - 66} C150,${CY - 76} 90,${CY - 92} 42,${CY - 100} Q18,${CY - 102} 14,${CY - 78} L14,${CY + 78} Q18,${CY + 102} 42,${CY + 100} C90,${CY + 92} 150,${CY + 76} ${NUT - 14},${CY + 66} L${NUT},${CY + 54} Z`
-}
-
-/* 3 + 3 headstock: D and G posts nearest the nut, the two E strings farthest. */
-function postOf(s: number) {
-  const x = { 1: 48, 2: 98, 3: 148, 4: 148, 5: 98, 6: 48 }[s]!
-  return { x, y: s <= 3 ? CY - 62 : CY + 62 }
-}
-
-function Tuner({ string, cents, note }: { string: number; cents: number; note: number }) {
-  const post = postOf(string)
-  const up = string <= 3
-  const y = up ? CY - 128 : CY + 128
-  /* The key turns as the string's pitch changes. */
-  const turn = ((note * 100 + cents) % 360) * 3
+function Tuner({ string, cents, note, href }: { string: number; cents: number; note: number; href: string }) {
+  const p = post(string)
+  const y = p.y < CY ? py(-BUTTON_Y) : py(BUTTON_Y)
+  /* The key turns as the string's pitch changes: face on, then edge on. */
+  const turn = note * 40 + cents * 2.4
+  const squeeze = 0.34 + 0.66 * Math.abs(Math.cos((turn * Math.PI) / 180))
   return (
-    <g>
-      <rect x={post.x - 4} y={Math.min(post.y, y)} width="8" height={Math.abs(y - post.y)} fill="url(#kf-g-chrome)" />
-      <g style={{ transform: `translate(${post.x}px, ${y}px)` }}>
-        <g style={{ transform: `scaleX(${0.55 + 0.45 * Math.abs(Math.cos((turn * Math.PI) / 180))})`, transition: "transform 500ms cubic-bezier(.2,.8,.2,1)" }}>
-          <rect x="-15" y="-19" width="30" height="38" rx="11" fill="url(#kf-g-chrome)" stroke="#55575b" strokeWidth="1" />
-          <rect x="-9" y="-13" width="18" height="26" rx="7" fill="#fff" opacity="0.18" />
-        </g>
+    <g style={{ transform: `translate(${p.x}px, ${y}px)` }}>
+      <g style={{ transform: `scaleX(${squeeze})`, transition: "transform 500ms cubic-bezier(.2,.8,.2,1)" }}>
+        <image href={href} x={-BUTTON / 2} y={-BUTTON / 2} width={BUTTON} height={BUTTON} />
       </g>
-      <circle cx={post.x} cy={up ? CY - 92 : CY + 92} r="9" fill="url(#kf-g-chrome)" stroke="#444" strokeWidth="0.8" />
-    </g>
-  )
-}
-
-function Rosette() {
-  const cx = 1262
-  return (
-    <g>
-      <circle cx={cx} cy={CY} r="134" fill="none" stroke="#2b1a0e" strokeWidth="3" />
-      <circle cx={cx} cy={CY} r="126" fill="none" stroke="#e9dcc0" strokeWidth="5" />
-      <circle cx={cx} cy={CY} r="126" fill="none" stroke="#6e3d1c" strokeWidth="5" strokeDasharray="3 3" />
-      <circle cx={cx} cy={CY} r="120" fill="none" stroke="#2d6b5e" strokeWidth="3" strokeDasharray="2 4" />
-      <circle cx={cx} cy={CY} r="114" fill="none" stroke="#2b1a0e" strokeWidth="3" />
-      <circle cx={cx} cy={CY} r="104" fill="url(#kf-g-hole)" />
-      <path d={`M${cx - 92},${CY - 44} L${cx + 92},${CY - 44}`} stroke="#3a2614" strokeOpacity="0.5" strokeWidth="6" />
-      <circle cx={cx} cy={CY} r="104" fill="none" stroke="#000" strokeOpacity="0.6" strokeWidth="6" />
-    </g>
-  )
-}
-
-function Pickups({ instrument }: { instrument: Instrument }) {
-  const single = instrument === "electric-clean"
-  return (
-    <g>
-      <path d="M1150,-12 L1500,-12 L1500,90 C1460,120 1440,150 1470,200 L1480,470 L1150,470 C1120,380 1140,300 1150,240 C1160,170 1130,80 1150,-12Z" fill={instrument === "electric-lead" ? "#0d0d0e" : "#f3efe6"} opacity="0.96" />
-      {[1215, 1390].map(x => (
-        <g key={x} transform={`translate(${x}, ${CY})`}>
-          <rect x={single ? -14 : -34} y="-86" width={single ? 28 : 68} height="172" rx={single ? 13 : 6} fill={single ? "#f6f4ee" : "#151516"} stroke="#000" strokeOpacity="0.5" />
-          {[1, 2, 3, 4, 5, 6].map(s => (
-            <g key={s}>
-              <circle cx={single ? 0 : -16} cy={stringY(s, x) - CY} r="4.2" fill="url(#kf-g-chrome)" />
-              {!single && <circle cx="16" cy={stringY(s, x) - CY} r="4.2" fill="url(#kf-g-chrome)" />}
-            </g>
-          ))}
-        </g>
-      ))}
-    </g>
-  )
-}
-
-function Bridge({ electric, nylon }: { electric: boolean; nylon: boolean }) {
-  if (electric) {
-    return (
-      <g>
-        <rect x={SADDLE - 16} y={CY - 80} width="34" height="160" rx="8" fill="url(#kf-g-chrome)" stroke="#4a4c50" />
-        {[1, 2, 3, 4, 5, 6].map(s => <rect key={s} x={SADDLE - 6} y={stringY(s, SADDLE) - 4} width="12" height="8" rx="2" fill="#bfc1c4" stroke="#55575b" strokeWidth="0.6" />)}
-        <rect x={SADDLE + 64} y={CY - 84} width="30" height="168" rx="12" fill="url(#kf-g-chrome)" stroke="#4a4c50" />
-      </g>
-    )
-  }
-  const d = `M${SADDLE - 36},${CY - 74} C${SADDLE - 36},${CY - 98} ${SADDLE + 90},${CY - 106} ${SADDLE + 90},${CY - 84} L${SADDLE + 90},${CY + 84} C${SADDLE + 90},${CY + 106} ${SADDLE - 36},${CY + 98} ${SADDLE - 36},${CY + 74} Z`
-  return (
-    <g>
-      <path d={d} transform="translate(3,8)" fill="#000" opacity="0.45" filter="url(#kf-g-shadow)" />
-      <path d={d} fill="#2a170c" />
-      <path d={d} filter="url(#kf-g-rosewood)" opacity="0.9" />
-      <rect x={SADDLE - 3} y={CY - 70} width="6" height="140" rx="3" fill="url(#kf-g-bone)" />
-      {!nylon && [1, 2, 3, 4, 5, 6].map(s => (
-        <g key={s} transform={`translate(${SADDLE + 40}, ${stringY(s, SADDLE)})`}>
-          <circle r="7" fill="#efe7d6" stroke="#8a7a5c" strokeWidth="0.8" />
-          <circle r="2.6" fill="#5f8f8a" />
-        </g>
-      ))}
-      {nylon && <rect x={SADDLE + 30} y={CY - 72} width="26" height="144" rx="4" fill="#e9dcc0" opacity="0.92" />}
     </g>
   )
 }
@@ -420,23 +269,21 @@ export function GuitarReadout() {
   const notes = useGuitarState(s => s.tuningNotes)
   return (
     <>
-      <div className="relative z-10 flex items-end justify-between gap-6 px-6 pt-5 pb-2">
-      <div className="pointer-events-none flex min-w-0 items-baseline gap-4 text-white">
-        <GuitarStatus className="flex items-center gap-2 text-[12px] font-medium tracking-wide text-white/60">
-          <span className={cn("size-1.5 rounded-full", status === "playing" ? "bg-emerald-400" : status === "loading" || status === "listening" ? "bg-amber-300" : status === "silent" ? "bg-white/30" : "bg-white/60")} />
-          {status === "playing" ? (now.title || "Playing") : status === "loading" ? "Getting ready" : status === "listening" ? "Listening to each string" : status === "silent" ? "Sound is off" : "Ready"}
-          {status === "playing" && now.bars > 0 && <span className="tabular-nums text-white/40">· bar {now.bar} of {now.bars}{now.section && now.section !== "song" ? ` · ${now.section}` : ""}</span>}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start px-5 pt-4">
+        <GuitarStatus className="flex items-center gap-2.5 text-[12.5px] leading-none font-medium text-white/70">
+          <span className={cn("size-1.5 rounded-full", status === "playing" ? "bg-emerald-400" : status === "loading" || status === "listening" ? "bg-amber-300" : status === "silent" ? "bg-white/30" : "bg-white/55")} />
+          {now.chord && <span className="min-w-[2ch] font-semibold text-white">{now.chord}</span>}
+          <span>{status === "playing" ? (now.title || "Playing") : status === "loading" ? "Getting ready" : status === "listening" ? "Listening to each string" : status === "silent" ? "Sound is off" : "Ready"}</span>
+          {status === "playing" && now.bars > 0 && <span className="tabular-nums text-white/40">bar {now.bar} of {now.bars}{now.section && now.section !== "song" ? ` · ${now.section}` : ""}</span>}
         </GuitarStatus>
-        {now.chord && <div className="order-first min-w-[2ch] text-[30px] leading-none font-semibold tracking-tight text-white">{now.chord}</div>}
-      </div>
-      <div className="pointer-events-none shrink-0 pb-0.5 text-right text-[12px] font-medium text-white/50 tabular-nums">
-        {tuning === "custom" ? "Custom" : TUNINGS[tuning]?.label}<span className="text-white/35"> · {notes.map(n => noteName(n).replace(/-?\d+$/, "")).join(" ")}</span>
-        {capo > 0 && <span className="text-white/70"> · capo {capo}</span>}
-      </div>
+        <div className="ml-5 hidden border-l border-white/10 pl-5 text-[12.5px] leading-none font-medium text-white/45 tabular-nums sm:block">
+          {tuning === "custom" ? "Custom" : TUNINGS[tuning]?.label}<span className="text-white/30"> · {notes.map(n => noteName(n).replace(/-?\d+$/, "")).join(" ")}</span>
+          {capo > 0 && <span className="text-white/70"> · capo {capo}</span>}
+        </div>
       </div>
       {status === "silent" && (
-        <div className="absolute inset-x-0 bottom-5 flex justify-center">
-          <Button onClick={() => { void api.turnOnSound() }} className="shadow-lg">Turn on sound</Button>
+        <div className="absolute bottom-3 left-3 z-10 sm:bottom-5 sm:left-5">
+          <Button size="sm" onClick={() => { void api.turnOnSound() }} className="shadow-lg">Turn on sound</Button>
         </div>
       )}
     </>
@@ -551,12 +398,12 @@ export function GuitarHeard({ className }: { className?: string }) {
 }
 
 /** The whole lab piece: the instrument on its stage, controls and ears below. */
-export function GuitarLab({ className, children, ...props }: React.ComponentProps<typeof Guitar> & { children?: React.ReactNode }) {
+export function GuitarLab({ className, children, lookBase, ...props }: React.ComponentProps<typeof Guitar> & { children?: React.ReactNode; lookBase?: string }) {
   return (
     <Guitar className={cn("flex flex-col gap-6", className)} {...props}>
-      <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_60%_40%,#2a211b_0%,#120e0b_55%,#080706_100%)] pb-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+      <div className="relative overflow-hidden rounded-2xl bg-[#0d0d0e] bg-[radial-gradient(90%_140%_at_18%_0%,#2b2b2e_0%,#151517_48%,#0b0b0c_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         <GuitarReadout />
-        <GuitarInstrument className="mt-1" />
+        <GuitarInstrument lookBase={lookBase} />
       </div>
       {children}
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">

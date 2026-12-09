@@ -33,6 +33,6 @@
     "zod": "^3.25.76"
   },
   "scripts": {
-    "build": "cd ../.. && vite build --config vite.labs.config.ts && rm -rf packages/labs/dist/web/samples && mkdir -p packages/labs/dist/web/samples && cp -R public/labs/guitar/fluidr3/* packages/labs/dist/web/samples/ && rm -f packages/labs/dist/web/samples/manifest.json"
+    "build": "cd ../.. && vite build --config vite.labs.config.ts && rm -rf packages/labs/dist/web/samples && mkdir -p packages/labs/dist/web/samples && cp -R public/labs/guitar/fluidr3/* packages/labs/dist/web/samples/ && rm -f packages/labs/dist/web/samples/manifest.json && rm -rf packages/labs/dist/web/look && cp -R public/labs/guitar/look packages/labs/dist/web/look"
   }
 }
