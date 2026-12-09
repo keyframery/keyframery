@@ -388,7 +388,7 @@ for (const slug of slugs) {
     seo
       ? {
           q: `Is there a free ${seo.keyword} component?`,
-          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue and Svelte. In a shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS, with no animation library.`,
+          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue and Svelte. In a shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS by default, or with Motion (motion.dev) if you install \`@keyframery/${slug}-motion\`.`,
         }
       : null,
     seo && shadcnLacks.has(slug)
