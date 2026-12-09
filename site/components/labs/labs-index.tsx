@@ -24,7 +24,7 @@ function LabCard({ lab, index, featured }: { lab: Lab; index: number; featured?:
           <span className="text-white/30"> · </span>
           {lab.name}
         </span>
-        <time dateTime={lab.added} className="text-white/40">{labDate(lab)}</time>
+        <time dateTime={lab.added} className="hidden text-white/40 sm:block">{labDate(lab)}</time>
       </div>
       {/* The render brings its own margin and its own soft shadow layer: shown edge to edge, that layer meets the card's edges and disappears. */}
       <div>
