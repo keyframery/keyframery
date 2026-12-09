@@ -1,0 +1,38 @@
+{
+  "name": "keyframery",
+  "version": "0.1.0",
+  "description": "Keyframery Labs: interactive UI that AI agents can play. Start with a real-sounding guitar your AI plays and hears, over MCP.",
+  "homepage": "https://keyframery.com",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "keyframery": "bin/keyframery.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "README.md",
+    "SAMPLES-LICENSE.txt"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "keyframery",
+    "mcp",
+    "model-context-protocol",
+    "ai",
+    "guitar",
+    "ui-sdk",
+    "agent",
+    "labs"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "ws": "^8.23.1",
+    "zod": "^3.25.76"
+  },
+  "scripts": {
+    "build": "cd ../.. && vite build --config vite.labs.config.ts && rm -rf packages/labs/dist/web/samples && mkdir -p packages/labs/dist/web/samples && cp -R public/labs/guitar/fluidr3/* packages/labs/dist/web/samples/ && rm -f packages/labs/dist/web/samples/manifest.json"
+  }
+}

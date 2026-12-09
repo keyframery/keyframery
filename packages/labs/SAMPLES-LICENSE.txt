@@ -1,0 +1,3 @@
+Guitar samples: FluidR3 GM SoundFont by Frank Wen, converted by Benjamin Gleitzman
+(https://github.com/gleitz/midi-js-soundfonts). Licensed under Creative Commons Attribution 3.0
+(https://creativecommons.org/licenses/by/3.0/).
