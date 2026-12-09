@@ -63,7 +63,7 @@ const seoKeywords = JSON.parse(read("content/seo-keywords.json"))
 const shadcnLacks = new Set(seoKeywords.shadcnLacks)
 const SUFFIX = " | Keyframery".length
 const fits = (t) => t.length + SUFFIX <= 60
-function seoFor(slug, rawName, group) {
+function seoFor(slug, rawName, group, onSdk) {
   const o = seoKeywords.pages[slug] ?? {}
   if (o.skip) return null
   const N = o.name ?? rawName.replace(/\b[a-z]/g, (c) => c.toUpperCase())
@@ -76,9 +76,11 @@ function seoFor(slug, rawName, group) {
   if (!fits(title)) throw new Error(`${slug}: seo title over 60 characters with the suffix: ${title}`)
   const keyword = o.keyword ?? (ai ? `AI ${lower} component` : `shadcn ${lower}`)
   const h1 = o.h1 ?? (ai ? `AI ${N}` : `Shadcn ${N}`)
+  // UI SDK in every snippet: it's what the library is, and "ui sdk <component>" searches exist (GSC, Dec 2026).
+  const how = onSdk ? "built on Vercel's UI SDK and animated in plain CSS" : "animated in plain CSS"
   const lead = ai
-    ? `Free AI ${lower} component for React, Vue and Svelte chat UIs, animated in plain CSS.`
-    : `Free shadcn ${lower} for React, Vue and Svelte, animated in plain CSS.`
+    ? `Free AI ${lower} component for React, Vue and Svelte chat UIs, ${how}.`
+    : `Free shadcn ${lower} for React, Vue and Svelte, ${how}.`
   return { title, keyword, h1, lead, lower, ai }
 }
 const theming = fs.existsSync(path.join(root, "content/theming.json")) ? JSON.parse(read("content/theming.json")) : {}
@@ -374,7 +376,7 @@ for (const slug of slugs) {
   const description = descriptions[slug] ?? ""
   const lower = name.toLowerCase()
   const group = demo.match(/export const meta = \{\s*name:\s*"[^"]+",\s*group:\s*"([^"]+)"/)?.[1] ?? ""
-  const seo = seoFor(slug, name, group)
+  const seo = seoFor(slug, name, group, onSdk)
 
   const importLine = (from) => {
     const one = `import { ${parts.join(", ")} } from "${from}"`
@@ -447,7 +449,7 @@ for (const slug of slugs) {
     ...faq.flatMap(({ q, a }) => [`  - q: ${yaml(q)}`, `    a: ${yaml(a)}`]),
     "---",
     "",
-    ...(seo ? [`${seo.lead}${onSdk ? " It's built on Vercel's UI SDK, so AI agents can read it and use it too." : ""}`, ""] : []),
+    ...(seo ? [`${seo.lead}${onSdk ? " AI agents can read it through UI SDK and use it too." : ""}`, ""] : []),
     `<ComponentPreview slug="${slug}" source={${JSON.stringify(example(slug))}} />`,
     "",
     ...(notes ? [notes, ""] : []),
