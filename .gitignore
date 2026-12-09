@@ -46,7 +46,5 @@ REHEARSAL.md
 /plans/
 
 # Labs: guitar recordings come from scripts/fetch-guitar-samples.sh; the npm package builds into dist
-public/labs/guitar/fluidr3/*/
-public/labs/guitar/fluidr3/manifest.json
 packages/labs/node_modules/
 packages/labs/dist/

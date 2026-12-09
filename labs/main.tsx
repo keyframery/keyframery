@@ -8,7 +8,7 @@ import { createRoot } from "react-dom/client"
 import { createAgent } from "@ui-sdk/react/agent"
 
 import "../src/index.css"
-import { GuitarLab, useGuitar, useGuitarState } from "@/components/ui/guitar"
+import { GuitarLab, useGuitar, useGuitarState } from "@/labs/guitar/ui"
 
 const agent = createAgent({ allow: () => true })
 const WAITS = new Set(["turnOnSound", "pluck", "strum", "playChords", "playTab", "playNotes", "playSong", "checkTuning"])

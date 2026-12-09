@@ -22,6 +22,7 @@ export function baseOptions(): BaseLayoutProps {
       { text: "Templates", url: "/docs/templates", active: "nested-url" },
       { text: "Motion styles", url: "/docs/motion-styles" },
       { text: "AI tools", url: "/docs/ai-tools" },
+      { text: "Labs", url: "/labs" },
       { text: "Blog", url: "/blog", active: "nested-url" },
       // The way into /create, a small key on the right beside GitHub and the theme toggle.
       { type: "custom", secondary: true, children: <CreateNavButton /> },
