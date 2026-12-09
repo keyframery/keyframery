@@ -100,6 +100,11 @@ export function cleanDocMarkdown(md: string): string {
       out.push(dedented)
       continue
     }
+    // A heading's custom anchor ("## Tooltip animation [#motion]") is for the page, not the text.
+    if (/^#{1,6} .*\s\[#[^\]]+\]$/.test(text)) {
+      out.push(dedented.replace(/\s*\[#[^\]]+\]\s*$/, ""))
+      continue
+    }
     if (PREVIEW_OPEN.test(text)) {
       while (i < lines.length - 1 && lines[i].trim() !== "</HiddenFromMarkdown>") i++
       continue

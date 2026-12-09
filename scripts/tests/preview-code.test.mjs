@@ -90,3 +90,14 @@ test("Markdown and AI exports retain the runnable example without playground met
   assert.ok(markdown.includes(source.code))
   assert.ok(!markdown.includes('"importOffset"'))
 })
+
+test("Markdown and AI exports drop a heading's custom anchor but keep the heading", () => {
+  const module = { exports: {} }
+  const { outputText } = ts.transpileModule(fs.readFileSync(path.join(root, "site/lib/doc-markdown.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } })
+  new Function("exports", outputText)(module.exports)
+  const markdown = module.exports.cleanDocMarkdown("## Tooltip animation [#motion]\n\nText with [a link](#motion).\n\n```md\n## Kept [#as-is]\n```")
+  assert.ok(markdown.includes("## Tooltip animation\n"))
+  assert.ok(!markdown.includes("## Tooltip animation [#motion]"))
+  assert.ok(markdown.includes("[a link](#motion)"))
+  assert.ok(markdown.includes("## Kept [#as-is]"))
+})

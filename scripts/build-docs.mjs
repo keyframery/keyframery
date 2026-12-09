@@ -360,6 +360,9 @@ function hookSections(slug, hooks) {
   return out
 }
 
+/* One row per component for the UI SDK page: which UI SDK part it builds on, or UI SDK's core. */
+const sdkRows = []
+
 for (const slug of slugs) {
   const demo = read(`src/demos/${slug}.tsx`)
   const name = demo.match(/export const meta = \{\s*name:\s*"([^"]+)"/)?.[1] ?? slug
@@ -377,6 +380,8 @@ for (const slug of slugs) {
   const lower = name.toLowerCase()
   const group = demo.match(/export const meta = \{\s*name:\s*"[^"]+",\s*group:\s*"([^"]+)"/)?.[1] ?? ""
   const seo = seoFor(slug, name, group, onSdk)
+  const searchName = inSentence(seo ? (seoKeywords.pages[slug]?.name ?? name) : name)
+  const animationName = `${searchName.charAt(0).toUpperCase()}${searchName.slice(1)} animation`
 
   const importLine = (from) => {
     const one = `import { ${parts.join(", ")} } from "${from}"`
@@ -400,7 +405,7 @@ for (const slug of slugs) {
     moves.length
       ? {
           // "<x> animation" is how people search (title pilot, 7 Dec); since 9 Dec every page asks it this way.
-          q: `How does the ${inSentence(seo ? (seoKeywords.pages[slug]?.name ?? name) : name)} animation work?`,
+          q: `How does the ${searchName} animation work?`,
           a: moves.map(([m, text]) => `${m}: ${text.replace(/\.?$/, ".")}`).join(" "),
         }
       : null,
@@ -449,7 +454,7 @@ for (const slug of slugs) {
     ...faq.flatMap(({ q, a }) => [`  - q: ${yaml(q)}`, `    a: ${yaml(a)}`]),
     "---",
     "",
-    ...(seo ? [`${seo.lead}${onSdk ? " AI agents can read it through UI SDK and use it too." : ""}`, ""] : []),
+    ...(seo ? [`${seo.lead}${onSdk ? " It is one of Keyframery's [UI SDK components](/docs/ui-sdk), so AI agents can read it and use it too." : ""}`, ""] : []),
     `<ComponentPreview slug="${slug}" source={${JSON.stringify(example(slug))}} />`,
     "",
     ...(notes ? [notes, ""] : []),
@@ -548,7 +553,10 @@ for (const slug of slugs) {
       : []),
     ...(moves.length
       ? [
-          "## Motion",
+          // Named the way people search ("tooltip animation", "checkbox animation"); [#motion] keeps the old anchor.
+          `## ${animationName} [#motion]`,
+          "",
+          `Every move below runs in plain CSS, so there is no animation library to install.`,
           "",
           "| Move | What you see |",
           "| --- | --- |",
@@ -620,11 +628,45 @@ for (const slug of slugs) {
       : []),
   ].join("\n")
 
+  if (onSdk) sdkRows.push({ slug, name, sdk, vue: hasVue(slug), svelte: hasSvelte(slug) })
+
   const destination = path.join(out, `${slug}.mdx`)
   if (!fs.existsSync(destination) || fs.readFileSync(destination, "utf8") !== page) fs.writeFileSync(destination, page)
 }
 
 console.log(`docs: ${slugs.length} component pages -> content/docs/components`)
+
+/* The UI SDK page lists every component with the UI SDK part it is built on. Written between MDX
+   comment markers, like the manual installation page, so the hand-written text around it stays. */
+{
+  const uiSdkPage = path.join(root, "content/docs/ui-sdk.mdx")
+  const also = (r) => [r.vue ? "Vue" : null, r.svelte ? "Svelte" : null].filter(Boolean).join(", ") || "React only"
+  const link = (r) => `[${r.name}](/docs/components/${r.slug})`
+  const blocks = {
+    "ui-sdk-parts": [
+      "| Component | UI SDK part | Also in |",
+      "| --- | --- | --- |",
+      ...sdkRows.filter((r) => r.sdk).map((r) => `| ${link(r)} | [\`${r.sdk}\`](https://ui-sdk.dev/docs/react/components/${r.sdk}) | ${also(r)} |`),
+    ].join("\n"),
+    "ui-sdk-core": [
+      "| Component | Also in |",
+      "| --- | --- |",
+      ...sdkRows.filter((r) => !r.sdk).map((r) => `| ${link(r)} | ${also(r)} |`),
+    ].join("\n"),
+  }
+  const current = fs.readFileSync(uiSdkPage, "utf8")
+  let next = current
+  for (const [name, body] of Object.entries(blocks)) {
+    const startMark = `{/* ${name}:start (written by scripts/build-docs.mjs) */}`
+    const endMark = `{/* ${name}:end */}`
+    const from = next.indexOf(startMark)
+    const to = next.indexOf(endMark)
+    if (from === -1 || to < from) throw new Error(`content/docs/ui-sdk.mdx lost its ${name} markers`)
+    next = next.slice(0, from) + `${startMark}\n\n${body}\n\n` + next.slice(to)
+  }
+  if (next !== current) fs.writeFileSync(uiSdkPage, next)
+  console.log(`docs: ${sdkRows.length} UI SDK components -> content/docs/ui-sdk.mdx`)
+}
 
 /* Fumadocs loads every MDX file in content/docs and reads its sidebar order from static JSON.
    Generate the guide and its sidebar entry only when Svelte docs are enabled. */

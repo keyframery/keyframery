@@ -1,0 +1,163 @@
+---
+title: UI SDK components
+heading: "UI SDK components and examples"
+seoTitle: "UI SDK Components: Animated Examples for React"
+description: "Every Keyframery component next to the UI SDK part it is built on, for React, Vue and Svelte. Free, animated in plain CSS, installed with the shadcn CLI."
+faq:
+  - q: "What are UI SDK components?"
+    a: "Vercel's UI SDK ships unstyled components with the behaviour built in: focus, keyboard, open and close states, and a snapshot that AI agents can read. A UI SDK component is one rendered by those parts, with your own styling on top. Every component on this page is one, styled with Tailwind CSS and animated in plain CSS."
+  - q: "Are these UI SDK examples free?"
+    a: "Yes. Keyframery is MIT-licensed. Each component installs with one shadcn command, such as `npx shadcn@latest add @keyframery/tabs`, and the code is copied into your project for you to change."
+  - q: "Do they work in a shadcn project?"
+    a: "Yes. They read the same colour tokens as shadcn/ui, so they match your theme in light and dark. Since shadcn CLI 4.24.0 you can also start a project on UI SDK with `shadcn init -b ui-sdk`, then add Keyframery components to it."
+  - q: "Is there UI SDK for Vue and Svelte?"
+    a: "Yes. UI SDK has `@ui-sdk/vue` and `@ui-sdk/svelte` next to `@ui-sdk/react`. Keyframery's Vue and Svelte components are built on them, with the same parts and the same motion as React."
+  - q: "UI SDK doesn't ship a Kanban board or a rich text editor. How are those built on it?"
+    a: "With UI SDK's core. `definePrimitive` from `@ui-sdk/core` defines a component's behaviour once; UI SDK's adapters render it for React, Vue and Svelte. Its parts take `render`, state-based class names and `data-slot` like every UI SDK part, and AI agents can read them the same way."
+---
+
+These are working UI SDK examples you can install. Each row below is a Keyframery component, the UI SDK part it renders underneath, and the frameworks it ships in. Open one to try it, see its code for React, Vue and Svelte, and turn on [Agent view](/docs/agent-view) to see what an AI agent reads from it.
+
+New to UI SDK? Start with [what Vercel's UI SDK is](/blog/what-is-vercel-ui-sdk). Already on shadcn/ui? Read [UI SDK with shadcn/ui](/blog/ui-sdk-with-shadcn) for the setup, the differences and the fixes we tested.
+
+## How a component is built on UI SDK
+
+UI SDK gives each component its behaviour: focus, keyboard, open and closed states, ARIA, and a snapshot that agents can read. It draws no styles and runs no animation. Keyframery adds the two things it leaves out:
+
+- **The look.** Tailwind CSS classes that read your shadcn theme tokens, so the parts match your app in light and dark.
+- **The motion.** Each part moves in plain CSS, following one of five [motion styles](/docs/motion-styles). There is no animation library to install. If your app already uses Motion, every component also comes in a Motion version.
+
+The parts keep UI SDK's props. You can pass `render` to draw your own element, a function of the part's state to `className` and `style`, and target any part with its `data-slot`. To keep your own styling and take only the motion, [swap the import](/docs/swap-the-import) to Keyframery's primitives.
+
+## Components built on UI SDK parts
+
+{/* ui-sdk-parts:start (written by scripts/build-docs.mjs) */}
+
+| Component | UI SDK part | Also in |
+| --- | --- | --- |
+| [Accordion](/docs/components/accordion) | [`accordion`](https://ui-sdk.dev/docs/react/components/accordion) | Vue, Svelte |
+| [Alert Dialog](/docs/components/alert-dialog) | [`alert-dialog`](https://ui-sdk.dev/docs/react/components/alert-dialog) | Vue, Svelte |
+| [Autocomplete](/docs/components/autocomplete) | [`autocomplete`](https://ui-sdk.dev/docs/react/components/autocomplete) | Vue, Svelte |
+| [Avatar](/docs/components/avatar) | [`avatar`](https://ui-sdk.dev/docs/react/components/avatar) | Vue, Svelte |
+| [Button](/docs/components/button) | [`button`](https://ui-sdk.dev/docs/react/components/button) | Vue, Svelte |
+| [Calendar](/docs/components/calendar) | [`calendar`](https://ui-sdk.dev/docs/react/components/calendar) | Vue, Svelte |
+| [Carousel](/docs/components/carousel) | [`carousel`](https://ui-sdk.dev/docs/react/components/carousel) | Vue, Svelte |
+| [Checkbox](/docs/components/checkbox) | [`checkbox`](https://ui-sdk.dev/docs/react/components/checkbox) | Vue, Svelte |
+| [Collapsible](/docs/components/collapsible) | [`collapsible`](https://ui-sdk.dev/docs/react/components/collapsible) | Vue, Svelte |
+| [Color Picker](/docs/components/color-picker) | [`color-picker`](https://ui-sdk.dev/docs/react/components/color-picker) | Vue, Svelte |
+| [Combobox](/docs/components/combobox) | [`combobox`](https://ui-sdk.dev/docs/react/components/combobox) | Vue, Svelte |
+| [Command](/docs/components/command) | [`command`](https://ui-sdk.dev/docs/react/components/command) | Vue, Svelte |
+| [Context Menu](/docs/components/context-menu) | [`menu`](https://ui-sdk.dev/docs/react/components/menu) | Vue, Svelte |
+| [Date Input](/docs/components/date-input) | [`date-input`](https://ui-sdk.dev/docs/react/components/date-input) | Vue, Svelte |
+| [Date Picker](/docs/components/date-picker) | [`date-picker`](https://ui-sdk.dev/docs/react/components/date-picker) | Vue, Svelte |
+| [Dialog](/docs/components/dialog) | [`dialog`](https://ui-sdk.dev/docs/react/components/dialog) | Vue, Svelte |
+| [Drawer](/docs/components/drawer) | [`drawer`](https://ui-sdk.dev/docs/react/components/drawer) | Vue, Svelte |
+| [Field](/docs/components/field) | [`field`](https://ui-sdk.dev/docs/react/components/field) | Vue, Svelte |
+| [File Input](/docs/components/file-input) | [`file-input`](https://ui-sdk.dev/docs/react/components/file-input) | Vue, Svelte |
+| [Hover Card](/docs/components/hover-card) | [`hover-card`](https://ui-sdk.dev/docs/react/components/hover-card) | Vue, Svelte |
+| [Image Cropper](/docs/components/image-cropper) | [`image-cropper`](https://ui-sdk.dev/docs/react/components/image-cropper) | Vue, Svelte |
+| [Input](/docs/components/input) | [`input`](https://ui-sdk.dev/docs/react/components/input) | Vue, Svelte |
+| [Label](/docs/components/label) | [`label`](https://ui-sdk.dev/docs/react/components/label) | Vue, Svelte |
+| [Listbox](/docs/components/listbox) | [`listbox`](https://ui-sdk.dev/docs/react/components/listbox) | Vue, Svelte |
+| [Menu](/docs/components/menu) | [`menu`](https://ui-sdk.dev/docs/react/components/menu) | Vue, Svelte |
+| [Menubar](/docs/components/menubar) | [`menubar`](https://ui-sdk.dev/docs/react/components/menubar) | Vue, Svelte |
+| [Meter](/docs/components/meter) | [`meter`](https://ui-sdk.dev/docs/react/components/meter) | Vue, Svelte |
+| [Motion Style](/docs/components/motion-style) | [`preferences`](https://ui-sdk.dev/docs/react/components/preferences) | Vue, Svelte |
+| [Navigation Menu](/docs/components/navigation-menu) | [`navigation-menu`](https://ui-sdk.dev/docs/react/components/navigation-menu) | Vue, Svelte |
+| [Number Input](/docs/components/number-input) | [`number-input`](https://ui-sdk.dev/docs/react/components/number-input) | Vue, Svelte |
+| [OTP Input](/docs/components/otp-input) | [`otp-input`](https://ui-sdk.dev/docs/react/components/otp-input) | Vue, Svelte |
+| [Pagination](/docs/components/pagination) | [`pagination`](https://ui-sdk.dev/docs/react/components/pagination) | Vue, Svelte |
+| [Password Input](/docs/components/password-input) | [`password-input`](https://ui-sdk.dev/docs/react/components/password-input) | Vue, Svelte |
+| [Popover](/docs/components/popover) | [`popover`](https://ui-sdk.dev/docs/react/components/popover) | Vue, Svelte |
+| [Preferences](/docs/components/preferences) | [`preferences`](https://ui-sdk.dev/docs/react/components/preferences) | Vue, Svelte |
+| [Progress](/docs/components/progress) | [`progress`](https://ui-sdk.dev/docs/react/components/progress) | Vue, Svelte |
+| [Radio](/docs/components/radio) | [`radio`](https://ui-sdk.dev/docs/react/components/radio) | Vue, Svelte |
+| [Rating](/docs/components/rating) | [`rating`](https://ui-sdk.dev/docs/react/components/rating) | Vue, Svelte |
+| [Resizable](/docs/components/resizable) | [`resizable`](https://ui-sdk.dev/docs/react/components/resizable) | Vue, Svelte |
+| [Scroll Area](/docs/components/scroll-area) | [`scroll-area`](https://ui-sdk.dev/docs/react/components/scroll-area) | Vue, Svelte |
+| [Segmented Control](/docs/components/segmented-control) | [`segmented-control`](https://ui-sdk.dev/docs/react/components/segmented-control) | Vue, Svelte |
+| [Select](/docs/components/select) | [`select`](https://ui-sdk.dev/docs/react/components/select) | Vue, Svelte |
+| [Separator](/docs/components/separator) | [`separator`](https://ui-sdk.dev/docs/react/components/separator) | Vue, Svelte |
+| [Slider](/docs/components/slider) | [`slider`](https://ui-sdk.dev/docs/react/components/slider) | Vue, Svelte |
+| [Switch](/docs/components/switch) | [`switch`](https://ui-sdk.dev/docs/react/components/switch) | Vue, Svelte |
+| [Tabs](/docs/components/tabs) | [`tabs`](https://ui-sdk.dev/docs/react/components/tabs) | Vue, Svelte |
+| [Textarea](/docs/components/textarea) | [`textarea`](https://ui-sdk.dev/docs/react/components/textarea) | Vue, Svelte |
+| [Time Input](/docs/components/time-input) | [`time-input`](https://ui-sdk.dev/docs/react/components/time-input) | Vue, Svelte |
+| [Timeline](/docs/components/timeline) | [`timeline`](https://ui-sdk.dev/docs/react/components/timeline) | Vue, Svelte |
+| [Toast](/docs/components/toast) | [`toast`](https://ui-sdk.dev/docs/react/components/toast) | Vue, Svelte |
+| [Toggle](/docs/components/toggle) | [`toggle`](https://ui-sdk.dev/docs/react/components/toggle) | Vue, Svelte |
+| [Token Input](/docs/components/token-input) | [`token-input`](https://ui-sdk.dev/docs/react/components/token-input) | Vue, Svelte |
+| [Toolbar](/docs/components/toolbar) | [`toolbar`](https://ui-sdk.dev/docs/react/components/toolbar) | Vue, Svelte |
+| [Tooltip](/docs/components/tooltip) | [`tooltip`](https://ui-sdk.dev/docs/react/components/tooltip) | Vue, Svelte |
+| [Tree](/docs/components/tree) | [`tree`](https://ui-sdk.dev/docs/react/components/tree) | Vue, Svelte |
+| [Trigger Menu](/docs/components/trigger-menu) | [`trigger-menu`](https://ui-sdk.dev/docs/react/components/trigger-menu) | Vue, Svelte |
+| [Waterfall](/docs/components/waterfall) | [`waterfall`](https://ui-sdk.dev/docs/react/components/waterfall) | Vue, Svelte |
+
+{/* ui-sdk-parts:end */}
+
+## Components built on UI SDK's core
+
+UI SDK doesn't ship these yet. Each one is written once with `definePrimitive` from `@ui-sdk/core` and rendered by UI SDK's adapters, so it behaves, and reads to agents, like the parts above.
+
+{/* ui-sdk-core:start (written by scripts/build-docs.mjs) */}
+
+| Component | Also in |
+| --- | --- |
+| [Agent Pointer](/docs/components/agent-pointer) | Vue, Svelte |
+| [Alert](/docs/components/alert) | Vue, Svelte |
+| [Approval](/docs/components/approval) | Vue, Svelte |
+| [Aspect Ratio](/docs/components/aspect-ratio) | Vue, Svelte |
+| [Attachment](/docs/components/attachment) | Vue, Svelte |
+| [Badge](/docs/components/badge) | Vue, Svelte |
+| [Breadcrumb](/docs/components/breadcrumb) | Vue, Svelte |
+| [Bubble](/docs/components/bubble) | Vue, Svelte |
+| [Button Group](/docs/components/button-group) | Vue, Svelte |
+| [Card](/docs/components/card) | Vue, Svelte |
+| [Chart](/docs/components/chart) | Vue, Svelte |
+| [Code Block](/docs/components/code-block) | Vue, Svelte |
+| [Data table](/docs/components/data-table) | Vue, Svelte |
+| [Description list](/docs/components/description-list) | Vue, Svelte |
+| [Diff Viewer](/docs/components/diff-viewer) | Vue, Svelte |
+| [Direction](/docs/components/direction) | Vue, Svelte |
+| [Empty](/docs/components/empty) | Vue, Svelte |
+| [Event Calendar](/docs/components/event-calendar) | Vue, Svelte |
+| [Filter](/docs/components/filter) | Vue, Svelte |
+| [Form](/docs/components/form) | Vue, Svelte |
+| [Input Group](/docs/components/input-group) | Vue, Svelte |
+| [Item](/docs/components/item) | Vue, Svelte |
+| [Kanban](/docs/components/kanban) | Vue, Svelte |
+| [Kbd](/docs/components/kbd) | Vue, Svelte |
+| [Markdown](/docs/components/markdown) | Vue, Svelte |
+| [Marker](/docs/components/marker) | Vue, Svelte |
+| [Message](/docs/components/message) | Vue, Svelte |
+| [Message Scroller](/docs/components/message-scroller) | Vue, Svelte |
+| [Native Select](/docs/components/native-select) | Vue, Svelte |
+| [Prompt Composer](/docs/components/prompt-composer) | Vue, Svelte |
+| [Questionnaire](/docs/components/questionnaire) | Vue, Svelte |
+| [Reasoning](/docs/components/reasoning) | Vue, Svelte |
+| [Rich Text Editor](/docs/components/rich-text-editor) | Vue, Svelte |
+| [Sidebar](/docs/components/sidebar) | Vue, Svelte |
+| [Skeleton](/docs/components/skeleton) | Vue, Svelte |
+| [Sparkline](/docs/components/sparkline) | Vue, Svelte |
+| [Spinner](/docs/components/spinner) | Vue, Svelte |
+| [Stat](/docs/components/stat) | Vue, Svelte |
+| [Stepper](/docs/components/stepper) | Vue, Svelte |
+| [Table](/docs/components/table) | Vue, Svelte |
+| [Tool Call](/docs/components/tool-call) | Vue, Svelte |
+| [Trace](/docs/components/trace) | Vue, Svelte |
+
+{/* ui-sdk-core:end */}
+
+## Install one
+
+In a project set up with the shadcn CLI, add any component by name:
+
+```npm
+npx shadcn@latest add @keyframery/tabs
+```
+
+The command installs UI SDK, the motion tokens and the component's files. Starting fresh? `shadcn init -b ui-sdk` creates a project on UI SDK, or pick a [framework guide](/docs/installation) for React, [Vue](/docs/installation/vue) or [Svelte](/docs/installation/svelte).
+
+## What AI agents read from them
+
+Every UI SDK part reports its name, its state and the actions it accepts, such as *Set value*, *Open* or *Submit*, through UI SDK's agent bridge. That is how an agent fills in a form or opens a menu without guessing from pixels. [Agent view](/docs/agent-view) shows that snapshot beside each live component, and [AI tools](/docs/ai-tools) covers the Keyframery skill for coding agents and the plain-Markdown copy of every docs page.
