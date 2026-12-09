@@ -8,6 +8,8 @@ faq:
     a: "On Tailwind CSS v4, use tw-animate-css: it is imported from CSS, while tailwindcss-animate is a JavaScript plugin written for Tailwind v3's config file. The utility class names are the same."
   - q: "How do I fix Can't resolve 'tw-animate-css'?"
     a: "The package isn't installed in the project that imports it. Run `npm install tw-animate-css` (or your package manager's equivalent) and restart the dev server."
+  - q: "What classes does tw-animate-css have?"
+    a: "`animate-in` and `animate-out` run an enter or exit animation, and modifiers set what changes: `fade-in`/`fade-out`, `zoom-in`/`zoom-out`, `spin-in`/`spin-out`, `blur-in`/`blur-out` and `slide-in-from-*`/`slide-out-to-*`. Timing classes are `animation-duration-*`, `delay-*`, `repeat-*`, `direction-*`, `fill-mode-*`, `paused` and `running`. It also adds `animate-accordion-down`/`up`, `animate-collapsible-down`/`up` and `animate-caret-blink`."
   - q: "Do Keyframery components need tw-animate-css?"
     a: "No. Keyframery's motion is plain CSS transitions and keyframes that ship with each component, so neither package is required."
 ---
@@ -22,6 +24,40 @@ faq:
 | npm downloads, week to 14 Nov 2026 | 49.8 million | 23.7 million |
 
 Download counts are from the [npm registry API](https://api.npmjs.org/downloads/point/last-week/tw-animate-css).
+
+## tw-animate-css classes
+
+Checked against tw-animate-css 1.4.0. An element animates when it has `animate-in` or `animate-out`; the other classes set what it animates from (enter) or to (exit). Combine as many as you need.
+
+| Class | What it does | Example |
+| --- | --- | --- |
+| `animate-in`, `animate-out` | Runs the enter or exit animation. Default 150ms, `ease`. | `animate-in fade-in` |
+| `fade-in`, `fade-in-{n}` | Enters from opacity 0, or from n% opacity. | `fade-in-50` |
+| `fade-out`, `fade-out-{n}` | Exits to opacity 0, or to n%. | `fade-out-0` |
+| `zoom-in`, `zoom-in-{n}` | Enters from scale 0, or from n%. | `zoom-in-95` |
+| `zoom-out`, `zoom-out-{n}` | Exits to scale 0, or to n%. | `zoom-out-95` |
+| `spin-in`, `spin-in-{n}` | Enters rotated 30°, or n degrees. A `-` prefix turns the other way. | `-spin-in-90` |
+| `blur-in`, `blur-in-{n}` | Enters from a 20px blur, or n px. | `blur-in-4` |
+| `slide-in-from-{side}` | Enters from one full element length away: `top`, `bottom`, `left`, `right`, `start`, `end`. | `slide-in-from-top` |
+| `slide-in-from-{side}-{n}` | Enters from n spacing units away (or a fraction or %). | `slide-in-from-top-2` |
+| `slide-out-to-{side}`, `slide-out-to-{side}-{n}` | The same, for the exit. | `slide-out-to-right-full` |
+| `animation-duration-{n}` | Animation length in ms. Plain `duration-{n}` also works. | `animation-duration-300` |
+| `delay-{n}` | Waits n ms before starting. | `delay-150` |
+| `repeat-{n}`, `repeat-infinite` | How many times it runs. | `repeat-infinite` |
+| `direction-{value}` | `normal`, `reverse`, `alternate`, `alternate-reverse`. | `direction-alternate` |
+| `fill-mode-{value}` | `none`, `forwards`, `backwards`, `both`. | `fill-mode-forwards` |
+| `paused`, `running` | Pauses or resumes the animation. | `hover:paused` |
+| `animate-accordion-down`, `animate-accordion-up` | Opens or closes an accordion panel's height. | |
+| `animate-collapsible-down`, `animate-collapsible-up` | The same for a collapsible. | |
+| `animate-caret-blink` | A blinking text caret, as in an OTP input. | |
+
+The `start` and `end` sides follow the text direction, so `slide-in-from-start` comes from the right in a right-to-left layout. The easing comes from Tailwind's `ease-*` classes. If your project prefixes Tailwind classes, import `tw-animate-css/prefix` instead.
+
+A shadcn/ui dialog, for example, combines them like this on Radix:
+
+```tsx
+<DialogContent className="data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95" />
+```
 
 ## Switch from tailwindcss-animate
 

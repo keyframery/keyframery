@@ -25,7 +25,8 @@
       "note": "react pagination 1,900"
     },
     "tabs": {
-      "note": "react tabs 2,400 · react tabs component 880 · shadcn tabs 590"
+      "note": "react tabs 2,400 · animation tabs 1,600 · react tabs component 880 · animated tab 880 · shadcn tabs 590 (title 10 Dec)",
+      "title": "Shadcn Animated Tabs: React Tabs Component"
     },
     "select": {
       "note": "react select 1,000 · shadcn select 390 · shadcn multi select 170"
@@ -87,21 +88,24 @@
       "note": "react time picker 320 · shadcn time picker 110"
     },
     "number-input": {
-      "title": "Shadcn Number Input: Animated Number Field",
-      "note": "number spinner ui 1,000 · shadcn number input 70"
+      "title": "Shadcn Number Input: React Number Input",
+      "note": "react input number 4,400 · react number input 480 · number spinner ui 1,000 · shadcn number input 70 (title 10 Dec)"
     },
     "file-input": {
       "name": "File Upload",
-      "note": "image upload component 480 · react file upload 260 · shadcn file upload 140"
+      "note": "image upload component 480 (#1 reui DA 19) · react file upload 260 · shadcn file upload 140 (title 10 Dec)",
+      "title": "Shadcn File Upload: Image Upload Component"
     },
     "color-picker": {
       "note": "react color picker 210 · shadcn color picker 170"
     },
     "timeline": {
-      "note": "react timeline 140 · shadcn timeline 170 · timeline ui 320"
+      "note": "timeline ui 320 (#3 reui) · shadcn timeline 170 · react timeline 140 (title 10 Dec)",
+      "title": "Shadcn Timeline: Animated React Timeline UI"
     },
     "tooltip": {
-      "note": "react tooltip 480 · shadcn tooltip 390"
+      "note": "react tooltip 480 · shadcn tooltip 390 · tooltip animation 260 (#1 Animate UI DA 17) (title 10 Dec)",
+      "title": "Shadcn Tooltip Animation: React Tooltip"
     },
     "carousel": {
       "note": "react carousel 320 · shadcn carousel 210"
@@ -134,7 +138,8 @@
       "note": "shadcn cards 480"
     },
     "spinner": {
-      "note": "spinners ui 590"
+      "note": "spinners ui 590 · shadcn spinner 140 (#1 DA 2) (title 10 Dec)",
+      "title": "Shadcn Spinner: Animated React Loading Spinner"
     },
     "description-list": {
       "name": "Description List"
@@ -147,6 +152,28 @@
     },
     "preferences": {
       "skip": true
+    },
+    "radio": {
+      "name": "Radio Group",
+      "title": "Shadcn Radio Group: Animated React Radio Button",
+      "note": "react radio button 590 (title 10 Dec)"
+    },
+    "code-block": {
+      "title": "Shadcn Code Block: React Syntax Highlighter",
+      "note": "react syntax highlighter 390 · shadcn code block 50: no code-block component in the top 3 (10 Dec)"
+    },
+    "skeleton": {
+      "title": "Shadcn Skeleton: React Loading Skeleton",
+      "note": "react loading skeleton 320 (title 10 Dec)"
+    },
+    "message": {
+      "title": "Shadcn AI Chat UI: React Message Component",
+      "keyword": "AI chat UI",
+      "note": "ai chat ui 390 · react chat ui 390 · shadcn ai chat 110 (title 10 Dec)"
+    },
+    "checkbox": {
+      "title": "Shadcn Checkbox Animation: React Checkbox",
+      "note": "checkbox animation 1,000 (#3 Animate UI DA 17) · react checkbox 720 (title 10 Dec)"
     }
   },
   "shadcnLacks": [

@@ -73,7 +73,8 @@ export const siteData = () =>
       url: SITE,
       description: TAGLINE,
       logo: { "@type": "ImageObject", url: `${SITE}/apple-icon.png`, width: 180, height: 180 },
-      sameAs: [REPO, "https://github.com/keyframery"],
+      // Profiles that are Keyframery itself, so engines tie the brand name to one entity.
+      sameAs: [REPO, "https://github.com/keyframery", "https://www.npmjs.com/package/keyframery", "https://www.producthunt.com/posts/keyframery"],
       founder: MAKER,
       contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "briyan@keyframery.com", availableLanguage: "en" },
     },
