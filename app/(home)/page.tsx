@@ -14,9 +14,10 @@ const display = Inter({ subsets: ["latin"], axes: ["opsz"], variable: "--font-lp
 const description = `${product.name} is ${product.tagline.replace(/^The /, "the ").replace(/\.$/, "")}: ${entries.length} components. ${product.summary}`
 
 /** The search snippet: Google cuts descriptions at about 155 characters, and product.json keeps it within 160. No counts. */
-const metaDescription = product.description
+// The search snippet leads with what people search for ("shadcn components", Ubersuggest 9 Dec 2026); the page itself keeps product.description.
+const metaDescription = "Free, open-source animated shadcn components for React, Vue and Svelte, built on Vercel's UI SDK: plain CSS motion, Agent view and free admin templates."
 
-export const metadata = pageMetadata({ absolute: "Keyframery: Animated Component Library for Vercel UI SDK", description: metaDescription, path: "/" })
+export const metadata = pageMetadata({ absolute: "Keyframery: Free Animated Shadcn Components for UI SDK", description: metaDescription, path: "/" })
 
 export default function Page() {
   return (

@@ -1,0 +1,173 @@
+{
+  "$comment": "Search keyword per component page (Ubersuggest, US, 9 Dec 2026). scripts/build-docs.mjs turns this into each page's seoTitle, H1, snippet lead, intro line and first FAQ answer. Pages not listed get the default pattern 'Shadcn <Name>: Animated React <Name> Component' (shortened to fit 60 characters with ' | Keyframery'). AI components get 'AI <Name> Component for React and shadcn'. 'skip' keeps a page on the old title. 'shadcnLacks' = components shadcn/ui does not ship, which get the FAQ 'Does shadcn/ui have a <x>?'.",
+  "pages": {
+    "rich-text-editor": {
+      "name": "Rich Text Editor",
+      "title": "React Rich Text Editor (Tiptap) for shadcn",
+      "h1": "React Rich Text Editor",
+      "keyword": "React rich text editor",
+      "note": "react rich text editor 5,400 · tiptap react 320 · shadcn rich text editor 70"
+    },
+    "token-input": {
+      "name": "Tag Input",
+      "keyword": "React tag input",
+      "note": "react tag input 5,400 · shadcn tag input 30"
+    },
+    "stepper": {
+      "keyword": "shadcn stepper",
+      "note": "react stepper 1,600 · stepper component 880 · shadcn stepper 170 (reui.io DA 19 is #1)"
+    },
+    "data-table": {
+      "name": "Data Table",
+      "note": "react data table 1,300 · shadcn data table 260"
+    },
+    "pagination": {
+      "note": "react pagination 1,900"
+    },
+    "tabs": {
+      "note": "react tabs 2,400 · react tabs component 880 · shadcn tabs 590"
+    },
+    "select": {
+      "note": "react select 1,000 · shadcn select 390 · shadcn multi select 170"
+    },
+    "date-picker": {
+      "note": "react date picker 880 · shadcn date picker 320"
+    },
+    "calendar": {
+      "note": "shadcn calendar 480"
+    },
+    "event-calendar": {
+      "title": "Shadcn Event Calendar: React Event Scheduler",
+      "note": "shadcn calendar 480 · react event calendar 50"
+    },
+    "resizable": {
+      "title": "Shadcn Resizable: React Resizable Panels",
+      "note": "resizable handles 1,600 · react resizable panels 590"
+    },
+    "markdown": {
+      "title": "Shadcn Markdown: React Markdown Renderer",
+      "h1": "Shadcn Markdown",
+      "ai": false,
+      "note": "react markdown 1,600 · react markdown renderer 140",
+      "name": "Markdown Renderer",
+      "keyword": "React markdown renderer"
+    },
+    "diff-viewer": {
+      "ai": false,
+      "note": "react diff viewer 390"
+    },
+    "dialog": {
+      "title": "Shadcn Dialog: Animated React Modal Dialog",
+      "note": "react modal 320 · shadcn dialog 390"
+    },
+    "menu": {
+      "name": "Dropdown Menu",
+      "title": "Shadcn Dropdown Menu: Animated React Dropdown",
+      "note": "react dropdown menu 260 · shadcn dropdown 320"
+    },
+    "otp-input": {
+      "name": "OTP Input",
+      "title": "Shadcn Input OTP: Animated React OTP Input",
+      "note": "shadcn input otp · react otp input 30"
+    },
+    "rating": {
+      "title": "Shadcn Rating: Animated React Star Rating",
+      "note": "star rating ui 170 · react rating 90"
+    },
+    "kanban": {
+      "title": "Shadcn Kanban: Animated React Kanban Board",
+      "note": "shadcn kanban 90 · react kanban board 50"
+    },
+    "tree": {
+      "name": "Tree View",
+      "note": "react tree view 260 · shadcn tree view 50"
+    },
+    "time-input": {
+      "name": "Time Picker",
+      "note": "react time picker 320 · shadcn time picker 110"
+    },
+    "number-input": {
+      "title": "Shadcn Number Input: Animated Number Field",
+      "note": "number spinner ui 1,000 · shadcn number input 70"
+    },
+    "file-input": {
+      "name": "File Upload",
+      "note": "image upload component 480 · react file upload 260 · shadcn file upload 140"
+    },
+    "color-picker": {
+      "note": "react color picker 210 · shadcn color picker 170"
+    },
+    "timeline": {
+      "note": "react timeline 140 · shadcn timeline 170 · timeline ui 320"
+    },
+    "tooltip": {
+      "note": "react tooltip 480 · shadcn tooltip 390"
+    },
+    "carousel": {
+      "note": "react carousel 320 · shadcn carousel 210"
+    },
+    "autocomplete": {
+      "note": "react autocomplete 320 · shadcn autocomplete 110"
+    },
+    "slider": {
+      "note": "react slider 390 · shadcn slider 170"
+    },
+    "progress": {
+      "note": "react progress bar 260"
+    },
+    "accordion": {
+      "note": "react accordion 320"
+    },
+    "toast": {
+      "note": "react toast 260"
+    },
+    "image-cropper": {
+      "note": "react image cropper 210"
+    },
+    "sidebar": {
+      "note": "shadcn sidebar 880"
+    },
+    "chart": {
+      "note": "shadcn charts 880"
+    },
+    "card": {
+      "note": "shadcn cards 480"
+    },
+    "spinner": {
+      "note": "spinners ui 590"
+    },
+    "description-list": {
+      "name": "Description List"
+    },
+    "direction": {
+      "skip": true
+    },
+    "motion-style": {
+      "skip": true
+    },
+    "preferences": {
+      "skip": true
+    }
+  },
+  "shadcnLacks": [
+    "stepper",
+    "timeline",
+    "rating",
+    "color-picker",
+    "file-input",
+    "tree",
+    "kanban",
+    "rich-text-editor",
+    "image-cropper",
+    "diff-viewer",
+    "number-input",
+    "password-input",
+    "time-input",
+    "token-input",
+    "event-calendar",
+    "code-block",
+    "segmented-control",
+    "meter",
+    "markdown"
+  ]
+}

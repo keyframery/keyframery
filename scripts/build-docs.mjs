@@ -56,10 +56,31 @@ function frameworkTabs(react, vue, svelte) {
 }
 const descriptions = JSON.parse(read("content/components.json"))
 const motion = JSON.parse(read("content/moves.json"))
-/* The component title pilot (7 to 23 Dec 2026): these pages ask "How does the <name> animation work?" first. */
-const titlePilot = new Set(JSON.parse(read("content/title-pilot.json")).slugs)
 /* Optional shorter motion lines for search snippets, when a description is too long to fit after the lead. */
 const seoDescriptions = fs.existsSync(path.join(root, "content/seo-descriptions.json")) ? JSON.parse(read("content/seo-descriptions.json")) : {}
+/* The search keyword per component page (content/seo-keywords.json, Ubersuggest 9 Dec 2026): title, H1, snippet lead, intro, FAQ. */
+const seoKeywords = JSON.parse(read("content/seo-keywords.json"))
+const shadcnLacks = new Set(seoKeywords.shadcnLacks)
+const SUFFIX = " | Keyframery".length
+const fits = (t) => t.length + SUFFIX <= 60
+function seoFor(slug, rawName, group) {
+  const o = seoKeywords.pages[slug] ?? {}
+  if (o.skip) return null
+  const N = o.name ?? rawName.replace(/\b[a-z]/g, (c) => c.toUpperCase())
+  const lower = inSentence(N)
+  const ai = o.ai ?? group === "AI"
+  const options = ai
+    ? [`AI ${N} Component for React and shadcn`, `AI ${N} for React and shadcn`, `AI ${N} Component`]
+    : [`Shadcn ${N}: Animated React ${N} Component`, `Shadcn ${N}: Animated React ${N}`, `Shadcn ${N}: React ${N} Component`, `Shadcn ${N}: React ${N}`, `Shadcn ${N} for React`, `Shadcn ${N}`]
+  const title = o.title ?? options.find(fits)
+  if (!fits(title)) throw new Error(`${slug}: seo title over 60 characters with the suffix: ${title}`)
+  const keyword = o.keyword ?? (ai ? `AI ${lower} component` : `shadcn ${lower}`)
+  const h1 = o.h1 ?? (ai ? `AI ${N}` : `Shadcn ${N}`)
+  const lead = ai
+    ? `Free AI ${lower} component for React, Vue and Svelte chat UIs, animated in plain CSS.`
+    : `Free shadcn ${lower} for React, Vue and Svelte, animated in plain CSS.`
+  return { title, keyword, h1, lead, lower, ai }
+}
 const theming = fs.existsSync(path.join(root, "content/theming.json")) ? JSON.parse(read("content/theming.json")) : {}
 const out = path.join(root, "content/docs/components")
 fs.mkdirSync(out, { recursive: true })
@@ -352,6 +373,8 @@ for (const slug of slugs) {
   const moves = motion.components[slug] ?? []
   const description = descriptions[slug] ?? ""
   const lower = name.toLowerCase()
+  const group = demo.match(/export const meta = \{\s*name:\s*"[^"]+",\s*group:\s*"([^"]+)"/)?.[1] ?? ""
+  const seo = seoFor(slug, name, group)
 
   const importLine = (from) => {
     const one = `import { ${parts.join(", ")} } from "${from}"`
@@ -360,13 +383,22 @@ for (const slug of slugs) {
 
   // The first question is this component's own (its moves), so no two pages carry the same questions.
   const faq = [
+    seo
+      ? {
+          q: `Is there a free ${seo.keyword} component?`,
+          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue and Svelte. In a shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS, with no animation library.`,
+        }
+      : null,
+    seo && shadcnLacks.has(slug)
+      ? {
+          q: `Does shadcn/ui have ${/^[aeiou]/.test(seo.lower) ? "an" : "a"} ${seo.lower}?`,
+          a: `No, shadcn/ui doesn't ship one. This ${seo.lower} installs into a shadcn project with the shadcn CLI and uses the same colour tokens, so it matches your theme in light and dark.`,
+        }
+      : null,
     moves.length
       ? {
-          q: titlePilot.has(slug)
-            ? `How does the ${inSentence(name)} animation work?`
-            : onSdk
-              ? `How does the animated ${name} for UI SDK move?`
-              : `How does the animated ${name} move?`,
+          // "<x> animation" is how people search (title pilot, 7 Dec); since 9 Dec every page asks it this way.
+          q: `How does the ${inSentence(seo ? (seoKeywords.pages[slug]?.name ?? name) : name)} animation work?`,
           a: moves.map(([m, text]) => `${m}: ${text.replace(/\.?$/, ".")}`).join(" "),
         }
       : null,
@@ -406,7 +438,8 @@ for (const slug of slugs) {
   const page = [
     "---",
     `title: ${yaml(name)}`,
-    `heading: ${yaml(onSdk ? `Animated ${name} for UI SDK` : `Animated ${name}`)}`,
+    `heading: ${yaml(seo ? seo.h1 : onSdk ? `Animated ${name} for UI SDK` : `Animated ${name}`)}`,
+    ...(seo ? [`seoTitle: ${yaml(seo.title)}`, `seoLead: ${yaml(seo.lead)}`] : []),
     `description: ${yaml(description)}`,
     ...(seoDescriptions[slug] ? [`seoDescription: ${yaml(seoDescriptions[slug])}`] : []),
     `component: ${yaml(slug)}`,
@@ -414,6 +447,7 @@ for (const slug of slugs) {
     ...faq.flatMap(({ q, a }) => [`  - q: ${yaml(q)}`, `    a: ${yaml(a)}`]),
     "---",
     "",
+    ...(seo ? [`${seo.lead}${onSdk ? " It's built on Vercel's UI SDK, so AI agents can read it and use it too." : ""}`, ""] : []),
     `<ComponentPreview slug="${slug}" source={${JSON.stringify(example(slug))}} />`,
     "",
     ...(notes ? [notes, ""] : []),

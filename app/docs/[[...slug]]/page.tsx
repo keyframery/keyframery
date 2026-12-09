@@ -53,7 +53,7 @@ export default async function Page(props: Props) {
       : page.path === "installation/svelte.mdx" ? "content/framework-guides/svelte.mdx" : `content/docs/${page.path}`
   const title = (
     <DocsTitle className="flex min-w-0 items-center gap-2.5 text-[30px] leading-9 font-semibold tracking-[-0.025em] text-balance">
-      {component || template ? page.data.title : heading}
+      {template || (component && !page.data.seoLead) ? page.data.title : heading}
     </DocsTitle>
   )
   const titleWithBadge = isNewDocsPage(page.url) ? (
@@ -192,8 +192,8 @@ function componentTitle(name: string, forSdk: string, slug: string) {
  * "<Name> component for Vercel's UI SDK, animated in plain CSS." plus the page's motion line, kept under
  * 160 characters. A long motion line is cut at its last full sentence or clause that fits, never mid-word.
  */
-function componentDescription(name: string, forSdk: string, motion: string) {
-  const lead = forSdk ? `${name} component for Vercel's UI SDK, animated in plain CSS.` : `Animated React ${name.toLowerCase()} component, in plain CSS.`
+function componentDescription(name: string, forSdk: string, motion: string, seoLead?: string) {
+  const lead = seoLead ?? (forSdk ? `${name} component for Vercel's UI SDK, animated in plain CSS.` : `Animated React ${name.toLowerCase()} component, in plain CSS.`)
   const max = 160
   let text = `${lead} ${motion}`.trim()
   const install = " Install it with one shadcn command."
@@ -218,7 +218,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     // Component pages lead with what people search for: an animated <component> for UI SDK.
     // "React" next to "UI SDK": several other products are also called a UI SDK.
     title: page.data.seoTitle ?? (component ? componentTitle(page.data.title, forSdk, component) : page.data.title),
-    description: component ? componentDescription(page.data.title, forSdk, page.data.seoDescription ?? page.data.description ?? "") : (page.data.description ?? ""),
+    description: component ? componentDescription(page.data.title, forSdk, page.data.seoDescription ?? page.data.description ?? "", page.data.seoLead) : (page.data.description ?? ""),
     path: page.url,
     image: `/og/docs/${[...page.slugs, "image.png"].join("/")}`,
   })

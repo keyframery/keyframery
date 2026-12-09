@@ -19,6 +19,8 @@ const docs = defineDocs({
       seoTitle: z.string().optional(),
       /** A shorter motion line for the search snippet, when `description` is too long to fit after the lead. */
       seoDescription: z.string().optional(),
+      /** The first sentence of a component page's search snippet, with its keyword (content/seo-keywords.json). */
+      seoLead: z.string().optional(),
       /** A component page: its slug, so the page can show the component's facts under the title. */
       component: z.string().optional(),
       /** A template page: its slug, so the page can show the live preview actions under the title. */
