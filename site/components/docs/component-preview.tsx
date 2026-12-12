@@ -1,6 +1,6 @@
 "use client"
 
-import { Code2, Eye, Monitor, Smartphone, Tablet } from "lucide-react"
+import { Code2, Eye, Monitor, Smartphone, Tablet, Terminal } from "lucide-react"
 import * as React from "react"
 
 import { AgentPreview } from "@/components/agent-preview"
@@ -11,10 +11,12 @@ import { type ControlValues, defaultValues } from "@/lib/controls"
 import { Customize } from "@/lib/customize"
 import { cn } from "@/lib/utils"
 import { Demo, DemoFrame, useDemoModule } from "@site/components/demo"
-import { PreviewCode } from "@site/components/docs/preview-code"
+import { ExampleCopy, PreviewCode } from "@site/components/docs/preview-code"
 import { ResponsivePreview, type PreviewViewport } from "@site/components/docs/responsive-preview"
 import { previewCode, type PreviewSource } from "@site/lib/preview-code"
 import { previewPreferencesKey, readPreviewPreferences, writePreviewPreferences } from "@site/lib/preview-preferences"
+
+import "./playground.css"
 
 const devices = [
   { value: "desktop", label: "Desktop", Icon: Monitor },
@@ -64,40 +66,47 @@ function ComponentPlayground({ slug, source, children }: { slug: string; source?
   const hasCode = Boolean(source || children)
 
   return (
-    <section id="preview" aria-label="Component playground" className="not-prose my-5 min-w-0 scroll-mt-24 space-y-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <section id="preview" aria-label="Component playground" className="kf-playground not-prose my-5 min-w-0 scroll-mt-28">
+      <div className="kf-play-tools">
         {hasCode ? (
           <SegmentedControl aria-label="Demo view" value={view} onValueChange={(value) => value && setView(value as string)}>
-            <SegmentedControlItem value="preview"><Eye aria-hidden className="size-3.5" /> Preview</SegmentedControlItem>
-            <SegmentedControlItem value="code"><Code2 aria-hidden className="size-3.5" /> Code</SegmentedControlItem>
+            <SegmentedControlItem value="preview"><Eye aria-hidden /> Preview</SegmentedControlItem>
+            <SegmentedControlItem value="code"><Code2 aria-hidden /> Code</SegmentedControlItem>
           </SegmentedControl>
-        ) : <span className="text-[13px] font-medium">Live preview</span>}
-          <div role="group" aria-label="Screen size" className="ms-auto flex items-center gap-0.5 rounded-[11px] bg-muted p-1 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.035)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)]">
-            {devices.map(({ value, label, Icon }) => (
-              <Button key={value} variant="ghost" size="icon-sm" aria-pressed={viewport === value} aria-label={label} title={value === "tablet" ? "Tablet · 768px" : value === "mobile" ? "Mobile · 375px" : "Desktop · full width"}
-                onClick={() => { setViewport(value); setView("preview") }}
-                className="size-7 rounded-[8px] text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-accent">
-                <Icon aria-hidden className="size-3.5" />
-              </Button>
-            ))}
-          </div>
-          <MotionStyleSwitcher className="w-full sm:w-auto" />
+        ) : <span className="text-sm font-medium">Live preview</span>}
+        <div className="kf-play-actions">
+          <a href={source ? "#installation" : `/docs/components/${slug}#installation`} aria-label="Installation" title="Installation">
+            <Terminal aria-hidden className="size-4" /><span>Install</span>
+          </a>
+          {code && <ExampleCopy code={code} promptFor={slug} />}
+        </div>
       </div>
-      <div className="min-w-0 overflow-hidden rounded-xl border bg-background">
+      <div className="kf-play-frame">
+        <div role="group" aria-label="Screen size" className="kf-play-devices">
+          {devices.map(({ value, label, Icon }) => (
+            <Button key={value} variant="ghost" size="icon" aria-pressed={viewport === value} aria-label={label}
+              title={value === "tablet" ? "Tablet · 768px" : value === "mobile" ? "Mobile · 375px" : "Desktop · full width"}
+              onClick={() => { setViewport(value); setView("preview") }}>
+              <Icon aria-hidden />
+            </Button>
+          ))}
+        </div>
         <div className={cn(view !== "preview" && "hidden")}>
           <AgentPreview key={agentOnArrival ? "agent" : "plain"} label={slug} defaultEnabled={agentOnArrival}>
             <ResponsivePreview viewport={viewport} onViewportChange={setViewport}>
-              <DemoFrame demo={demo} slug={slug} values={values} speed={speed === 1 ? undefined : speed} className="min-h-[320px] sm:min-h-[360px]" pad={24} />
+              <DemoFrame demo={demo} slug={slug} values={values} speed={speed === 1 ? undefined : speed} className="kf-play-stage min-h-[320px]" pad={24} />
             </ResponsivePreview>
           </AgentPreview>
         </div>
         {hasCode && view === "code" && (code
           ? <PreviewCode code={code} changed={customized} />
-          : <div className="max-h-[480px] overflow-auto [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0">{children}</div>)}
+          : <div className="mt-12 max-h-[480px] overflow-auto [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0">{children}</div>)}
       </div>
-      <div id="customize" className="scroll-mt-24"><Customize className="rounded-xl border bg-background p-4" controls={demo?.controls} values={values}
-        onChange={(name, value) => setChanged((now) => ({ ...now, [name]: value }))}
-        speed={speed} onSpeedChange={setSpeed} onReset={() => { setChanged({}); setSpeed(1) }} /></div>
+      <div id="customize" className="mt-6 scroll-mt-28">
+        <Customize className="kf-play-adjust" controls={demo?.controls} values={values}
+          onChange={(name, value) => setChanged((now) => ({ ...now, [name]: value }))}
+          speed={speed} onSpeedChange={setSpeed} onReset={() => { setChanged({}); setSpeed(1) }} />
+      </div>
     </section>
   )
 }
@@ -105,15 +114,15 @@ function ComponentPlayground({ slug, source, children }: { slug: string; source?
 /* Two demos under one switcher, for the motion styles page. */
 export function MotionStylePlayground({ slugs = ["switch", "segmented-control"] }: { slugs?: string[] }) {
   return (
-    <div className="not-prose my-6 overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center gap-3 border-b px-3 py-2.5">
+    <div className="kf-play-pair not-prose my-6 min-w-0">
+      <div className="flex flex-wrap items-center gap-3 pb-3">
         <span className="text-[13px] font-medium">Motion style</span>
         <MotionStyleSwitcher />
-        <span className="text-[12.5px] text-muted-foreground">Changes the whole site, and is remembered.</span>
+        <span className="text-[12.5px] text-muted-foreground">Saved across the site.</span>
       </div>
-      <div className="grid gap-px bg-border sm:grid-cols-2">
+      <div className="kf-play-duo grid">
         {slugs.map((slug) => (
-          <Demo key={slug} slug={slug} className="stage-grid min-h-[340px]" pad={24} />
+          <Demo key={slug} slug={slug} className="kf-play-stage min-h-[300px]" pad={24} />
         ))}
       </div>
     </div>

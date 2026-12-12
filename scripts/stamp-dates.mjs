@@ -35,6 +35,9 @@ try {
 
 const dates = {
   "/": gitDate(["app/(home)/page.tsx", "site/components/landing"]),
+  "/create": gitDate(["app/(home)/create", "site/components/create"]),
+  "/labs": gitDate(["app/(home)/labs/page.tsx", "site/lib/labs.ts", "site/components/labs/labs-index.tsx"]),
+  "/labs/guitar": gitDate(["app/(home)/labs/guitar", "site/components/labs/guitar-page.tsx", "src/labs/guitar"]),
   "/privacy": gitDate(["app/(home)/privacy"]),
   "/terms": gitDate(["app/(home)/terms"]),
 }
@@ -46,9 +49,9 @@ for (const file of fs.readdirSync(docsDir, { recursive: true })) {
   const rel = file.replace(/\.mdx$/, "").replace(/(^|\/)index$/, "")
   const url = rel ? `/docs/${rel}` : "/docs"
   const component = rel.match(/^components\/([a-z-]+)$/)?.[1]
-  // Generated component pages: dated by the component, its primitive and its demo.
+  // Include the handwritten notes and examples embedded by build-docs.
   const sources = component
-    ? [`src/components/ui/${component}.tsx`, `src/components/primitives/${component}.tsx`, `src/demos/${component}.tsx`, "content/moves.json", "scripts/build-docs.mjs"]
+    ? [`src/components/ui/${component}.tsx`, `src/components/primitives/${component}.tsx`, `src/demos/${component}.tsx`, `src/examples/${component}`, `content/pending/${component}.mdx`, "content/moves.json", "scripts/build-docs.mjs"]
     : [`content/docs/${file}`]
   dates[url] = gitDate(sources)
   // First published: when the page's own source first appeared (a component page: its component).

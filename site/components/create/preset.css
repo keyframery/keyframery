@@ -1,0 +1,142 @@
+.preset-studio {
+  --panel: #fff;
+  --well: #f6f6f6;
+  --hairline: rgb(0 0 0 / 0.1);
+  background: #fafafa;
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+.dark .preset-studio {
+  --panel: #0d0d0d;
+  --well: #181818;
+  --hairline: rgb(255 255 255 / 0.11);
+  background: #000;
+}
+.preset-header {
+  display: grid;
+  gap: 16px;
+  align-items: center;
+  padding-block: 22px 5px;
+}
+.preset-header h1 {
+  font-size: clamp(26px, 2vw, 32px);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  font-weight: 570;
+}
+.preset-header [data-preset-code] {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--well);
+  border: 1px solid var(--hairline);
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.preset-actions, .preset-export, .preset-command {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.preset-command {
+  flex: 1;
+  background: var(--panel);
+  padding: 5px 5px 5px 13px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+.preset-command code {
+  flex: 1;
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.preset-copy { min-width: 104px; }
+.preset-primary {
+  --button-face: #2254e7;
+  --button-ink: white;
+  background: linear-gradient(#3972ff, #1749de);
+  min-width: 88px;
+  border-radius: 8px;
+}
+.preset-glyph { display: grid; }
+.preset-glyph svg {
+  grid-area: 1/1;
+  transition: opacity 250ms ease-in-out, filter 250ms ease-in-out, transform 250ms ease-in-out;
+}
+.preset-glyph:not([data-status="idle"]) svg:first-child,
+.preset-glyph:not([data-status="copied"]) svg:nth-child(2),
+.preset-glyph:not([data-status="failed"]) svg:last-child {
+  opacity: 0;
+  transform: scale(0.35);
+  filter: blur(2px);
+}
+.preset-settings, .preset-preview {
+  background: var(--panel);
+  border-color: var(--hairline);
+}
+.preset-settings [data-control] {
+  background: var(--well);
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: background 150ms ease-out;
+}
+.preset-settings [data-control]:focus-visible,
+.preset-settings [data-control]:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.preset-settings section + section { padding-top: 14px; border-top: 1px solid var(--hairline); }
+.preset-settings h2 svg, .preset-toolbar h2 svg { color: var(--muted-foreground); }
+.preset-preview [data-create-preview] {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--foreground) 13%, transparent) 0.75px, transparent 1px);
+  background-size: 16px 16px;
+}
+.preset-replay svg { transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (hover: hover) and (pointer: fine) {
+  .preset-replay:hover svg { transform: rotate(65deg); }
+  .preset-settings [data-control]:hover { background: color-mix(in srgb, var(--well), var(--foreground) 5%); }
+  .preset-primary:hover { filter: brightness(1.08); }
+}
+@media (min-width: 1240px) {
+  .preset-header { grid-template-columns: minmax(270px, 1fr) minmax(0, 865px); }
+}
+@media (max-width: 1023px) {
+  .preset-toggle {
+    position: sticky;
+    top: var(--fd-nav-height, 3.5rem);
+    z-index: 20;
+    padding-block: 8px;
+    margin-block: -8px;
+    background: inherit;
+  }
+  .preset-content[data-view="preview"] > aside,
+  .preset-content[data-view="settings"] > section { display: none; }
+}
+@media (max-width: 910px) {
+  .preset-actions { flex-direction: column; align-items: stretch; gap: 12px; }
+  .preset-export > button { flex: 1; min-width: 0; }
+}
+@media (max-width: 480px) {
+  .preset-command > svg { display: none; }
+  .preset-primary { min-width: 78px; padding-inline: 8px; }
+  .preset-export { gap: 6px; }
+  .preset-export > button { padding-inline: 5px; font-size: 12px; }
+  .preset-toolbar { flex-wrap: wrap; padding-inline: 8px; }
+}
+@media (max-width: 365px) {
+  .preset-command { gap: 6px; padding-inline-start: 9px; }
+  .preset-command code { font-size: 11.5px; }
+  .preset-primary { width: 78px; font-size: 12px; }
+  .preset-export > button .preset-glyph { display: none; }
+  .preset-toolbar [role="radiogroup"] { --segmented-control-item-padding: 6px; }
+  .preset-settings [aria-label="Motion style"] { --segmented-control-item-padding: 1px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preset-preview .kf-create-rise {
+    animation-duration: calc(320ms * var(--kf-speed, 1));
+    animation-delay: calc(var(--rise, 0) * 40ms * var(--kf-speed, 1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preset-glyph svg, .preset-settings [data-control], .preset-replay svg { transition: none; }
+  .preset-replay:hover svg { transform: none; }
+}

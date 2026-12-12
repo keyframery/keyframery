@@ -1,6 +1,10 @@
 ## Use it with UI SDK
 
-After installation, switch your Color Picker import to `@/components/keyframery/color-picker` to use Keyframery's styles. Its `value` takes a CSS color string. Here `onValueChange` updates the preview as you edit the color. Use `onValueCommit` if you want to save only when an edit ends. See the [UI SDK Color Picker reference](https://ui-sdk.dev/docs/react/components/color-picker).
+Use `onValueChange` to preview a color while you drag. Use `onValueCommit` to save the final CSS color string when you release the pointer. The example keeps the saved color in memory. If you store preferences on a server, make the request in the commit handler.
+
+Open the calendar swatch above and drag the hue slider. **Preview** follows the thumb while **Saved** keeps the previous color until you let go. With the keyboard, tab to the hue slider and press an arrow key. Each step commits immediately. Hold Shift for ten steps at a time, or type a hex color and press Enter.
+
+After [installation](#installation), import the parts from `@/components/keyframery/color-picker` in React or [Vue](/docs/installation/vue). In [SvelteKit](/docs/installation/svelte), use `#lib/components/keyframery/color-picker/index.js`. The [usage examples](#usage) show each framework's imports.
 
 ```tsx
 "use client"
@@ -16,11 +20,18 @@ import {
 } from "@/components/keyframery/color-picker"
 
 export default function BrandColor() {
-  const [color, setColor] = useState("#0369a1")
+  const [preview, setPreview] = useState("#0090ff")
+  const [saved, setSaved] = useState("#0090ff")
 
   return (
     <div className="grid justify-items-start gap-3">
-      <ColorPicker aria-label="Brand color" format="hex" value={color} onValueChange={setColor}>
+      <ColorPicker
+        aria-label="Brand color"
+        format="hex"
+        value={preview}
+        onValueChange={setPreview}
+        onValueCommit={setSaved}
+      >
         <ColorPickerArea>
           <ColorPickerAreaThumb />
         </ColorPickerArea>
@@ -29,11 +40,13 @@ export default function BrandColor() {
         </ColorPickerSlider>
         <ColorPickerInput aria-label="Hex color" />
       </ColorPicker>
-      <p className="text-sm">
-        <span aria-hidden="true" className="me-2 inline-block size-3 rounded-full" style={{ backgroundColor: color }} />
-        Brand color: {color}
-      </p>
+      <div className="flex gap-4 text-sm">
+        <span>Preview {preview}</span>
+        <span>Saved {saved}</span>
+      </div>
     </div>
   )
 }
 ```
+
+For color spaces, output formats and gamut limits, see the [UI SDK Color Picker reference](https://ui-sdk.dev/docs/react/components/color-picker).

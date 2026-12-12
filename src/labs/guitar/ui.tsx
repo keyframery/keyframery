@@ -251,7 +251,7 @@ function Tuner({ string, cents, note, href }: { string: number; cents: number; n
   const squeeze = 0.34 + 0.66 * Math.abs(Math.cos((turn * Math.PI) / 180))
   return (
     <g style={{ transform: `translate(${p.x}px, ${y}px)` }}>
-      <g style={{ transform: `scaleX(${squeeze})`, transition: "transform 500ms cubic-bezier(.2,.8,.2,1)" }}>
+      <g style={{ transform: `scaleX(${squeeze.toFixed(5)})`, transition: "transform 500ms cubic-bezier(.2,.8,.2,1)" }}>
         <image href={href} x={-BUTTON / 2} y={-BUTTON / 2} width={BUTTON} height={BUTTON} />
       </g>
     </g>

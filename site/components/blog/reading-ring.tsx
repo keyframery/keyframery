@@ -18,11 +18,23 @@ export function ReadingRing({ target }: { target: string }) {
   useEffect(() => {
     const article = document.getElementById(target)
     if (!article) return
+    // Reuse the ring's single scroll frame for the contents rail.
+    const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>(".ed-index a"), (link) => ({
+      link,
+      heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+    }))
+    let current: HTMLAnchorElement | undefined
     const measure = () => {
       frame.current = 0
       const { top, height } = article.getBoundingClientRect()
       // 0 when the article's top reaches the top of the screen, 1 when its end reaches the bottom.
       const span = height - window.innerHeight
+      const active = sections.findLast(({ heading }) => heading && heading.getBoundingClientRect().top <= 128)?.link
+      if (current !== active) {
+        current?.removeAttribute("aria-current")
+        active?.setAttribute("aria-current", "location")
+        current = active
+      }
       setProgress(span <= 0 ? 1 : Math.min(1, Math.max(0, -top / span)))
     }
     const onScroll = () => {
@@ -62,13 +74,13 @@ export function ReadingRing({ target }: { target: string }) {
           strokeLinecap="round"
           strokeDasharray={C}
           strokeDashoffset={C * (1 - progress)}
-          className="stroke-foreground transition-[stroke-dashoffset] duration-150 ease-out motion-reduce:transition-none"
+          className="stroke-cut transition-[stroke-dashoffset] duration-150 ease-out motion-reduce:transition-none"
         />
       </svg>
       {done ? (
-        <Check aria-hidden="true" className="size-4 animate-in zoom-in-50 fade-in-0 duration-200" />
+        <Check aria-hidden="true" className="size-4 motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:fade-in-0 duration-200" />
       ) : (
-        <ArrowUp aria-hidden="true" className="size-4 transition-transform duration-200 ease-out group-hover:-translate-y-0.5" />
+        <ArrowUp aria-hidden="true" className="size-4 transition-transform duration-200 ease-out motion-safe:group-hover:-translate-y-0.5" />
       )}
     </button>
   )

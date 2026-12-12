@@ -23,7 +23,7 @@ export default async function Page(props: PageProps<"/authors/[slug]">) {
     .join("")
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-4 pt-16 pb-24 md:pt-24">
+    <div className="kf-ed">
       <JsonLd data={authorPageData(author, posts.map((p) => ({ path: p.url, headline: p.data.title })))} />
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
@@ -41,82 +41,84 @@ export default async function Page(props: PageProps<"/authors/[slug]">) {
         </ol>
       </nav>
 
-      <header className="mt-6 flex items-center gap-5">
-        {author.avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={author.avatar} alt={author.name} width={88} height={88} className="size-[88px] rounded-full object-cover" />
-        ) : (
-          <div aria-hidden="true" className="grid size-[88px] shrink-0 place-items-center rounded-full bg-muted text-[28px] font-semibold text-muted-foreground">
-            {initials}
+      <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-20">
+        <header className="lg:sticky lg:top-24">
+          {author.avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={author.avatar} alt={author.name} width={88} height={88} className="size-[88px] rounded-full object-cover" />
+          ) : (
+            <div aria-hidden="true" className="grid size-[88px] shrink-0 place-items-center rounded-full bg-muted text-[28px] font-semibold text-muted-foreground">
+              {initials}
+            </div>
+          )}
+          <div>
+            <h1 className="mt-6">{author.name}</h1>
+            <p className="mt-3 max-w-[32ch] text-pretty text-muted-foreground">
+              {author.role} · {author.homeLocation}
+            </p>
           </div>
-        )}
+          <section aria-labelledby="elsewhere" className="mt-10">
+            <h2 id="elsewhere" className="text-sm font-semibold">
+              Elsewhere
+            </h2>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+              {author.sameAs.map((u) => (
+                <li key={u}>
+                  <PreviewLink href={u} rel="me" className="text-sm font-medium text-cut hover:underline">
+                    {LABELS[new URL(u).hostname] ?? new URL(u).hostname}
+                  </PreviewLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </header>
+
         <div>
-          <h1 className="text-[34px] leading-[1.1] font-semibold tracking-[-0.025em] md:text-[40px]">{author.name}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {author.role} · {author.homeLocation}
-          </p>
+          <div className="ed-frame"><Cover name="author" /></div>
+
+          <div className="mt-8 grid gap-5 text-[17px] leading-7 text-[var(--ed-copy)]">
+            {author.about.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+
+          <section aria-labelledby="writes-about" className="mt-10">
+            <h2 id="writes-about" className="text-sm font-semibold">
+              Writes about
+            </h2>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {author.knowsAbout.map((t) => (
+                <li key={t} className="rounded-full border px-3 py-1 text-sm text-muted-foreground">
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="projects" className="mt-10">
+            <h2 id="projects" className="text-sm font-semibold">
+              Projects
+            </h2>
+            <ul className="mt-3 grid gap-2">
+              {author.projects.map((p) => (
+                <li key={p.url}>
+                  <PreviewLink href={p.url} className="font-medium underline-offset-4 hover:underline">
+                    {p.name}
+                  </PreviewLink>
+                  <span className="text-muted-foreground">: {p.note}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
-      </header>
-
-      {/* What he builds, shown rather than described: one command installs a component, and the component moves. */}
-      <Cover name="author" className="mt-10 overflow-hidden rounded-2xl border" />
-
-      <div className="mt-10 grid gap-4 text-[17px] leading-relaxed">
-        {author.about.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
       </div>
 
-      <section aria-labelledby="writes-about" className="mt-10">
-        <h2 id="writes-about" className="text-sm font-semibold">
-          Writes about
-        </h2>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {author.knowsAbout.map((t) => (
-            <li key={t} className="rounded-full border px-3 py-1 text-sm text-muted-foreground">
-              {t}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="projects" className="mt-10">
-        <h2 id="projects" className="text-sm font-semibold">
-          Projects
-        </h2>
-        <ul className="mt-3 grid gap-2">
-          {author.projects.map((p) => (
-            <li key={p.url}>
-              <PreviewLink href={p.url} className="font-medium underline-offset-4 hover:underline">
-                {p.name}
-              </PreviewLink>
-              <span className="text-muted-foreground">: {p.note}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="elsewhere" className="mt-10">
-        <h2 id="elsewhere" className="text-sm font-semibold">
-          Elsewhere
-        </h2>
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-          {author.sameAs.map((u) => (
-            <li key={u}>
-              <PreviewLink href={u} rel="me" className="underline underline-offset-4">
-                {LABELS[new URL(u).hostname] ?? new URL(u).hostname}
-              </PreviewLink>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       {posts.length > 0 && (
-        <section aria-labelledby="posts" className="mt-14">
-          <h2 id="posts" className="text-[21px] font-semibold tracking-tight">
+        <section aria-labelledby="posts" className="mt-16 border-t pt-12 lg:mt-24">
+          <h2 id="posts" className="text-[28px] font-semibold tracking-tight">
             Posts by {author.name.split(" ")[0]}
           </h2>
-          <ol className="mt-5 grid gap-4 sm:grid-cols-2">
+          <ol className="mt-8 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {posts.map((p) => (
               <li key={p.url}>
                 <PostCard post={p} as="h3" />

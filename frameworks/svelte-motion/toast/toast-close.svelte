@@ -12,7 +12,7 @@
   import { move, type Move } from "$lib/keyframery-motion"
 
   let { class: className, children: content, ...rest }: ToastCloseProps = $props()
-  const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+  const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.08 })]
   const classes = "grid size-6 shrink-0 cursor-pointer place-items-center self-start rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-pending:pointer-events-none data-pending:opacity-50 [&_svg]:size-3.5"
 </script>
 

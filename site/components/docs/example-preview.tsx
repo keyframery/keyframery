@@ -1,6 +1,6 @@
 "use client"
 
-import { RotateCcw } from "lucide-react"
+import { CodeXml, Eye, RotateCcw } from "lucide-react"
 import * as React from "react"
 
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
@@ -23,11 +23,11 @@ export function ExamplePreview({ name, children }: { name: string; children?: Re
   }, [name])
 
   return (
-    <div className="not-prose my-4 overflow-hidden rounded-xl border bg-card">
+    <div className="not-prose kf-article-example">
       <div className="flex items-center gap-2 border-b px-3 py-2">
         <SegmentedControl aria-label="Show" value={view} onValueChange={(v) => v && setView(v as string)}>
-          <SegmentedControlItem value="preview">Preview</SegmentedControlItem>
-          <SegmentedControlItem value="code">Code</SegmentedControlItem>
+          <SegmentedControlItem value="preview"><Eye aria-hidden className="size-3.5" />Preview</SegmentedControlItem>
+          <SegmentedControlItem value="code"><CodeXml aria-hidden className="size-3.5" />Code</SegmentedControlItem>
         </SegmentedControl>
         <button
           type="button"

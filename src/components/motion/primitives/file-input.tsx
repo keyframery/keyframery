@@ -91,7 +91,7 @@ function FileInputItemRemove({
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.18 }))}
     />
   )
 }

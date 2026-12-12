@@ -11,53 +11,40 @@ import { type PlayStep, useAutoplay } from "@/lib/autoplay"
 
 import { MotionStyle, motionStyle, type MotionStyleValue, usePreference } from "@/components/primitives/preferences"
 import { MotionStyleSwitcher } from "@/components/ui/preferences"
-import * as accordion from "@/demos/accordion"
-import * as button from "@/demos/button"
-import * as carousel from "@/demos/carousel"
-import * as checkbox from "@/demos/checkbox"
 import * as menu from "@/demos/menu"
 import * as meter from "@/demos/meter"
-import * as numberInput from "@/demos/number-input"
 import * as otpInput from "@/demos/otp-input"
-import * as radio from "@/demos/radio"
-import * as segmentedControl from "@/demos/segmented-control"
-import * as slider from "@/demos/slider"
 import * as switchDemo from "@/demos/switch"
 import * as tabs from "@/demos/tabs"
-import * as timeline from "@/demos/timeline"
-import * as tooltip from "@/demos/tooltip"
 import { cn } from "@/lib/utils"
 import { Demo, DemoFrame } from "@site/components/demo"
 import type { DemoModule } from "@site/lib/demo-types"
 
-/* The carousel sits far down the landing: its photos wait until it is near the screen. On its own docs page they load at once. */
-function LandingCarousel(props: React.ComponentProps<typeof carousel.default>) {
-  return <carousel.default {...props} lazyPhotos />
-}
+// Render the hero immediately. Other demos have fixed-height stages and load as the reader approaches.
+const HERO: Record<string, DemoModule> = { menu, meter, "otp-input": otpInput, switch: switchDemo, tabs }
 
-/* Bundled with the page, so they are in the first paint. Anything else loads on demand. */
-const BUNDLED: Record<string, DemoModule> = {
-  accordion,
-  button,
-  carousel: { ...carousel, default: LandingCarousel },
-  checkbox,
-  menu,
-  meter,
-  "number-input": numberInput,
-  "otp-input": otpInput,
-  radio,
-  "segmented-control": segmentedControl,
-  slider,
-  switch: switchDemo,
-  tabs,
-  timeline,
-  tooltip,
-}
+type SceneProps = { slug: string; className?: string; pad?: number }
 
-export function Scene({ slug, className, pad }: { slug: string; className?: string; pad?: number }) {
-  const demo = BUNDLED[slug]
-  // Every scene sits in a box of fixed height, so it is scaled to fit both ways.
-  return demo ? <DemoFrame demo={demo} slug={slug} className={className} pad={pad} fitHeight /> : <Demo slug={slug} className={className} pad={pad} fitHeight />
+export function Scene({ slug, className, pad }: SceneProps) {
+  const box = React.useRef<HTMLDivElement>(null)
+  const [near, setNear] = React.useState(false)
+  React.useEffect(() => {
+    if (!box.current) return
+    if (typeof IntersectionObserver === "undefined") {
+      setNear(true)
+      return
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNear(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: "700px 0px" })
+    observer.observe(box.current)
+    return () => observer.disconnect()
+  }, [])
+  if (!near) return <div ref={box} className={className} aria-hidden="true" />
+  return <Demo slug={slug} className={className} pad={pad} fitHeight />
 }
 
 /* The landing page is always dark. Popups render at the end of <body>, outside the page's own .dark
@@ -100,7 +87,11 @@ export function HeroBoard() {
         <ul aria-label="Live components" className="grid grid-cols-[minmax(0,1fr)] gap-px bg-white/[0.07] md:grid-cols-3">
           {BOARD.map(({ slug, name }, i) => (
             <li key={slug} className={cn("relative min-w-0 bg-[#0a0b0f]", i > 2 && "hidden md:block")}>
-              <Scene slug={slug} className="lp-stage h-[360px] pb-10!" pad={24} />
+              {HERO[slug] ? (
+                <DemoFrame demo={HERO[slug]} slug={slug} className="lp-stage h-[360px] pb-10!" pad={24} fitHeight />
+              ) : (
+                <Demo slug={slug} className="lp-stage h-[360px] pb-10!" pad={24} fitHeight />
+              )}
               <Link
                 prefetch={false}
                 href={`/docs/components/${slug}`}

@@ -12,7 +12,17 @@ import { presetMotion } from "@site/lib/preset-tokens"
 
 /* "linear(0, 0.2 10%, 0.5, 1)": values with optional positions; missing positions spread evenly. */
 function points(easing: string): [number, number][] {
-  const parts = easing.slice(easing.indexOf("(") + 1, easing.lastIndexOf(")")).split(",").map((part) => part.trim().split(/\s+/))
+  const args = easing.slice(easing.indexOf("(") + 1, easing.lastIndexOf(")")).split(",")
+  // Subtle gives us two Bézier control points, not a list of linear stops.
+  if (easing.startsWith("cubic-bezier(")) {
+    const [x1, y1, x2, y2] = args.map(Number)
+    return Array.from({ length: 51 }, (_, index) => {
+      const t = index / 50
+      const axis = (a: number, b: number) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3
+      return [axis(x1, x2), axis(y1, y2)]
+    })
+  }
+  const parts = args.map((part) => part.trim().split(/\s+/))
   const out: [number, number | null][] = parts.map(([value, at]) => [Number(value), at ? Number(at.replace("%", "")) / 100 : null])
   out[0][1] ??= 0
   out[out.length - 1][1] ??= 1

@@ -116,7 +116,7 @@ function ToolCallTrigger({ ref, className, children, ...props }: React.Component
         "group/tool-call-trigger [transition:background-color_calc(220ms*var(--kf-speed,1))_var(--ease-pop),color_calc(220ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]",
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.01 }))}
     >
       {(state) => (
         <>

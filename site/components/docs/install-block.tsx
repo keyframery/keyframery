@@ -17,6 +17,7 @@ import Link from "next/link"
 import * as React from "react"
 
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
+import { trackCopy } from "@site/lib/track-copy"
 import { uiFrameworks } from "@site/lib/ui-frameworks"
 
 type Dep = { name: string; href?: string }
@@ -153,8 +154,16 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       type="button"
-      onClick={() => {
-        void navigator.clipboard.writeText(text).then(() => setCopied(true))
+      onClick={async () => {
+        const page = window.location.pathname
+        try {
+          await navigator.clipboard.writeText(text)
+        } catch {
+          setCopied(false)
+          return
+        }
+        setCopied(true)
+        trackCopy("install_copy", "docs-install", page)
       }}
       aria-label={copied ? "Copied" : "Copy command"}
       data-copied={copied || undefined}

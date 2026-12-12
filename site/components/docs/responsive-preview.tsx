@@ -1,7 +1,9 @@
 "use client"
 
+import { MoveHorizontal } from "lucide-react"
 import * as React from "react"
 
+import { MotionStyleSwitcher } from "@/components/ui/preferences"
 import { createResizableController, Resizable, ResizableHandle, ResizablePanel } from "@/components/ui/resizable"
 
 export type PreviewViewport = "desktop" | "tablet" | "mobile" | "custom"
@@ -58,6 +60,7 @@ export function ResponsivePreview({
 
   // Pixel bounds must fit the actual docs lane, including on phones narrower than the preset.
   const minimum = Math.min(320, Math.max(0, availableWidth - handleWidth))
+  const canResize = availableWidth > minimum + handleWidth
 
   return (
     <div data-preview-viewport={viewport} className="min-w-0">
@@ -67,7 +70,7 @@ export function ResponsivePreview({
         orientation="horizontal"
         step={1}
         largeStep={10}
-        className="min-h-[320px] min-w-0 overflow-hidden bg-muted/20 sm:min-h-[360px]"
+        className="kf-play-viewport min-h-[320px] min-w-0 overflow-hidden"
         onLayoutChange={(_, details) => {
           if (details.reason === "drag" || details.reason === "step-key") onViewportChange?.("custom")
         }}
@@ -95,15 +98,22 @@ export function ResponsivePreview({
           className="min-w-0 bg-[repeating-linear-gradient(135deg,transparent,transparent_5px,var(--border)_5px,var(--border)_6px)] opacity-30"
         />
       </Resizable>
-      <div className="flex min-h-9 items-center justify-between gap-3 border-t bg-background px-4 text-[11px] leading-relaxed text-muted-foreground">
-        <span id={instructionsId}>
-          <span className="hidden sm:inline">Drag the edge to resize</span>
-          <span className="sm:hidden">Resize preview</span>
-          <span className="sr-only">. Focus the handle and use the left or right arrow keys. Hold Shift for larger steps.</span>
-        </span>
-        <output aria-label="Preview width" className="shrink-0 font-mono tabular-nums">
-          {width === null ? "—" : width} <span className="text-muted-foreground/70">px</span>
-        </output>
+      <div className="kf-play-foot">
+        <MotionStyleSwitcher className="kf-play-motion" />
+        <div className="kf-play-size">
+          <span id={instructionsId}>
+            {canResize ? (
+              <>
+                <MoveHorizontal aria-hidden className="size-3.5" />
+                Drag to resize
+                <span className="sr-only">. Focus the handle and use the left or right arrow keys. Hold Shift for larger steps.</span>
+              </>
+            ) : "Preview width"}
+          </span>
+          <output aria-label="Preview width" className="shrink-0 font-mono tabular-nums">
+            {width === null ? "—" : width} px
+          </output>
+        </div>
       </div>
     </div>
   )

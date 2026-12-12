@@ -12,7 +12,7 @@
   import { move, type Move } from "$lib/keyframery-motion"
 
   let { class: className, children: content, ...rest }: CalendarPreviousProps = $props()
-  const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+  const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.08 })]
   const classes = "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[9px] bg-background text-muted-foreground outline-none select-none [&_svg]:size-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-accent dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] hover:text-[color:var(--calendar-ink,var(--foreground))] active:shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_1px_1px_rgb(0_0_0/0.04)] dark:active:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.05),0_1px_2px_rgb(0_0_0/0.6)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card data-disabled:pointer-events-none data-disabled:opacity-40"
 </script>
 

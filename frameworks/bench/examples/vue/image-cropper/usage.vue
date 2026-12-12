@@ -3,7 +3,7 @@ import { ImageCropper, ImageCropperImage, ImageCropperSelection, ImageCropperVie
 </script>
 
 <template>
-  <ImageCropper src="/photo.jpg" aria-label="Crop photo">
+  <ImageCropper src="/demo/coast-1.jpg" aria-label="Crop photo">
     <ImageCropperViewport>
       <ImageCropperImage alt="" />
       <ImageCropperSelection />

@@ -22,5 +22,5 @@ export function PropsTable({ rows }: { rows: Row[] }) {
       },
     ]),
   )
-  return <TypeTable type={type} />
+  return <TypeTable className="kf-article-props" type={type} />
 }

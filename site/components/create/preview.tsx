@@ -69,7 +69,7 @@ function CountdownCard() {
   return (
     <Card className="[--card-face:var(--primary)] [--card-ink:var(--primary-foreground)] [--card-muted:color-mix(in_oklab,var(--primary-foreground)_72%,transparent)]">
       <CardHeader>
-        <CardDescription>Your next trip</CardDescription>
+        <CardDescription id="trips">Your next trip</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-1">
         <div className="flex items-baseline gap-2 whitespace-nowrap">
@@ -86,7 +86,7 @@ function TripCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Lisbon in May</CardTitle>
+        <CardTitle id="lisbon">Lisbon in May</CardTitle>
         <CardDescription>14 to 18 May, four travellers</CardDescription>
         <CardAction>
           <Badge variant="success">Booked</Badge>

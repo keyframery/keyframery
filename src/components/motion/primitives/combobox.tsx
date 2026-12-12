@@ -108,7 +108,7 @@ function ComboboxTrigger({ ref, className, ...props }: React.ComponentProps<type
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.1 }))}
     />
   )
 }
@@ -139,7 +139,7 @@ function ComboboxChip<T = string>({ className, ...props }: React.ComponentProps<
 }
 
 function ComboboxChipRemove({ ref, className, ...props }: React.ComponentProps<typeof ComboboxChipRemovePart>) {
-  return <ComboboxChipRemovePart className={withClass("[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <ComboboxChipRemovePart className={withClass("[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.1 }))} />
 }
 
 export {

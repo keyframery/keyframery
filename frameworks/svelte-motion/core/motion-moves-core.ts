@@ -41,6 +41,7 @@ function panelHeight(element: HTMLElement) {
 export function press(element: HTMLElement, options: { scale?: number; inMs?: number; outMs?: number } = {}): Cleanup {
   const { scale = 0.04, inMs = 150, outMs = 200 } = options
   const stop = onPress(element, () => {
+    if (element.matches(':disabled, [readonly], [data-disabled], [data-readonly], [aria-disabled="true"], [aria-readonly="true"]')) return
     const tokens = readMotion(element)
     if (tokens.reduced || tokens.flourish === 0) return
     animate(element, { scale: 1 - amount(tokens, scale) }, transition(tokens, "spring", inMs))
@@ -159,13 +160,13 @@ const OFFSET: Record<string, [number, number]> = { right: [32, 0], left: [-32, 0
 export function directionIn(element: HTMLElement, options: { attribute?: string; baseMs?: number } = {}): Cleanup {
   const { attribute = "activationDirection", baseMs = 460 } = options
   const tokens = readMotion(element)
+  if (tokens.reduced) return () => {}
   const [x, y] = OFFSET[element.dataset[attribute] ?? ""] ?? [0, 0]
-  const moves = !tokens.reduced
   const from = {
     opacity: 0,
-    x: moves ? amount(tokens, x) : 0,
-    y: moves ? amount(tokens, y) : 0,
-    filter: `blur(${moves ? amount(tokens, 6) : 0}px)`,
+    x: amount(tokens, x),
+    y: amount(tokens, y),
+    filter: `blur(${amount(tokens, 6)}px)`,
   }
   const animation = animate(element, { opacity: [from.opacity, 1], x: [from.x, 0], y: [from.y, 0], filter: [from.filter, "blur(0px)"] }, transition(tokens, "spring", baseMs))
   return () => animation.stop()
@@ -175,14 +176,14 @@ export function directionIn(element: HTMLElement, options: { attribute?: string;
 export function directionOut(element: HTMLElement, options: { attribute?: string; baseMs?: number } = {}) {
   const { attribute = "activationDirection", baseMs = 200 } = options
   const tokens = readMotion(element)
+  if (tokens.reduced) return
   const [x, y] = OFFSET[element.dataset[attribute] ?? ""] ?? [0, 0]
-  const moves = !tokens.reduced
   return held(
     element,
     animate(
-    element,
-    { opacity: 0, x: moves ? -amount(tokens, x * 0.75) : 0, y: moves ? -amount(tokens, y * 0.66) : 0, filter: `blur(${moves ? amount(tokens, 6) : 0}px)` },
-    transition(tokens, "house", baseMs),
+      element,
+      { opacity: 0, x: -amount(tokens, x * 0.75), y: -amount(tokens, y * 0.66), filter: `blur(${amount(tokens, 6)}px)` },
+      transition(tokens, "house", baseMs),
     ),
   )
 }
@@ -227,7 +228,10 @@ export function presence(element: HTMLElement, moves: { onEnter?: (el: HTMLEleme
   const own = Object.prototype.hasOwnProperty.call(element, "setAttribute")
   const native = element.setAttribute
   element.setAttribute = function setAttribute(name: string, value: string) {
+    /* Svelte may attach before UI SDK marks a newly opened popup. Only the first write starts it. */
+    const starting = name === "data-starting-style" && !element.hasAttribute(name)
     native.call(this, name, value)
+    if (starting && !element.hasAttribute("hidden") && !element.hasAttribute("data-ending-style")) enter()
     if (name === "data-ending-style") sync()
   }
   const observer = new MutationObserver(sync)

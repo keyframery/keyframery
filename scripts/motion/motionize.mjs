@@ -101,7 +101,7 @@ function msOf(utility) {
 
 /* Reads an element's motion tokens into moves, or null when any token is not understood. */
 function classify(tokens, all = tokens) {
-  const r = { nested: null, press: false, cascade: false, cascadeStep: 40, cascadeSkip: null, direction: false, spec: { from: {}, out: {} }, appear: false }
+  const r = { nested: null, press: null, cascade: false, cascadeStep: 40, cascadeSkip: null, direction: false, spec: { from: {}, out: {} }, appear: false }
   const why = []
   for (const raw of tokens) {
     const token = raw.replace(/!$/, "")
@@ -111,7 +111,10 @@ function classify(tokens, all = tokens) {
     if (/^data-\[presentation=sheet\]$/.test(v[0] ?? "")) continue // sheets: the move itself drops scale, blur and travel
     /* Press */
     if (v.includes("active") && /^scale-/.test(utility)) {
-      if (!v.includes("data-disabled")) r.press = true
+      if (v.includes("data-disabled")) continue
+      const scale = scaleOf(utility.slice("scale-".length))
+      if (scale?.[0] === 1 && scale[1] < 0) r.press = -scale[1]
+      else why.push(token)
       continue
     }
     if (v.includes("active") && /^duration-/.test(utility)) continue
@@ -441,7 +444,11 @@ function motionize(slug) {
     /* Moves. */
     const moves = ["kf.engine"]
     usedMoves.add("engine")
-    if (c.press) moves.push("(el) => kf.press(el)"), usedMoves.add("press")
+    if (c.press) {
+      const options = c.press === 0.04 ? "" : `, { scale: ${c.press} }`
+      moves.push(`(el) => kf.press(el${options})`)
+      usedMoves.add("press")
+    }
     if (c.nested) moves.push(`(el) => kf.nested(el, ${specText(c.nested)})`), usedMoves.add("nested")
     const spec = { ...(c.spec.ms ? { ms: c.spec.ms } : {}), ...(c.spec.ease ? { ease: c.spec.ease } : {}), ...(c.spec.instant ? { instant: true } : {}) }
     const cascadeOptions = [c.cascadeSelect && `select: ${JSON.stringify(c.cascadeSelect)}`, c.cascadeStep !== 40 && `stepMs: ${c.cascadeStep}`, c.cascadeSkip && `skip: ${JSON.stringify(c.cascadeSkip)}`].filter(Boolean)

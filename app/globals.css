@@ -1087,6 +1087,7 @@ body:has(.lp) [data-theme-toggle] {
    A name in a sentence is a word with a tint, not a button: 0.86em of the mono with 1px of air above and
    below, so a paragraph full of names keeps the same line height as one with none. */
 #nd-page .prose :where(code):not(pre code):not(.not-prose *) {
+  overflow-wrap: anywhere;
   padding: 1px 5px;
   border: 0;
   border-radius: 5px;

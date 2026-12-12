@@ -14,7 +14,7 @@ export * from "@/components/primitives/motion-style"
 */
 
 
-/* The motion style switcher: a segmented control whose key stretches between the four styles.
+/* The motion style switcher: a segmented control whose key stretches between the five styles.
    It applies the choice to <html> itself, so dropping it anywhere is enough.
 
    It is built in `@/components/ui/preferences`, on the preference switcher there, and passed

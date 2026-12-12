@@ -1,0 +1,17 @@
+## How do I animate a collapsible without clipping the content?
+
+A fixed height can hide the last row when text wraps. Keyframery reads the height that UI SDK measures in `--collapsible-panel-height` and transitions between zero and that value. Keep vertical padding inside the panel so the closed panel takes up no space.
+
+```tsx
+<Collapsible>
+  <CollapsibleTrigger>Delivery details</CollapsibleTrigger>
+  <CollapsiblePanel>
+    <div className="py-3">
+      <p>Leave the parcel at reception.</p>
+      <p>Ask the desk to call when it arrives.</p>
+    </div>
+  </CollapsiblePanel>
+</Collapsible>
+```
+
+In the [controlled example](#controlled), close the panel partway through opening, then reopen it. Check that the last row stays visible at a narrow width. Repeat with [reduced motion](/docs/accessibility) enabled.

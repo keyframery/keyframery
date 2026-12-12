@@ -25,7 +25,7 @@ const forwarded = computed<any>(() => {
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
 /* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.08 })]
 const c0 = "inline-flex h-[var(--toast-action-height,1.75rem)] shrink-0 cursor-pointer items-center self-center rounded-[8px] bg-[var(--toast-face,var(--background))] px-2.5 text-[12px] leading-none font-medium text-[color:var(--toast-ink,var(--foreground))] outline-none shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--toast-face,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] hover:bg-[var(--toast-face,var(--accent))] dark:hover:bg-[var(--toast-face,var(--muted))] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover data-pending:pointer-events-none data-pending:opacity-60 disabled:pointer-events-none disabled:opacity-50"
 </script>
 

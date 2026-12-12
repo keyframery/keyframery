@@ -354,7 +354,7 @@ function Chat() {
           <Tooltip>
             <TooltipTrigger render={<span className="flex gap-1" />}>
               {["MA", "JO", "PK"].map((initials) => (
-                <Avatar key={initials} className="size-7 ring-2 ring-card">
+                <Avatar key={initials} id={initials === "JO" ? "jo" : undefined} className="size-7 ring-2 ring-card">
                   <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
                 </Avatar>
               ))}

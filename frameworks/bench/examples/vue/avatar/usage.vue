@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/keyframery/ava
 
 <template>
   <Avatar>
-    <AvatarImage src="/avatars/ruth.jpg" alt="Ruth Ellis" />
+    <AvatarImage src="/demo/face-1.jpg" alt="Ruth Ellis" />
     <AvatarFallback>RE</AvatarFallback>
   </Avatar>
 </template>

@@ -12,7 +12,7 @@
   import { move, type Move } from "$lib/keyframery-motion"
 
   let { class: className, children: content, ...rest }: FileInputItemRemoveProps = $props()
-  const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+  const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.18 })]
   const classes = "[transition:color_calc(150ms*var(--kf-speed,1)),background-color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none] ms-auto grid size-6 shrink-0 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--file-input-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-3.5"
 </script>
 

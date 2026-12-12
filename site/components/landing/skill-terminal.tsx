@@ -22,8 +22,8 @@ const SCRIPT: Line[] = [
   { kind: "ok", text: "Tabs in settings/page.tsx → swapped the import" },
   { kind: "ok", text: "Dialog in invite-dialog.tsx → swapped the import" },
   { kind: "ok", text: "Menu in user-menu.tsx → swapped the import" },
-  { kind: "ok", text: "Motion style → springy (the default)" },
-  { kind: "done", text: "Done. Click a tab: its key now stretches across." },
+  { kind: "ok", text: "Motion style → Subtle (the default)" },
+  { kind: "done", text: "Done. Click a tab: its indicator now moves across." },
 ]
 
 const subscribeMotion = (notify: () => void) => {

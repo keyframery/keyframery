@@ -12,7 +12,7 @@
   import { move, type Move } from "$lib/keyframery-motion"
 
   let { class: className, children: content, ...rest }: DatePickerTriggerProps = $props()
-  const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+  const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.1 })]
   const classes = "grid size-7 shrink-0 cursor-pointer place-items-center rounded-[7px] text-muted-foreground outline-none [&_svg]:size-4 transition-[color,background-color,scale] duration-[calc(200ms*var(--kf-speed,1))] hover:bg-foreground/[0.06] hover:text-[color:var(--date-picker-ink,var(--foreground))] data-open:bg-accent data-open:text-[color:var(--date-picker-ink,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-disabled:pointer-events-none data-disabled:opacity-50"
 </script>
 

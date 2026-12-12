@@ -114,7 +114,7 @@
           ],
           "moves": [
             "kf.engine",
-            "(el) => kf.press(el)"
+            "(el) => kf.press(el, { scale: 0.16 })"
           ],
           "receivesProps": true
         }
@@ -222,7 +222,7 @@
           ],
           "moves": [
             "kf.engine",
-            "(el) => kf.press(el)"
+            "(el) => kf.press(el, { scale: 0.16 })"
           ],
           "receivesProps": true
         }

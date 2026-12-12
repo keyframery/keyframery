@@ -22,7 +22,6 @@ import {
   inject,
   type InjectionKey,
   type IntrinsicElementAttributes,
-  onBeforeUnmount,
   type PropType,
   provide,
   watchEffect,
@@ -116,24 +115,27 @@ export const KeyframeryProvider = defineComponent({
     motion: { type: String as PropType<MotionStyleName>, default: undefined },
   },
   setup(props, { slots }) {
-    let applied: { motion?: string; speed?: number } = {}
-    const clear = () => {
+    watchEffect((onCleanup) => {
       if (typeof document === "undefined") return
-      const html = document.documentElement
-      if (applied.motion) html.removeAttribute("data-motion")
-      if (applied.speed !== undefined) html.style.removeProperty("--kf-speed")
-      applied = {}
-    }
-    watchEffect(() => {
-      if (typeof document === "undefined") return
+      const motion = props.motion
       const value = speedValue(props.speed)
-      clear()
       const html = document.documentElement
-      if (props.motion) html.setAttribute("data-motion", props.motion)
+      const previousMotion = html.getAttribute("data-motion")
+      const previousSpeed = html.style.getPropertyValue("--kf-speed")
+      const previousPriority = html.style.getPropertyPriority("--kf-speed")
+      if (motion) html.setAttribute("data-motion", motion)
       if (value !== undefined) html.style.setProperty("--kf-speed", String(value))
-      applied = { motion: props.motion, speed: value }
+      onCleanup(() => {
+        if (motion) {
+          if (previousMotion === null) html.removeAttribute("data-motion")
+          else html.setAttribute("data-motion", previousMotion)
+        }
+        if (value !== undefined) {
+          if (previousSpeed) html.style.setProperty("--kf-speed", previousSpeed, previousPriority)
+          else html.style.removeProperty("--kf-speed")
+        }
+      })
     }, { flush: "pre" })
-    onBeforeUnmount(clear)
     return () => slots.default?.()
   },
 })

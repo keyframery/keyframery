@@ -51,11 +51,11 @@ Swap `event-calendar` for any component's name, or `all` for every component.
 
 | Framework | Installs with | Runs in | What you get |
 | --- | --- | --- | --- |
-| **React** | [shadcn](https://keyframery.com/docs/installation) | Next.js, Vite, TanStack Start, React Router, Astro, Laravel | Every component, both templates (Backroom and Round) |
-| **Vue** | [shadcn-vue](https://keyframery.com/docs/installation/vue) | Vite, Nuxt | Every component, the Backroom template |
-| **Svelte** | [shadcn-svelte](https://keyframery.com/docs/installation/svelte) | SvelteKit (Svelte 5) | Every component, the Backroom template |
+| **React** | [shadcn](https://keyframery.com/docs/installation) | Next.js, Vite, TanStack Start, React Router, Astro, Laravel | Every component, Backroom, Frontdesk and Round |
+| **Vue** | [shadcn-vue](https://keyframery.com/docs/installation/vue) | Vite, Nuxt | Every component, Backroom and Frontdesk |
+| **Svelte** | [shadcn-svelte](https://keyframery.com/docs/installation/svelte) | SvelteKit (Svelte 5) | Every component, Backroom and Frontdesk |
 
-Each framework gets the same parts, motion styles and Agent view. The [installation guide](https://keyframery.com/docs/installation) has the setup for each one.
+Explore the [UI SDK component map](https://keyframery.com/docs/ui-sdk) and try [Frontdesk](https://keyframery.com/docs/templates/frontdesk) in the browser. Each framework supports five motion styles, including Subtle, the default. The [installation guide](https://keyframery.com/docs/installation) has the setup for each one.
 
 ## New in 3.4
 
@@ -76,7 +76,7 @@ UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessi
 - **[Quiet by default](https://keyframery.com/docs/motion-styles)**: Subtle moves about as much as shadcn/ui. Calm, Springy, Snappy and Playful turn the motion up with one attribute. No animation library.
 - **[Sheets on phones](https://keyframery.com/docs/components/popover)**: Popovers, menus, selects and pickers open as a sheet from the bottom edge on small touch screens, and stay popovers everywhere else.
 - **[Agent view](https://keyframery.com/docs/agent-view)**: See the snapshot an AI agent reads from every component and run its actions. A skill for Claude Code and a prompt for any coding agent.
-- **[Create and templates](https://keyframery.com/create)**: Build a preset of colours, corners, font and motion and install it with one command. Two free templates: Round, a landing page, and Backroom, an admin dashboard for React, Vue and Svelte.
+- **[Create and templates](https://keyframery.com/create)**: Build a preset of colours, corners, font and motion and install it with one command. Try Round, a React landing page, or the Backroom store dashboard and Frontdesk CRM for React, Vue and Svelte.
 - **[Your code](https://keyframery.com/docs/installation)**: Installed with the shadcn CLI (shadcn-vue for Vue, shadcn-svelte for Svelte) in React (Next.js, Vite, TanStack Start, React Router, Astro and Laravel), Vue (Vite and Nuxt) and Svelte (SvelteKit). Free and MIT-licensed.
 
 ## What's inside

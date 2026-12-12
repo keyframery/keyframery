@@ -40,7 +40,7 @@ export function Hero() {
       {/* Sky above the photo, then the photo itself (NASA, public domain), fading into the page. */}
       <div aria-hidden="true" className="lp-hero-sky absolute inset-x-0 top-0 -z-20 h-[760px]" />
       <div aria-hidden="true" className="lp-photo absolute inset-x-0 top-[470px] -z-20 h-[640px] sm:top-[420px] sm:h-auto sm:aspect-[4928/2768]">
-        <Image src={horizon} alt="" fill priority fetchPriority="high" sizes="(max-width: 640px) 1280px, 100vw" placeholder="blur" className="object-cover object-[50%_0%]" />
+        <Image src={horizon} alt="" fill priority fetchPriority="high" sizes="(max-width: 639px) 720px, 100vw" placeholder="blur" className="object-cover object-[50%_0%]" />
         <div className="lp-photo-fade absolute inset-0" />
       </div>
 
@@ -103,8 +103,12 @@ export function WhatItIs() {
     <section id="see" aria-labelledby="see-title" className={cn(wrap, "scroll-mt-20 py-24 md:py-32")}>
       <Heading id="see-title" eyebrow="What it is" title="UI SDK does the behaviour. Keyframery does the rest.">
         UI SDK is a library of behaviours: keyboard, focus, selection and a bridge that lets AI agents read and use your UI. Keyframery is
-        the component library on top. Every component renders UI SDK underneath, then adds a finished look and the motion. Here is the same
-        click on the same tabs, twice. New to UI SDK?{" "}
+        the component library on top. Explore the{" "}
+        <Link prefetch={false} href="/docs/ui-sdk" className="underline underline-offset-4 outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-white/60">
+          UI SDK component examples
+        </Link>{" "}
+        or compare the same
+        click on the tabs below. New to UI SDK?{" "}
         <Link prefetch={false} href="/blog/what-is-vercel-ui-sdk" className="underline underline-offset-4 outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-white/60">
           Read what Vercel&apos;s UI SDK is and how to animate it
         </Link>
@@ -333,10 +337,14 @@ export function ByHand() {
         ))}
       </ol>
       <p className="mt-6 text-center text-[14px] lp-muted">
-        Reduced motion is respected: nothing moves when someone asks for that.{" "}
+        Already using shadcn/ui?{" "}
+        <Link prefetch={false} href="/blog/ui-sdk-with-shadcn" className="font-medium text-[var(--lp-ink)] underline underline-offset-4">
+          See how UI SDK fits your project
+        </Link>{" "}
+        or{" "}
         <Link prefetch={false} href="/docs/installation" className="font-medium text-[var(--lp-ink)] underline underline-offset-4">
-          Read the installation guide
-        </Link>
+          read the installation guide
+        </Link>.
       </p>
     </section>
   )

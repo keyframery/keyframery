@@ -192,13 +192,13 @@ function listExamples() {
     if (!fs.statSync(d).isDirectory()) continue
     react[slug] = fs.readdirSync(d).filter((f) => f.endsWith(".tsx")).map((f) => f.replace(/\.tsx$/, "")).sort()
   }
-  if (isSvelte) {
-    const benchReact = path.join(benchDir, "examples/react")
-    for (const slug of svelteSlugs) {
-      const dir = path.join(benchReact, slug)
-      const extra = fs.existsSync(dir) ? fs.readdirSync(dir).filter((file) => file.endsWith(".tsx")).map((file) => file.slice(0, -4)) : []
-      react[slug] = [...new Set([...(react[slug] ?? []), ...extra])].sort()
-    }
+  // The shared React fixtures include components with no separate src/examples directory.
+  const benchReact = path.join(benchDir, "examples/react")
+  for (const slug of fs.readdirSync(benchReact)) {
+    const dir = path.join(benchReact, slug)
+    if (!fs.statSync(dir).isDirectory()) continue
+    const extra = fs.readdirSync(dir).filter((file) => file.endsWith(".tsx")).map((file) => file.slice(0, -4))
+    react[slug] = [...new Set([...(react[slug] ?? []), ...extra])].sort()
   }
   const targetDir = path.join(benchDir, "examples", framework)
   const target = {}

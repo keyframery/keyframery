@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --port ${KF_LAB_PORT:-4610} --strictPort",
     "dev:motion": "KF_ENGINE=motion vite --port ${KF_LAB_PORT:-4611} --strictPort",
-    "build": "node scripts/stamp-dates.mjs && node scripts/stamp-stars.mjs && node scripts/build-catalog.mjs && node scripts/stamp-copy.mjs && node scripts/build-registry.mjs && node scripts/frameworks/build-registry-vue.mjs && node scripts/frameworks/build-registry-svelte.mjs && node scripts/build-docs.mjs && node scripts/build-llms-full.mjs && next build && node scripts/copy-search-index.mjs",
+    "build": "node scripts/stamp-stars.mjs && node scripts/build-catalog.mjs && node scripts/stamp-copy.mjs && node scripts/build-registry.mjs && node scripts/frameworks/build-registry-vue.mjs && node scripts/frameworks/build-registry-svelte.mjs && node scripts/build-docs.mjs && node scripts/stamp-dates.mjs && node scripts/build-llms-full.mjs && next build && node scripts/copy-search-index.mjs",
     "lab:build": "tsc --noEmit && vite build",
     "registry": "node scripts/build-registry.mjs",
     "site:dev": "node scripts/stamp-stars.mjs && node scripts/build-catalog.mjs && node scripts/stamp-copy.mjs && node scripts/build-registry.mjs && node scripts/frameworks/build-registry-vue.mjs && node scripts/frameworks/build-registry-svelte.mjs && node scripts/build-docs.mjs && node scripts/build-llms-full.mjs && next dev -p ${KF_SITE_PORT:-4640}",

@@ -1,0 +1,17 @@
+date,library,registry_items,minified_KiB,gzip_KiB
+2026-12-10,Keyframery,tabs,98.2,34.4
+2026-12-10,Keyframery,dialog,173.1,60.9
+2026-12-10,Keyframery,tooltip,134.9,48.4
+2026-12-10,Keyframery,tabs + dialog + tooltip,236.6,82.5
+2026-12-10,Aceternity UI,tabs,183.2,64.2
+2026-12-10,Aceternity UI,animated-modal,190.5,67.7
+2026-12-10,Aceternity UI,animated-tooltip,164.1,59.3
+2026-12-10,Aceternity UI,tabs + animated-modal + animated-tooltip,198.0,69.7
+2026-12-10,Animate UI,components-radix-tabs,226.1,79.0
+2026-12-10,Animate UI,components-radix-dialog,239.4,83.7
+2026-12-10,Animate UI,components-animate-tooltip,227.9,80.8
+2026-12-10,Animate UI,components-radix-tabs + components-radix-dialog + components-animate-tooltip,305.5,106.7
+2026-12-10,Motion Primitives,dialog,198.0,69.9
+2026-12-10,Motion Primitives,sliding-number,161.1,57.9
+2026-12-10,Magic UI,number-ticker,45.0,15.2
+2026-12-10,React Bits,CountUp-TS-TW,90.5,35.3

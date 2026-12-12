@@ -181,6 +181,7 @@ export function buildSvelteItems() {
       if (specifier.startsWith(".") || specifier.startsWith("$lib/")) resolveImport(key, specifier)
     }
   }
+  const reactMotion = load("public/r/motion.json")
   const motion = {
     $schema: schema,
     name: "motion",
@@ -190,7 +191,8 @@ export function buildSvelteItems() {
     dependencies: ["clsx", "tailwind-merge"],
     registryDependencies: ["utils"],
     files: cleanFiles(folders.get("_lib")),
-    css: load("public/r/motion.json").css,
+    cssVars: reactMotion.cssVars,
+    css: reactMotion.css,
   }
   const all = {
     $schema: schema,
@@ -235,7 +237,7 @@ export function buildSvelteItems() {
         ...css,
         name: `${slug}-motion`,
         title: `${css.title} (Motion)`,
-        description: `${css.description} Animated with Motion (motion.dev).`,
+        description: `${css.description} Includes Motion (motion.dev) for supported effects.`,
         /* motion itself arrives with motion-engine, pinned. */
         dependencies: dependencies.filter((d) => d !== "motion"),
         registryDependencies: [...registryDependencies.map((d) => toMotion.get(d) ?? d), itemsUrl("motion-engine")],
@@ -257,7 +259,7 @@ export function buildSvelteItems() {
     ...item,
     name: `${item.name}-motion`,
     title: `${item.title} (Motion)`,
-    description: `${item.description} Animated with Motion (motion.dev).`,
+    description: `${item.description} Includes Motion (motion.dev) for supported effects.`,
     registryDependencies: [...item.registryDependencies.map((d) => toMotion.get(d) ?? d), itemsUrl("motion-engine")],
   })
   const templatesOnMotion = motionSlugs.length ? [onMotion(backroom), onMotion(frontdesk)] : []

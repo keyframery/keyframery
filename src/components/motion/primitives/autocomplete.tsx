@@ -102,7 +102,7 @@ function AutocompleteTrigger({ ref, className, ...props }: React.ComponentProps<
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.1 }))}
     />
   )
 }

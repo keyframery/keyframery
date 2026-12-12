@@ -25,7 +25,7 @@ const forwarded = computed<any>(() => {
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
 /* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.2 })]
 const c0 = "[transition:width_calc(560ms*var(--kf-speed,1))_var(--ease-spring),background-color_calc(200ms*var(--kf-speed,1))] motion-reduce:[transition:none] relative h-1.5 w-1.5 cursor-pointer rounded-full bg-[color-mix(in_oklab,var(--carousel-ink,var(--foreground))_20%,transparent)] outline-none hover:bg-[color-mix(in_oklab,var(--carousel-ink,var(--foreground))_45%,transparent)] data-selected:w-5 data-selected:bg-[var(--carousel-ink,var(--foreground))] after:absolute after:-inset-x-0.5 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted"
 </script>
 

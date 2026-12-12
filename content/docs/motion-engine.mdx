@@ -2,17 +2,17 @@
 title: CSS or Motion
 heading: "Run Keyframery on CSS or on Motion"
 seoTitle: "Keyframery on Motion (motion.dev) or plain CSS"
-description: "Every Keyframery component and template installs two ways: with its motion in plain CSS, or run by Motion (motion.dev). Same parts, same props, same five motion styles and presets."
+description: "Choose plain CSS or Motion (motion.dev) for Keyframery components and templates. Both builds share the same parts, props, five styles and presets."
 faq:
   - q: "Which one should I pick?"
-    a: "CSS, unless your app already uses Motion. CSS needs no animation package and works in server-rendered pages. Pick Motion when Motion is already in your bundle, or when you want every move driven by one JavaScript engine."
+    a: "CSS, unless your app already uses Motion. CSS needs no animation package and works in server-rendered pages. Choose the Motion build to use its JavaScript helpers for supported effects."
   - q: "Do the two look different?"
-    a: "No. Both read the same tokens and the same spring, so a Springy tab stretches the same way in each. A few details, such as a checkmark drawing itself, are the same CSS in both installs."
+    a: "Both read the same style tokens and target the same states. The timing of individual effects can differ. Details such as a checkmark drawing itself use CSS in both installs."
   - q: "Can I mix them?"
     a: "Yes, per component. A Motion install also brings the Motion versions of the components it is built from, so it never puts a CSS version back over a Motion one."
 ---
 
-Keyframery 4.0 gives every component and every template a second install. The default moves in plain CSS. The `-motion` install is the same component run by [Motion](https://motion.dev).
+Keyframery 4.0 gives every component and every template a second install. The default moves in plain CSS. The `-motion` install adds [Motion](https://motion.dev) for supported effects such as pressing a tab. Some components keep all their CSS transitions in both installs. The exact mix depends on the component and framework.
 
 <Tabs groupId="framework" persist items={["React", "Vue", "Svelte"]}>
 <Tab value="React">

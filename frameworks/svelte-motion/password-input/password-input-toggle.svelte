@@ -12,7 +12,7 @@
   import { move, type Move } from "$lib/keyframery-motion"
 
   let { class: className, children: content, ...rest }: PasswordInputToggleProps = $props()
-  const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+  const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.14 })]
   const classes = "[transition:color_calc(150ms*var(--kf-speed,1)),background-color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none] [&_svg]:[transition:scale_calc(440ms*var(--kf-speed,1))_var(--ease-pop),rotate_calc(440ms*var(--kf-speed,1))_var(--ease-pop),opacity_calc(200ms*var(--kf-speed,1))_var(--ease-house)] [&_svg]:starting:scale-[calc(1-0.6*var(--kf-flourish,1))] [&_svg]:starting:-rotate-[calc(90deg*var(--kf-flourish,1))] [&_svg]:starting:opacity-0 motion-reduce:[&_svg]:[transition:none] grid size-7 shrink-0 cursor-pointer place-items-center rounded-[7px] text-[color:var(--password-input-toggle,var(--muted-foreground))] outline-none hover:bg-foreground/[0.06] hover:text-[color:var(--password-input-toggle,var(--foreground))] aria-pressed:text-[color:var(--password-input-toggle,var(--foreground))] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:shrink-0"
   const classes1 = "size-4"
 </script>

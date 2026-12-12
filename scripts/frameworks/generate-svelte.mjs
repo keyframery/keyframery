@@ -49,6 +49,30 @@ function sdkPart(root, module, name) {
   return sdkPartCache.get(key)
 }
 
+function moveImports(root, moved) {
+  if (!moved.size) return []
+  const moves = [...moved.keys()].flatMap((node) => node.moves)
+  return [
+    ...moveImportLines(root, moves, "$lib/components/keyframery/core/motion-moves-core").map((line) => `  ${line}`),
+    '  import { move, type Move } from "$lib/keyframery-motion"',
+  ]
+}
+
+/* Hand templates can place the prop receiver's recipe on the SDK part they render.
+   Nested parts (e.g. the date picker's calendar buttons) carry their own moves. */
+function withHandMoves(sfc, data, root) {
+  const marker = /^  @@MOVES\((\w+)\)\n/m
+  const name = sfc.match(marker)?.[1]
+  if (!name) return sfc
+  if (!sfc.includes(" @@ATTACH")) throw new Error(`${name}: missing @@ATTACH`)
+  if (!isMotion) return sfc.replace(marker, "").replace(" @@ATTACH", "")
+  const host = data.parts[name].tree.find((node) => node.receivesProps)
+  if (!host?.moves?.length) throw new Error(`${name}: no extracted moves on the prop receiver`)
+  const moved = new Map([[host, "moves"]])
+  const script = [...moveImports(root, moved), ...movesScript(moved, "  ")].join("\n")
+  return sfc.replace(marker, () => script + "\n").replace("@@ATTACH", "{@attach move(moves)}")
+}
+
 /** Emit typed Svelte wrappers from the extracted React render tree. */
 function renderPart(slug, part, api) {
   const { banner, partsUsed, walk, speedRoles, sdkModule, domAttr, textEsc, isSimple } = api
@@ -213,8 +237,7 @@ function renderPart(slug, part, api) {
     ...[...styledParts].map((name) => `  import ${name} from "./${api.kebab(name)}.svelte"`),
     !headless && '  import { cn } from "$lib/utils"',
     helpers.length && `  import { ${helpers.join(", ")} } from "$lib/keyframery"`,
-    ...(moved.size ? moveImportLines(api.root, [...moved.keys()].flatMap((n) => n.moves), "$lib/components/keyframery/core/motion-moves-core").map((line) => `  ${line}`) : []),
-    moved.size && `  import { move, type Move } from "$lib/keyframery-motion"`,
+    ...moveImports(api.root, moved),
     "",
     `  let { ${defaults.join(", ")} }: ${typeName}${generic ? `<${typeArgs}>` : ""} = $props()`,
     ownsSpeed && !wrapSpeed && "  useSpeed(() => speed)",
@@ -281,7 +304,7 @@ export function generateSvelte(args, datas, api) {
     for (const name of names) {
       const part = data.original?.[name] ?? data.parts[name]
       const template = path.join(hook, `${name}.svelte`)
-      const sfc = fs.existsSync(template) ? renderHandPart(data, template) : renderPart(slug, part, api)
+      const sfc = fs.existsSync(template) ? withHandMoves(renderHandPart(data, template), data, root) : renderPart(slug, part, api)
       const file = `${kebab(name)}.svelte`
       outputs.set(file, sfc)
       if (!name.startsWith("_")) {

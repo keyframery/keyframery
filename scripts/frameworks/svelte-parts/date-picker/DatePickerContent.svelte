@@ -16,6 +16,7 @@
   import CalendarNext from "./calendar-next.svelte"
   import CalendarPrevious from "./calendar-previous.svelte"
   import { pickerKey, type PickerContext } from "./context"
+  @@MOVES(DatePickerContent)
 
   let { class: className, style, children: content, sideOffset = 6, collisionPadding = 12, anchor, ...rest }: DatePickerContentProps = $props()
   const picker = getContext<PickerContext | undefined>(pickerKey)
@@ -24,7 +25,7 @@
 
 <SdkContent
   data-direction={picker?.direction ?? "none"}
-  {...rest}
+  {...rest} @@ATTACH
   {sideOffset}
   {collisionPadding}
   anchor={anchor ?? picker?.field}

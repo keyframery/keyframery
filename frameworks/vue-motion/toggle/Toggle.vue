@@ -36,7 +36,7 @@ const forwarded = computed<any>(() => {
 const slots = useSlots()
 const slotNames = computed(() => Object.keys(slots))
 /* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.06 })]
 /* Classes for each combination of size, as React's cn resolves them. */
 const p0Size: Record<string, string> = {
   "md": "h-[var(--toggle-height,2rem)] gap-1.5 rounded-[var(--toggle-radius,9px)] px-3 text-[13px] [&_svg]:size-4",

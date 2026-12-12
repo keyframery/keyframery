@@ -1,0 +1,5 @@
+## How should a sidebar animate on mobile?
+
+Keep one selected item across screen sizes. On a wide screen the [icon rail](#icon-rail) leaves navigation in view when the sidebar collapses. Below the default 640px breakpoint, the [phone example](#on-a-phone) opens a sheet over the page. The trigger belongs in the page so it remains reachable while the sheet is closed.
+
+Choose an item, reopen the sheet with the keyboard and press Escape. Check that focus returns to the trigger and the selection stays put. Repeat with [reduced motion](/docs/accessibility) enabled to check the same behavior without relying on the animation.

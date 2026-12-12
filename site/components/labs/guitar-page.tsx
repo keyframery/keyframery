@@ -5,15 +5,16 @@
    The instrument on the page is the same UI SDK primitive the npx server drives; here a visitor
    presses the buttons, there an agent calls the same actions over MCP. */
 
-import { Check, Copy } from "lucide-react"
+import { AudioLines, Check, Copy, Ear, FlaskConical, Music2, SlidersHorizontal } from "lucide-react"
 import Link from "next/link"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { GuitarLab, useGuitar } from "@/labs/guitar/ui"
 import { PORCH_LIGHT } from "@/labs/guitar/songs"
-import { cn } from "@/lib/utils"
 import { trackCopy } from "@site/lib/track-copy"
+
+import "./labs.css"
 
 const NPX = "npx keyframery guitar"
 const CLAUDE_CODE = "claude mcp add guitar -- npx -y keyframery guitar"
@@ -23,7 +24,7 @@ const DESKTOP = `{
   }
 }`
 
-function CopyBlock({ label, code, multiline }: { label: string; code: string; multiline?: boolean }) {
+function CopyBlock({ label, code }: { label: string; code: string }) {
   const [copied, setCopied] = React.useState(false)
   const copy = async () => {
     try {
@@ -36,21 +37,20 @@ function CopyBlock({ label, code, multiline }: { label: string; code: string; mu
     }
   }
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <span className="text-[12.5px] leading-none font-medium text-muted-foreground">{label}</span>
-      <div className="relative rounded-xl bg-muted/60 ring-1 ring-border">
-        <pre className={cn("overflow-x-auto py-3 pr-12 pl-4 font-mono text-[13px] leading-relaxed", !multiline && "whitespace-pre")}>
-          <code>{code}</code>
-        </pre>
+    <div className="lab-command">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
         <button
           type="button"
           onClick={copy}
           aria-label={copied ? "Copied" : `Copy: ${label}`}
-          className="absolute top-2 right-2 grid size-8 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="lab-copy grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          <Check aria-hidden className="size-4 text-cut" data-visible={copied} />
+          <Copy aria-hidden className="size-4" data-visible={!copied} />
         </button>
       </div>
+      <pre className="font-mono text-[13px] leading-relaxed whitespace-pre-wrap"><code>{code}</code></pre>
     </div>
   )
 }
@@ -70,10 +70,10 @@ function Actions() {
 }
 
 const ABILITIES = [
-  { t: "Plays", d: "Chords, strum patterns, fingerpicking, single notes, ASCII tab and whole songs in sections. Ask for a song and it looks up the chords." },
-  { t: "Listens", d: "After every phrase the guitar reports what came out: notes heard, pitch accuracy, timing and level. The AI uses it to check its own playing." },
-  { t: "Tunes", d: "Knock the strings out and it plucks each one, hears how far off it is and turns the peg, like a player with a tuner." },
-  { t: "Shapes the sound", d: "Six guitars, ten tunings, capo, tempo, swing, EQ, drive, chorus, delay, room, strum speed and human feel." },
+  { Icon: Music2, t: "Plays", d: "Chords, strum patterns, fingerpicking, single notes, ASCII tab and whole songs in sections. Ask for a song and it looks up the chords." },
+  { Icon: Ear, t: "Listens", d: "After every phrase the guitar reports what came out: notes heard, pitch accuracy, timing and level. The AI uses it to check its own playing." },
+  { Icon: AudioLines, t: "Tunes", d: "Knock the strings out and it plucks each one, hears how far off it is and turns the peg, like a player with a tuner." },
+  { Icon: SlidersHorizontal, t: "Shapes the sound", d: "Six guitars, ten tunings, capo, tempo, swing, EQ, drive, chorus, delay, room, strum speed and human feel." },
 ]
 
 const STEPS = [
@@ -84,36 +84,38 @@ const STEPS = [
 
 export function GuitarLabPage() {
   return (
-    <div className="mx-auto flex w-full max-w-[1180px] flex-col px-4 pt-14 pb-24 sm:px-6 md:pt-20">
-      <header className="flex max-w-[760px] flex-col">
-        <p className="text-[13px] font-medium text-muted-foreground">
+    <div className="kf-ed kf-labs">
+      <header className="lab-header">
+        <p className="lab-crumb">
+          <FlaskConical aria-hidden />
           <Link href="/labs" className="hover:text-foreground">Labs</Link>
           <span aria-hidden> · </span>Guitar
         </p>
-        <h1 className="mt-4 text-[36px] leading-[1.05] font-semibold tracking-tight text-balance md:text-[54px]">
+        <h1>
           Give your AI a guitar.
-          <span className="text-muted-foreground"> It plays, and it hears itself.</span>
+          <span className="block text-muted-foreground"> It plays, and it hears itself.</span>
         </h1>
-        <p className="mt-5 max-w-[60ch] text-[17px] leading-relaxed text-pretty text-muted-foreground">
-          A real-sounding guitar in your browser that any MCP client can play: Claude, Cursor, Codex. It listens to what it played and tells the
-          AI, so it can tune itself and fix its own mistakes. Built on UI SDK.
-        </p>
-        <div className="mt-8 max-w-[520px]">
+        <div className="grid min-w-0 gap-5">
+          <p className="lab-lede">
+            A real-sounding guitar in your browser that any MCP client can play: Claude, Cursor, Codex. It listens to what it played and tells the
+            AI, so it can tune itself and fix its own mistakes. Built on UI SDK.
+          </p>
           <CopyBlock label="Run it" code={NPX} />
         </div>
       </header>
 
-      <section aria-label="Try the guitar" className="mt-14">
+      <section aria-label="Try the guitar">
         <GuitarLab>
           <Actions />
         </GuitarLab>
       </section>
 
-      <section aria-labelledby="labs-can" className="mt-24">
-        <h2 id="labs-can" className="text-[28px] leading-tight font-semibold tracking-tight md:text-[36px]">What your AI can do with it</h2>
-        <ul className="mt-8 grid gap-px overflow-hidden rounded-2xl bg-border md:grid-cols-2">
+      <section aria-labelledby="labs-can" className="lab-section">
+        <h2 id="labs-can">What your AI can do with it</h2>
+        <ul className="mt-8 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
           {ABILITIES.map(item => (
-            <li key={item.t} className="bg-background p-6 md:p-7">
+            <li key={item.t}>
+              <item.Icon aria-hidden className="mb-4 size-5 text-cut" />
               <p className="text-[17px] font-semibold tracking-tight">{item.t}</p>
               <p className="mt-2 text-[15px] leading-relaxed text-pretty text-muted-foreground">{item.d}</p>
             </li>
@@ -121,25 +123,25 @@ export function GuitarLabPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="labs-setup" className="mt-24 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <section aria-labelledby="labs-setup" className="lab-section grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-20">
         <div className="min-w-0">
-          <h2 id="labs-setup" className="text-[28px] leading-tight font-semibold tracking-tight md:text-[36px]">Add it to your AI</h2>
+          <h2 id="labs-setup">Add it to your AI</h2>
           <p className="mt-4 max-w-[52ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">
             Needs Node 18 or later. Then ask: &ldquo;play me something on the guitar&rdquo;, &ldquo;tune it&rdquo;, or name a song.
           </p>
         </div>
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="grid min-w-0 gap-4">
           <CopyBlock label="Claude Code" code={CLAUDE_CODE} />
-          <CopyBlock label="Claude Desktop, Cursor and other MCP clients" code={DESKTOP} multiline />
+          <CopyBlock label="Claude Desktop, Cursor and other MCP clients" code={DESKTOP} />
         </div>
       </section>
 
-      <section aria-labelledby="labs-how" className="mt-24">
-        <h2 id="labs-how" className="text-[28px] leading-tight font-semibold tracking-tight md:text-[36px]">How it works</h2>
-        <ol className="mt-8 grid gap-px overflow-hidden rounded-2xl bg-border md:grid-cols-3">
+      <section aria-labelledby="labs-how" className="lab-section">
+        <h2 id="labs-how">How it works</h2>
+        <ol className="mt-8 grid gap-x-10 gap-y-7 md:grid-cols-3">
           {STEPS.map(step => (
-            <li key={step.n} className="bg-background p-6 md:p-7">
-              <span className="grid size-7 place-items-center rounded-full text-[12px] font-medium ring-1 ring-border">{step.n}</span>
+            <li key={step.n}>
+              <span className="grid size-8 place-items-center rounded-full border border-[var(--ed-line)] bg-[var(--ed-panel)] text-sm font-medium">{step.n}</span>
               <p className="mt-5 text-[17px] font-semibold tracking-tight">{step.t}</p>
               <p className="mt-2 text-[15px] leading-relaxed text-pretty text-muted-foreground">{step.d}</p>
             </li>
@@ -147,7 +149,7 @@ export function GuitarLabPage() {
         </ol>
       </section>
 
-      <p className="mt-16 max-w-[80ch] text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mt-16 border-t border-[var(--ed-line)] pt-7 text-[13px] leading-relaxed text-muted-foreground">
         Guitar sounds: FluidR3 GM SoundFont by Frank Wen, converted by Benjamin Gleitzman ({" "}
         <a className="underline underline-offset-4 hover:text-foreground" href="https://github.com/gleitz/midi-js-soundfonts">midi-js-soundfonts</a>), licensed{" "}
         <a className="underline underline-offset-4 hover:text-foreground" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Songs are never

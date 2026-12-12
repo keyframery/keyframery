@@ -16,6 +16,9 @@
   import CalendarNext from "./calendar-next.svelte"
   import CalendarPrevious from "./calendar-previous.svelte"
   import { pickerKey, type PickerContext } from "./context"
+  import * as kf from "$lib/components/keyframery/core/motion-moves-core"
+  import { move, type Move } from "$lib/keyframery-motion"
+  const moves: Move[] = [kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 380, ease: "spring", from: { scale: [0.95, -0.09], opacity: 0, blur: [0, 6], side: 8 }, out: { scale: [0.96, 0], opacity: 0, blur: [0, 6], ms: 150, ease: "house" } }))]
 
   let { class: className, style, children: content, sideOffset = 6, collisionPadding = 12, anchor, ...rest }: DatePickerContentProps = $props()
   const picker = getContext<PickerContext | undefined>(pickerKey)
@@ -24,7 +27,7 @@
 
 <SdkContent
   data-direction={picker?.direction ?? "none"}
-  {...rest}
+  {...rest} {@attach move(moves)}
   {sideOffset}
   {collisionPadding}
   anchor={anchor ?? picker?.field}

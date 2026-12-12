@@ -90,11 +90,20 @@ export function KeyframeryProvider({
   const value = speedValue(speed)
   React.useLayoutEffect(() => {
     const html = document.documentElement
+    const previousMotion = html.getAttribute("data-motion")
+    const previousSpeed = html.style.getPropertyValue("--kf-speed")
+    const previousPriority = html.style.getPropertyPriority("--kf-speed")
     if (motion) html.setAttribute("data-motion", motion)
     if (value !== undefined) html.style.setProperty("--kf-speed", String(value))
     return () => {
-      if (motion) html.removeAttribute("data-motion")
-      if (value !== undefined) html.style.removeProperty("--kf-speed")
+      if (motion) {
+        if (previousMotion === null) html.removeAttribute("data-motion")
+        else html.setAttribute("data-motion", previousMotion)
+      }
+      if (value !== undefined) {
+        if (previousSpeed) html.style.setProperty("--kf-speed", previousSpeed, previousPriority)
+        else html.style.removeProperty("--kf-speed")
+      }
     }
   }, [motion, value])
   return children

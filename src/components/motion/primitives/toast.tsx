@@ -94,11 +94,11 @@ function Toast({ className, ...props }: React.ComponentProps<typeof ToastPart>) 
 }
 
 function ToastAction({ ref, className, ...props }: React.ComponentProps<typeof ToastActionPart>) {
-  return <ToastActionPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <ToastActionPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))} />
 }
 
 function ToastClose({ ref, className, ...props }: React.ComponentProps<typeof ToastClosePart>) {
-  return <ToastClosePart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <ToastClosePart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))} />
 }
 
 export { Toast, ToastAction, ToastClose, ToastRegion }

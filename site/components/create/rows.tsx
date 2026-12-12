@@ -99,7 +99,7 @@ export function ChoiceRow<V extends string>({
 export function PanelHeading({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex h-7 items-center justify-between gap-3">
-      <h2 className="text-[12px] font-medium tracking-[0.01em] text-muted-foreground">{children}</h2>
+      <h2 className="flex items-center gap-2 text-[14px] font-medium tracking-[-0.015em]">{children}</h2>
       {action}
     </div>
   )

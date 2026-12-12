@@ -48,15 +48,15 @@ function CarouselItem({ className, ...props }: React.ComponentProps<typeof Carou
 }
 
 function CarouselPrevious({ ref, className, ...props }: React.ComponentProps<typeof CarouselPreviousPart>) {
-  return <CarouselPreviousPart className={withClass("[transition:background-color_calc(150ms*var(--kf-speed,1)),box-shadow_calc(150ms*var(--kf-speed,1)),color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <CarouselPreviousPart className={withClass("[transition:background-color_calc(150ms*var(--kf-speed,1)),box-shadow_calc(150ms*var(--kf-speed,1)),color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.1 }))} />
 }
 
 function CarouselNext({ ref, className, ...props }: React.ComponentProps<typeof CarouselNextPart>) {
-  return <CarouselNextPart className={withClass("[transition:background-color_calc(150ms*var(--kf-speed,1)),box-shadow_calc(150ms*var(--kf-speed,1)),color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <CarouselNextPart className={withClass("[transition:background-color_calc(150ms*var(--kf-speed,1)),box-shadow_calc(150ms*var(--kf-speed,1)),color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.1 }))} />
 }
 
 function CarouselPlayToggle({ ref, className, ...props }: React.ComponentProps<typeof CarouselPlayTogglePart>) {
-  return <CarouselPlayTogglePart className={withClass("[transition:background-color_calc(150ms*var(--kf-speed,1)),box-shadow_calc(150ms*var(--kf-speed,1)),color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <CarouselPlayTogglePart className={withClass("[transition:background-color_calc(150ms*var(--kf-speed,1)),box-shadow_calc(150ms*var(--kf-speed,1)),color_calc(150ms*var(--kf-speed,1))] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.1 }))} />
 }
 
 /* The current indicator widens on a spring, so it overshoots a touch and settles, while the one
@@ -70,7 +70,7 @@ function CarouselIndicator({ ref, className, ...props }: React.ComponentProps<ty
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.2 }))}
     />
   )
 }

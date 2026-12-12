@@ -6,7 +6,7 @@ import { SITE } from "@site/lib/shared"
 export const metadata = pageMetadata({
   title: "Labs: things your AI can pick up and use",
   description:
-    "Experiments built on UI SDK that you can try in the browser and hand to Claude, Cursor or any MCP client with one npx line. Starting with a guitar your AI can play and hear.",
+    "Try UI SDK experiments in your browser. Connect a playable guitar to Claude, Cursor or another MCP client with a single npx command.",
   path: "/labs",
 })
 

@@ -112,11 +112,25 @@ export default function ColorPickerDemo({
     ...(ink ? { "--color-picker-ink": ink } : null),
   } as React.CSSProperties
   const [color, setColor] = React.useState(value)
-  React.useEffect(() => setColor(value), [value])
+  const [saved, setSaved] = React.useState(value)
+  React.useEffect(() => {
+    setColor(value)
+    setSaved(value)
+  }, [value])
 
   return (
     <div style={theme} className="w-full max-w-[340px]">
-      <ColorPicker aria-label="Work calendar colour" value={color} onValueChange={setColor} format={format} space={space} gamut={gamut === "unlimited" ? false : gamut} disabled={disabled} readOnly={readOnly}>
+      <ColorPicker
+        aria-label="Work calendar colour"
+        value={color}
+        onValueChange={setColor}
+        onValueCommit={setSaved}
+        format={format}
+        space={space}
+        gamut={gamut === "unlimited" ? false : gamut}
+        disabled={disabled}
+        readOnly={readOnly}
+      >
         <div className="flex items-center justify-between">
           <div>
             <div className="text-[15px] font-semibold tracking-tight">{title}</div>
@@ -131,6 +145,17 @@ export default function ColorPickerDemo({
               </svg>
             </ColorPickerTrigger>
             <ColorPickerContent style={theme} side={side} align={align}>
+              <dl className="grid grid-cols-2 gap-2">
+                {Object.entries({ Preview: color, Saved: saved }).map(([label, sample]) => (
+                  <div key={label} className="relative min-w-0 ps-8">
+                    <dt className="text-[11px] font-medium text-muted-foreground">{label}</dt>
+                    <dd className="truncate font-mono text-xs uppercase" title={sample}>
+                      <span aria-hidden="true" className="absolute start-0 top-1/2 size-6 -translate-y-1/2 rounded-md ring-1 ring-foreground/10 ring-inset" style={{ backgroundColor: sample }} />
+                      {sample}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               <ColorPickerArea>
                 <ColorPickerAreaThumb />
               </ColorPickerArea>

@@ -2,17 +2,19 @@
 title: Testing
 heading: "Disable animations in Playwright tests for UI SDK"
 seoTitle: "Playwright: disable animations in tests"
-description: "Make Playwright tests and screenshots of animated components stable: emulate reduced motion and let screenshots stop animations. Tested config inside."
+description: "Disable animations in Playwright screenshots, emulate reduced motion and test a dialog that looks right but loses keyboard focus when it closes."
 faq:
   - q: "How do I disable animations in Playwright?"
-    a: "Set `reducedMotion: 'reduce'` in the `use` block of playwright.config, or call `page.emulateMedia({ reducedMotion: 'reduce' })` in a test. For screenshots, pass `animations: 'disabled'`, which `toHaveScreenshot` already uses by default."
+    a: "For screenshots, `toHaveScreenshot()` disables animations by default. For a running test, set `reducedMotion: 'reduce'` in your Playwright config. Your app must honor the preference for motion to change."
   - q: "Should I set transition: none in tests?"
     a: "No. UI SDK keeps a closing popup on the page until its exit transition ends, so removing transitions can leave closed popups behind. Use reduced motion or near-zero durations instead."
 ---
 
-To disable animations in Playwright, set `reducedMotion: "reduce"` in the `use` block of your config. For screenshots, pass `animations: "disabled"`, which `toHaveScreenshot()` already does by default.
+**For screenshots**, Playwright's `toHaveScreenshot()` disables animations during capture by default. **For a running test**, set `reducedMotion: "reduce"`. This emulates the user's motion preference. An animation that ignores the preference will still run.
 
-Keyframery components stop moving under reduced motion, so state changes land at once and your assertions never wait on an animation:
+## Emulate reduced motion
+
+Keyframery components respond to `prefers-reduced-motion`. Set [Playwright's reduced motion option](https://playwright.dev/docs/api/class-testoptions#test-options-reduced-motion) for every test in a project, or use a separate project to exercise both preferences.
 
 ```ts title="playwright.config.ts"
 import { defineConfig } from "@playwright/test"
@@ -28,15 +30,51 @@ For a single test, call `await page.emulateMedia({ reducedMotion: "reduce" })` b
 
 ## Stable screenshots
 
-`expect(page).toHaveScreenshot()` stops CSS animations and transitions by default: finite ones jump to their end, infinite ones are cancelled. For a plain `page.screenshot()`, ask for the same:
+The [screenshot assertion](https://playwright.dev/docs/api/class-pageassertions) fast-forwards finite animations to the end. This can fire `transitionend`. Infinite animations return to their initial state and restart after capture. For a plain [page screenshot](https://playwright.dev/docs/api/class-page#page-screenshot), request that behavior explicitly.
 
 ```ts
 await page.screenshot({ path: "dialog.png", animations: "disabled" })
 ```
 
+## Catch a focus bug that passes a screenshot test
+
+When someone closes an [edit dialog](/docs/components/dialog) with Escape, focus should return to the button that opened it. This small native dialog lets you test that behavior without starting an app.
+
+```ts title="tests/dialog.spec.ts"
+import { expect, test } from "@playwright/test"
+
+test("Escape returns focus to Edit", async ({ page }) => {
+  await page.setContent(`
+    <style>
+      @keyframes enter { from { opacity: 0 } }
+      @media (prefers-reduced-motion: no-preference) {
+        dialog[open] { animation: enter 160ms ease-out }
+      }
+    </style>
+    <button onclick="document.querySelector('dialog').showModal()">Edit</button>
+    <dialog aria-label="Edit profile"><button>Cancel</button></dialog>
+  `)
+
+  const edit = page.getByRole("button", { name: "Edit" })
+  const dialog = page.getByRole("dialog", { name: "Edit profile" })
+  await edit.press("Enter")
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveScreenshot("edit-profile.png")
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(edit).toBeFocused()
+})
+```
+
+1. Run `npx playwright test tests/dialog.spec.ts --update-snapshots` once to create the reference image. Inspect it, then rerun without the flag.
+2. Introduce a bug by adding `this.blur();` before `document.querySelector` in the button's click handler. Run the test again without updating the image.
+3. The screenshot still matches. The final assertion fails because the button lost focus before the dialog opened. Remove `this.blur();` and the browser can restore focus again.
+
+In your app, replace `page.setContent(...)` with `page.goto(...)` and match your trigger and dialog names. Keep the keyboard assertions even if you skip the screenshot.
+
 ## Faster without reduced motion
 
-If you want to test the real motion path, shrink every Keyframery duration instead of removing it. All durations are written as `calc(Nms * var(--kf-speed, 1))`, so one variable scales them:
+To exercise an exit transition at a faster speed, run with `reducedMotion: "no-preference"`. For Keyframery durations that use `var(--kf-speed, 1)`, set a smaller multiplier after navigation.
 
 ```ts
 await page.addStyleTag({ content: ":root { --kf-speed: 0.01 }" })

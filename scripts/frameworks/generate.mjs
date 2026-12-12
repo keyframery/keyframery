@@ -248,6 +248,9 @@ function vuePart(slug, part) {
   }
   const states = behaviorStates(part)
   const moved = movesOf(part.tree, walk)
+  /* These Vue parts render a button and a sibling form input. Vue drops component directives on
+     fragments, so bind Motion directly to the SDK's button via its render slot. */
+  const motionButton = (n) => moved.has(n) && n.receivesProps && ["Checkbox", "Radio", "SegmentedControlItem"].includes(n.name)
   /* A root that renders its own element (it has classes) takes the speed on itself: style + provide,
      no wrapper, so a part bound to it (#render, a Tooltip trigger's Button) gets its real element.
      A root that renders no element (Popover, Dialog, Select…) keeps React's display:contents <Speed>,
@@ -285,7 +288,7 @@ function vuePart(slug, part) {
     if (rc) needsSlotsVar = true
     const pick = (base) => (rc ? `slots.render ? ${rc} : ${base}` : base)
     if (isRoot) out.push(n.class || rc ? `v-bind="forwarded"` : `v-bind="attrs"`)
-    if (moved.has(n)) out.push(`v-move="${moved.get(n)}"`)
+    if (moved.has(n) && !motionButton(n)) out.push(`v-move="${moved.get(n)}"`)
     if (rc && !n.class && !(matrix && matrixIndex.has(n))) out.push(`:class="cn(${pick('""')}, attrs.class as any)"`)
     if (matrix && matrixIndex.has(n)) {
       const i = matrixIndex.get(n)
@@ -315,9 +318,17 @@ function vuePart(slug, part) {
     const tag = n.t === "part" ? `${n.name}Part` : n.tag
     const isRoot = !!n.receivesProps
     const a = attrsOf(n, isRoot)
+    const button = motionButton(n)
+      ? `
+${ind(d + 1)}<template v-if="!$slots.render" #render="{ props: buttonProps, children }">
+${ind(d + 2)}<button v-bind="buttonProps" v-move="${moved.get(n)}">
+${ind(d + 3)}<component :is="children" />
+${ind(d + 2)}</button>
+${ind(d + 1)}</template>`
+      : ""
     if (n.t === "part" && isRoot && isSimple(n)) {
       needsNamed = true
-      return `${ind(d)}<${tag} ${a}>\n${ind(d + 1)}<template v-for="name in slotNames" :key="name" #[name]="s">\n${ind(d + 2)}<slot :name="name" v-bind="s ?? {}" />\n${ind(d + 1)}</template>\n${ind(d)}</${tag}>`
+      return `${ind(d)}<${tag} ${a}>${button}\n${ind(d + 1)}<template v-for="name in slotNames" :key="name" #[name]="s">\n${ind(d + 2)}<slot :name="name" v-bind="s ?? {}" />\n${ind(d + 1)}</template>\n${ind(d)}</${tag}>`
     }
     if (n.t === "part" && n.children.length) {
       /* Content as a function of the part's state: the default slot is scoped. */
@@ -330,7 +341,7 @@ function vuePart(slug, part) {
       /* Unscoped when the content does not read the state (noUnusedLocals in the user's tsconfig). */
       const refs = (inner.match(/(?<![.\w$])scope\b/g) ?? []).length
       const decls = (inner.match(/#default="scope"/g) ?? []).length
-      return `${ind(d)}<${tag}${a ? " " + a : ""}>\n${ind(d + 1)}<template #default${refs > decls ? '="scope"' : ""}>\n${inner}\n${ind(d + 1)}</template>${extra}\n${ind(d)}</${tag}>`
+      return `${ind(d)}<${tag}${a ? " " + a : ""}>${button}\n${ind(d + 1)}<template #default${refs > decls ? '="scope"' : ""}>\n${inner}\n${ind(d + 1)}</template>${extra}\n${ind(d)}</${tag}>`
     }
     if (!n.children.length) return `${ind(d)}<${tag}${a ? " " + a : ""} />`
     /* Text alone stays on the element's line, so no whitespace is added around it. */

@@ -68,14 +68,14 @@ function NumberInputDecrement({
   ref, className,
   ...props
 }: React.ComponentProps<typeof NumberInputDecrementPart>) {
-  return <NumberInputDecrementPart className={withClass("[transition:box-shadow_calc(120ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(120ms*var(--kf-speed,1))_var(--ease-house),color_calc(120ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <NumberInputDecrementPart className={withClass("[transition:box-shadow_calc(120ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(120ms*var(--kf-speed,1))_var(--ease-house),color_calc(120ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.16 }))} />
 }
 
 function NumberInputIncrement({
   ref, className,
   ...props
 }: React.ComponentProps<typeof NumberInputIncrementPart>) {
-  return <NumberInputIncrementPart className={withClass("[transition:box-shadow_calc(120ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(120ms*var(--kf-speed,1))_var(--ease-house),color_calc(120ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <NumberInputIncrementPart className={withClass("[transition:box-shadow_calc(120ms*var(--kf-speed,1))_var(--ease-house),background-color_calc(120ms*var(--kf-speed,1))_var(--ease-house),color_calc(120ms*var(--kf-speed,1))_var(--ease-house)] motion-reduce:[transition:none]", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.16 }))} />
 }
 
 export { NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement }

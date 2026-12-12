@@ -1,12 +1,14 @@
 "use client"
 
-import { ArrowUpRight, Search } from "lucide-react"
+import { ArrowUpRight, Search, Star } from "lucide-react"
 import Link from "next/link"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input, InputClear, InputGroup } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 
+import { ComponentArt } from "./component-art"
 import { NewBadge } from "./new-badge"
 
 type ComponentEntry = {
@@ -24,25 +26,28 @@ type ComponentEntry = {
    visitor who lands here finds a strong starting point in seconds; they left this page after 10 s on average. */
 const POPULAR = ["button", "data-table", "chart", "event-calendar", "agent-pointer", "autocomplete"]
 
-function ComponentCard({ entry }: { entry: ComponentEntry }) {
+function ComponentCard({ entry, featured = false }: { entry: ComponentEntry; featured?: boolean }) {
   return (
     <Link
       href={`/docs/components/${entry.slug}`}
+      prefetch={false}
+      data-featured={featured}
       aria-description={entry.newRelease ? "New" : undefined}
-      className="group flex min-w-0 flex-col rounded-xl border bg-card p-5 outline-none transition-[background-color,border-color] duration-[calc(200ms*var(--kf-speed,1))] ease-house hover:border-foreground/25 hover:bg-muted/35 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+      className="kf-catalog-card min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="flex items-center justify-between gap-3">
+      {featured && <ComponentArt slug={entry.slug} />}
+      <span className="kf-catalog-name">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-[15px] font-semibold tracking-tight">{entry.name}</span>
+          <span className="font-semibold tracking-tight">{entry.name}</span>
           {entry.newRelease && <NewBadge size="regular" decorative />}
         </span>
-        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
+        <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 kf-catalog-arrow text-muted-foreground" />
       </span>
-      <span className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{entry.description}</span>
-      <span className="mt-auto flex flex-wrap items-center gap-2 pt-5 text-[11px] text-muted-foreground">
-        {(entry.sdk || entry.core) && <span className="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5"><span aria-hidden="true" className="size-1 rounded-full bg-cut" />UI SDK</span>}
+      <span className="kf-catalog-description line-clamp-2">{entry.description}</span>
+      {!featured && <span className="kf-catalog-motion">
+        {(entry.sdk || entry.core) && <span className="text-foreground">UI SDK</span>}
         {[...new Set(entry.moves.map(([move]) => move))].slice(0, 2).map((move) => <span key={move}>{move}</span>)}
-      </span>
+      </span>}
     </Link>
   )
 }
@@ -58,19 +63,28 @@ export function ComponentBrowser({ entries, groups }: { entries: ComponentEntry[
   )
 
   return (
-    <div className="not-prose mt-8 space-y-7">
-      <div className="space-y-4 border-y py-5">
+    <div id="browse" className="kf-catalog not-prose mt-4 scroll-mt-28 space-y-10">
+      <div className="kf-catalog-toolbar">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <InputGroup className="max-w-md">
+          <InputGroup className="w-full max-w-lg [--input-height:2.625rem] [--input-surface:var(--doc-surface)]">
             <Search aria-hidden="true" />
-            <Input type="search" aria-label="Search components" placeholder="Search components, motion, or use case…" value={query} onValueChange={setQuery} />
+            <Input type="search" aria-label="Search components" placeholder="Search components or motion…" value={query} onValueChange={setQuery} />
             <InputClear aria-label="Clear component search" />
           </InputGroup>
+          <NativeSelect
+            wrapperClassName="kf-category-select"
+            aria-label="Filter components by category"
+            value={selected}
+            onValueChange={setSelected}
+          >
+            <NativeSelectOption value="All">All categories</NativeSelectOption>
+            {groups.map((group) => <NativeSelectOption key={group} value={group}>{group}</NativeSelectOption>)}
+          </NativeSelect>
           <p role="status" className="text-[12px] text-muted-foreground tabular-nums">
             {filtered.length} of {entries.length} components
           </p>
         </div>
-        <div role="group" aria-label="Filter components by category" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Filter components by category" className="kf-catalog-filter flex flex-wrap gap-1.5">
           {["All", ...groups].map((group) => (
             <Button
               key={group}
@@ -78,7 +92,7 @@ export function ComponentBrowser({ entries, groups }: { entries: ComponentEntry[
               variant="ghost"
               aria-pressed={selected === group}
               onClick={() => setSelected(group)}
-              className="rounded-full px-3 [--button-ink:var(--muted-foreground)] hover:[--button-ink:var(--foreground)] aria-pressed:[--button-face:var(--foreground)] aria-pressed:[--button-ink:var(--background)]"
+              className="rounded-lg px-2.5"
             >
               {group}
             </Button>
@@ -94,9 +108,9 @@ export function ComponentBrowser({ entries, groups }: { entries: ComponentEntry[
       ) : <>
       {selected === "All" && !search && (
         <section id="popular" aria-labelledby="popular-title" className="scroll-mt-24 space-y-3">
-          <h2 id="popular-title" className="text-[14px] font-medium">Popular</h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {POPULAR.flatMap((slug) => entries.filter((entry) => entry.slug === slug)).map((entry) => <ComponentCard key={entry.slug} entry={entry} />)}
+          <h2 id="popular-title" className="flex items-center gap-2 text-xl font-semibold tracking-tight"><Star aria-hidden className="size-4" />Popular</h2>
+          <div className="kf-catalog-grid">
+            {POPULAR.flatMap((slug) => entries.filter((entry) => entry.slug === slug)).map((entry) => <ComponentCard key={entry.slug} entry={entry} featured />)}
           </div>
         </section>
       )}
@@ -105,10 +119,10 @@ export function ComponentBrowser({ entries, groups }: { entries: ComponentEntry[
         if (!items.length) return null
         return (
           <section key={group} id={group.toLowerCase().replace(/\s+/g, "-")} aria-label={group} className="scroll-mt-24 space-y-3">
-            <h2 className="flex items-center gap-2 text-[14px] font-medium">
+            <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
               {group} <span className="text-[12px] text-muted-foreground tabular-nums">{items.length}</span>
             </h2>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="kf-catalog-grid">
               {items.map((entry) => (
                 <ComponentCard key={entry.slug} entry={entry} />
               ))}

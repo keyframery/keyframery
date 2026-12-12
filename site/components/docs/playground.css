@@ -1,0 +1,206 @@
+/* The playground owns the chrome. Leave the example's theme tokens intact. */
+.kf-playground, .kf-play-pair {
+  container: playground / inline-size;
+  color: var(--foreground);
+  --play-well: #f4f4f5;
+  --play-surface: #fff;
+  --play-key: #fff;
+  --play-edge: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --play-pad: 12px;
+}
+.dark :is(.kf-playground, .kf-play-pair) {
+  --play-well: #171717;
+  --play-surface: #090909;
+  --play-key: #343434;
+}
+.kf-play-tools, .kf-play-actions, .kf-play-actions a, .kf-play-devices, .kf-play-foot, .kf-play-file,
+.kf-play-size, .kf-play-size > span, .kf-play-file > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kf-play-tools {
+  justify-content: space-between;
+  margin-bottom: 12px;
+  --segmented-control-track: var(--play-well);
+  --segmented-control-key: var(--play-key);
+  --segmented-control-height: 32px;
+  --segmented-control-radius: 11px;
+  --segmented-control-key-radius: 8px;
+}
+.kf-play-actions {
+  border-radius: 11px;
+  background: var(--play-well);
+  padding: 4px;
+  gap: 4px;
+  box-shadow: inset 0 0 0 1px var(--play-edge);
+}
+.kf-play-actions a, .kf-play-copy {
+  justify-content: center;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  height: 32px;
+  border-radius: 8px;
+  padding-inline: 11px;
+  text-decoration: none;
+}
+.kf-play-actions a { outline-offset: 2px; }
+.kf-play-actions .kf-play-copy, .kf-play-devices button[aria-pressed="true"] {
+  background: var(--play-key);
+  color: var(--foreground);
+  box-shadow: 0 1px 3px #0001, inset 0 0 0 1px var(--play-edge);
+}
+.kf-play-icon { display: inline-grid; }
+.kf-play-icon svg { grid-area: 1 / 1; opacity: 0; }
+[data-copy="idle"] .kf-play-icon svg:first-child,
+[data-copy="copied"] .kf-play-icon svg:nth-child(2),
+[data-copy="failed"] .kf-play-icon svg:last-child { opacity: 1; }
+[data-copy="copied"] .kf-play-icon { color: var(--cut); }
+
+.kf-play-frame, .kf-play-duo {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--play-edge);
+  border-radius: 17px;
+  padding-inline: var(--play-pad);
+  background: var(--play-well);
+}
+.kf-play-devices {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: var(--play-pad);
+  gap: 3px;
+  z-index: 1;
+}
+.kf-play-devices button {
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  background: transparent;
+  box-shadow: none;
+}
+.kf-play-frame [data-agent-preview-layout] > [data-agent-hidden], .kf-play-file {
+  min-height: 52px;
+  justify-content: flex-end;
+  padding: 6px 0 6px 112px;
+  border: none;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.kf-play-frame [data-agent-preview-layout] > [data-agent-hidden] > p { white-space: normal; }
+.kf-play-frame [data-agent-hidden] > label {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+  font-size: 13px;
+  --switch-on: var(--cut);
+}
+.kf-play-frame [data-agent-hidden] > label::before,
+.kf-play-frame [data-agent-hidden] > label::after { content: none; }
+.kf-play-viewport, .kf-play-source, .kf-play-duo .kf-play-stage {
+  border-radius: 10px;
+  background: var(--play-surface);
+  box-shadow: 0 0 0 1px var(--play-edge), 0 1px 4px rgb(0 0 0 / 4%);
+}
+.kf-play-stage {
+  background: radial-gradient(circle at 50% 12%, color-mix(in srgb, var(--foreground) 3%, transparent), transparent 68%), var(--play-surface);
+  min-height: clamp(330px, 58cqi, 520px);
+}
+/* DemoFrame measures its horizontal padding inline. Reserve the top corner for replay even on tall examples. */
+.kf-play-stage { padding-block: 52px !important; }
+.kf-play-stage > [data-agent-hidden] { --button-face: var(--play-well); }
+.kf-play-frame [data-agent-on] + aside { border-radius: 10px; }
+@container agent-preview (min-width: 720px) {
+  .kf-play-frame [data-agent-on] { margin-inline-end: var(--play-pad); }
+}
+.kf-play-foot {
+  container: play-foot / inline-size;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-block: 10px;
+  gap: 6px;
+}
+.kf-play-motion {
+  --preferences-height: 28px;
+  --preferences-track: transparent;
+  --preferences-key: var(--play-key);
+  --preferences-key-radius: 8px;
+  --segmented-control-item-padding: 10px;
+  box-shadow: none;
+}
+.kf-play-size { gap: 12px; font-size: 12px; color: var(--muted-foreground); }
+.kf-play-size output { color: var(--foreground); font-size: 11px; }
+.kf-play-file { gap: 12px; }
+.kf-play-file > span:first-child { margin-inline-end: auto; color: var(--foreground); }
+.kf-play-source { margin-bottom: var(--play-pad); }
+.kf-play-source figure { box-shadow: none; }
+.kf-play-adjust {
+  border-top: 1px solid var(--play-edge);
+  padding-block: 16px;
+}
+.kf-play-adjust > div:first-child > div > span:first-child { font-size: 17px; letter-spacing: -.025em; }
+.kf-play-adjust [data-control] { border-radius: 9px; background-color: var(--play-well); }
+.kf-play-duo { gap: var(--play-pad); padding-block: var(--play-pad); }
+.kf-play-pair [aria-label="Motion style"] { --preferences-key: var(--play-key); }
+@container playground (min-width: 620px) {
+  .kf-play-duo { grid-template-columns: 1fr 1fr; }
+  .kf-play-duo .kf-play-stage { min-height: 350px; }
+}
+@container playground (max-width: 590px) {
+  .kf-play-frame [data-agent-preview-layout] > [data-agent-hidden] > p, .kf-play-file > span:nth-child(2) { display: none; }
+  .kf-play-stage { min-height: 340px; }
+  .kf-play-frame, .kf-play-duo { --play-pad: 8px; border-radius: 14px; }
+}
+@container playground (max-width: 440px) {
+  .kf-play-actions a span, .kf-play-file > span:first-child { display: none; }
+  .kf-play-actions a { padding-inline: 8px; }
+  .kf-play-tools { --segmented-control-item-padding: 9px; }
+  .kf-play-pair [aria-label="Motion style"] { --segmented-control-item-padding: 6px; }
+}
+@container playground (max-width: 350px) {
+  .kf-play-tools [aria-label="Demo view"] svg { display: none; }
+  .kf-play-tools { --segmented-control-item-padding: 7px; }
+  .kf-play-actions .kf-play-copy { padding-inline: 6px; font-size: 12px; }
+  .kf-play-actions a { padding-inline: 6px; }
+  .kf-play-devices { gap: 1px; }
+}
+@container play-foot (max-width: 525px) {
+  .kf-play-size { justify-content: space-between; width: 100%; padding: 2px 6px; }
+  .kf-play-motion {
+    width: 100%;
+    --segmented-control-item-padding: 0px;
+  }
+  .kf-play-motion :is([data-slot="segmented-control-item"], [data-slot="segmented-control-item-copy"]) { flex: 1; font-size: 12px; }
+}
+@container play-foot (max-width: 275px) {
+  .kf-play-motion :is([data-slot="segmented-control-item"], [data-slot="segmented-control-item-copy"]) { font-size: 11px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .kf-play-actions a:hover, .kf-play-devices button[aria-pressed="false"]:hover { color: var(--foreground); background-color: var(--play-edge); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .kf-play-stage > [data-agent-hidden]:hover svg { transform: rotate(45deg); }
+}
+/* Keep transforms off the canvas itself. Portalled menus position against its descendants. */
+@media (prefers-reduced-motion: no-preference) {
+  .kf-play-actions a, .kf-play-devices button {
+    transition: color calc(140ms * var(--kf-speed, 1)), background-color calc(140ms * var(--kf-speed, 1));
+  }
+  .kf-play-stage > [data-agent-hidden] svg { transition: transform calc(220ms * var(--kf-speed, 1)) var(--ease-house); }
+  .kf-play-icon svg {
+    --swap: calc(200ms * var(--kf-speed, 1)) ease-in-out;
+    transition: transform var(--swap), opacity var(--swap), filter var(--swap);
+  }
+  [data-copy]:not([data-copy="idle"]) .kf-play-icon svg:first-child,
+  [data-copy]:not([data-copy="copied"]) .kf-play-icon svg:nth-child(2),
+  [data-copy]:not([data-copy="failed"]) .kf-play-icon svg:last-child {
+    filter: blur(2px);
+    transform: scale(.35);
+  }
+  .kf-play-source {
+    transition: opacity calc(180ms * var(--kf-speed, 1)), transform calc(210ms * var(--kf-speed, 1)) cubic-bezier(.22,1,.36,1);
+    @starting-style { opacity: 0; transform: translateY(7px); }
+  }
+}

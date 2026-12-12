@@ -6,13 +6,14 @@
   import type { MenuContentProps } from "./menu-content.svelte"
   import MenuItems from "./menu-items.svelte"
   import { menubarDataKey, type MenubarData } from "./context"
+  @@MOVES(MenuContent)
 
   let { class: className, style, children: content, sideOffset = 6, align = "start", ...rest }: MenuContentProps<Payload> = $props()
   const data = getContext<MenubarData | undefined>(menubarDataKey)
   const speed = useInheritedSpeed()
 </script>
 
-<SdkContent {...rest} {sideOffset} {align} class={cn(@@CLASS(MenuContent,0), className)} style={withSpeedStyle(style, speed())}>
+<SdkContent {...rest} @@ATTACH {sideOffset} {align} class={cn(@@CLASS(MenuContent,0), className)} style={withSpeedStyle(style, speed())}>
   {#snippet children(state)}
     {#if content}
       {@render content(state)}

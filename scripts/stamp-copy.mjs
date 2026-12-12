@@ -79,7 +79,7 @@ const pkg = JSON.parse(read("package.json"))
 pkg.description = product.description
 const fundingText = read("funding.json")
 const oldFunding = JSON.parse(fundingText).projects[0].description
-const newFunding = `${product.name} is ${product.tagline.replace(/^The /, "the ").replace(/\.$/, "")}: ${vars.components} free, MIT-licensed components and two page templates (a landing page and an admin dashboard). ${product.summary} Every docs page also has a plain Markdown version so AI coding agents can read it. There is no paid tier.`
+const newFunding = `${product.name} is ${product.tagline.replace(/^The /, "the ").replace(/\.$/, "")}: ${vars.components} free, MIT-licensed components and three templates (a landing page, a store dashboard and a CRM). ${product.summary} Every docs page also has a plain Markdown version so AI coding agents can read it. There is no paid tier.`
 /* Only the description string changes, so the rest of the manifest keeps its own formatting. */
 const funding = fundingText.replace(JSON.stringify(oldFunding), JSON.stringify(newFunding))
 

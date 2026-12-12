@@ -20,6 +20,17 @@ These are working UI SDK examples you can install. Each row below is a Keyframer
 
 New to UI SDK? Start with [what Vercel's UI SDK is](/blog/what-is-vercel-ui-sdk). Already on shadcn/ui? Read [UI SDK with shadcn/ui](/blog/ui-sdk-with-shadcn) for the setup, the differences and the fixes we tested.
 
+## Which example should I try first?
+
+| Task | Working example | What to check |
+| --- | --- | --- |
+| Add navigation | [Tabs](/docs/components/tabs) | Use the arrow keys and watch the selected panel change. |
+| Edit a theme | [Color Picker](/docs/components/color-picker) | Compare the preview while dragging with the value saved on release. |
+| Confirm a decision | [Dialog](/docs/components/dialog) | Press Escape and check where keyboard focus returns. |
+| Inspect an agent action | [Form](/docs/components/form) | Turn on [Agent view](/docs/agent-view) and compare the field value with its snapshot. |
+
+Choose the installation steps for [React](/docs/installation), [Vue](/docs/installation/vue) or [Svelte](/docs/installation/svelte).
+
 ## How a component is built on UI SDK
 
 UI SDK gives each component its behaviour: focus, keyboard, open and closed states, ARIA, and a snapshot that agents can read. It draws no styles and runs no animation. Keyframery adds the two things it leaves out:

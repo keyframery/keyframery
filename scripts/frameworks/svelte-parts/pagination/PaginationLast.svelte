@@ -8,11 +8,12 @@
 
 <script lang="ts">
   import { cn } from "$lib/utils"
+  @@MOVES(PaginationLast)
 
   let { class: className, children: content, ...rest }: PaginationLastProps = $props()
 </script>
 
-<SdkStep aria-label={content ? undefined : "Last page"} {...rest} class={cn(@@CLASS(PaginationLast), className)}>
+<SdkStep aria-label={content ? undefined : "Last page"} {...rest} @@ATTACH class={cn(@@CLASS(PaginationLast), className)}>
   {#snippet children(state)}
     {#if content}
       {@render content(state)}

@@ -7,7 +7,7 @@
    preset's variables. The preview's light and dark are the site's, so the toggle switches both: the
    components' dark styles follow the page's .dark class. */
 
-import { Check, Copy, Dices, Link2, Moon, RotateCcw, RotateCw, Sun } from "lucide-react"
+import { Activity, Check, Copy, Dices, Eye, Link2, Moon, MoveHorizontal, Palette, RotateCcw, RotateCw, SlidersHorizontal, Sun, Terminal, X } from "lucide-react"
 import { useTheme } from "fumadocs-ui/provider/base"
 import * as React from "react"
 
@@ -22,6 +22,8 @@ import { type Choice, ChoiceRow, PanelHeading } from "@site/components/create/ro
 import { DEFAULT_PRESET, decodePreset, encodePreset, PRESET_FIELDS, type Preset, randomPreset, START_PRESET } from "@site/lib/preset"
 import { BASES, BOUNCES, CHARTS, describePreset, FONTS, presetCss, presetPreviewVars, presetTokens, RADII, STYLES, THEMES } from "@site/lib/preset-tokens"
 import { trackCopy } from "@site/lib/track-copy"
+
+import "./preset.css"
 
 type Values<K extends keyof Preset> = Preset[K]
 /* The same order as every motion style switcher. The code order (PRESET_FIELDS) can only grow at its
@@ -57,11 +59,6 @@ const radiusChoices: Choice<Preset["radius"]>[] = radiusOrder.map((value) => ({ 
 const fontChoices: Choice<Preset["font"]>[] = values("font").map((value) => ({ value, label: FONTS[value].label, font: previewFonts[value] ?? undefined }))
 const bounceChoices: Choice<Preset["bounce"]>[] = values("bounce").map((value) => ({ value, label: BOUNCES[value].label }))
 
-/* The top bar's two trays share one shape: a recessed 36px well and 28px raised keys inside it. */
-const tray =
-  "flex h-9 items-center rounded-[10px] bg-muted shadow-[inset_0_1px_1px_rgb(0_0_0/0.05),inset_0_0_0_1px_rgb(0_0_0/0.035)] dark:shadow-[inset_0_1px_2px_rgb(0_0_0/0.45),inset_0_0_0_1px_rgb(255_255_255/0.04)]"
-const innerKey = "h-7 rounded-[6px] px-2.5 text-[12px] [--button-radius:6px] [--button-height:1.75rem]"
-
 /* The preset is the same for both engines; on Motion the command also sets up the Motion engine, so the
    <component>-motion installs that follow find it in place. "engine" is the docs' Fumadocs tab group, so the
    choice made here and on a component page is one choice. */
@@ -92,26 +89,30 @@ function CopyButton({ text, label, done = "Copied", event, icon: Icon = Copy, va
   variant?: "default" | "primary" | "ghost"
   className?: string
 }) {
-  const [copied, setCopied] = React.useState(false)
+  const [status, setStatus] = React.useState<"idle" | "copied" | "failed">("idle")
   React.useEffect(() => {
-    if (!copied) return
-    const t = setTimeout(() => setCopied(false), 1600)
+    if (status === "idle") return
+    const t = setTimeout(() => setStatus("idle"), 2000)
     return () => clearTimeout(t)
-  }, [copied])
+  }, [status])
   return (
     <Button
       variant={variant}
-      className={className}
+      className={cn("preset-copy", className)}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text())
-          setCopied(true)
+          setStatus("copied")
           if (event) trackCopy("install_copy", "preset")
-        } catch { /* Clipboard blocked: nothing to confirm. */ }
+        } catch {
+          setStatus("failed")
+        }
       }}
     >
-      {copied ? <Check aria-hidden /> : <Icon aria-hidden />}
-      <span aria-live="polite">{copied ? done : label}</span>
+      <span className="preset-glyph" data-status={status} aria-hidden>
+        <Icon /><Check /><X />
+      </span>
+      <span aria-live="polite">{status === "copied" ? done : status === "failed" ? "Failed" : label}</span>
     </Button>
   )
 }
@@ -125,6 +126,7 @@ function readCode(): Preset | null {
 }
 
 export function CreatePage() {
+  const [view, setView] = React.useState("preview")
   const [preset, setPreset] = React.useState<Preset>(START_PRESET)
   const code = encodePreset(preset)
   const [engine, setEngine] = useEngine()
@@ -191,7 +193,7 @@ export function CreatePage() {
     <div className="flex min-h-full flex-col gap-5">
       <section aria-labelledby="create-look" className="grid gap-2">
         <PanelHeading>
-          <span id="create-look">Look</span>
+          <Palette aria-hidden size={15} /><span id="create-look">Appearance</span>
         </PanelHeading>
         <ChoiceRow id="base" label="Base colour" value={preset.base} choices={baseChoices} onChange={(v) => set("base", v)} />
         <ChoiceRow id="theme" label="Theme colour" value={preset.theme} choices={themeChoices} onChange={(v) => set("theme", v)} />
@@ -202,7 +204,7 @@ export function CreatePage() {
       </section>
       <section aria-labelledby="create-motion" className="grid gap-2">
         <PanelHeading>
-          <span id="create-motion">Motion</span>
+          <Activity aria-hidden size={15} /><span id="create-motion">Motion</span>
         </PanelHeading>
         <SegmentedControl aria-label="Motion style" value={preset.motion} onValueChange={(next) => next && set("motion", next as Preset["motion"])} className="w-full [--segmented-control-item-padding:0.375rem]">
           {MOTION_ORDER.map((value) => (
@@ -220,67 +222,63 @@ export function CreatePage() {
     </div>
   )
 
-  const engineSwitch = (className: string) => (
-    /* It sits inside a tray that is already a recessed well, so it drops its own track and matches the
-       tray's 28px keys instead of drawing a second well. */
+  const engineSwitch = (
     <SegmentedControl
       aria-label="Motion engine"
       value={engine}
       onValueChange={(next) => next && setEngine(next as Engine)}
-      className={cn(
-        "shrink-0 bg-transparent shadow-none dark:shadow-none [--segmented-control-height:1.75rem] [--segmented-control-item-padding:0.5rem] [--segmented-control-key-radius:6px]",
-        className,
-      )}
+      className="shrink-0 [--segmented-control-height:1.875rem] [--segmented-control-item-padding:0.5rem]"
     >
       <SegmentedControlItem value="css" className="text-[12px]">CSS</SegmentedControlItem>
       <SegmentedControlItem value="motion" className="text-[12px]">Motion</SegmentedControlItem>
     </SegmentedControl>
   )
 
-  const actions = (
-    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-      <div className={cn(tray, "min-w-0 flex-1 gap-2 ps-3 pe-1 xl:w-[640px] xl:flex-none")}>
-        {/* Too long for the tray, the command loses its start ("npx shadcn…"), never the items that change. */}
-        <code className="min-w-0 flex-1 truncate text-left font-mono text-[12.5px] [direction:rtl]" data-preset-command title={command(code, engine)}>
-          <bdi dir="ltr">{command(code, engine)}</bdi>
-        </code>
-        {engineSwitch("hidden sm:flex")}
-        <CopyButton text={() => command(code, engine)} label="Copy" event variant="primary" className={cn(innerKey, "shrink-0")} />
-      </div>
-      {/* The same tray as the command: a recessed well holding raised keys, corners concentric (10px out, 4px in, 6px keys). */}
-      <div className={cn(tray, "gap-1 p-1")}>
-        {/* On a phone the switch moves down here, so the command keeps the whole first row. */}
-        {engineSwitch("shrink-0 sm:hidden")}
-        <CopyButton text={() => presetCss(preset, window.location.origin.includes("localhost") ? window.location.origin : "https://keyframery.com")} label="Copy CSS" className={cn(innerKey, "flex-1 sm:flex-none")} />
-        <CopyButton text={() => window.location.href} label="Copy link" icon={Link2} className={cn(innerKey, "flex-1 sm:flex-none")} />
-      </div>
-    </div>
-  )
-
-  /* An app page: on a desktop it fills the window under the header and never scrolls itself. The
-     panel scrolls on its own when it is taller; the canvas pans sideways. On a phone it scrolls. */
   return (
-    <div className="flex w-full flex-col gap-3 px-4 pt-4 pb-6 md:px-5 lg:h-[calc(100dvh-var(--fd-nav-height,3.5rem))] lg:min-h-[560px] lg:overflow-hidden lg:pb-4">
+    <div className="preset-studio flex w-full flex-col gap-4 px-4 pb-5 md:px-6 lg:h-[calc(100dvh-var(--fd-nav-height,3.5rem))] lg:min-h-[560px] lg:overflow-hidden">
       <style>{scoped}</style>
-      {/* The top bar: what this is, the code and the ways to take it away. */}
-      <section aria-label="Your preset" className="grid shrink-0 gap-3 rounded-xl border bg-background px-4 py-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+      <section aria-label="Your preset" className="preset-header">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="text-[17px] leading-tight font-semibold tracking-[-0.015em]">Create a preset</h1>
-            <span className="flex items-baseline gap-1.5 text-[12px] text-muted-foreground">
-              Preset <code data-preset-code className="font-mono text-[13px] font-semibold tracking-tight text-foreground">{code}</code>
-            </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1>Create a preset</h1>
+            <code data-preset-code>{code}</code>
           </div>
-          <p className="mt-0.5 truncate text-[12.5px] leading-[1.45] text-muted-foreground" title={describePreset(preset)}>
-            {describePreset(preset)}. Install it with the shadcn CLI.
+          <p className="mt-1.5 text-[13px] text-muted-foreground" title={describePreset(preset)}>
+            {describePreset(preset)}
           </p>
         </div>
-        {actions}
+        <div className="preset-actions">
+          <div className="preset-command" role="group" aria-label="Install with the shadcn CLI">
+            <Terminal aria-hidden size={15} className="shrink-0 text-muted-foreground" />
+            <code data-preset-command>{command(code, engine)}</code>
+            <CopyButton text={() => command(code, engine)} label="Copy" event variant="primary" className="preset-primary" />
+          </div>
+          <div className="preset-export">
+            {engineSwitch}
+            <CopyButton text={() => presetCss(preset, window.location.origin.includes("localhost") ? window.location.origin : "https://keyframery.com")} label="Copy CSS" />
+            <CopyButton text={() => window.location.href} label="Copy link" icon={Link2} />
+          </div>
+        </div>
       </section>
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
-        <aside aria-label="Preset settings" className="order-2 min-h-0 lg:order-1">
-          <div className="flex max-h-full flex-col overflow-hidden rounded-xl border bg-background lg:h-full">
+      <div className="preset-toggle lg:hidden">
+        <SegmentedControl
+          aria-label="Workspace"
+          value={view}
+          onValueChange={(next) => {
+            if (typeof next !== "string") return
+            setView(next)
+            window.scrollTo({ top: 0, behavior: "instant" })
+          }}
+          className="w-full"
+        >
+          <SegmentedControlItem value="preview" className="flex-1"><Eye aria-hidden /> Preview</SegmentedControlItem>
+          <SegmentedControlItem value="settings" className="flex-1"><SlidersHorizontal aria-hidden /> Customize</SegmentedControlItem>
+        </SegmentedControl>
+      </div>
+      <div className="preset-content grid min-h-0 flex-1 gap-4 lg:grid-cols-[332px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]" data-view={view}>
+        <aside aria-label="Preset settings" className="min-h-0 min-w-0">
+          <div className="preset-settings flex max-h-full flex-col overflow-hidden rounded-2xl border lg:h-full">
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">{controls}</div>
             <div className="flex shrink-0 gap-2 border-t p-3">
               <Button size="sm" onClick={() => choose(randomPreset())} className="flex-1">
@@ -296,16 +294,20 @@ export function CreatePage() {
         </aside>
 
         {/* The preview. */}
-        <section aria-label="Preview" className="order-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border lg:order-2">
-          <div className="flex shrink-0 items-center gap-2 border-b bg-background px-3 py-2">
+        <section aria-label="Preview" className="preset-preview flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border">
+          <div className="preset-toolbar flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
+            <h2 className="hidden items-center gap-2 ps-1 pe-3 text-sm font-medium lg:flex"><Eye aria-hidden size={16} /> Live preview</h2>
             <SegmentedControl aria-label="Preview theme" value={mode} onValueChange={(next) => next && setTheme(next as string)}>
               <SegmentedControlItem value="light"><Sun aria-hidden className="size-3.5" /> Light</SegmentedControlItem>
               <SegmentedControlItem value="dark"><Moon aria-hidden className="size-3.5" /> Dark</SegmentedControlItem>
             </SegmentedControl>
+            <span className="hidden items-center gap-1.5 ps-3 text-xs text-muted-foreground xl:flex">
+              <MoveHorizontal size={14} aria-hidden /> Drag to explore
+            </span>
             <span className="ms-auto hidden text-[12px] text-muted-foreground tabular-nums sm:inline">
               {style.label}, {preset.speed}×{preset.bounce === "style" ? "" : `, ${BOUNCES[preset.bounce].label.toLowerCase()} bounce`}
             </span>
-            <Button size="sm" onClick={replay} className="ms-auto sm:ms-0">
+            <Button size="sm" onClick={replay} className="preset-replay ms-auto sm:ms-0">
               <RotateCw aria-hidden />
               Replay motion
             </Button>

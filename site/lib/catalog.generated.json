@@ -1336,13 +1336,13 @@
       "slug": "motion-style",
       "name": "Motion Style",
       "group": "Motion",
-      "description": "Switch the whole set between Calm, Springy, Snappy and Playful motion with one setting.",
+      "description": "Choose Subtle, Calm, Springy, Snappy or Playful for the whole interface.",
       "sdk": "preferences",
       "core": false,
       "moves": [
         [
           "Stretch",
-          "The switcher's key stretches between the four styles."
+          "The switcher's key stretches between the five styles."
         ]
       ]
     },
@@ -1500,13 +1500,13 @@
       "slug": "preferences",
       "name": "Preferences",
       "group": "Motion",
-      "description": "Puts people's choices on data attributes for your CSS, with a switcher whose key stretches to the value and the four motion styles ready-made.",
+      "description": "Puts people's choices on data attributes for your CSS, with a switcher whose key stretches to the value and five built-in motion styles.",
       "sdk": "preferences",
       "core": false,
       "moves": [
         [
           "Stretch",
-          "A preference switcher's key stretches to the value you pick, as the motion style switcher's does between the four styles."
+          "A preference switcher's key stretches to the value you pick, as the motion style switcher's does between the five styles."
         ]
       ]
     },

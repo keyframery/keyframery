@@ -35,13 +35,18 @@ const forwarded = computed<any>(() => {
 const slots = useSlots()
 const namedSlots = computed(() => Object.keys(slots).filter((name) => name !== "default"))
 /* Motion engine: the moves this part runs on its element. */
-const moves: Move[] = [kf.engine, (el) => kf.press(el)]
+const moves: Move[] = [kf.engine, (el) => kf.press(el, { scale: 0.14 })]
 const moves1: Move[] = [kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 480, ease: "pop", from: { scale: [1, -0.5], opacity: 0 }, out: { scale: [1, -0.4], opacity: 0, ms: 150, ease: "house" } }))]
 const c0 = "relative inline-grid size-[var(--checkbox-size,18px)] shrink-0 cursor-pointer place-items-center rounded-[var(--checkbox-radius,5px)] outline-none select-none bg-[var(--checkbox-face,var(--background))] shadow-[0_0_0_1px_rgb(0_0_0/0.14),0_1px_2px_rgb(0_0_0/0.05)] dark:bg-[var(--checkbox-face,color-mix(in_oklab,var(--accent)_40%,transparent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.14)] not-data-disabled:not-data-readonly:hover:shadow-[0_0_0_1px_rgb(0_0_0/0.24),0_1px_2px_rgb(0_0_0/0.06)] dark:not-data-disabled:not-data-readonly:hover:shadow-[0_0_0_1px_rgb(255_255_255/0.24)] transition-[box-shadow,scale] motion-reduce:transition-none! focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-disabled:cursor-not-allowed data-disabled:opacity-50 data-readonly:cursor-default"
 </script>
 
 <template>
-  <CheckboxPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <CheckboxPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
+    <template v-if="!$slots.render" #render="{ props: buttonProps, children }">
+      <button v-bind="buttonProps" v-move="moves">
+        <component :is="children" />
+      </button>
+    </template>
     <template #default="scope">
       <slot v-bind="scope ?? {}">
         <CheckboxIndicatorPart :aria-hidden="true" v-move="moves1" class="[&amp;_:is(path,line,polyline)]:[stroke-dasharray:var(--kf-dash,30)] [&amp;_:is(path,line,polyline)]:[stroke-dashoffset:0] [&amp;_:is(path,line,polyline)]:starting:[stroke-dashoffset:var(--kf-dash,30)] [&amp;_:is(path,line,polyline)]:[transition:stroke-dashoffset_calc(260ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)_calc(70ms*var(--kf-speed,1)*var(--kf-flourish,1))] motion-reduce:[&amp;_:is(path,line,polyline)]:[transition:none] pointer-events-none absolute inset-0 grid place-items-center rounded-[inherit] [--kf-dash:1] [&amp;_svg]:size-3 bg-[var(--checkbox-accent,var(--primary))] text-[color:var(--checkbox-ink,var(--primary-foreground))] shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.25)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_1px_2px_rgb(0_0_0/0.5)] [[data-slot=checkbox]:not([data-disabled]):not([data-readonly]):hover>&amp;]:bg-[color-mix(in_oklab,var(--checkbox-accent,var(--primary)),var(--background)_10%)]">

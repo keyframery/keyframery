@@ -10,9 +10,10 @@
   /* @@BANNER */
   import { rememberSegmentClass } from "$lib/label-copies"
   import { cn } from "$lib/utils"
+  @@MOVES(SegmentedControlItem)
 
   let { class: className, ...rest }: SegmentedControlItemProps = $props()
   const item = @@CLASS(SegmentedControlItem,0,orig)
 </script>
 
-<SegmentedControlItemPart {...rest} class={cn(item, className)} {@attach rememberSegmentClass(className)} />
+<SegmentedControlItemPart {...rest} @@ATTACH class={cn(item, className)} {@attach rememberSegmentClass(className)} />

@@ -131,6 +131,25 @@ const svelte = buildSvelteItems()
 const svelteSlugs = [...svelte.values()].filter((item) => item.type === "registry:component").map((item) => item.name)
 const vue = JSON.parse(fs.readFileSync(path.join(root, "public/r/vue/registry.json"), "utf8"))
 const vueSlugs = vue.items.filter((item) => item.type === "registry:component").map((item) => item.name)
+/* The CLIs install Tailwind's transition defaults from cssVars.theme, separately from CSS. */
+for (const framework of ["vue", "svelte"]) {
+  const motion = JSON.parse(fs.readFileSync(path.join(root, "public/r", framework, "motion.json"), "utf8"))
+  assert.deepEqual(motion.cssVars?.theme, items.get("motion").cssVars.theme, `${framework} installs different transition defaults`)
+}
+
+/* Hand templates must attach the shared Motion recipe to the actual SDK part after its CSS move is removed. */
+for (const [slug, file, effect] of [
+  ["date-picker", "date-picker-content", "presence"],
+  ["menubar", "_menu-sheet", "presence"],
+  ...["first", "last", "next", "previous"].map((step) => ["pagination", `pagination-${step}`, "press"]),
+  ["segmented-control", "segmented-control-item", "press"],
+]) {
+  const part = (item) => svelte.get(item).files.find((f) => f.path.endsWith(`/${file}.svelte`)).content
+  const motion = part(`${slug}-motion`)
+  assert.ok(motion.includes(`kf.${effect}(`), `${file} lost its ${effect} recipe`)
+  assert.match(motion, /\{@attach move\(moves\)\}/, `${file} does not run its moves`)
+  assert.doesNotMatch(part(slug), /keyframery-motion|@@(?:MOVES|ATTACH)/, `${file} must remain CSS-only by default`)
+}
 const cssOnly = (list) => list.filter((name) => !name.endsWith("-motion")).toSorted()
 assert.deepEqual(cssOnly(svelteSlugs), cssOnly(vueSlugs), "Svelte must install the same component catalog as Vue")
 /* Every component has a Motion install in each framework, and a Motion install depends only on Motion

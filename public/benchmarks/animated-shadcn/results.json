@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-12",
+  "node": "v24.13.1",
+  "zlib": "1.3.1-e00f703",
+  "versions": {
+    "esbuild": "0.28.2",
+    "motion": "14.14.0",
+    "radix-ui": "1.8.1",
+    "@floating-ui/react": "0.27.20",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "clsx": "2.1.1",
+    "tailwind-merge": "3.7.0",
+    "lucide-react": "1.73.0",
+    "react-use-measure": "2.1.7"
+  },
+  "registrySHA256": {
+    "https://keyframery.com/r/tabs.json": "cb74cb8c77cd668daf552a5eca73a0ce8d091ee7bf6c264842d2ae3716ac5e26",
+    "https://keyframery.com/r/motion.json": "092a049ed159bbea7af34063466f0631db22e610057d9cabc64d367d9eb22a65",
+    "https://keyframery.com/r/dialog.json": "8232c02334769ef195096b6e4dda1d38be5486c059fcb15bc3eb53dcab9115b1",
+    "https://keyframery.com/r/tooltip.json": "7b6fe4c2bbf483bfccce186110cb602c61e6dbe0441224265f25806e12557138",
+    "https://ui.aceternity.com/registry/tabs.json": "a0f2d1eb503190ec2e53ee5887a9b33d7c94e3f6d6548f07afd0a79ef0effcaa",
+    "https://ui.aceternity.com/registry/animated-modal.json": "141e95b1c01a22c3678be302a2eac5091b3dd0b8ceeebd7a6dbd461861ebf92a",
+    "https://ui.aceternity.com/registry/animated-tooltip.json": "038df40626ed0cb682f737f9f28261251c57f4c994fec4289d724bd94c60011e",
+    "https://animate-ui.com/r/components-radix-tabs.json": "e610fc3d9ae0f4cc4051438c3621ce5879a2af43b6ac23e4ad21a6c927c46e53",
+    "https://animate-ui.com/r/v1/primitives-radix-tabs.json": "0cdf0d0722b33deb6c8b9b7cb8d102534a64de7ade6ab737c406bd779033cfe7",
+    "https://animate-ui.com/r/v1/primitives-effects-highlight.json": "2d3c2022061f894da9df8563105157c338235d09f94841f8c0424bb7bf1b2202",
+    "https://animate-ui.com/r/v1/primitives-effects-auto-height.json": "790f42dc22d4f199ab3d435ddf14b32a1ee93c7b7d6cebbed542facb4cfd7664",
+    "https://animate-ui.com/r/v1/primitives-animate-slot.json": "8ca57696e761a31c441b2438b7aa2a1c2c8ec04b105767cee0f4e48378d9e986",
+    "https://animate-ui.com/r/v1/hooks-use-auto-height.json": "55808213ff91ebf5acbbbfd7cb2eb04497d62c6e60d92b2d8845462acfacde08",
+    "https://animate-ui.com/r/v1/lib-get-strict-context.json": "0e9e369d7d47ca5f4baf8142d8884f8cf415ba776d17f730aa05e39fee1beffa",
+    "https://animate-ui.com/r/v1/hooks-use-controlled-state.json": "7fcbe09e47fad06cedc06404d0dacbb67805d0a85bea772dc1401fcf92568167",
+    "https://animate-ui.com/r/components-radix-dialog.json": "7e3b307fad1c05e0bd69e5f555e549ad2fdbc7e8fcce2d2f65db0031c055484a",
+    "https://animate-ui.com/r/v1/primitives-radix-dialog.json": "1cde04930bdcd2a86f4ab69f3b98f5d01e098f589c4c97ac869fc7c245cfe86a",
+    "https://animate-ui.com/r/components-animate-tooltip.json": "5bfab9c63a2dedf312c64f0c9861be1280e362654aef05e5bdbdae9934c1f78f",
+    "https://animate-ui.com/r/v1/primitives-animate-tooltip.json": "e1e7dc8ad98a99f2c5ce3102134cb89aebfaf05cc3504ed6e9f86d04b0776fc0",
+    "https://motion-primitives.com/c/dialog.json": "d0545992a54ef840b655793f0362c629b5f663ffa47d1b40c948558cef557782",
+    "https://motion-primitives.com/c/sliding-number.json": "53dcb6bf13033d52ca74c781059d0173288c52a865f711a80fe4d1ab9f3be7cb",
+    "https://magicui.design/r/number-ticker.json": "1eb3fe0e5031f9ff4f713efeb2eb3cc72043631632d4bd311ec49f9cd27fa95d",
+    "https://reactbits.dev/r/CountUp-TS-TW.json": "cbf23716a25bf1de623ccea847b3018b908052377a10332dccf32168b0930e88"
+  },
+  "results": [
+    {
+      "library": "Keyframery",
+      "items": [
+        "tabs"
+      ],
+      "minifiedBytes": 98434,
+      "gzipBytes": 34721
+    },
+    {
+      "library": "Keyframery",
+      "items": [
+        "dialog"
+      ],
+      "minifiedBytes": 175159,
+      "gzipBytes": 61869
+    },
+    {
+      "library": "Keyframery",
+      "items": [
+        "tooltip"
+      ],
+      "minifiedBytes": 135990,
+      "gzipBytes": 49092
+    },
+    {
+      "library": "Keyframery",
+      "items": [
+        "tabs",
+        "dialog",
+        "tooltip"
+      ],
+      "minifiedBytes": 240113,
+      "gzipBytes": 83929
+    },
+    {
+      "library": "Aceternity UI",
+      "items": [
+        "tabs"
+      ],
+      "minifiedBytes": 169589,
+      "gzipBytes": 57353
+    },
+    {
+      "library": "Aceternity UI",
+      "items": [
+        "animated-modal"
+      ],
+      "minifiedBytes": 176161,
+      "gzipBytes": 59890
+    },
+    {
+      "library": "Aceternity UI",
+      "items": [
+        "animated-tooltip"
+      ],
+      "minifiedBytes": 150982,
+      "gzipBytes": 52422
+    },
+    {
+      "library": "Aceternity UI",
+      "items": [
+        "tabs",
+        "animated-modal",
+        "animated-tooltip"
+      ],
+      "minifiedBytes": 183453,
+      "gzipBytes": 62517
+    },
+    {
+      "library": "Animate UI",
+      "items": [
+        "components-radix-tabs"
+      ],
+      "minifiedBytes": 212063,
+      "gzipBytes": 71853
+    },
+    {
+      "library": "Animate UI",
+      "items": [
+        "components-radix-dialog"
+      ],
+      "minifiedBytes": 223524,
+      "gzipBytes": 75528
+    },
+    {
+      "library": "Animate UI",
+      "items": [
+        "components-animate-tooltip"
+      ],
+      "minifiedBytes": 214787,
+      "gzipBytes": 73972
+    },
+    {
+      "library": "Animate UI",
+      "items": [
+        "components-radix-tabs",
+        "components-radix-dialog",
+        "components-animate-tooltip"
+      ],
+      "minifiedBytes": 291513,
+      "gzipBytes": 99438
+    },
+    {
+      "library": "Motion Primitives",
+      "items": [
+        "dialog"
+      ],
+      "minifiedBytes": 184343,
+      "gzipBytes": 62846
+    },
+    {
+      "library": "Motion Primitives",
+      "items": [
+        "sliding-number"
+      ],
+      "minifiedBytes": 148760,
+      "gzipBytes": 51255
+    },
+    {
+      "library": "Magic UI",
+      "items": [
+        "number-ticker"
+      ],
+      "minifiedBytes": 42937,
+      "gzipBytes": 14736
+    },
+    {
+      "library": "React Bits",
+      "items": [
+        "CountUp-TS-TW"
+      ],
+      "minifiedBytes": 80803,
+      "gzipBytes": 30329
+    }
+  ]
+}

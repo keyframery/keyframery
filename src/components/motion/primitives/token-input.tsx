@@ -47,7 +47,7 @@ function TokenInputTokenRemove({ ref, className, ...props }: React.ComponentProp
   return (
     <TokenInputTokenRemovePart
       className={withClass("[transition:color_calc(200ms*var(--kf-speed,1))_var(--ease-pop),background-color_calc(200ms*var(--kf-speed,1))_var(--ease-pop)] motion-reduce:[transition:none]", className)}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.2 }))}
     />
   )
 }

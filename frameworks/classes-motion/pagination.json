@@ -165,7 +165,7 @@
           ],
           "moves": [
             "kf.engine",
-            "(el) => kf.press(el)"
+            "(el) => kf.press(el, { scale: 0.08 })"
           ],
           "receivesProps": true
         }
@@ -260,7 +260,7 @@
           ],
           "moves": [
             "kf.engine",
-            "(el) => kf.press(el)"
+            "(el) => kf.press(el, { scale: 0.08 })"
           ],
           "receivesProps": true
         }
@@ -299,7 +299,7 @@
           ],
           "moves": [
             "kf.engine",
-            "(el) => kf.press(el)"
+            "(el) => kf.press(el, { scale: 0.08 })"
           ],
           "receivesProps": true
         }
@@ -379,7 +379,7 @@
                           ],
                           "moves": [
                             "kf.engine",
-                            "(el) => kf.press(el)"
+                            "(el) => kf.press(el, { scale: 0.08 })"
                           ]
                         }
                       ]
@@ -432,7 +432,7 @@
                           ],
                           "moves": [
                             "kf.engine",
-                            "(el) => kf.press(el)"
+                            "(el) => kf.press(el, { scale: 0.08 })"
                           ]
                         }
                       ]
@@ -510,7 +510,7 @@
           ],
           "moves": [
             "kf.engine",
-            "(el) => kf.press(el)"
+            "(el) => kf.press(el, { scale: 0.08 })"
           ],
           "receivesProps": true
         }
@@ -575,7 +575,7 @@
           ],
           "moves": [
             "kf.engine",
-            "(el) => kf.press(el)"
+            "(el) => kf.press(el, { scale: 0.08 })"
           ],
           "receivesProps": true
         }

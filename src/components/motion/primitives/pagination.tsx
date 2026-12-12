@@ -73,25 +73,25 @@ function PaginationLink({ ref, className, ...props }: React.ComponentProps<typeo
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))}
     />
   )
 }
 
 function PaginationPrevious({ ref, className, ...props }: React.ComponentProps<typeof PaginationPreviousPart>) {
-  return <PaginationPreviousPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <PaginationPreviousPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))} />
 }
 
 function PaginationNext({ ref, className, ...props }: React.ComponentProps<typeof PaginationNextPart>) {
-  return <PaginationNextPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <PaginationNextPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))} />
 }
 
 function PaginationFirst({ ref, className, ...props }: React.ComponentProps<typeof PaginationFirstPart>) {
-  return <PaginationFirstPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <PaginationFirstPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))} />
 }
 
 function PaginationLast({ ref, className, ...props }: React.ComponentProps<typeof PaginationLastPart>) {
-  return <PaginationLastPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <PaginationLastPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))} />
 }
 
 /* Roll: each digit is a column of 0 to 9 that slides to its value on a spring. Screen readers

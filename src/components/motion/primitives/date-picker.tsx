@@ -88,7 +88,7 @@ function DatePickerTrigger({ ref, className, ...props }: React.ComponentProps<ty
   return (
     <DatePickerTriggerPart
       className={withClass("", className)}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.1 }))}
     />
   )
 }
@@ -138,11 +138,11 @@ function DatePickerContent({
 }
 
 function CalendarPrevious({ ref, className, ...props }: React.ComponentProps<typeof CalendarPreviousPart>) {
-  return <CalendarPreviousPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <CalendarPreviousPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))} />
 }
 
 function CalendarNext({ ref, className, ...props }: React.ComponentProps<typeof CalendarNextPart>) {
-  return <CalendarNextPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
+  return <CalendarNextPart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.08 }))} />
 }
 
 /* One month. Its rows are keyed by the month, so a new month arrives as new rows.
@@ -233,7 +233,7 @@ function CalendarDay({ ref, className, ...props }: React.ComponentProps<typeof C
         ),
         className,
       )}
-      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))}
+      {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el, { scale: 0.1 }))}
     />
   )
 }

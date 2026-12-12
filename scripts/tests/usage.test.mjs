@@ -20,7 +20,10 @@ const require = createRequire(import.meta.url)
 const neon = require("@neondatabase/serverless")
 const { classifyClient, classifyRequest, recordUsage, recordEvent, recordHit, visitorCode, utcDay, requestFacts, fromCloudflare, networkOf } = compile("../../site/lib/usage.ts", { "@neondatabase/serverless": neon })
 const templates = compile("../../site/lib/templates.ts")
-const copyEvents = compile("../../site/lib/copy-events.ts", { "./templates": templates })
+const copyEvents = compile("../../site/lib/copy-events.ts", {
+  "./templates": templates,
+  "../../content/published.json": require("../../content/published.json"),
+})
 const { parseCopyEvent } = copyEvents
 const { parseBeacon, readBeacon, allowHit, externalReferrer } = compile("../../site/lib/beacon.ts", { "./copy-events": copyEvents })
 
@@ -113,6 +116,7 @@ test("copy events accept only the actions the site sends", () => {
   const no = (value) => assert.equal(parseCopyEvent(value), null)
   ok("install_copy", "/", "install-command")
   ok("install_copy", "/create", "preset")
+  ok("install_copy", "/labs/guitar", "labs-guitar")
   ok("agent_prompt_copy", "/", "agent-prompt-button")
   ok("agent_prompt_copy", "/docs/ai-tools", "agent-prompt-button")
   ok("agent_prompt_copy", "/docs/templates/round", "template-round")
@@ -124,6 +128,56 @@ test("copy events accept only the actions the site sends", () => {
   no({ event: "install_copy", page: "/", component: "install-command", clipboard: "secret" })
   no(null)
   no([])
+})
+
+test("docs installation copies accept only published component pages and a fixed control name", () => {
+  const value = { event: "install_copy", page: "/docs/components/tabs", component: "docs-install" }
+  for (const slug of Object.keys(require("../../content/components.json"))) {
+    const copy = { ...value, page: `/docs/components/${slug}` }
+    assert.deepEqual(parseBeacon({ type: "copy", ...copy }), { type: "copy", copy })
+  }
+  for (const page of [
+    "/", "/create", "/docs/installation", "/docs/components", "/docs/components/invented",
+    "/docs/components/tabs/", "/docs/components/tabs?secret=1", "/docs/components/tabs#installation",
+  ]) {
+    assert.equal(parseCopyEvent({ ...value, page }), null, page)
+  }
+  assert.equal(parseCopyEvent({ ...value, component: "tabs" }), null)
+  assert.equal(parseCopyEvent({ ...value, text: "npx secret" }), null)
+})
+
+test("each accepted copy reaches both collectors once with a clean URL, even on repeat", (t) => {
+  const beacons = []
+  const events = []
+  const { trackCopy } = compile("../../site/lib/track-copy.ts", {
+    "./copy-events": copyEvents,
+    "./send-event": { sendEvent: (value) => beacons.push(value) },
+  })
+  const page = "/docs/components/tabs"
+  const browser = {
+    location: { origin: "https://keyframery.com", pathname: page, search: "?private=1", hash: "#installation" },
+    gtag: (...args) => events.push(args),
+  }
+  const previous = globalThis.window
+  globalThis.window = browser
+  t.after(() => {
+    if (previous === undefined) delete globalThis.window
+    else globalThis.window = previous
+  })
+  for (let i = 0; i < 2; i++) {
+    trackCopy("install_copy", "docs-install")
+    assert.deepEqual(beacons[i], { type: "copy", event: "install_copy", page, component: "docs-install" })
+    assert.deepEqual(events[i], ["event", "install_copy", {
+      send_to: "G-R8KDF02XF8", page_path: page, page_location: browser.location.origin + page, page_referrer: "", component: "docs-install",
+    }])
+  }
+  trackCopy("install_copy", "npx secret")
+  trackCopy("install_copy", "docs-install", "/docs/components/tabs?secret=1")
+  assert.equal(events.length, 2)
+  assert.equal(beacons.length, 2)
+  browser.gtag = () => { throw new Error("blocked") }
+  assert.doesNotThrow(() => trackCopy("install_copy", "docs-install"))
+  assert.equal(beacons.length, 3)
 })
 
 test("the collector validates same-origin JSON or beacon text, and caps the body", async () => {

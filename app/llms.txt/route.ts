@@ -7,7 +7,19 @@ export const revalidate = false
 
 const HEADER = `# Keyframery
 
-> Keyframery is the open-source (MIT) component library for UI SDK (@ui-sdk/react): ${entries.length} React components built on UI SDK's behaviours, with the motion written in plain CSS and no animation library. Components built on UI SDK's own keep its parts and props, so an app already on UI SDK can swap one import and keep its code. Every component page has Agent view, which shows the live UI SDK snapshot an AI agent reads (labels, state, actions) and runs those actions on the real component (${SITE}/docs/agent-view.mdx). Components install as source with the shadcn CLI (npx shadcn add @keyframery/tabs) into components/keyframery/. Motion is quiet by default (Subtle: quick fades, no bounce, about as much as shadcn/ui); four more styles (Calm, Springy, Snappy, Playful) add springs, stretches and pops with one attribute, data-motion on <html>.
+> Keyframery is an MIT-licensed library of ${entries.length} UI SDK components for React, Vue and Svelte. The default build uses plain CSS. The optional Motion build keeps the same parts and props. Five motion styles are available. Subtle is the default, followed by Calm, Springy, Snappy and Playful. Agent view shows the labels, state and actions exposed by each component through UI SDK.
+
+## Start here
+
+- [UI SDK component map](${SITE}/docs/ui-sdk.mdx)
+- [Using UI SDK with shadcn/ui](${SITE}/blog/ui-sdk-with-shadcn.md)
+- [Install for React](${SITE}/docs/installation.mdx) with shadcn
+- [Install for Vue](${SITE}/docs/installation/vue.mdx) with shadcn-vue
+- [Install for Svelte](${SITE}/docs/installation/svelte.mdx) with shadcn-svelte
+- [Inspect a component with Agent view](${SITE}/docs/agent-view.mdx)
+- [Choose CSS or Motion](${SITE}/docs/motion-engine.mdx)
+
+## Resources
 
 - Full docs in one file: ${SITE}/llms-full.txt
 - Every docs page is also Markdown: add .mdx to its URL (or send Accept: text/markdown)

@@ -234,7 +234,7 @@ function Row({ id, control, value, onChange }: { id: string; control: Control; v
   return <PreviewInput id={id} label={control.label} value={value as string} onChange={onChange} />
 }
 
-const grid = "grid gap-2 @lg:grid-cols-2 @2xl:grid-cols-3"
+const grid = "grid grid-cols-1 gap-2 @lg:grid-cols-2 @2xl:grid-cols-3"
 
 /* `speed` is the duration multiplier every Keyframery component takes as its `speed` prop: 1 leaves
    the motion style's own pace alone, 0.5 halves every duration, 2 doubles it. Every component gets it. */

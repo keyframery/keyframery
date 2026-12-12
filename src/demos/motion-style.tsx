@@ -14,7 +14,7 @@ const demoMotion = createMotionStyle({ global: false, storageKey: null })
 
 const item = (n: number) => `[aria-label="Motion style"] [data-slot="segmented-control-item"]:nth-of-type(${n})`
 
-/* Cycles through the four styles; after each, the switch flips and the tabs jump, so you feel it. */
+/* Cycles through all five styles; after each, the switch flips and the tabs jump, so you feel it. */
 export const play = [
   { click: item(1), wait: 700 },
   { click: '[data-slot="switch"]', wait: 900 },
@@ -25,6 +25,9 @@ export const play = [
   { click: item(4), wait: 700 },
   { click: '[data-slot="switch"]', wait: 900 },
   { click: '[role="tab"]:nth-of-type(3)', wait: 1300 },
+  { click: item(5), wait: 700 },
+  { click: '[data-slot="switch"]', wait: 900 },
+  { click: '[role="tab"]:nth-of-type(2)', wait: 1300 },
   { click: item(2), wait: 700 },
   { click: '[data-slot="switch"]', wait: 900 },
   { click: '[role="tab"]:nth-of-type(1)', wait: 1500 },

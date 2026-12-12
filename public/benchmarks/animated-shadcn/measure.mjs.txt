@@ -1,0 +1,114 @@
+// Keyframery animated shadcn comparison. Save as measure.mjs in an empty npm project.
+// See https://keyframery.com/blog/best-animated-shadcn-libraries for the install command.
+// Only esbuild runs. Registry files stay in memory and never run in Node.
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+import { gzipSync } from "node:zlib"
+import * as esbuild from "esbuild"
+
+const sources = [
+  ["Keyframery", "https://keyframery.com/r/", ["tabs", "dialog", "tooltip"]],
+  ["Aceternity UI", "https://ui.aceternity.com/registry/", ["tabs", "animated-modal", "animated-tooltip"]],
+  ["Animate UI", "https://animate-ui.com/r/", ["components-radix-tabs", "components-radix-dialog", "components-animate-tooltip"]],
+  ["Motion Primitives", "https://motion-primitives.com/c/", ["dialog", "sliding-number"]],
+  ["Magic UI", "https://magicui.design/r/", ["number-ticker"]],
+  ["React Bits", "https://reactbits.dev/r/", ["CountUp-TS-TW"]],
+]
+const packages = [
+  "esbuild", "motion", "radix-ui", "@floating-ui/react", "@ui-sdk/react", "@ui-sdk/core",
+  "clsx", "tailwind-merge", "lucide-react", "react-use-measure",
+]
+const versions = Object.fromEntries(packages.map(name => [
+  name, JSON.parse(readFileSync(`node_modules/${name}/package.json`, "utf8")).version,
+]))
+const hashes = {}
+const results = []
+const cache = new Map()
+async function load(url) {
+  if (!cache.has(url)) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(30000) })
+    if (!response.ok) throw new Error(`${url} returned ${response.status}`)
+    const body = await response.text()
+    hashes[url] = createHash("sha256").update(body).digest("hex")
+    cache.set(url, JSON.parse(body))
+  }
+  return cache.get(url)
+}
+
+async function component(base, name, files) {
+  const entries = []
+  const seen = new Set()
+  async function collect(id) {
+    if (seen.has(id)) return
+    if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/i.test(id)) throw new Error(`Unknown registry item ${id}`)
+    seen.add(id)
+    const item = await load(base + id + ".json")
+    for (const file of item.files ?? []) {
+      const path = (file.target || file.path).replace(/^registry\//, "")
+      if (!/\.[jt]sx?$/.test(path)) continue
+      if (!file.content) throw new Error(`Missing code for ${path}`)
+      const key = name + "/" + path
+      files.set(key, file.content)
+      if (id === name) entries.push(`export * as m${entries.length} from ${JSON.stringify("item:" + key)}`)
+    }
+    for (const dependency of item.registryDependencies ?? []) {
+      if (dependency === "utils") continue
+      await collect(dependency.replace(/^@(animate-ui|keyframery)\//, ""))
+    }
+  }
+  await collect(name)
+  if (!entries.length) throw new Error(`Missing entry point for ${name}`)
+  files.set(name + "/lib/utils.ts", `import { clsx } from "clsx"
+    import { twMerge } from "tailwind-merge"
+    export function cn(...i: any[]) { return twMerge(clsx(i)) }`)
+  files.set(name + "/entry.ts", entries.join("\n"))
+}
+
+async function measure(library, files, items) {
+  const entries = items.map(id => "item:" + id + "/entry.ts")
+  const contents = entries.length === 1
+    ? files.get(items[0] + "/entry.ts")
+    : entries.map((entry, i) => `export * as c${i} from ${JSON.stringify(entry)}`).join("\n")
+  const bundle = await esbuild.build({
+    stdin: { contents, loader: "tsx", resolveDir: process.cwd() },
+    write: false, bundle: true, minify: true, format: "esm", jsx: "automatic",
+    external: ["react", "react-dom", "react/jsx-runtime"],
+    define: { "process.env.NODE_ENV": '"production"' },
+    plugins: [{
+      name: "registry",
+      setup(build) {
+        build.onResolve({ filter: /^item:/ }, ({ path }) => ({ path: path.slice(5), namespace: "item" }))
+        build.onResolve({ filter: /.*/, namespace: "item" }, ({ importer, path }) => {
+          if (path.startsWith("@/")) {
+            const key = importer.split("/")[0] + "/" + path.slice(2)
+            for (const ext of [".tsx", ".ts", ".jsx", ".js"]) {
+              if (files.has(key + ext)) return { path: key + ext, namespace: "item" }
+            }
+            throw new Error(`Unresolved registry import ${path}`)
+          }
+          if (!["react", "react-dom", ...packages].some(p => path === p || path.startsWith(p + "/"))) {
+            throw new Error(`Unexpected package ${path}`)
+          }
+        })
+        build.onLoad({ filter: /.*/, namespace: "item" }, ({ path }) => ({
+          contents: files.get(path), loader: path.split(".").at(-1), resolveDir: process.cwd(),
+        }))
+      },
+    }],
+  })
+  const js = bundle.outputFiles[0].contents
+  results.push({ library, items, minifiedBytes: js.length, gzipBytes: gzipSync(js).length })
+}
+
+for (const [library, base, names] of sources) {
+  const files = new Map()
+  for (const name of names) {
+    await component(base, name, files)
+    await measure(library, files, [name])
+  }
+  if (names.length === 3) await measure(library, files, names)
+}
+console.log(JSON.stringify({
+  date: new Date().toISOString().slice(0, 10), node: process.version, zlib: process.versions.zlib,
+  versions, registrySHA256: hashes, results,
+}, null, 2))

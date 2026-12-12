@@ -428,7 +428,8 @@ for (const slug of slugs) {
     { q: `What happens to the ${name} when someone turns on reduced motion?`, a: "Nothing moves. State changes happen at once, or with a short fade." },
   ].filter(Boolean)
 
-  const usageFile = `src/examples/${slug}/usage.tsx`
+  const sourceUsage = `src/examples/${slug}/usage.tsx`
+  const usageFile = fs.existsSync(path.join(root, sourceUsage)) ? sourceUsage : `frameworks/bench/examples/react/${slug}/usage.tsx`
   const usage = fs.existsSync(path.join(root, usageFile)) ? exampleCode(read(usageFile)) : null
   const tree = usage ? anatomy(usage, new Set(parts)) : null
   const exampleFiles = fs.existsSync(path.join(root, "src/examples", slug))

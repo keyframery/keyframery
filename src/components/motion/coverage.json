@@ -392,11 +392,11 @@
     "kept": [
       {
         "part": "ColorPickerAreaThumbPart",
-        "why": "not understood: group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))] changes what Motion animates"
+        "why": "not understood: active:scale-[calc(1+0.35*var(--kf-flourish,1))]"
       },
       {
         "part": "ColorPickerSliderThumbPart",
-        "why": "not understood: group-active/kf-track:scale-[calc(1+0.35*var(--kf-flourish,1))] changes what Motion animates"
+        "why": "not understood: active:scale-[calc(1+0.35*var(--kf-flourish,1))]"
       },
       {
         "part": "ColorPickerSwatchItemPart",

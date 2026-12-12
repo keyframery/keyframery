@@ -8,11 +8,12 @@
 
 <script lang="ts">
   import { cn } from "$lib/utils"
+  @@MOVES(PaginationNext)
 
   let { class: className, children: content, ...rest }: PaginationNextProps = $props()
 </script>
 
-<SdkStep aria-label={content ? undefined : "Next page"} {...rest} class={cn(@@CLASS(PaginationNext), className)}>
+<SdkStep aria-label={content ? undefined : "Next page"} {...rest} @@ATTACH class={cn(@@CLASS(PaginationNext), className)}>
   {#snippet children(state)}
     {#if content}
       {@render content(state)}

@@ -5,25 +5,24 @@ seoTitle: "tw-animate-css vs tailwindcss-animate"
 description: "Switch from tailwindcss-animate to tw-animate-css in a Tailwind project. See which classes carry over and fix the 'can't resolve tw-animate-css' error."
 faq:
   - q: "Should I use tw-animate-css or tailwindcss-animate?"
-    a: "On Tailwind CSS v4, use tw-animate-css: it is imported from CSS, while tailwindcss-animate is a JavaScript plugin written for Tailwind v3's config file. The utility class names are the same."
+    a: "Use tw-animate-css in a Tailwind CSS v4 stylesheet. Tailwind v3 projects can register tailwindcss-animate in the JavaScript config. Common utilities like animate-in and fade-in work with both."
   - q: "How do I fix Can't resolve 'tw-animate-css'?"
-    a: "The package isn't installed in the project that imports it. Run `npm install tw-animate-css` (or your package manager's equivalent) and restart the dev server."
+    a: "Run `npm ls tw-animate-css` in the app that builds the stylesheet. If the package is missing, run `npm install tw-animate-css` there and restart the dev server. Check the import spelling and your Tailwind version too."
   - q: "What classes does tw-animate-css have?"
     a: "`animate-in` and `animate-out` run an enter or exit animation, and modifiers set what changes: `fade-in`/`fade-out`, `zoom-in`/`zoom-out`, `spin-in`/`spin-out`, `blur-in`/`blur-out` and `slide-in-from-*`/`slide-out-to-*`. Timing classes are `animation-duration-*`, `delay-*`, `repeat-*`, `direction-*`, `fill-mode-*`, `paused` and `running`. It also adds `animate-accordion-down`/`up`, `animate-collapsible-down`/`up` and `animate-caret-blink`."
   - q: "Do Keyframery components need tw-animate-css?"
     a: "No. Keyframery's motion is plain CSS transitions and keyframes that ship with each component, so neither package is required."
 ---
 
-**Use tw-animate-css on Tailwind CSS v4, and tailwindcss-animate only on a Tailwind v3 project.** Both give you the same enter and exit utilities (`animate-in`, `fade-in`, `zoom-in-95`, `slide-in-from-top-2` and their `out` versions); they differ in how they plug into Tailwind.
+**Use [tw-animate-css](https://github.com/Wombosvideo/tw-animate-css) with Tailwind CSS v4.** If your project still uses Tailwind v3, keep the [tailwindcss-animate plugin](https://github.com/jamiebuilds/tailwindcss-animate). Both support common entry and exit classes such as `animate-in`, `fade-in` and `zoom-in-95`.
+
+[Fix “Can't resolve 'tw-animate-css'”](#cant-resolve-tw-animate-css) or [compare the v3 and v4 setup](#switch-from-tailwindcss-animate).
 
 | | tw-animate-css | tailwindcss-animate |
 | --- | --- | --- |
 | Tailwind version | v4 | v3 |
 | How it's added | `@import "tw-animate-css";` in your CSS | `plugins: [require("tailwindcss-animate")]` in `tailwind.config.js` |
 | Used by new shadcn/ui projects | Yes | No (older projects) |
-| npm downloads, week to 14 Nov 2026 | 49.8 million | 23.7 million |
-
-Download counts are from the [npm registry API](https://api.npmjs.org/downloads/point/last-week/tw-animate-css).
 
 ## tw-animate-css classes
 
@@ -61,25 +60,67 @@ A shadcn/ui dialog, for example, combines them like this on Radix:
 
 ## Switch from tailwindcss-animate
 
-1. Remove the plugin from `tailwind.config.js` and uninstall it.
-2. Install the new package:
+Use the same element in both builds so you can check the generated CSS. Put this line in `index.html` at the project root.
+
+```html
+<p class="animate-in fade-in zoom-in-95">Changes saved</p>
+```
+
+### Before the upgrade · Tailwind v3
+
+The JavaScript plugin registers the animation utilities. Here is the smallest config for that file.
+
+```js title="tailwind.config.cjs"
+module.exports = {
+  content: ["./index.html"],
+  plugins: [require("tailwindcss-animate")],
+}
+```
+
+```css title="input.css"
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```
+
+### After the upgrade · Tailwind v4
+
+Follow the [Tailwind v4 upgrade guide](https://tailwindcss.com/docs/upgrade-guide) for your build tool. Remove the old plugin entry from your config and swap packages in the app that builds the CSS.
 
 ```npm
+npm uninstall tailwindcss-animate
 npm install tw-animate-css
 ```
 
-3. Import it after Tailwind in your global stylesheet:
+Replace the three Tailwind directives with these imports in the same stylesheet.
 
-```css title="app/globals.css"
+```css title="input.css"
 @import "tailwindcss";
 @import "tw-animate-css";
 ```
 
-Your existing `animate-in` and `animate-out` classes keep working.
+### Verify the output
+
+Rebuild and inspect the paragraph in DevTools. With the default theme, both versions should fade in from transparent and scale from 95% to full size. The v3 plugin sets `animation-name: enter`. In v4, look for the `enter` animation in the `animation` shorthand. These are the relevant declarations from the v4 output with Tailwind 4.3.5 and tw-animate-css 1.4.0.
+
+```css
+.fade-in { --tw-enter-opacity: 0; }
+.zoom-in-95 { --tw-enter-scale: .95; }
+```
+
+If the import resolves but the rules are absent, check that [Tailwind scans the file](https://tailwindcss.com/docs/detecting-classes-in-source-files) and that each class appears in full.
 
 ## "Can't resolve 'tw-animate-css'"
 
-The stylesheet imports the package but the project doesn't have it. Install it as above and restart the dev server. In a monorepo, install it in the app that owns the stylesheet, not only at the root.
+Run this in the directory of the app that builds the stylesheet. In a monorepo, the workspace root can show a package that the app cannot resolve.
+
+```bash
+npm ls tailwindcss tw-animate-css
+```
+
+- **Tailwind v4, package missing.** Run `npm install tw-animate-css` in that app and restart the dev server.
+- **Tailwind v4, package present.** Check the exact spelling of `@import "tw-animate-css";` and place it after the Tailwind import. If only CI fails, confirm it installs the app's build dependencies from the updated lockfile.
+- **Tailwind v3.** Remove the v4 import and check the [JavaScript plugin setup](#switch-from-tailwindcss-animate). Installing `tailwindcss-animate` cannot satisfy a CSS import named `tw-animate-css`.
 
 ## With UI SDK, prefer transitions
 

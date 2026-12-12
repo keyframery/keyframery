@@ -88,7 +88,7 @@ function Stage({ children, tall }: { children: React.ReactNode; tall?: boolean }
   return (
     <div
       data-agent-preview-content
-      style={phoneWidth ? { width: phoneWidth, padding: 16, marginInline: "auto", borderRadius: 0 } : undefined}
+      style={phoneWidth ? { width: phoneWidth, maxWidth: "100%", padding: 16, marginInline: "auto", borderRadius: 0 } : undefined}
       className={
         "flex items-center justify-center rounded-[18px] bg-background p-10 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07)] " +
         (tall ? "min-h-[560px]" : "min-h-[320px]")

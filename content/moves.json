@@ -429,7 +429,7 @@
     "motion-style": [
       [
         "Stretch",
-        "The switcher's key stretches between the four styles."
+        "The switcher's key stretches between the five styles."
       ]
     ],
     "navigation-menu": [
@@ -511,7 +511,7 @@
     "preferences": [
       [
         "Stretch",
-        "A preference switcher's key stretches to the value you pick, as the motion style switcher's does between the four styles."
+        "A preference switcher's key stretches to the value you pick, as the motion style switcher's does between the five styles."
       ]
     ],
     "progress": [

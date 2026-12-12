@@ -30,7 +30,12 @@ const c0 = "inline-flex h-[var(--segmented-control-height,2rem)] shrink-0 items-
 </script>
 
 <template>
-  <SegmentedControlItemPart v-bind="forwarded" v-move="moves" :class="cn(c0, attrs.class as any)">
+  <SegmentedControlItemPart v-bind="forwarded" :class="cn(c0, attrs.class as any)">
+    <template v-if="!$slots.render" #render="{ props: buttonProps, children }">
+      <button v-bind="buttonProps" v-move="moves">
+        <component :is="children" />
+      </button>
+    </template>
     <template v-for="name in slotNames" :key="name" #[name]="s">
       <slot :name="name" v-bind="s ?? {}" />
     </template>

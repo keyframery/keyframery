@@ -12,6 +12,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Real change dates from git (content/dates.json); the newest of them for pages that list others.
   const newest = Object.values(dateList()).sort().at(-1)
   const lastModified = new Date(newest ?? "2026-11-30")
+  const posts = allPosts()
+  const postDate = (post: (typeof posts)[number]) => post.data.updated ?? post.data.published
+  const latestPost = new Date(posts.map(postDate).sort().at(-1) ?? lastModified)
   const docs = source.getPages().map((page) => ({
     url: `${SITE}${page.url}`,
     lastModified: new Date(lastChanged(page.url) ?? lastModified),
@@ -24,9 +27,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE}/labs`, lastModified: new Date(lastChanged("/labs") ?? lastModified), changeFrequency: "weekly", priority: 0.75 },
     ...LABS.map((lab) => ({ url: `${SITE}${labPath(lab)}`, lastModified: new Date(lastChanged(labPath(lab)) ?? lab.added), changeFrequency: "weekly" as const, priority: 0.75 })),
     ...docs,
-    { url: `${SITE}/blog`, lastModified, changeFrequency: "weekly", priority: 0.7 },
-    ...allPosts().map((p) => ({ url: `${SITE}${p.url}`, lastModified: new Date(p.data.updated ?? p.data.published), changeFrequency: "monthly" as const, priority: 0.65 })),
-    ...Object.values(AUTHORS).map((a) => ({ url: `${SITE}${authorPath(a)}`, lastModified, changeFrequency: "monthly" as const, priority: 0.4 })),
+    { url: `${SITE}/blog`, lastModified: latestPost, changeFrequency: "weekly", priority: 0.7 },
+    ...posts.map((p) => ({ url: `${SITE}${p.url}`, lastModified: new Date(postDate(p)), changeFrequency: "monthly" as const, priority: 0.65 })),
+    ...Object.values(AUTHORS).map((a) => ({ url: `${SITE}${authorPath(a)}`, lastModified: latestPost, changeFrequency: "monthly" as const, priority: 0.4 })),
     { url: `${SITE}/privacy`, lastModified: new Date(lastChanged("/privacy") ?? lastModified), changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE}/terms`, lastModified: new Date(lastChanged("/terms") ?? lastModified), changeFrequency: "yearly", priority: 0.2 },
   ]

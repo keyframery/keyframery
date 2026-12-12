@@ -3,7 +3,7 @@ title: "UI SDK with shadcn/ui: what works in one project, tested"
 seoTitle: "Shadcn UI SDK: Setup and UI SDK vs shadcn/ui"
 description: "shadcn 4.24 added a UI SDK base: shadcn init -b ui-sdk. Our tested setup, what it fixes, and how to add UI SDK to an existing shadcn app."
 published: "2026-11-16"
-updated: "2026-12-07"
+updated: "2026-12-12"
 author: "Briyan Hingrajiya"
 tags: ["UI SDK", "shadcn/ui", "@ui-sdk/react", "Tailwind CSS", "tw-animate-css", "React components"]
 about: ["UI SDK", "shadcn/ui"]
@@ -66,6 +66,10 @@ sources:
 
 ## UI SDK vs shadcn/ui
 
+**Can you use both together?** Yes. For a new project, [choose UI SDK as the shadcn base](#does-shadcnui-support-ui-sdk-yet). If you already use Radix or Base UI, try one component alongside your existing controls before changing imports.
+
+[Try animated Tabs](/docs/components/tabs) or [see the installation steps](/docs/installation). Check that the arrow keys move between tabs and that the selected tab matches your theme.
+
 Vercel's UI SDK gives you unstyled React components with behaviour such as focus management built in. The shadcn CLI copies styled component source into your app. You can use both in one React project and style them with the same Tailwind theme tokens.
 
 | Feature | Vercel's UI SDK | shadcn/ui |
@@ -79,7 +83,7 @@ Vercel's UI SDK gives you unstyled React components with behaviour such as focus
 Yes. Since [shadcn CLI](https://ui.shadcn.com/docs/cli) 4.24.0, published on 3 December 2026, the `--base` option accepts `ui-sdk`:
 
 ```bash
-npx shadcn@latest init -b ui-sdk
+npx shadcn@4.24.0 init -b ui-sdk
 ```
 
 On 7 December, with shadcn 4.24.1, that command set up a Next.js project with the `ui-sdk-nova` style and UI SDK 0.1.0-beta.24. It didn't install Base UI or Radix. `app/globals.css` already started with `@layer ui-sdk;`. The dialog, tabs, dropdown menu, select, switch and button we added with `shadcn add` all imported from `@ui-sdk/react`. Its dialog already had `data-closed:fill-mode-forwards`, our [dialog exit fix](#tw-animate-css-on-a-ui-sdk-dialog), and its tabs already used `data-[selected]:`, our [selected tab fix](#data-selected-needs-the-bracket-form).

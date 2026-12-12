@@ -1,3 +1,4 @@
+import "./editorial.css"
 import Link from "next/link"
 
 import { Cover } from "@site/components/stageshow/cover"
@@ -24,29 +25,25 @@ export function PostCard({
   const { title, description, published, archived } = post.data
 
   return (
-    <article
-      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border transition-colors duration-200 hover:border-foreground/25 ${
-        featured ? "lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : ""
-      }`}
-    >
+    <article className={featured ? "ed-story ed-feature" : "ed-story"}>
       {hasCover(slug) && (
-        <div className={`border-b ${featured ? "lg:order-2 lg:border-b-0" : ""}`}>
+        <div className="ed-frame">
           <Cover name={slug} />
         </div>
       )}
-      <div className={`flex flex-1 flex-col p-5 md:p-6 ${featured ? "lg:justify-center lg:p-8" : ""}`}>
-        <p className="text-sm text-muted-foreground">
+      <div>
+        <div className="ed-dateline">
           <time dateTime={published}>{longDate(published)}</time>
-          {minutes ? ` · ${minutes} min read` : null}
-        </p>
-        <Heading
-          className={`mt-2 leading-snug font-semibold tracking-tight text-balance ${featured ? "text-[24px] md:text-[28px] md:leading-[1.2]" : "text-[19px]"}`}
-        >
-          <Link href={post.url} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring">
-            {title}
-          </Link>
+          {minutes ? <span>· {minutes} min read</span> : null}
+          <svg aria-hidden className="ed-arrow ml-auto" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <path d="M6 4L10 8" />
+            <path d="M10 8L6 12" />
+          </svg>
+        </div>
+        <Heading>
+          <Link href={post.url} className="outline-offset-2">{title}</Link>
         </Heading>
-        <p className={`mt-2 leading-relaxed text-pretty text-muted-foreground ${featured ? "text-[17px]" : "text-[15px]"}`}>{description}</p>
+        <p className={`leading-relaxed text-pretty text-muted-foreground ${featured ? "text-base" : "text-[15px]"}`}>{description}</p>
         {archived && <p className="mt-3 inline-flex w-fit rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground">Tested the earlier shadcn/ui version</p>}
       </div>
     </article>

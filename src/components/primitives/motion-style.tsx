@@ -1,6 +1,6 @@
 "use client"
 
-/* Keyframery's four motion styles: calm, springy (the default), snappy and playful.
+/* Keyframery's five motion styles: subtle (the default), calm, springy, snappy and playful.
 
    The motion style is a UI SDK preference, so it lives with the animated drop-in for
    `@ui-sdk/react/preferences`. This file passes everything through from there, so

@@ -12,19 +12,19 @@ faq:
     a: "No. Springs are written as CSS easings, so there is no animation library to install."
 ---
 
-[UI SDK](https://ui-sdk.dev) is a library of behaviours. It gives you correct, accessible behaviour (keyboard, focus, positioning, screen readers) and a bridge that lets AI agents read and use your UI, and leaves the look and the motion to you. New to it? Read [what Vercel's UI SDK is and how it works](/blog/what-is-vercel-ui-sdk).
-
-Keyframery is the component library on top. Every component renders UI SDK underneath, then adds a finished look and the motion: tabs stretch toward the tab you pick, menus unfold from the button that opened them, checks draw themselves and numbers roll. Nothing about UI SDK's behaviour changes, and every component page has [Agent view](/docs/agent-view), so you can see exactly what an AI agent reads and can do.
-
 <ComponentPreview slug="tabs" />
 
+Switch between **Overview** and **People** in the preview. Try **Springy** to see the selection stretch as it travels. Turn on [Agent view](/docs/agent-view) to inspect the active tab or select a different one.
+
+[UI SDK](https://ui-sdk.dev) handles keyboard navigation, focus, positioning and accessibility. Keyframery adds styling and motion. [Learn how Vercel’s UI SDK works](/blog/what-is-vercel-ui-sdk).
+
 <Note title="Starting a new project?">
-Build your look at [Keyframery Create](/create): colours, corners, a font and how every component moves, installed as one [preset](/docs/presets).
+Choose your colours, type and motion in [Keyframery Create](/create), then install them together as a [preset](/docs/presets).
 </Note>
 
 ## Two layers, so you take what you need
 
-Each native UI SDK component has two layers:
+The Tabs install gives you two files. You can use either one.
 
 ```text
 components/keyframery/
@@ -43,6 +43,8 @@ Components UI SDK doesn't ship add a third file in `components/keyframery/core/`
 
 ## Next
 
-- [Install](/docs/installation) one component or all of them.
-- Already on UI SDK? [Swap the import](/docs/swap-the-import).
-- Pick a [motion style](/docs/motion-styles) for your app.
+<nav className="kf-doc-paths not-prose" aria-label="Next steps">
+  <a href="/docs/installation"><strong>Installation</strong><span>Add a single component or the full library.</span></a>
+  <a href="/docs/swap-the-import"><strong>Swap the import</strong><span>Animate an existing UI SDK project.</span></a>
+  <a href="/docs/motion-styles"><strong>Motion styles</strong><span>Choose the pace of your interface.</span></a>
+</nav>

@@ -79,7 +79,7 @@ function localDeps(code, self, helpers = []) {
   return deps
 }
 
-/* ---- the shared motion item: tokens, the four styles and the three easing utilities ---- */
+/* ---- the shared motion item: tokens, the five styles and the three easing utilities ---- */
 const css = fs.readFileSync(src("index.css"), "utf8")
 const ease = Object.fromEntries([...css.matchAll(/--ease-(house|spring|pop):\s*([^;]+);/g)].slice(0, 3).map((m) => [m[1], m[2].trim()]))
 /* The defaults on :root (Subtle: --kf-speed and --kf-flourish), read from the :root block in index.css that
@@ -223,7 +223,7 @@ for (const slug of slugs) {
       name: `${slug}-motion`,
       type: "registry:component",
       title: `${title(slug)} (Motion)`,
-      description: `${descriptions[slug] ?? `${title(slug)} for UI SDK, animated.`} Animated with Motion (motion.dev).`,
+      description: `${descriptions[slug] ?? `${title(slug)} for UI SDK, animated.`} Includes Motion (motion.dev) for supported effects.`,
       dependencies: [...mdeps].sort(),
       registryDependencies: [...mreg].map((d) => (slugs.includes(d.replace("@keyframery/", "")) ? `${d}-motion` : d)),
       files: mfiles,
@@ -316,7 +316,7 @@ for (const slug of templateSlugs) {
     name: `${slug}-motion`,
     type: "registry:block",
     title: `${entry?.registryTitle ?? `${title(slug)} landing page`} (Motion)`,
-    description: `${entry?.description ?? `${title(slug)}: a landing page template.`} Animated with Motion (motion.dev).`,
+    description: `${entry?.description ?? `${title(slug)}: a landing page template.`} Includes Motion (motion.dev) for supported effects.`,
     dependencies: [...deps].sort(),
     registryDependencies: ["@keyframery/motion-engine", ...[...reg].map((d) => (slugs.includes(d.replace("@keyframery/", "")) ? `${d}-motion` : d))],
     files,
@@ -337,7 +337,7 @@ items.push({
   name: "all-motion",
   type: "registry:item",
   title: "All components (Motion)",
-  description: `Every Keyframery UI component (${slugs.length}), animated with Motion (motion.dev), and the motion tokens.`,
+  description: `Every Keyframery UI component (${slugs.length}), with Motion helpers for supported effects and shared style tokens.`,
   registryDependencies: ["@keyframery/motion", "@keyframery/motion-engine", ...slugs.map((s) => `@keyframery/${s}-motion`)],
 })
 

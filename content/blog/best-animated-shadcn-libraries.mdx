@@ -3,21 +3,22 @@ title: "Best animated shadcn component libraries in 2026, measured"
 seoTitle: "Best Animated shadcn Libraries (2026), Measured"
 description: "Magic UI, Aceternity, Animate UI, Motion Primitives, React Bits and Keyframery on the same components: JS size, keyboard, reduced motion, licence."
 published: "2026-12-10"
+updated: "2026-12-12"
 author: "Briyan Hingrajiya"
 tags: ["shadcn/ui", "animated components", "Magic UI", "Aceternity UI", "Animate UI", "Motion Primitives", "React Bits", "React animation"]
 about: ["shadcn/ui", "React component libraries", "Web animation"]
-disclosure: "I make Keyframery, one of the six libraries compared here. To keep the comparison checkable, every number comes from each library's public shadcn registry on 10 December 2026, bundled the same way, and the script and versions are listed below. Where Keyframery loses a measurement, the table says so."
+disclosure: "I make Keyframery, one of the six libraries in this comparison. The tables use the 10 December registry builds. The downloads include those measurements, a script you can inspect and a separate run from 12 December."
 tldr:
   - "For app UI that people click and type in (tabs, dialogs, tooltips), pick a library built on a headless layer: Animate UI (Radix, Base UI or React Aria) or Keyframery (Vercel's UI SDK). For landing-page effects, Magic UI, Aceternity UI and React Bits have the widest range."
   - "Aceternity's tabs, modal and tooltip have no headless layer: their source has no ARIA roles, no Escape key and no focus trap, and the tooltip opens on hover only. Animate UI and Keyframery get those from Radix and UI SDK."
   - "One component alone: Keyframery's tabs added 34.4 KB gzipped, Aceternity's 64.2 KB and Animate UI's 79.0 KB. Tabs, dialog and tooltip together: Aceternity 69.7 KB, Keyframery 82.5 KB, Animate UI 106.7 KB."
-  - "Only Keyframery's components and React Bits' CountUp check reduced motion in their own code. The others rely on Motion, which ignores the setting unless you add `<MotionConfig reducedMotion=\"user\">`."
+  - "Keyframery uses CSS for motion by default. Its tested components and React Bits’ CountUp check the user’s motion preference directly. In Motion, `<MotionConfig reducedMotion=\"user\">` disables layout and transform animations for users who request reduced motion. Other effects can still run."
   - "Magic UI, Motion Primitives and Keyframery are MIT. Animate UI and React Bits are MIT with the Commons Clause. Aceternity UI has its own licence, with free components and a paid tier."
 faq:
   - q: "What is the best animated shadcn component library?"
     a: "It depends on what you animate. For landing pages and marketing effects, Magic UI and Aceternity UI have the most ready-made effects. For app components such as tabs, dialogs and menus, use one built on a headless layer, such as Animate UI (Radix, Base UI or React Aria) or Keyframery (Vercel's UI SDK), so keyboard and screen-reader support come with it."
   - q: "Do animated shadcn libraries respect prefers-reduced-motion?"
-    a: "Mostly not on their own. On 10 December 2026, only Keyframery's components and React Bits' CountUp checked reduced motion in their source. Components built on Motion follow the setting only if your app wraps them in `<MotionConfig reducedMotion=\"user\">`, because Motion's default is to ignore it."
+    a: "Look at the individual component. The Keyframery examples and React Bits’ CountUp check the user’s preference. Motion can follow it through `<MotionConfig reducedMotion=\"user\">`. Check fades, color changes and counters separately."
   - q: "Which animated shadcn libraries are free for commercial use?"
     a: "All six can be used in a commercial app. Magic UI, Motion Primitives and Keyframery are MIT. Animate UI and React Bits add the Commons Clause, which lets you use the code in an app, site or product but not sell the components themselves. Aceternity UI uses its own licence, with free components and a paid tier."
   - q: "Can I use two animated shadcn libraries in one project?"
@@ -47,7 +48,7 @@ sources:
 
 Pick by what you're animating. For a landing page full of effects (marquees, glowing borders, animated text), Magic UI, Aceternity UI and React Bits have the most to choose from. For the parts of an app people click and type in, such as tabs, dialogs, menus and tooltips, pick a library that sits on a headless layer, because that layer is what makes the keyboard, focus and screen readers work: Animate UI (Radix, Base UI or React Aria) or Keyframery (Vercel's UI SDK). Motion Primitives sits in between, with a small set of carefully made pieces.
 
-Below are the same three components from each library, bundled the same way and read line by line.
+We measured three app controls where available and four number counters. [Download all 16 bundle measurements](/benchmarks/animated-shadcn/december-10.csv) or [run the comparison yourself](#repeat-the-comparison).
 
 ## The six libraries at a glance
 
@@ -68,22 +69,24 @@ GitHub stars the same day: React Bits 53,874, Magic UI 24,130, Motion Primitives
 
 Three components most apps need, taken from each library that has them: tabs, a dialog and a tooltip. Magic UI, Motion Primitives and React Bits don't ship all three, so they appear in the counters section below instead.
 
-On 10 December 2026 we downloaded each component's registry item, followed its registry dependencies, wrote the files to disk and bundled them with esbuild 0.25.12 (minified, ES modules, React left out because every app already has it). Dependencies were the latest on npm that day: motion 15.0.2, radix-ui 1.8.4, @floating-ui/react 0.27.20, and @ui-sdk/react 0.1.0-beta.24 for Keyframery. The figure is the gzipped JavaScript the component adds to a page that has none of it yet.
+On 10 December 2026 we bundled each registry item with its dependencies using esbuild 0.25.12. We kept all the item's exports, minified the JavaScript as ES modules and left React and React DOM external. The run used Motion 15.0.2, radix-ui 1.8.4, @floating-ui/react 0.27.20 and @ui-sdk/react 0.1.0-beta.24. Each KB in the tables represents 1,024 bytes after gzip. A real app may import fewer exports or already share dependencies.
 
-| Component | Keyframery | Aceternity UI | Animate UI (Radix) | Motion Primitives |
+| Component | Keyframery | Aceternity UI | Animate UI | Motion Primitives |
 | --- | --- | --- | --- | --- |
 | Tabs | **34.4 KB** | 64.2 KB | 79.0 KB | no tabs |
 | Dialog | **60.9 KB** | 67.7 KB (animated modal) | 83.7 KB | 69.9 KB |
 | Tooltip | **48.4 KB** | 59.3 KB (animated tooltip) | 80.8 KB | no tooltip |
 | Tabs + dialog + tooltip together | 82.5 KB | **69.7 KB** | 106.7 KB | |
 
-The bottom row matters more than the top three. Libraries built on Motion pay for Motion once, so their second and third components are cheap: Aceternity's three together cost only 2 KB more than its modal alone. Keyframery's first component is the lightest, but UI SDK adds behaviour code for each kind of part, so by the third component Aceternity is ahead. Keyframery also installs a shared motion stylesheet once, about 1.2 KB gzipped.
+The bottom row is one build with shared dependencies. Aceternity's three controls cost only 2 KB more than its modal alone. Keyframery had the smallest individual bundles. Aceternity had the smallest combined bundle. Animate UI's row uses [Radix tabs](https://animate-ui.com/r/components-radix-tabs.json), a [Radix dialog](https://animate-ui.com/r/components-radix-dialog.json) and its [Animate tooltip](https://animate-ui.com/r/components-animate-tooltip.json).
+
+The tables cover JavaScript only. Keyframery's default [Tabs](/docs/components/tabs), [Dialog](/docs/components/dialog) and [Tooltip](/docs/components/tooltip) use CSS for animation and share a stylesheet. You can use those three without installing Framer Motion. The optional Motion versions are separate builds.
 
 ## What the JavaScript buys: keyboard and screen-reader support
 
 A dialog that people can use with a keyboard needs a `dialog` role, a focus trap, Escape to close and focus returned to the button that opened it ([WAI-ARIA dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)). Tabs need a `tablist` role and arrow-key movement ([tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)). Headless libraries such as Radix and UI SDK provide all of that, which is most of the weight in the table above.
 
-We read the source of each tested component:
+We checked the component source and the underlying primitives. We did not run a screen-reader study. To check an implementation yourself, tab into the tab list and press the arrow keys. Open the dialog, cycle through its controls with Tab and Shift+Tab, then press Escape and check that focus returns to its trigger. Finally, focus the tooltip trigger without the mouse. The [testing guide](/docs/guides/testing) shows how to check focus independently of a screenshot.
 
 | Component | Keyframery | Animate UI | Aceternity UI | Motion Primitives |
 | --- | --- | --- | --- | --- |
@@ -95,7 +98,7 @@ Aceternity's tabs, modal and tooltip are built without a headless layer. That ke
 
 ## Reduced motion
 
-Some people set their system to reduce motion because animation makes them feel ill. Of the components tested, only Keyframery's and React Bits' CountUp check that setting in their own code. Every other component relies on Motion, and Motion ignores the setting by default: it only follows it inside `<MotionConfig reducedMotion="user">` ([Motion docs](https://motion.dev/docs/react-motion-config)). If you use a Motion-based library, add that wrapper once at the root of your app.
+The tested Keyframery components and React Bits’ CountUp check the system preference directly. For components built with Motion, set `<MotionConfig reducedMotion="user">` at the app root. [Motion's policy](https://motion.dev/docs/react-motion-config) disables transform and layout animations when the user requests reduced motion. Opacity and color changes can still run. Test counters and other custom effects with the preference enabled.
 
 Keyframery's components check the setting in their CSS (`motion-reduce:` classes): with reduced motion on, state changes happen at once or with a short fade. The [accessibility page](/docs/accessibility) lists what each component does.
 
@@ -126,14 +129,31 @@ Magic UI's ticker is small because it imports only Motion's spring and in-view h
 
 **Keyframery** if you want animated app components that keep keyboard and screen-reader support, follow reduced motion without extra setup, and work in React, Vue and Svelte. It's the youngest of the six with the smallest community, and it builds on UI SDK, which is still in beta (Keyframery pins 0.1.0-beta.24). See the [UI SDK components page](/docs/ui-sdk) for what each one is built on, or start with [tabs](/docs/components/tabs), [dialog](/docs/components/dialog) and [tooltip](/docs/components/tooltip).
 
+## Repeat the comparison
+
+The [10 December CSV](/benchmarks/animated-shadcn/december-10.csv) lists the exact registry item names and the original minified and compressed sizes, rounded to one decimal place. The original run did not retain a complete dependency lockfile or byte counts. To make future checks easier, we ran the [measurement script](/benchmarks/animated-shadcn/measure.mjs.txt) again on 12 December and saved the [raw bytes, package versions and registry hashes](/benchmarks/animated-shadcn/results.json).
+
+The second run used a different dependency set. The combined builds were 83,929 bytes for Keyframery, 62,517 for Aceternity UI and 99,438 for Animate UI after gzip. The order stayed the same. The size differences between runs cannot establish whether any library got faster.
+
+Save the script as `measure.mjs` in an empty directory. Use Node 24 and these versions to repeat the second run.
+
+```bash
+npm init -y
+npm install --save-exact esbuild@0.28.2 motion@14.14.0 radix-ui@1.8.1 \
+  @floating-ui/react@0.27.20 @ui-sdk/react@0.1.0-beta.24 @ui-sdk/core@0.1.0-beta.24 \
+  clsx@2.1.1 tailwind-merge@3.7.0 lucide-react@1.73.0 react-use-measure@2.1.7 \
+  react@19.3.1 react-dom@19.3.1
+node measure.mjs > my-results.json
+```
+
+The script reads each live registry, follows its component dependencies and builds the entry files in memory. It measures the three controls together in one extra build per eligible library. To compare runs, check the registry hashes and package versions first. Registry contents, indirect dependencies and compression versions can all change the byte counts. Keep your lockfile alongside your results.
+
 ## What we didn't measure
 
 - Runtime smoothness: we counted bytes and read code, but didn't profile frame rates.
 - Every component: three app components and four counters are a sample, and a library can be lean in one part and heavy in another.
-- Animate UI's Base UI and React Aria versions: we tested its Radix versions only.
+- Animate UI's Base UI and React Aria versions. The tabs and dialog used Radix, and the tooltip used Animate UI's own focus handling.
 - Paid tiers: only free components were tested.
 - Design quality, which is taste. You can judge it faster on each library's site than from a table.
-
-To repeat the test, fetch an item such as `https://animate-ui.com/r/components-radix-tabs.json`, write its `files` to disk, and bundle the main file with React marked external. Numbers will move as the libraries and their dependencies change; the date on this post is the date of the measurements.
 
 If you're new to UI SDK, [what Vercel's UI SDK is](/blog/what-is-vercel-ui-sdk) explains the layer Keyframery is built on.

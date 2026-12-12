@@ -86,7 +86,7 @@ function componentItem(slug, dir, motionEngine = false) {
     name,
     type: "registry:component",
     title: motionEngine ? `${title} (Motion)` : title,
-    description: motionEngine ? `${describe(slug)} Animated with Motion (motion.dev).` : describe(slug),
+    description: motionEngine ? `${describe(slug)} Includes Motion (motion.dev) for supported effects.` : describe(slug),
     dependencies: [...npm].sort(),
     registryDependencies: [...reg],
     files: [
@@ -131,6 +131,7 @@ const motion = {
   dependencies: ["clsx", "tailwind-merge"],
   registryDependencies: ["utils"],
   files: [{ path: "keyframery.ts", type: "registry:lib", content: read(path.join(vueDir, "_lib/keyframery.ts")) }],
+  cssVars: reactMotion.cssVars,
   css: reactMotion.css,
 }
 fs.writeFileSync(path.join(outDir, "motion.json"), JSON.stringify(motion, null, 2) + "\n")
@@ -190,7 +191,7 @@ function templateItem(slug, title, description) {
     ...item,
     name: `${slug}-motion`,
     title: `${title} (Motion)`,
-    description: `${description} Animated with Motion (motion.dev).`,
+    description: `${description} Includes Motion (motion.dev) for supported effects.`,
     registryDependencies: [`${BASE}/motion.json`, `${BASE}/motion-engine.json`, ...components.map((component) => `${BASE}/${component}-motion.json`)],
   }
   fs.writeFileSync(path.join(outDir, `${slug}-motion.json`), JSON.stringify(motionItem, null, 2) + "\n")
