@@ -24,9 +24,9 @@ const log = (...parts) => process.stderr.write(`[keyframery] ${parts.join(" ")}\
 
 if (lab === "--version" || lab === "-v") { console.log(pkg.version); process.exit(0) }
 if (lab === "add") {
-  const { installSolid } = await import("./solid.mjs")
+  const { add } = await import("./add.mjs")
   try {
-    await installSolid(process.argv.slice(3))
+    await add(process.argv.slice(3))
   } catch (error) {
     log(error.message)
     process.exitCode = 1

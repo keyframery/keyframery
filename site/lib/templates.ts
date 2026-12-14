@@ -95,7 +95,7 @@ export function templatePrompt(slug: string, site = "https://keyframery.com", fr
     return [
       `Add the ${item.name} ${item.kind.toLowerCase()} from Keyframery to this Solid 2 app.`,
       `1. Follow ${site}/docs/installation/solid.mdx to configure Tailwind CSS v4 and the @ alias.`,
-      `2. Run npx keyframery add ${item.slug} --solid and import the Keyframery stylesheet once.`,
+      `2. Run npx shadcn@latest add https://keyframery.com/r/solid/${item.slug}.json and import the Keyframery stylesheet once.`,
       `3. Import ${item.name} from "@/components/keyframery/${item.slug}/${item.slug}" as the default export and render <${item.name} />.`,
       item.pages ? "Use hash routing unless the app serves a catch-all route. Replace demo data and connect your own authentication." : "Replace the sample copy, images and prices with ours.",
       "Preserve UI SDK controls, keyboard access, motion tokens and reduced motion.",

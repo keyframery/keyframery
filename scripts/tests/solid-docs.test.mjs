@@ -23,13 +23,16 @@ test("each component has a standalone Solid usage example", () => {
 test("the Solid guide, agent setup and template installs agree", () => {
   const guide = read("content/docs/installation/solid.mdx")
   assert.ok(JSON.parse(read("content/docs/installation/meta.json")).pages.includes("solid"))
-  assert.match(guide, /npx keyframery add tabs --solid/)
+  const tabs = "npx shadcn@latest add https://keyframery.com/r/solid/tabs.json"
+  assert.ok(guide.includes(tabs))
+  assert.ok(guide.includes("npx keyframery add tabs --solid"))
+  assert.ok(guide.includes("https://keyframery.com/r/solid/tabs-motion.json"))
   assert.match(guide, /@import "\.\/components\/keyframery\/keyframery\.css"/)
   const prompt = agentPrompt(undefined, "solid")
-  assert.match(prompt, /npx keyframery add .* --solid/)
+  assert.ok(prompt.includes(tabs))
   assert.doesNotMatch(prompt, /@ui-sdk\/react/)
   for (const { slug } of templates) {
-    const command = `npx keyframery add ${slug} --solid`
+    const command = `npx shadcn@latest add https://keyframery.com/r/solid/${slug}.json`
     assert.ok(read(`content/docs/templates/${slug}.mdx`).includes(command), slug)
     assert.ok(templatePrompt(slug, undefined, "solid").includes(command), slug)
     assert.ok(templatePrompt(slug).includes(`@keyframery/${slug}`), slug)

@@ -1,6 +1,17 @@
 # keyframery
 
-**Keyframery Labs: interactive UI that AI agents can play.** The first lab is a real-sounding guitar. Your AI plays it, and you hear it in your browser. The guitar also listens to itself and tells the AI what came out, so the AI can check its own pitch, timing and tuning.
+## Install components
+
+Choose one command for your framework. Follow the [setup guide](https://keyframery.com/docs/installation) first. React, Vue and Svelte use their respective shadcn CLIs and your project's `components.json`. Solid uses the built-in installer.
+
+```sh
+npx keyframery add tabs --react
+npx keyframery add tabs --vue
+npx keyframery add tabs --svelte
+npx keyframery add tabs --solid
+```
+
+Add `--motion` for the Motion engine. Plain CSS is the default.
 
 ## Install Solid components
 

@@ -50,11 +50,38 @@ Merge these options into your app's TypeScript configuration.
 
 ## Install a component
 
-Run the command from the project root.
+The **Solid** tab on each component page uses shadcn with a Solid registry URL. The shorter `@keyframery/tabs` name points to the React version.
+
+If you already have a `components.json` file, keep it. Otherwise, add this file at the project root so shadcn can find your stylesheet and aliases.
+
+```json title="components.json"
+{
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/app.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "aliases": {
+    "components": "@/components",
+    "ui": "@/components/ui",
+    "utils": "@/lib/utils",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  }
+}
+```
+
+Run this command from the project root.
 
 ```npm
-npx keyframery add tabs --solid
+npx shadcn@latest add https://keyframery.com/r/solid/tabs.json
 ```
+
+If you prefer to skip `components.json`, the Keyframery CLI installs the same files with `npx keyframery add tabs --solid`. For Event Calendar, use `npx keyframery add event-calendar --solid`. Append `--motion` to either command to use Motion.
 
 Import the shared stylesheet once in the CSS file your app loads. Put the UI SDK layer first so your utilities can override its styles.
 
@@ -104,10 +131,10 @@ export function Notifications() {
 }
 ```
 
-Install [Switch](/docs/components/switch) with `npx keyframery add switch --solid`, or use `npx keyframery add all --solid` for the whole catalog.
+Install [Switch](/docs/components/switch) with `npx shadcn@latest add https://keyframery.com/r/solid/switch.json`, or use `npx shadcn@latest add https://keyframery.com/r/solid/all.json` for the whole catalog.
 
 ## Motion and templates
 
-The default install uses CSS. Set `data-motion="springy"` on `<html>` to change the [motion style](/docs/motion-styles). To use the [Motion engine](/docs/motion-engine), run `npx keyframery add tabs-motion --solid`. The import stays the same.
+The default install uses CSS. Set `data-motion="springy"` on `<html>` to change the [motion style](/docs/motion-styles). To use the [Motion engine](/docs/motion-engine), run `npx shadcn@latest add https://keyframery.com/r/solid/tabs-motion.json`. The import stays the same.
 
 Choose **Solid CLI** in [Create](/create) to install a [preset](/docs/presets). Import `./components/keyframery/preset.css` after the shared stylesheet. For a complete page, start with [Round](/docs/templates/round), [Backroom](/docs/templates/backroom) or [Frontdesk](/docs/templates/frontdesk). The [Guitar lab](/labs/guitar) also runs in Solid with `npx keyframery guitar --solid`.

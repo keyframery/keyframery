@@ -47,7 +47,7 @@ npx shadcn-vue@latest add https://keyframery.com/r/vue/event-calendar.json
 npx shadcn-svelte@latest add https://keyframery.com/r/svelte/event-calendar.json
 
 # Solid 2
-npx keyframery add event-calendar --solid
+npx shadcn@latest add https://keyframery.com/r/solid/event-calendar.json
 ```
 
 Swap `event-calendar` for any component's name, or `all` for every component.
@@ -108,7 +108,7 @@ Every component has a live demo, a Customize panel, five motion styles and [Agen
 
 ## Using it in Solid
 
-In a [Solid 2 and Vite project](https://keyframery.com/docs/installation/solid), run `npx keyframery add tabs --solid`. Import the stylesheet once after Tailwind in `src/app.css`.
+In a [Solid 2 and Vite project](https://keyframery.com/docs/installation/solid), run `npx shadcn@latest add https://keyframery.com/r/solid/tabs.json`. Import the stylesheet once after Tailwind in `src/app.css`.
 
 ```css
 @layer ui-sdk;
@@ -208,12 +208,12 @@ Whole pages built with Keyframery, free to install.
 npx shadcn@latest add @keyframery/backroom
 npx shadcn-vue@latest add https://keyframery.com/r/vue/backroom.json
 npx shadcn-svelte@latest add https://keyframery.com/r/svelte/backroom.json
-npx keyframery add backroom --solid
+npx shadcn@latest add https://keyframery.com/r/solid/backroom.json
 ```
 
 [Open the live preview](https://keyframery.com/templates/backroom) · [Install guide](https://keyframery.com/docs/templates/backroom)
 
-**[Frontdesk](https://keyframery.com/docs/templates/frontdesk)** is a SaaS dashboard and CRM. Install the Solid edition with `npx keyframery add frontdesk --solid`. Both Solid admins have fewer pages than the React previews and offer read-only Ask with a server endpoint you provide.
+**[Frontdesk](https://keyframery.com/docs/templates/frontdesk)** is a SaaS dashboard and CRM. Install the Solid edition with `npx shadcn@latest add https://keyframery.com/r/solid/frontdesk.json`. Both Solid admins have fewer pages than the React previews and offer read-only Ask with a server endpoint you provide.
 
 **Round** is an interactive landing page for a bill-splitting app: a hero ring you divide by dragging, a currency switch that re-prices every figure, and a scroll that settles the debts on a screen-wide odometer.
 
@@ -223,7 +223,7 @@ npx keyframery add backroom --solid
 
 ```bash
 npx shadcn@latest add @keyframery/round
-npx keyframery add round --solid
+npx shadcn@latest add https://keyframery.com/r/solid/round.json
 ```
 
 [Open the live preview](https://keyframery.com/templates/round) · [All templates](https://keyframery.com/docs/templates)

@@ -63,7 +63,7 @@ export const homeMarkdown = () =>
     "",
     "## Install",
     "",
-    `[React](${SITE}/docs/installation.mdx) uses shadcn. Use [shadcn-vue](${SITE}/docs/installation/vue.mdx) for Vue and [shadcn-svelte](${SITE}/docs/installation/svelte.mdx) for Svelte. In [Solid 2](${SITE}/docs/installation/solid.mdx), run \`npx keyframery add tabs --solid\`.`,
+    `[React](${SITE}/docs/installation.mdx) uses shadcn. Use [shadcn-vue](${SITE}/docs/installation/vue.mdx) for Vue and [shadcn-svelte](${SITE}/docs/installation/svelte.mdx) for Svelte. In [Solid 2](${SITE}/docs/installation/solid.mdx), run \`npx shadcn@latest add https://keyframery.com/r/solid/tabs.json\`.`,
     "",
     "### React",
     "",

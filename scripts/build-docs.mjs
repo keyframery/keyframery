@@ -282,7 +282,7 @@ function installData(slug, { onSdk, core, deps, installSlugs, examplesUse }) {
     const usage = read(`frameworks/bench/examples/solid/${slug}/usage.tsx`)
     const imports = [...usage.matchAll(/from "@\/components\/keyframery\/([\w-]+)"/g)].map((match) => match[1])
     const targets = [...new Set([...installSlugs, ...imports.filter((name) => !local.includes(name))])]
-    const command = (suffix = "") => `npx keyframery add ${targets.map((s) => s + suffix).join(" ")} --solid`
+    const command = (suffix = "") => `npx shadcn@latest add ${targets.map((name) => `${base}${name}${suffix}.json`).join(" ")}`
     frameworks.push({
       name: "Solid",
       command: command(),
@@ -446,7 +446,7 @@ for (const slug of slugs) {
     seo
       ? {
           q: `Is there a free ${seo.keyword} component?`,
-          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue, Svelte and Solid. In a shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS by default, or with Motion (motion.dev) if you install \`@keyframery/${slug}-motion\`.`,
+          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue, Svelte and Solid. In a React shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS by default, or with Motion (motion.dev) if you install \`@keyframery/${slug}-motion\`.`,
         }
       : null,
     seo && shadcnLacks.has(slug)

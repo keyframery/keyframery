@@ -18,6 +18,19 @@ Choose your framework. Keyframery supports React, [Vue](/docs/installation/vue),
 
 <UiFrameworkPicker current="react" />
 
+## Keyframery CLI
+
+After setting up your framework, you can use the Keyframery CLI as a shortcut. Choose the command for your app.
+
+```bash
+npx keyframery add tabs --react
+npx keyframery add tabs --vue
+npx keyframery add tabs --svelte
+npx keyframery add tabs --solid
+```
+
+React, Vue and Svelte use their respective shadcn CLIs and your project's `components.json`. Solid uses the built-in installer. Add `--motion` to any command to use Motion instead of the default CSS animations.
+
 ## React
 
 <Note title="Recommended for new projects:">

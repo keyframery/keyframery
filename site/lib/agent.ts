@@ -15,7 +15,7 @@ export function agentPrompt(site = "https://keyframery.com", framework = "react"
     return [
       "Add Keyframery to this Solid 2 app. Use the UI SDK Solid adapter for interactions.",
       `Read ${site}/docs/installation/solid.mdx and check the Vite, Tailwind CSS v4 and TypeScript configuration.`,
-      "Install only the components the app uses. For example, run npx keyframery add tabs dialog menu --solid.",
+      "Install only the components the app uses. For example, run npx shadcn@latest add https://keyframery.com/r/solid/tabs.json",
       "Import ./components/keyframery/keyframery.css after Tailwind in src/app.css.",
       "Import the parts from @/components/keyframery/<name>. Use class and read signals in JSX.",
       "Keep UI SDK keyboard interactions and reduced motion. Use the shared data-motion setting for animation.",

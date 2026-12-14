@@ -1,7 +1,7 @@
 {
   "name": "keyframery",
-  "version": "0.2.0",
-  "description": "Keyframery Labs: interactive UI that AI agents can play. Start with a real-sounding guitar your AI plays and hears, over MCP.",
+  "version": "0.3.0",
+  "description": "Install Keyframery components for React, Vue, Svelte and Solid, or play Guitar with an AI agent over MCP.",
   "homepage": "https://keyframery.com",
   "license": "MIT",
   "type": "module",

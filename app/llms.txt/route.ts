@@ -16,7 +16,7 @@ const HEADER = `# Keyframery
 - [Install for React](${SITE}/docs/installation.mdx) with shadcn
 - [Install for Vue](${SITE}/docs/installation/vue.mdx) with shadcn-vue
 - [Install for Svelte](${SITE}/docs/installation/svelte.mdx) with shadcn-svelte
-- [Install for Solid](${SITE}/docs/installation/solid.mdx) with npx keyframery add tabs --solid
+- [Install for Solid](${SITE}/docs/installation/solid.mdx) with npx shadcn@latest add https://keyframery.com/r/solid/tabs.json
 - [Inspect a component with Agent view](${SITE}/docs/agent-view.mdx)
 - [Choose CSS or Motion](${SITE}/docs/motion-engine.mdx)
 
