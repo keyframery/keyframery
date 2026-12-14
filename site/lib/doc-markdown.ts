@@ -126,6 +126,7 @@ export function cleanDocMarkdown(md: string): string {
       continue
     }
     // The installation pages' cards: the framework grid becomes a list of guides, the starting points a list of sections.
+    if (text.startsWith("<UiFrameworkPicker ")) continue
     if (text === "<FrameworkGrid />") {
       out.push(...FRAMEWORK_GUIDES.map(([slug, name]) => `- [${name}](/docs/installation/${slug})`))
       continue

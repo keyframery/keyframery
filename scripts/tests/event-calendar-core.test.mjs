@@ -343,3 +343,11 @@ test("a month-only event limit leaves the timed views' all-day shelf intact", (t
     assert.equal(cell.more.length, view === "month" ? 1 : 0)
   }
 })
+
+test("followed calendar options settle when moving to a new range", (t) => {
+  const instance = calendar(t)
+  instance.follow(() => settings)
+  instance.api.next()
+  assert.equal(instance.get().date, "2026-12-10")
+  assert.deepEqual(instance.get().visibleRange, { start: "2026-12-07", end: "2026-12-14" })
+})

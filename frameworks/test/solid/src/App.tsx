@@ -1,13 +1,13 @@
 /* The eight stage-1 components, rendered with the generated Solid wrappers. #/<slug> shows one, like the React lab. */
 import { createSignal, onCleanup } from "solid-js"
-import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "./kf/tabs"
-import { Switch } from "./kf/switch"
-import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "./kf/popover"
-import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "./kf/accordion"
-import { Checkbox } from "./kf/checkbox"
-import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectLabel, SelectTrigger, SelectValue } from "./kf/select"
-import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./kf/dialog"
-import { SegmentedControl, SegmentedControlItem } from "./kf/segmented-control"
+import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from "../../../solid/tabs"
+import { Switch } from "../../../solid/switch"
+import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "../../../solid/popover"
+import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "../../../solid/accordion"
+import { Checkbox } from "../../../solid/checkbox"
+import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectLabel, SelectTrigger, SelectValue } from "../../../solid/select"
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../../solid/dialog"
+import { SegmentedControl, SegmentedControlItem } from "../../../solid/segmented-control"
 
 export function App() {
   const [slug, setSlug] = createSignal(location.hash.replace(/^#\/?/, ""))

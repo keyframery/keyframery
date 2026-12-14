@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "../../../../node_modules/@fontsource-variable/inter/index.css";
-@import "./kf/keyframery.css";
+@import "../../../solid/keyframery.css";
+@source "../../../solid";
+@source "../../../bench/examples/solid";
 
 @theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;

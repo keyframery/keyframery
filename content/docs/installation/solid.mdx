@@ -1,0 +1,113 @@
+---
+title: Solid
+heading: "Install Keyframery in Solid"
+seoTitle: "SolidJS UI Components for Solid 2 and Vite"
+description: "Add animated UI SDK components to a Solid 2 app with Vite and Tailwind CSS. Install the TSX source, choose a motion style and build your first tabs."
+---
+
+Use the **Solid** tab on any [component page](/docs/components) for the install command and Solid TSX. The components use `@ui-sdk/solid` for behaviour and Tailwind CSS v4 for styling.
+
+<UiFrameworkPicker current="solid" />
+
+## Set up Vite
+
+Start with a Solid 2 project. The examples use `solid-js` and `@solidjs/web` 2.0.4. The Solid 1 compiler and runtime are incompatible with these components.
+
+If you already use the Solid and Tailwind plugins, keep them. Otherwise install them in your project.
+
+```bash
+npm install solid-js@2.0.4 @solidjs/web@2.0.4
+npm install -D vite@8 @solidjs/vite-plugin@3 @solidjs/babel-plugin@2 @babel/core@7 tailwindcss@4 @tailwindcss/vite@4
+```
+
+The examples use `@` for the `src` directory. Add the alias to Vite and TypeScript, or change the example imports to relative paths.
+
+```ts title="vite.config.ts"
+import { fileURLToPath } from "node:url"
+import solid from "@solidjs/vite-plugin"
+import tailwindcss from "@tailwindcss/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({
+  plugins: [solid(), tailwindcss()],
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  optimizeDeps: { exclude: ["@ui-sdk/core"] },
+})
+```
+
+Merge these options into your app's TypeScript configuration.
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "moduleResolution": "bundler",
+    "paths": { "@/*": ["./src/*"] }
+  }
+}
+```
+
+## Install a component
+
+Run the command from the project root.
+
+```npm
+npx keyframery add tabs --solid
+```
+
+Import the shared stylesheet once in the CSS file your app loads. Put the UI SDK layer first so your utilities can override its styles.
+
+```css title="src/app.css"
+@layer ui-sdk;
+@import "tailwindcss";
+@import "./components/keyframery/keyframery.css";
+```
+
+To install manually, open the [Tabs registry item](https://keyframery.com/r/solid/tabs.json). Install the packages listed in `dependencies`. Follow the links in `registryDependencies` and copy each file's `content` to its target path, keeping the directory structure. Include the stylesheet above.
+
+## Use the parts
+
+```tsx title="src/App.tsx"
+import { Tabs, TabsList, TabsPanels, TabsPanel, TabsTab } from "@/components/keyframery/tabs"
+
+export default function App() {
+  return (
+    <Tabs defaultValue="account">
+      <TabsList aria-label="Settings">
+        <TabsTab value="account">Account</TabsTab>
+        <TabsTab value="password">Password</TabsTab>
+      </TabsList>
+      <TabsPanels>
+        <TabsPanel value="account">Account settings</TabsPanel>
+        <TabsPanel value="password">Password settings</TabsPanel>
+      </TabsPanels>
+    </Tabs>
+  )
+}
+```
+
+Import `./app.css` in your app entry. Use `class` to add Tailwind utilities. For controlled state, read the signal in JSX so the selection stays in sync.
+
+```tsx
+import { createSignal } from "solid-js"
+import { Switch } from "@/components/keyframery/switch"
+
+export function Notifications() {
+  const [enabled, setEnabled] = createSignal(false)
+  return (
+    <label>
+      <Switch checked={enabled()} onCheckedChange={setEnabled} />
+      Order updates
+    </label>
+  )
+}
+```
+
+Install [Switch](/docs/components/switch) with `npx keyframery add switch --solid`, or use `npx keyframery add all --solid` for the whole catalog.
+
+## Motion and templates
+
+The default install uses CSS. Set `data-motion="springy"` on `<html>` to change the [motion style](/docs/motion-styles). To use the [Motion engine](/docs/motion-engine), run `npx keyframery add tabs-motion --solid`. The import stays the same.
+
+Choose **Solid CLI** in [Create](/create) to install a [preset](/docs/presets). Import `./components/keyframery/preset.css` after the shared stylesheet. For a complete page, start with [Round](/docs/templates/round), [Backroom](/docs/templates/backroom) or [Frontdesk](/docs/templates/frontdesk). The [Guitar lab](/labs/guitar) also runs in Solid with `npx keyframery guitar --solid`.

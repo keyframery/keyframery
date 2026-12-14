@@ -10,7 +10,18 @@ export const REGISTER = 'npx shadcn@latest registry add "@keyframery=https://key
 /** The two commands that install the skill in Claude Code. */
 export const PLUGIN = ["/plugin marketplace add keyframery/keyframery", "/plugin install keyframery@keyframery"]
 
-export function agentPrompt(site = "https://keyframery.com"): string {
+export function agentPrompt(site = "https://keyframery.com", framework = "react"): string {
+  if (framework === "solid") {
+    return [
+      "Add Keyframery to this Solid 2 app. Use the UI SDK Solid adapter for interactions.",
+      `Read ${site}/docs/installation/solid.mdx and check the Vite, Tailwind CSS v4 and TypeScript configuration.`,
+      "Install only the components the app uses. For example, run npx keyframery add tabs dialog menu --solid.",
+      "Import ./components/keyframery/keyframery.css after Tailwind in src/app.css.",
+      "Import the parts from @/components/keyframery/<name>. Use class and read signals in JSX.",
+      "Keep UI SDK keyboard interactions and reduced motion. Use the shared data-motion setting for animation.",
+      `Check the Solid examples in ${site}/docs/components/tabs.mdx. Verify the app builds and test keyboard and pointer interactions.`,
+    ].join("\n")
+  }
   return [
     "Add Keyframery to this project. Keyframery is a set of animated React components built on UI SDK (@ui-sdk/react). The motion is plain CSS, there is no animation library, and the shadcn CLI copies the source into the project.",
     "",

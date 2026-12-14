@@ -29,6 +29,7 @@ const { acceptsImage } = await import("@/components/core/rich-text-editor-upload
 const { editorQuery } = await import("@/components/core/rich-text-editor-engine")
 const { editorExtensions } = await import("@/components/core/rich-text-editor-extensions")
 const { activateTables } = await import("@/components/core/rich-text-editor-table")
+const { richTextEditor } = await import("@/components/core/rich-text-editor")
 hook.deregister()
 
 const p = (...content) => ({ type: "paragraph", content })
@@ -183,4 +184,32 @@ test("block moves preserve structure and a duplicated block gets fresh structura
   assignStructuralIds(copy)
   assert.equal(copy.doc.child(2).firstChild.attrs.id, "verified")
   assert.notEqual(copy.doc.lastChild.firstChild.attrs.id, "verified")
+})
+
+test("followed editor options do not recursively measure an unchanged toolbar", async (t) => {
+  let options = { id: "editor-tools", toolbar: ["bold", "italic"] }
+  const instance = richTextEditor(options)
+  t.after(() => instance.destroy())
+  instance.follow(() => options)
+  const globals = { ResizeObserver: globalThis.ResizeObserver, getComputedStyle: globalThis.getComputedStyle }
+  t.after(() => {
+    for (const [key, value] of Object.entries(globals)) {
+      if (value === undefined) delete globalThis[key]
+      else globalThis[key] = value
+    }
+  })
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  }
+  globalThis.getComputedStyle = () => ({ paddingLeft: "0", paddingRight: "0", getPropertyValue: () => "32" })
+  const stop = instance.api.bindToolbar({
+    ownerDocument: {}, clientWidth: 320, closest: () => null, querySelector: () => null, removeAttribute() {},
+  })
+  t.after(stop)
+  await Promise.resolve()
+  assert.deepEqual(instance.get().visibleTools.map(tool => tool.id), ["bold", "italic"])
+  options = { ...options, toolbar: ["underline"] }
+  instance.setOptions(options)
+  assert.deepEqual(instance.get().visibleTools.map(tool => tool.id), ["underline"])
 })

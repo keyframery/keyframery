@@ -52,7 +52,7 @@
 }
 .lab-copy svg { grid-area: 1 / 1; }
 .lab-copy [data-visible="false"] { opacity: 0; }
-@media (min-width: 23rem) {
+@media (min-width: 28rem) {
   .lab-header .lab-command {
     display: flex;
     align-items: center;

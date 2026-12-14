@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* Keyframery bench parity: does every Vue or Svelte example look, move and behave like its React original?
+/* Keyframery bench parity: does every Vue, Solid or Svelte example look, move and behave like its React original?
 
-   Compares the React bench (port 4716, src/examples) with Vue (port 4715) or Svelte (port 4717).
+   Compares the React bench (port 4716, src/examples) with Vue (port 4715), Svelte (port 4717) or Solid (port 4718).
    Target examples live in frameworks/bench/examples/<framework>; the default target is Vue.
    Runs both ?motion=subtle and ?motion=springy:
 
@@ -21,9 +21,9 @@
 
    Starts both benches itself (or reuses ones already answering) and stops what it started.
 
-   Usage: node scripts/frameworks/bench-parity.mjs [slug | slug/example ...] [--fw vue|svelte]
+   Usage: node scripts/frameworks/bench-parity.mjs [slug | slug/example ...] [--fw vue|svelte|solid]
             [--motion subtle,springy] [--theme light|dark] [--width 900]
-            [--dir ltr|rtl (Svelte)] [--port <target port>] [--jobs 4] [--out name] [--no-shots] [--no-serve] [--quiet]
+            [--dir ltr|rtl (Svelte)] [--port <target port>] [--jobs 4] [--usage] [--pixels] [--touch] [--out name] [--no-shots] [--no-serve] [--quiet]
    Safe to run several at once: they share the two servers, and the last one to finish stops the ones a run started. */
 
 import { spawn } from "node:child_process"
@@ -50,13 +50,14 @@ const opt = (name, def) => {
 }
 const motions = opt("--motion", "subtle,springy").split(",")
 const framework = opt("--fw", "vue")
-if (!["vue", "svelte"].includes(framework)) throw new Error("--fw expects vue or svelte")
+if (!["vue", "svelte", "solid"].includes(framework)) throw new Error("--fw expects vue, svelte or solid")
+const isSolid = framework === "solid"
 const isSvelte = framework === "svelte"
-const frameworkName = isSvelte ? "Svelte" : "Vue"
-const exampleExtension = isSvelte ? ".svelte" : ".vue"
+const frameworkName = framework[0].toUpperCase() + framework.slice(1)
+const exampleExtension = isSolid ? ".tsx" : "." + framework
 const componentImport = isSvelte ? "$lib/components/keyframery/" : "@/components/keyframery/"
-const outputPrefix = isSvelte ? "report-svelte" : "report"
-const shotsPath = isSvelte ? "shots/svelte" : "shots"
+const outputPrefix = framework === "vue" ? "report" : `report-${framework}`
+const shotsPath = framework === "vue" ? "shots" : `shots/${framework}`
 const shotsDir = path.join(benchDir, shotsPath)
 const theme = opt("--theme", "light")
 if (!["light", "dark"].includes(theme)) throw new Error("--theme expects light or dark")
@@ -66,7 +67,7 @@ if (direction !== null && (!isSvelte || !["ltr", "rtl"].includes(direction)))
 const width = Number(opt("--width", "900"))
 if (!Number.isInteger(width) || width < 1) throw new Error("--width expects a positive integer")
 const reactBenchPort = Number(process.env.KF_REACT_BENCH_PORT || "4716")
-const targetPort = Number(opt("--port", isSvelte ? (process.env.KF_SVELTE_BENCH_PORT || "4717") : (process.env.KF_VUE_BENCH_PORT || "4715")))
+const targetPort = Number(opt("--port", process.env[`KF_${framework.toUpperCase()}_BENCH_PORT`] || { vue: 4715, svelte: 4717, solid: 4718 }[framework]))
 if (!Number.isInteger(targetPort) || targetPort < 1 || targetPort > 65535 || targetPort === reactBenchPort)
   throw new Error(`--port expects a TCP port from 1 to 65535 other than the React bench's ${reactBenchPort}`)
 const outOpt = opt("--out", null)
@@ -77,16 +78,20 @@ const flag = (n) => {
   return i >= 0
 }
 const noShots = flag("--no-shots")
+const usageOnly = flag("--usage")
+const touch = flag("--touch")
+const pixels = flag("--pixels")
+if (pixels && noShots) throw new Error("--pixels requires screenshots")
 const noServe = flag("--no-serve")
 const quiet = flag("--quiet")
 const filters = argv.filter((a) => !a.startsWith("--"))
 /* Include the selected examples and capture mode so different runs keep their own results. */
 const narrowedName = filters.length ? `-${filters.map((f) => f.replace(/[^a-z0-9-]+/gi, "_")).join("+")}` : ""
-const captureName = `${theme === "dark" ? "-dark" : ""}${width !== 900 ? `-${width}px` : ""}${direction ? `-${direction}` : ""}`
+const captureName = `${usageOnly ? "-usage" : ""}${touch ? "-touch" : ""}${theme === "dark" ? "-dark" : ""}${width !== 900 ? `-${width}px` : ""}${direction ? `-${direction}` : ""}`
 const outName = outOpt ?? `${outputPrefix}${narrowedName}${captureName}`.slice(0, 120)
 
 const REACT = { name: "react", port: reactBenchPort, dir: path.join(benchDir, "react") }
-const TARGET = { name: framework, port: targetPort, dir: path.join(benchDir, framework) }
+const TARGET = { name: framework, port: targetPort, dir: path.join(isSolid ? path.join(root, "frameworks/test") : benchDir, framework) }
 const benches = [REACT, TARGET]
 const url = (b, id, motion) => `http://localhost:${b.port}/?motion=${motion}${theme === "dark" ? "&theme=dark" : ""}#/${id}`
 const VIEW = { width, height: 700 }
@@ -134,6 +139,7 @@ const normalizeSdkIds = (value) => value.replace(/\bui-sdk-\S+/g, (id) =>
 /* One interaction per component kind: the first recipe whose target React renders is played on both. */
 const popupTriggers = ["dialog", "alert-dialog", "drawer", "popover", "menu", "select", "combobox", "date-picker", "navigation-menu", "menubar", "command", "filter", "native-select", "color-picker", "button-group", "breadcrumb", "sidebar"].map((c) => `[data-slot="${c}-trigger"]`)
 const recipes = [
+  { kind: "approval", target: '[data-action="approve"]', act: "click", measure: "target" },
   { kind: "editor-more", target: '[data-slot="rich-text-editor-command"][data-command="more"]', act: "click", measure: '[data-slot="rich-text-editor-slash-menu"]' },
   { kind: "tabs", target: '[data-slot="tabs-tab"]', nth: "last", act: "click", measure: '[data-slot="tabs-indicator"]' },
   { kind: "segmented", target: '[data-slot="segmented-control-item"]:not([data-selected]):not([data-checked]):not([data-pressed])', nth: "last", act: "click", measure: '[data-slot="segmented-control-indicator"]' },
@@ -180,7 +186,7 @@ function startBench(b) {
   if (!fs.existsSync(vite)) throw new Error(`${vite} is missing: run \`pnpm install --ignore-workspace\` in ${b.dir}`)
   const args = b === REACT ? ["--config", path.join(b.dir, "vite.config.ts"), "--port", String(b.port), "--strictPort"] : ["--port", String(b.port), "--strictPort"]
   const log = fs.openSync(path.join(benchDir, `.${b.name}-server.log`), "w")
-  return spawn(vite, args, { cwd: b.dir, stdio: ["ignore", log, log], detached: true })
+  return spawn(vite, args, { cwd: b.dir, env: { ...process.env, KF_PARITY: "1" }, stdio: ["ignore", log, log], detached: true })
 }
 
 /* ---------- discovery ---------- */
@@ -211,11 +217,12 @@ function listExamples() {
 }
 
 /* The Keyframery components an example imports, and which of them are ready. */
+const hasComponent = (slug) => fs.existsSync(path.join(root, "frameworks", framework, isSolid ? slug + ".tsx" : slug + "/index.ts"))
 function missingComponents(slug, ex) {
   const src = fs.readFileSync(path.join(benchDir, "examples", framework, slug, ex + exampleExtension), "utf8")
   const imports = isSvelte ? /from\s+["']\$lib\/components\/keyframery\/([a-z0-9-]+)(?:\/index(?:\.[jt]s)?)?["']/g : /from "@\/components\/keyframery\/([a-z0-9-]+)"/g
   const used = [...src.matchAll(imports)].map((m) => m[1])
-  return [...new Set(used)].filter((c) => !fs.existsSync(path.join(root, "frameworks", framework, c, "index.ts")))
+  return [...new Set(used)].filter((c) => !hasComponent(c))
 }
 
 /* ---------- in-page probes (run in the browser) ---------- */
@@ -288,11 +295,13 @@ const startProbe = ({ measure, targetSel, targetNth, ms, useTransitionClock, act
   const pick = () => {
     if (measure === "focus") {
       const focused = document.activeElement
-      if (useTransitionClock && (focused === document.body || focused === document.documentElement)) return null
+      // Before the first keyboard event no control is focused. Sampling body here
+      // compares the full viewport to the first focused button on the other side.
+      if (focused === document.body || focused === document.documentElement) return null
       return focused?.closest("[data-slot]") ?? focused
     }
     if (measure === "target") {
-      const all = document.querySelectorAll(targetSel)
+      const all = [...document.querySelectorAll(targetSel)].filter(el => el.checkVisibility({ visibilityProperty: true }))
       return targetNth === "last" ? all[all.length - 1] : all[0]
     }
     if (measure === "popup") {
@@ -508,18 +517,23 @@ async function runSide(context, bench, id, motion, recipeIn) {
       return res
     }
     await page.mouse.move(2, 2)
+    // The cropper starts measuring after the source photo has decoded. Comparing
+    // the two images mid-transition captures different transforms on cold loads.
+    if (id.startsWith("image-cropper/")) {
+      await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())))
+    }
     await page.evaluate(settle, 2500)
     await page.waitForTimeout(150)
     // A component may schedule motion from a readiness timer after the first idle frame.
-    if (isSvelte) await page.evaluate(settle, 2500)
+    if (isSvelte || id.startsWith("image-cropper/")) await page.evaluate(settle, 2500)
     res.rest = await page.evaluate(snapshot, { styleProps, ariaAttrs, isSvelte })
-    if (!noShots) res.shots.rest = await page.screenshot()
+    if (!noShots) res.shots.rest = await page.screenshot(pixels ? { animations: "disabled" } : {})
 
     /* Pick the interaction on the React side; replay the same one on the target side. */
     let recipe = recipeIn
     if (!recipe) {
       for (const r of recipes) {
-        const n = await page.locator(r.target).count()
+        const n = await page.locator(r.target).filter({ visible: true }).count()
         if (n) {
           recipe = r
           break
@@ -528,7 +542,7 @@ async function runSide(context, bench, id, motion, recipeIn) {
     }
     res.recipe = recipe?.kind ?? null
     if (recipe) {
-      const all = page.locator(recipe.target)
+      const all = page.locator(recipe.target).filter({ visible: true })
       const n = await all.count()
       if (!n) {
         res.recipeMissing = true
@@ -537,7 +551,8 @@ async function runSide(context, bench, id, motion, recipeIn) {
         const measure = recipe.measure
         await page.evaluate(startProbe, { measure, targetSel: recipe.target, targetNth: recipe.nth, ms: 1300, useTransitionClock: isSvelte, act: recipe.act })
         try {
-          if (recipe.act === "click") await target.click({ timeout: 3000, ...(isSvelte && { delay: 50 }) })
+          if (recipe.act === "click" && touch) await target.tap({ timeout: 3000 })
+          else if (recipe.act === "click") await target.click({ timeout: 3000, ...(isSvelte && { delay: 50 }) })
           else if (recipe.act === "hover") await target.hover({ timeout: 3000 })
           else if (recipe.act === "rightclick") await target.click({ button: "right", timeout: 3000 })
           else if (recipe.act === "type") {
@@ -557,7 +572,7 @@ async function runSide(context, bench, id, motion, recipeIn) {
         res.probe = await page.evaluate(() => window.__kfProbe)
         await page.evaluate(settle, 2000)
         res.after = await page.evaluate(snapshot, { styleProps, ariaAttrs, isSvelte })
-        if (!noShots) res.shots.after = await page.screenshot()
+        if (!noShots) res.shots.after = await page.screenshot(pixels ? { animations: "disabled" } : {})
       }
     }
     return { ...res, recipeObj: recipe }
@@ -586,8 +601,33 @@ async function composite(context, file, R, V, title) {
   const page = await context.newPage()
   await page.setViewportSize({ width: columnWidth * 2 + 18, height: imageHeight * 2 + 60 })
   await page.setContent(html)
+  // Compare original-size captures, before the contact sheet scales the two columns.
+  const differences = pixels ? await page.evaluate(async () => {
+    const canvas = document.createElement("canvas")
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })
+    const images = [...document.images]
+    const read = async (img) => {
+      await img.decode()
+      canvas.width = img.naturalWidth
+      canvas.height = img.naturalHeight
+      ctx.drawImage(img, 0, 0)
+      return ctx.getImageData(0, 0, canvas.width, canvas.height).data
+    }
+    const result = []
+    for (let i = 0; i + 1 < images.length; i += 2) {
+      const left = await read(images[i])
+      const right = await read(images[i + 1])
+      let changed = 0
+      for (let j = 0; j < left.length; j += 4) {
+        if (left[j] !== right[j] || left[j + 1] !== right[j + 1] || left[j + 2] !== right[j + 2]) changed++
+      }
+      if (changed) result.push({ phase: i ? "after" : "rest", key: "viewport", type: "pixel difference", prop: `${changed} pixels`, changed })
+    }
+    return result
+  }) : []
   await page.screenshot({ path: file, fullPage: true })
   await page.close()
+  return differences
 }
 
 /* ---------- one example, one motion ---------- */
@@ -595,14 +635,13 @@ async function composite(context, file, R, V, title) {
 async function runJob(browser, job) {
   const { slug, ex, motion } = job
   const id = `${slug}/${ex}`
-  const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, reducedMotion: "no-preference" })
+  const context = await browser.newContext({ viewport: VIEW, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1, reducedMotion: "no-preference" })
   try {
-    if (isSvelte) {
-      await context.route(/^http:\/\/localhost:\d+\/demo\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/, (route) => {
-        const asset = path.join(root, "public/demo", path.basename(new URL(route.request().url()).pathname))
-        return fs.existsSync(asset) ? route.fulfill({ path: asset }) : route.fallback()
-      })
-    }
+    // All adapters and the React reference must decode the same local demo assets.
+    await context.route(/^http:\/\/localhost:\d+\/demo\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/, (route) => {
+      const asset = path.join(root, "public/demo", path.basename(new URL(route.request().url()).pathname))
+      return fs.existsSync(asset) ? route.fulfill({ path: asset }) : route.fallback()
+    })
     const R = await runSide(context, REACT, id, motion, null)
     if (R.loadError) return { status: "react error", reactError: R.loadError, errors: { react: R.errors, [framework]: [] }, diffs: [] }
     const V = await runSide(context, TARGET, id, motion, R.recipeObj ?? null)
@@ -635,12 +674,12 @@ async function runJob(browser, job) {
       }
     }
     if (V.actError && !R.actError) diffs.push({ phase: "interaction", type: `interaction failed in ${frameworkName}`, key: R.recipe, prop: V.actError })
-    if (isSvelte && R.actError) diffs.push({ phase: "interaction", type: "interaction failed in React", key: R.recipe, prop: R.actError })
+    if ((isSvelte || isSolid || pixels) && R.actError) diffs.push({ phase: "interaction", type: "interaction failed in React", key: R.recipe, prop: R.actError })
     if (V.errors.length) diffs.push({ phase: "errors", type: `${frameworkName} console/page errors`, key: "page", prop: V.errors.slice(0, 3).join(" | ") })
-    if (isSvelte && R.errors.length) diffs.push({ phase: "errors", type: "React console/page errors", key: "page", prop: R.errors.slice(0, 3).join(" | ") })
+    if ((isSvelte || isSolid || pixels) && R.errors.length) diffs.push({ phase: "errors", type: "React console/page errors", key: "page", prop: R.errors.slice(0, 3).join(" | ") })
     if (!noShots) {
       const file = path.join(shotsDir, shotName(slug, ex, motion))
-      await composite(context, file, R, V, `${id} · ${motion} · ${R.recipe ? `after: ${R.recipe}` : "no interaction"}`)
+      diffs.push(...await composite(context, file, R, V, `${id} · ${motion} · ${R.recipe ? `after: ${R.recipe}` : "no interaction"}`))
     }
     const major = diffs.filter((d) => !d.minor)
     return {
@@ -722,7 +761,7 @@ function writeReport(results, plan, started) {
   fs.writeFileSync(path.join(benchDir, `${outName}.json`), JSON.stringify(json, null, 1))
 
   const L = []
-  const rerunOptions = `${isSvelte ? " --fw svelte" : ""}${theme === "dark" ? " --theme dark" : ""}${width !== 900 ? ` --width ${width}` : ""}${direction ? ` --dir ${direction}` : ""}`
+  const rerunOptions = ` --motion ${motions.join(",")}${usageOnly ? " --usage" : ""}${pixels ? " --pixels" : ""}${touch ? " --touch" : ""}${framework === "vue" ? "" : ` --fw ${framework}`}${theme === "dark" ? " --theme dark" : ""}${width !== 900 ? ` --width ${width}` : ""}${direction ? ` --dir ${direction}` : ""}`
   L.push(`# ${frameworkName} ↔ React bench parity`, "", `Run ${started.replace("T", " ").slice(0, 16)} UTC, motions: ${motions.join(", ")}. Re-run: \`node scripts/frameworks/bench-parity.mjs${rerunOptions}\` (add slugs to narrow it).`, "")
   L.push(`## Summary`, "", `| Verdict | Components |`, `| --- | --- |`)
   for (const [k, v] of Object.entries(counts)) L.push(`| ${k} | ${v} |`)
@@ -771,9 +810,9 @@ async function main() {
   const discovery = isSvelte ? Object.entries(react).sort(([a], [b]) => a.localeCompare(b)) : Object.entries(react)
   for (const [slug, exs] of discovery) {
     if (isSvelte && !filters.length && !svelteSlugs.includes(slug)) continue
-    const wanted = exs.filter((ex) => !filters.length || filters.includes(slug) || filters.includes(`${slug}/${ex}`))
+    const wanted = exs.filter((ex) => (!usageOnly || ex === "usage") && (!filters.length || filters.includes(slug) || filters.includes(`${slug}/${ex}`)))
     if (!wanted.length && (!isSvelte || (filters.length && !filters.includes(slug)))) continue
-    const noComponent = !fs.existsSync(path.join(root, "frameworks", framework, slug, "index.ts"))
+    const noComponent = !hasComponent(slug)
     const ported = wanted.filter((ex) => target[slug]?.includes(ex))
     plan[slug] = { examples: wanted, noPort: wanted.filter((ex) => !ported.includes(ex)), noComponent, ran: noComponent ? 0 : ported.length, missingComponents: [] }
     if (noComponent) continue
@@ -837,6 +876,8 @@ async function main() {
       for (const b of benches) {
         if (await answering(b.port)) continue
         const process = startBench(b)
+        // Other benchmark runs may still hold the server lease after this one finishes.
+        process.unref()
         spawned.push(process.pid)
         /* Record ownership before waiting for readiness, so a failed startup is cleaned up too. */
         fs.writeFileSync(serversFile, JSON.stringify([...new Set([...readServers(), ...spawned])]))

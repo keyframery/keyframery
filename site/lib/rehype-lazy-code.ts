@@ -6,8 +6,8 @@
    tab is closed: the Chart page carried 1.4 MB of it for 100 KB of source. This plugin runs before the highlighter
    and swaps each of those code blocks for <LazyCode>, which holds the file as plain text and highlights it in the
    browser when it is first seen (site/components/docs/lazy-code.tsx). An example's code, behind its Code switch, and
-   Vue and Svelte code tabs also load their highlighting on demand: React's Usage tab, the one shown first, is
-   highlighted on the server, and component pages stay under the page weight limit with three frameworks.
+   Vue, Svelte and Solid code tabs also load their highlighting on demand: React's Usage tab, the one shown first, is
+   highlighted on the server, and component pages stay under the page weight limit with four frameworks.
 
    It changes the rendered page only. The Markdown copy of the page is taken from the MDX before this runs, so it
    still has every file. No imports, so unit tests load it directly. */
@@ -67,7 +67,7 @@ function walk(node: HastNode, inManualTab: boolean, inAccordion: boolean, inDefe
   if (!node.children) return
   const manual = inManualTab || isJsx(node, "Install") || isTab(node, "Manual")
   const accordion = inAccordion || isJsx(node, "Accordion")
-  const deferred = inDeferredTab || isJsx(node, "ExamplePreview") || isTab(node, "Vue") || isTab(node, "Svelte")
+  const deferred = inDeferredTab || isJsx(node, "ExamplePreview") || isTab(node, "Vue") || isTab(node, "Svelte") || isTab(node, "Solid")
   node.children = node.children.map((child) => {
     const lazy = deferred || (manual && accordion) ? lazyCodeFor(child) : null
     if (lazy) return lazy

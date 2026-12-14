@@ -97,5 +97,5 @@
   "agent-pointer": "See an agent act in your UI. Follow its UI SDK actions, approve sensitive steps, or take over to stop the rest.",
   "event-calendar": "Schedule events across week, day, month, agenda and year views. Create, move and resize events with a pointer, keyboard or the editor.",
   "kanban": "A quiet board for release work, fulfilment and team queues. Drag cards, move a selection, or use the keyboard and Move menu. See projected counts and capacity as you aim a drop. Keep card details and persistence under your app’s control.",
-  "rich-text-editor": "Write richly formatted replies, product descriptions and release notes in an editor for React, Vue and Svelte. Keep the selection while formatting, insert tables or images, and choose JSON, HTML or Markdown for the draft."
+  "rich-text-editor": "Write richly formatted replies, product descriptions and release notes in an editor for React, Vue, Svelte and Solid. Keep the selection while formatting, insert tables or images, and choose JSON, HTML or Markdown for the draft."
 }

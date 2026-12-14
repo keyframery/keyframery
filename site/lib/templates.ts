@@ -88,9 +88,20 @@ export const templates: Template[] = all.filter((item) => !item.draft)
 export const template = (slug: string) => all.find((candidate) => candidate.slug === slug)
 
 /** The prompt behind "Copy for your coding agent" on a template's page. */
-export function templatePrompt(slug: string, site = "https://keyframery.com"): string {
+export function templatePrompt(slug: string, site = "https://keyframery.com", framework = "react"): string {
   const item = template(slug)
   if (!item) return ""
+  if (framework === "solid") {
+    return [
+      `Add the ${item.name} ${item.kind.toLowerCase()} from Keyframery to this Solid 2 app.`,
+      `1. Follow ${site}/docs/installation/solid.mdx to configure Tailwind CSS v4 and the @ alias.`,
+      `2. Run npx keyframery add ${item.slug} --solid and import the Keyframery stylesheet once.`,
+      `3. Import ${item.name} from "@/components/keyframery/${item.slug}/${item.slug}" as the default export and render <${item.name} />.`,
+      item.pages ? "Use hash routing unless the app serves a catch-all route. Replace demo data and connect your own authentication." : "Replace the sample copy, images and prices with ours.",
+      "Preserve UI SDK controls, keyboard access, motion tokens and reduced motion.",
+      `Docs: ${site}/docs/templates/${item.slug}.mdx`,
+    ].join("\n")
+  }
   const install = [
     `1. Install it: npx shadcn@latest add @keyframery/${item.slug}`,
     `   If the CLI answers Unknown registry "@keyframery", run this once and install again: npx shadcn@latest registry add "@keyframery=${site}/r/{name}.json"`,

@@ -11,7 +11,7 @@ import { svelteSlugs } from "./svelte-slugs.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const fwDir = path.join(root, "frameworks")
-const slugs = fs.readdirSync(path.join(fwDir, "classes")).filter((f) => f.endsWith(".json") && !f.startsWith("_")).map((f) => f.slice(0, -5))
+const slugs = JSON.parse(fs.readFileSync(path.join(root, "site/lib/catalog.generated.json"), "utf8")).entries.map(entry => entry.slug)
 const args = process.argv.slice(2)
 const slugFlag = args.indexOf("--slugs")
 const only = slugFlag < 0 ? args : args.slice(0, slugFlag)
@@ -32,8 +32,8 @@ for (const fw of only.length ? only : ["vue", "svelte", "solid"]) {
     list = fs.readdirSync(path.join(fwDir, "vue")).filter((s) => s !== "_lib" && s !== "core" && fs.existsSync(path.join(fwDir, "vue", s, "index.ts")))
     spec = (s) => `@/components/keyframery/${s}`
   } else if (fw === "solid") {
-    for (const s of slugs) fs.copyFileSync(path.join(fwDir, "solid", s + ".tsx"), path.join(all, s + ".tsx"))
-    fs.cpSync(path.join(fwDir, "solid/lib"), path.join(all, "lib"), { recursive: true })
+    if (slugFlag >= 0) list = selectedSlugs
+    spec = (s) => `@/components/keyframery/${s}`
   } else if (fw === "svelte") {
     list = selectedSlugs
     syncSvelte(undefined, list)
@@ -60,4 +60,5 @@ for (const fw of only.length ? only : ["vue", "svelte", "solid"]) {
   if (results[fw].ok) results[fw].bundleKB = Math.round(fs.statSync(path.join(all, "dist", "all.js")).size / 1024)
   if (!process.env.KEEP) fs.rmSync(all, { recursive: true, force: true })
   console.log(fw, JSON.stringify(results[fw], null, 2))
+  if (!results[fw].ok) process.exitCode = 1
 }

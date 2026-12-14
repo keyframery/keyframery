@@ -2,7 +2,7 @@ import { ImageCropper, ImageCropperImage, ImageCropperSelection, ImageCropperVie
 
 export default function Usage() {
   return (
-    <ImageCropper src="/demo/coast-1.jpg" aria-label="Crop photo">
+    <ImageCropper className="w-full" src="/demo/coast-1.jpg" aria-label="Crop photo">
       <ImageCropperViewport>
         <ImageCropperImage alt="" />
         <ImageCropperSelection />

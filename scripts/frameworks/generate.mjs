@@ -500,6 +500,7 @@ function solidComponent(slug, data) {
   lines.push(``)
   lines.push(`export * from "${sdkModule(data.module, "solid")}"`)
   lines.push(``)
+  const moves = new Set()
   const exported = []
   for (const part of Object.values(data.parts).filter((p) => p.tree.length)) {
     const states = behaviorStates(part)
@@ -510,19 +511,50 @@ function solidComponent(slug, data) {
       return name
     }
     const ind = (d) => "  ".repeat(d)
+  const shape = (tree) => JSON.stringify(tree, (k, v) => (k === "class" ? undefined : v && typeof v === "object" && v.param ? { param: v.param } : v))
+  const matrix = part.matrix && Object.values(part.matrix.trees).every((t) => shape(t) === shape(part.tree)) ? part.matrix : null
+  const elementsOf = (tree) => {
+    const out = []
+    walk(tree, (n) => (n.t === "part" || n.t === "el") && out.push(n))
+    return out
+  }
+
+    const byElement = new Map()
+    if (matrix) {
+      const keys = Object.keys(matrix.trees)
+      const defaults = matrix.props.map(name => part.variants[name].default).join("|")
+      const key = matrix.props.map(name => `(props.${name} ?? ${JSON.stringify(part.variants[name].default)})`).join(' + "|" + ')
+      elementsOf(part.tree).forEach((n,i) => {
+        const styles = keys.map(k => elementsOf(matrix.trees[k])[i].class ?? "")
+        if (new Set(styles).size === 1) return
+        const name = `${part.export}Styles${i}`
+        consts.push(`const ${name}: Record<string, string> = ${JSON.stringify(Object.fromEntries(keys.map((k,j)=>[k,styles[j]])), null, 2)}`)
+        byElement.set(n, `(${name}[${key}] ?? ${name}["${defaults}"])`)
+      })
+    }
+    const role = part.export === "MenuContent" ? "portal" : speedRoles(slug).get(part.export)
+    const leaf = ["AutocompleteInput", "ColorPickerChannelInput", "ColorPickerInput", "ComboboxInput", "ComboboxValueIcon", "DatePickerInput", "NumberInputControl", "PasswordInputControl", "TokenInputEditor"].includes(part.export)
     const attrsOf = (n, isRoot) => {
       const out = []
       for (const [k, v] of Object.entries(n.attrs ?? {})) {
         const name = n.t === "part" ? k : domAttr(k)
         if (typeof v === "object" && v.param) out.push(`${name}={props.${v.param} ?? ${JSON.stringify(v.value)}}`)
-        else if (typeof v === "object") out.push(`${name}={${v.state}() || undefined}`)
+        else if (typeof v === "object") out.push(`${name}={${v.state}() ? "true" : undefined}`)
+        else if (typeof v === "boolean" && /^(aria-|data-)/.test(name)) out.push(`${name}="${v}"`)
         else if (typeof v === "string") out.push(`${name}="${attrEsc(v)}"`)
         else out.push(`${name}={${JSON.stringify(v)}}`)
       }
       if (isRoot) out.push(`{...rest}`)
-      if (isRoot && n.class) out.push(`class={withClass(${constFor(n.class)}, props.class)}`)
-      else if (isRoot) out.push(`class={props.class}`)
-      else if (n.class) out.push(`class={${constFor(n.class)}}`)
+      if (isRoot && (role === "portal" || role === "self")) out.push(`style={useSpeedStyle((props as any).style${role === "self" ? ", props.speed" : ""}) as any}`)
+      if (n.moves?.length) {
+        n.moves.forEach(move => moves.add(move))
+        out.push(`ref={moveRef([${n.moves.join(", ")}]${isRoot ? ", (props as any).ref" : ""})}`)
+      }
+      let cls = byElement.get(n) ?? (n.class && constFor(n.class))
+      if (isRoot && part.renderClass !== undefined) cls = `props.render ? ${constFor(part.renderClass)} : ${cls ?? '""'}`
+      if (isRoot && cls) out.push(`class={withClass(${cls}, props.class)}`)
+      else if (isRoot && n.t !== "part") out.push(`class={props.class}`)
+      else if (cls) out.push(`class={${cls}}`)
       return out.join(" ")
     }
     const render = (nodes, state, d) => nodes.map((n) => node(n, state, d)).join("\n")
@@ -540,6 +572,7 @@ function solidComponent(slug, data) {
       const tag = n.t === "part" ? `${n.name}Part` : n.tag
       const isRoot = !!n.receivesProps
       const a = attrsOf(n, isRoot)
+      if (isRoot && leaf) return `${ind(d)}<${tag} ${a} />`
       if (n.t === "part" && isRoot && isSimple(n)) return `${ind(d)}<${tag} ${a}>{props.children}</${tag}>`
       if (n.t === "part" && n.children.length) {
         return `${ind(d)}<${tag}${a ? " " + a : ""}>\n${ind(d + 1)}{(state${d}: any) => (\n${ind(d + 2)}<>\n${render(n.children, `state${d}`, d + 3)}\n${ind(d + 2)}</>\n${ind(d + 1)})}\n${ind(d)}</${tag}>`
@@ -547,7 +580,7 @@ function solidComponent(slug, data) {
       if (!n.children.length) return `${ind(d)}<${tag}${a ? " " + a : ""} />`
       return `${ind(d)}<${tag}${a ? " " + a : ""}>\n${render(n.children, state, d + 1)}\n${ind(d)}</${tag}>`
     }
-    const variant = Object.entries(part.variants ?? {})[0]
+    const variant = matrix ? null : Object.entries(part.variants ?? {})[0]
     let body
     if (variant) {
       const [vname, vinfo] = variant
@@ -555,10 +588,17 @@ function solidComponent(slug, data) {
       body = `${pick.join("\n")}\n    (\n      <>\n${render(part.tree, null, 4)}\n      </>\n    )`
     } else body = render(part.tree, null, 2)
     const rootPart = part.root?.part
-    const propsType = (rootPart ? `Parameters<typeof ${rootPart}Part>[0]` : `JSX.HTMLAttributes<HTMLElement>`) + (variant ? ` & { ${variant[0]}?: ${[...Object.keys(variant[1].values), variant[1].default].map((v) => JSON.stringify(v)).join(" | ")} }` : "")
+    const props = Object.entries(part.variants ?? {})
+    const extra = props.map(([name, info]) => `${name}?: ${[...Object.keys(info.values), info.default].map(v => JSON.stringify(v)).join(" | ")}`)
+    if (role === "wrap" || role === "self") extra.push("speed?: SpeedValue")
+    const propsType = (rootPart ? `Parameters<typeof ${rootPart}Part>[0]` : `JSX.IntrinsicElements["${part.root?.element ?? "div"}"]`) + (extra.length ? ` & { ${extra.join("; ")} }` : "")
+    const omitKeys = [...(part.tree.some(n => n.receivesProps && (n.class || n.t !== "part")) ? ["class"] : []), ...(leaf ? [] : ["children"]), ...props.map(([name]) => name), ...(role === "self" || role === "wrap" ? ["speed"] : [])]
+    if (role === "wrap") body = `    <Speed speed={props.speed}>
+      {${body.trim()}}
+    </Speed>`
     const fn = [
       `export function ${part.export}(props: ${propsType}) {`,
-      `  const rest = omit(props as any, "class", "children"${variant ? `, "${variant[0]}"` : ""})`,
+      `  const rest = omit(props, ${omitKeys.map(k => JSON.stringify(k)).join(", ")})`,
       ...states.flatMap((b) => [
         `  /* Hold the transitions until UI SDK has measured, so the marker is simply there on load. */`,
         `  const [${b.state}, set${b.state[0].toUpperCase() + b.state.slice(1)}] = createSignal(false)`,
@@ -573,7 +613,11 @@ function solidComponent(slug, data) {
     lines.push(...consts, ...fn, ``)
     exported.push(part.export)
   }
-  return lines.join("\n")
+  const body = lines.join("\n")
+  const speed = ["Speed", "useSpeedStyle", "SpeedValue"].filter(name => new RegExp("\\b"+name+"\\b").test(body)).map(name => name === "SpeedValue" ? "type SpeedValue" : name)
+  if (speed.length) lines.splice(1, 0, `import { ${speed.join(", ")} } from "./lib/speed"`)
+  if (moves.size) lines.splice(1, 0, 'import { moveRef } from "./lib/move-ref"', ...moveImportLines(root, [...moves], "../../src/components/core/motion/moves"))
+  return lines.join("\n").replace(/import type \{ JSX \} from "@solidjs\/web"\n/, body.includes("JSX.") ? '$&' : '').replace('import { content, withClass }', 'import { ' + ['content', 'withClass'].filter(n=>body.includes(n+'(')).join(', ') + ' }')
 }
 
 /* ---------- shared CSS ---------- */
@@ -951,7 +995,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 `
 
-const solidUtilsTs = `${utilsTs}
+const solidUtilsTs = `${utilsTs.replace("undefined | false", "undefined | boolean")}
 /* UI SDK for Solid accepts a class or a function of the part's state; keep both working. */
 export function withClass<S>(base: string | undefined, theirs: unknown): any {
   return typeof theirs === "function" ? (state: S) => cn(base, (theirs as (s: S) => string | undefined)(state)) : cn(base, theirs as string)
@@ -966,6 +1010,8 @@ export function content<S>(children: unknown, state: S, fallback: unknown): any 
 
 async function main() {
   const args = process.argv.slice(2)
+  const solidOnly = args[0] === "--solid"
+  if (solidOnly) args.shift()
   if (args[0] === "--nodes") {
     const d = JSON.parse(fs.readFileSync(path.join(classesDir, args[1] + ".json"), "utf8"))
     const parts = args[3] === "orig" ? d.original : d.parts
@@ -978,6 +1024,47 @@ async function main() {
   const slugs = args.length ? args.filter((s) => all.includes(s)) : all
   const datas = slugs.map((s) => JSON.parse(fs.readFileSync(path.join(classesDir, s + ".json"), "utf8")))
   const unextracted = args.filter((s) => !all.includes(s))
+
+  if (solidOnly || !args.length) {
+    const { polishSolid } = await import("./solid-parity-parts.mjs")
+    const { guitarParts } = await import("./solid-guitar-parts.mjs")
+    for (const d of datas) {
+      if (d.slug === "preferences") continue
+      const source = guitarParts(d.slug, polishSolid(d.slug, solidComponent(d.slug, d)))
+      // Retain the SDK's item and multiple-selection types through generic roots.
+      let typed = source.replace(/export function (Combobox|Listbox)\(props: Parameters<typeof (\w+Part)>/,
+        'export function $1<T = string, Multiple extends boolean | undefined = false>(props: Parameters<typeof $2<T, Multiple>>')
+        .replace(/<(Combobox|Listbox)Part /, "<$1Part<T, Multiple> ")
+        .replace(/(function Listbox<.*\n  const rest = )omit\(props, "children", "speed"\)/, '$1omit(props as Record<string, unknown>, "children", "speed", "class") as Parameters<typeof ListboxPart<T, Multiple>>[0]')
+      if (d.slug === "combobox") {
+        typed = typed.replace('omit(props, "children", "speed")', 'omit(props, "children", "speed") as Parameters<typeof ComboboxPart<T, Multiple>>[0]')
+      }
+      if (d.slug === "menu") {
+        typed = typed.replace("export function MenuContent(", "function MenuSheet(")
+        typed += "\n" + fs.readFileSync(path.join(root, "scripts/frameworks/solid-parts/menu.tsx"), "utf8")
+      }
+      if (d.slug === "menubar") typed = typed.replace('export { Menu, MenuItems } from "@ui-sdk/solid/menu"', 'export { Menu, MenuItems } from "./menu"')
+      if (d.slug === "toast") {
+        typed = typed.replace("{props.children}</ToastRegionPart>", `{props.children ?? ((item) => (
+      <Toast>
+        <ToastIcon type={item.type} />
+        <div class="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
+          <ToastTitle />
+          <ToastDescription />
+        </div>
+        {item.action && <ToastAction />}
+        {item.dismissible !== false && <ToastClose />}
+      </Toast>
+    ))}</ToastRegionPart>`)
+      }
+      write(path.join(fw, "solid" + suffix, d.slug + ".tsx"), typed)
+    }
+    if (!isMotion && !args.length) {
+      write(path.join(fw, "solid/lib/utils.ts"), solidUtilsTs)
+      write(path.join(fw, "solid/keyframery.css"), tailwindCss(datas))
+    }
+    if (solidOnly) return
+  }
 
   /* Vue. For each component:
        frameworks/overrides/vue/<slug>/ exists  -> copied as it is to frameworks/vue/<slug>/ (hand-written
@@ -1107,10 +1194,6 @@ async function main() {
     return
   }
 
-  for (const d of datas) write(path.join(fw, "solid", `${d.slug}.tsx`), solidComponent(d.slug, d))
-
-  write(path.join(fw, "solid/lib/utils.ts"), solidUtilsTs)
-  write(path.join(fw, "solid/keyframery.css"), tailwindCss(datas))
   const web = await webCss(datas)
   write(path.join(fw, "web/keyframery.css"), web.css)
   write(path.join(fw, "web/shared-slots.json"), JSON.stringify(web.shared, null, 2) + "\n")

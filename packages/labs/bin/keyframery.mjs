@@ -19,22 +19,33 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const web = path.resolve(here, "../dist/web")
 const pkg = JSON.parse(readFileSync(path.resolve(here, "../package.json"), "utf8"))
 const lab = (process.argv[2] ?? "guitar").toLowerCase()
+const entry = process.argv.includes("--solid") ? "solid/guitar.html" : "index.html"
 const log = (...parts) => process.stderr.write(`[keyframery] ${parts.join(" ")}\n`)
 
 if (lab === "--version" || lab === "-v") { console.log(pkg.version); process.exit(0) }
+if (lab === "add") {
+  const { installSolid } = await import("./solid.mjs")
+  try {
+    await installSolid(process.argv.slice(3))
+  } catch (error) {
+    log(error.message)
+    process.exitCode = 1
+  }
+  process.exit(process.exitCode ?? 0)
+}
 if (lab !== "guitar") { log(`Unknown lab "${lab}". Available: guitar`); process.exit(1) }
-if (!existsSync(path.join(web, "index.html"))) { log("The guitar page is missing from this install."); process.exit(1) }
+if (!existsSync(path.join(web, entry))) { log("The guitar page is missing from this install."); process.exit(1) }
 
 /* ---------- Local page server: 127.0.0.1 only, random port, one secret token ---------- */
 
 const token = randomBytes(18).toString("base64url")
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".json": "application/json", ".svg": "image/svg+xml" }
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp" }
 
 const http = createServer((request, response) => {
   const url = new URL(request.url ?? "/", "http://127.0.0.1")
   let file = path.normalize(path.join(web, decodeURIComponent(url.pathname)))
   if (!file.startsWith(web)) { response.writeHead(403).end(); return }
-  if (url.pathname === "/" || !existsSync(file) || statSync(file).isDirectory()) file = path.join(web, "index.html")
+  if (url.pathname === "/" || !existsSync(file) || statSync(file).isDirectory()) file = path.join(web, entry)
   response.writeHead(200, {
     "Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream",
     "Cache-Control": file.endsWith(".mp3") ? "max-age=86400" : "no-store",
@@ -80,7 +91,7 @@ wss.on("connection", socket => {
 })
 
 await new Promise(resolve => http.listen(0, "127.0.0.1", resolve))
-const pageUrl = `http://127.0.0.1:${http.address().port}/?token=${token}`
+const pageUrl = `http://127.0.0.1:${http.address().port}/${entry === "index.html" ? "" : entry}?token=${token}`
 log(`guitar page: ${pageUrl}`)
 
 function openBrowser(url) {

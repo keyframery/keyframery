@@ -407,8 +407,6 @@ const richTextEditor = definePrimitive({
   },
   sync: (options) => ({
     ...editorSettings(options),
-    tools: toolsFor(Array.isArray(options.toolbar) ? options.toolbar : options.layout === "composer" ? composerToolbar : defaultToolbar, options),
-    bubbles: toolsFor(Array.isArray(options.bubbleMenu) ? options.bubbleMenu : defaultBubble, options),
     ...(options.value === undefined ? {} : { value: options.value }),
     ...(options.expanded === undefined ? {} : { expanded: options.expanded }),
   }),
@@ -1425,7 +1423,15 @@ const richTextEditor = definePrimitive({
         })
       }
     }))
-    context.onOptions(updateOptions)
+    // Following adapters call sync on every store write. Build the tool arrays only when
+    // options arrive, so measuring the toolbar cannot invalidate its own input.
+    context.onOptions(options => {
+      store.set({
+        tools: toolsFor(Array.isArray(options.toolbar) ? options.toolbar : options.layout === "composer" ? composerToolbar : defaultToolbar, options),
+        bubbles: toolsFor(Array.isArray(options.bubbleMenu) ? options.bubbleMenu : defaultBubble, options),
+      })
+      updateOptions()
+    })
     context.onDestroy(stopSearch)
     context.onDestroy(() => { panelExit?.cancel?.(); floatingExit?.cancel?.() })
     return {

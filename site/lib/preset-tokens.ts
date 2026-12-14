@@ -337,7 +337,7 @@ export function presetRegistryItem(preset: Preset, origin: string) {
       dark,
     },
     ...(Object.keys(css).length ? { css } : {}),
-    meta: { preset: code, create: `${origin}/create?preset=${code}` },
+    meta: { preset: code, create: `${origin}/create?preset=${code}`, solidCss: presetCss(preset, origin) },
   }
 }
 

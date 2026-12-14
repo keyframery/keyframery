@@ -2,7 +2,7 @@
 
 /* A component page's Installation: one card instead of three nested tab boxes.
 
-   Above the card sit two keys: the framework (React or Vue) and the method (CLI or Manual). The card holds
+   Above the card sit the framework, motion engine and install method. The card holds
    the command, with the package manager chosen in its header, and what the command adds, as one row of
    files and one row of the components it builds on.
 
@@ -22,7 +22,6 @@ import { uiFrameworks } from "@site/lib/ui-frameworks"
 
 type Dep = { name: string; href?: string }
 export type InstallTarget = {
-  /** "React" or "Vue". */
   name: string
   /** The command as npm runs it; the other package managers are derived from it. */
   command: string
@@ -108,7 +107,7 @@ function FrameworkMark({ name }: { name: string }) {
   const mark = uiFrameworks.find((f) => f.name === name)
   if (!mark) return null
   return (
-    <svg aria-hidden viewBox={mark.viewBox} className="size-3.5" fill="currentColor">
+    <svg aria-hidden viewBox={mark.viewBox} className="hidden size-3.5 sm:block" fill="currentColor">
       {mark.paths.map((d) => (
         <path key={d} d={d} />
       ))}
@@ -219,9 +218,9 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
       {engineRelay}
       <div className="kf-install-bar">
         {names.length > 1 ? (
-          <SegmentedControl aria-label="Framework" value={framework} onValueChange={(v) => v && setFramework(v as string)}>
+          <SegmentedControl aria-label="Framework" className="max-sm:w-full max-sm:[--segmented-control-item-padding:0.375rem]" value={framework} onValueChange={(v) => v && setFramework(v as string)}>
             {names.map((name) => (
-              <SegmentedControlItem key={name} value={name}>
+              <SegmentedControlItem key={name} value={name} className="max-sm:flex-1">
                 <FrameworkMark name={name} />
                 {name}
               </SegmentedControlItem>

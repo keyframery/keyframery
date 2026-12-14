@@ -14,7 +14,7 @@ faq:
 
 Keyframery 4.0 gives every component and every template a second install. The default moves in plain CSS. The `-motion` install adds [Motion](https://motion.dev) for supported effects such as pressing a tab. Some components keep all their CSS transitions in both installs. The exact mix depends on the component and framework.
 
-<Tabs groupId="framework" persist items={["React", "Vue", "Svelte"]}>
+<Tabs groupId="framework" persist items={["React", "Vue", "Svelte", "Solid"]}>
 <Tab value="React">
 
 ```npm
@@ -33,6 +33,13 @@ npx shadcn-vue@latest add https://keyframery.com/r/vue/tabs-motion.json
 
 ```npm
 npx shadcn-svelte@latest add https://keyframery.com/r/svelte/tabs-motion.json
+```
+
+</Tab>
+<Tab value="Solid">
+
+```npm
+npx keyframery add tabs-motion --solid
 ```
 
 </Tab>
@@ -59,11 +66,11 @@ Every component page has a **CSS | Motion** switch in its Installation card. You
 npx shadcn@latest add @keyframery/all-motion
 ```
 
-For Vue and Svelte, use `https://keyframery.com/r/vue/all-motion.json` or `https://keyframery.com/r/svelte/all-motion.json`.
+For Vue and Svelte, use `https://keyframery.com/r/vue/all-motion.json` or `https://keyframery.com/r/svelte/all-motion.json`. For Solid, run `npx keyframery add all-motion --solid`.
 
 ## Templates
 
-Backroom and Frontdesk have Motion installs in React, Vue and Svelte (`backroom-motion`, `frontdesk-motion`), and Round has one in React (`round-motion`). See each template's page.
+Backroom and Frontdesk have Motion installs in React, Vue, Svelte and Solid (`backroom-motion`, `frontdesk-motion`), and Round has one in React and Solid (`round-motion`). See each template's page.
 
 ## Switching engines
 

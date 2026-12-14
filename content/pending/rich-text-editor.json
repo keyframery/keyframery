@@ -1,5 +1,5 @@
 {
-  "description": "Write richly formatted replies, product descriptions and release notes in an editor for React, Vue and Svelte. Keep the selection while formatting, insert tables or images, and choose JSON, HTML or Markdown for the draft.",
+  "description": "Write richly formatted replies, product descriptions and release notes in an editor for React, Vue, Svelte and Solid. Keep the selection while formatting, insert tables or images, and choose JSON, HTML or Markdown for the draft.",
   "moves": [
     ["Press", "A formatting key takes a quiet filled state while its mark is active."],
     ["Rise", "Selection tools and command menus appear beside their anchor."],

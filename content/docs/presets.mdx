@@ -5,7 +5,7 @@ seoTitle: "UI SDK Theme Presets, Installed in One Command"
 description: "Build a Keyframery preset at /create and install it with one shadcn CLI command. What a preset code holds, what it changes in your CSS and what it leaves alone."
 faq:
   - q: "Do I need a CLI of Keyframery's own?"
-    a: "No. A preset is an ordinary shadcn registry item at keyframery.com/r/preset-<code>.json, so `npx shadcn@latest add @keyframery/preset-<code>` installs it."
+    a: "In Solid, use `npx keyframery add preset-<code> --solid`. For React, a preset is a shadcn registry item at keyframery.com/r/preset-<code>.json, so `npx shadcn@latest add @keyframery/preset-<code>` installs it."
   - q: "Does a preset change my components' code?"
     a: "No. It writes CSS variables into your global stylesheet. The components already read them."
   - q: "Can I go back to the default look?"
@@ -16,13 +16,19 @@ faq:
 
 ## Install a preset
 
-Copy the command from the Create page. It installs with the shadcn CLI you already use:
+Choose an installer on the Create page and copy its command. For React, use shadcn.
 
 ```npm
 npx shadcn@latest add @keyframery/preset-k18OWX
 ```
 
-The CLI writes the preset into your global CSS file. Run it again with another code to switch. The address `keyframery.com/create?preset=k18OWX` opens the same preset on the Create page, so you can share it or change it later.
+For [Solid](/docs/installation/solid), choose **Solid CLI**.
+
+```npm
+npx keyframery add preset-k18OWX --solid
+```
+
+For Solid, add `@import "./components/keyframery/preset.css";` after the Keyframery stylesheet in `src/app.css`. The preset file includes instructions for loading your chosen font. Run it again with another code to switch. The address `keyframery.com/create?preset=k18OWX` opens the same preset on the Create page, so you can share it or change it later.
 
 No shadcn CLI? **Copy CSS** on the Create page gives you the same rules to paste into your stylesheet.
 
@@ -36,14 +42,14 @@ No shadcn CLI? **Copy CSS** on the Create page gives you the same rules to paste
 | **Chart colours** | `--chart-1` to `--chart-5` |
 | **Radius** | `--radius`, plus each component's own corner variable (`--dialog-radius`, `--menu-item-radius` and so on), scaled together. Pills stay pills |
 | **Font** | Installs the font the way your project loads fonts: `next/font` in a Next.js app, `@fontsource-variable` anywhere else. "Your font" leaves your font alone |
-| **Motion** | Your app's own motion: one of the four [motion styles](/docs/motion-styles), faster or slower, with more or less bounce |
+| **Motion** | Your app's own motion: one of the five [motion styles](/docs/motion-styles), faster or slower, with more or less bounce |
 | **Reduced motion** | Optional: for people who ask their system for less motion, no overshoot and shorter moves in every style |
 
 Every colour is written in oklch, with a full light set on `:root` and a full dark set on `.dark`.
 
 ### How the motion part works
 
-The motion lands on `:root:not([data-motion])`, so a page without a `data-motion` attribute moves the preset's way. A `data-motion` attribute still picks one of the four stock styles, which means the [motion style switcher](/docs/motion-styles#let-people-choose) keeps working: once a visitor picks a style, their choice wins.
+The motion lands on `:root:not([data-motion])`, so a page without a `data-motion` attribute moves the preset's way. A `data-motion` attribute still picks one of the five stock styles, which means the [motion style switcher](/docs/motion-styles#let-people-choose) keeps working: once a visitor picks a style, their choice wins.
 
 ```css
 @layer base {

@@ -11,6 +11,7 @@ import fs from "node:fs"
 import path from "node:path"
 import ts from "typescript"
 
+import { convertSolid } from "./frameworks/solid-parity-examples.mjs"
 import { motionCss } from "./lib/motion-css.mjs"
 import { readProps } from "./lib/props.mjs"
 import { createPreviewSource } from "./lib/preview-source.mjs"
@@ -26,6 +27,7 @@ const inSentence = (name) => name.split(" ").map((w) => (/^[A-Z0-9]{2,}$/.test(w
 const productCopy = JSON.parse(read("content/product.json"))
 const vueOn = productCopy.frameworks.some((f) => f.name === "Vue" && f.status === "supported") || process.env.KF_DOCS_VUE === "1" // local preview before release
 const svelteOn = productCopy.frameworks.some((f) => f.name === "Svelte" && f.status === "supported") || process.env.KF_DOCS_SVELTE === "1"
+const solidOn = productCopy.frameworks.some((f) => f.name === "Solid" && f.status === "supported")
 const hasVue = (slug) => vueOn && fs.existsSync(path.join(root, "frameworks/vue", slug))
 const hasSvelte = (slug) => svelteOn && fs.existsSync(path.join(root, "frameworks/svelte", slug))
 
@@ -41,8 +43,8 @@ function benchExample(framework, slug, file) {
     : code
 }
 
-function frameworkTabs(react, vue, svelte) {
-  const tabs = [["React", react], ["Vue", vue], ["Svelte", svelte]].filter(([, code]) => code)
+function frameworkTabs(react, vue, svelte, solid) {
+  const tabs = [["React", react], ["Vue", vue], ["Svelte", svelte], ["Solid", solid]].filter(([, code]) => code)
   if (tabs.length === 1) return react
   const items = tabs.map(([name]) => JSON.stringify(name)).join(", ")
   return [
@@ -79,8 +81,8 @@ function seoFor(slug, rawName, group, onSdk) {
   // UI SDK in every snippet: it's what the library is, and "ui sdk <component>" searches exist (GSC, Dec 2026).
   const how = onSdk ? "built on Vercel's UI SDK and animated in plain CSS" : "animated in plain CSS"
   const lead = ai
-    ? `Free AI ${lower} component for React, Vue and Svelte chat UIs, ${how}.`
-    : `Free shadcn ${lower} for React, Vue and Svelte, ${how}.`
+    ? `Free AI ${lower} component for React, Vue, Svelte and Solid chat UIs, ${how}.`
+    : `Free shadcn ${lower} for React, Vue, Svelte and Solid, ${how}.`
   return { title, keyword, h1, lead, lower, ai }
 }
 const theming = fs.existsSync(path.join(root, "content/theming.json")) ? JSON.parse(read("content/theming.json")) : {}
@@ -272,6 +274,32 @@ function installData(slug, { onSdk, core, deps, installSlugs, examplesUse }) {
       },
     })
   }
+  if (solidOn) {
+    const base = "https://keyframery.com/r/solid/"
+    const item = `public/r/solid/${slug}.json`
+    const dependencies = fs.existsSync(path.join(root, item)) ? JSON.parse(read(item)).registryDependencies ?? [] : []
+    const local = dependencies.map((url) => path.basename(url, ".json")).filter((d) => slugs.includes(d))
+    const usage = read(`frameworks/bench/examples/solid/${slug}/usage.tsx`)
+    const imports = [...usage.matchAll(/from "@\/components\/keyframery\/([\w-]+)"/g)].map((match) => match[1])
+    const targets = [...new Set([...installSlugs, ...imports.filter((name) => !local.includes(name))])]
+    const command = (suffix = "") => `npx keyframery add ${targets.map((s) => s + suffix).join(" ")} --solid`
+    frameworks.push({
+      name: "Solid",
+      command: command(),
+      root: "src/components/keyframery/",
+      files: [`${slug}.tsx`],
+      installs: ["UI SDK for Solid", "Motion tokens"],
+      buildsOn: local.map(dep),
+      forExamples: targets.slice(1).map(dep),
+      registry: `${base}${slug}.json`,
+      guide: { label: "Install for Solid", href: "/docs/installation/solid" },
+      motion: {
+        command: command("-motion"),
+        installs: ["UI SDK for Solid", "Motion tokens", "Motion engine"],
+        registry: `${base}${slug}-motion.json`,
+      },
+    })
+  }
   return { frameworks }
 }
 
@@ -301,10 +329,34 @@ function exportsOf(code) {
 const fence = (lang, code, title) => "```" + lang + (title ? ` title="${title}"` : "") + "\n" + code.trimEnd() + "\n```"
 const yaml = (s) => JSON.stringify(s)
 
+/* Reuse the exact Solid fixtures exercised by the parity bench. Stateful demos
+   with different framework APIs have their own Solid source as well. */
+function solidExample(slug, file, react) {
+  const fixture = `frameworks/bench/examples/solid/${slug}/${file}`
+  if (fs.existsSync(path.join(root, fixture))) return exampleCode(read(fixture))
+  if (file === "usage.tsx") throw new Error(`Missing Solid usage example: ${slug}`)
+  const code = convertSolid(react, slug)
+    .replace(/render=\{<(\w+)([^>]*?)\/>\}/g, "render={(props) => <$1 {...props}$2/>}")
+    .replaceAll("React.Fragment", "")
+    .replaceAll('import type * as React from "react"', "")
+    .replaceAll("React.ComponentProps", "ComponentProps")
+    .replace(/<(Select|Combobox)<string>/g, "<$1")
+    .replace(/\b(tabIndex|colSpan|spellCheck)=/g, (attr) => attr.toLowerCase())
+    .replace(/<(Input|InputGroupInput|InputGroupTextarea|Textarea)\s[^>]+/g, (element) =>
+      element.replace(/\b(autoComplete|maxLength|readOnly)\b/g, (attr) => attr.toLowerCase()).replace("aria-invalid ", 'aria-invalid="true" '))
+    .replaceAll("strokeWidth=", "stroke-width=")
+    .replaceAll("strokeLinecap=", "stroke-linecap=")
+    .replaceAll("strokeLinejoin=", "stroke-linejoin=")
+    .replaceAll("createSignal(() => ", "createSignal(")
+    .trim()
+  return code.includes("ComponentProps<") ? `import type { ComponentProps } from "@solidjs/web"\n${code}` : code
+}
+
 function exampleTabs(slug, file, react) {
   const vue = hasVue(slug) ? benchExample("vue", slug, file) : null
   const svelte = hasSvelte(slug) ? benchExample("svelte", slug, file) : null
-  return frameworkTabs(fence("tsx", react), vue ? fence("vue", vue) : null, svelte ? fence("svelte", svelte) : null)
+  const solid = solidOn ? solidExample(slug, file, react) : null
+  return frameworkTabs(fence("tsx", react), vue ? fence("vue", vue) : null, svelte ? fence("svelte", svelte) : null, solid ? fence("tsx", solid) : null)
 }
 
 function motionTabs(slug, root) {
@@ -316,6 +368,7 @@ function motionTabs(slug, root) {
     fence("tsx", snippet),
     hasVue(slug) && (slug === "agent-pointer" || hasSvelte(slug)) ? fence("vue", vue) : null,
     hasSvelte(slug) ? fence("svelte", snippet) : null,
+    solidOn ? fence("tsx", snippet) : null,
   )
 }
 
@@ -393,7 +446,7 @@ for (const slug of slugs) {
     seo
       ? {
           q: `Is there a free ${seo.keyword} component?`,
-          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue and Svelte. In a shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS by default, or with Motion (motion.dev) if you install \`@keyframery/${slug}-motion\`.`,
+          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue, Svelte and Solid. In a shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS by default, or with Motion (motion.dev) if you install \`@keyframery/${slug}-motion\`.`,
         }
       : null,
     seo && shadcnLacks.has(slug)
@@ -641,7 +694,7 @@ console.log(`docs: ${slugs.length} component pages -> content/docs/components`)
    comment markers, like the manual installation page, so the hand-written text around it stays. */
 {
   const uiSdkPage = path.join(root, "content/docs/ui-sdk.mdx")
-  const also = (r) => [r.vue ? "Vue" : null, r.svelte ? "Svelte" : null].filter(Boolean).join(", ") || "React only"
+  const also = (r) => [r.vue ? "Vue" : null, r.svelte ? "Svelte" : null, solidOn ? "Solid" : null].filter(Boolean).join(", ") || "React only"
   const link = (r) => `[${r.name}](/docs/components/${r.slug})`
   const blocks = {
     "ui-sdk-parts": [

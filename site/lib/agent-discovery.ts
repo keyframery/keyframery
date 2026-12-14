@@ -55,7 +55,7 @@ export const homeMarkdown = () =>
   [
     "# Keyframery: the component library for UI SDK",
     "",
-    `> Keyframery is an MIT-licensed library of ${entries.length} UI SDK components for React, Vue and Svelte. The default build animates in plain CSS. An optional build uses Motion. Each component page includes Agent view, where you can see the state and actions exposed through UI SDK.`,
+    `> Keyframery is an MIT-licensed library of ${entries.length} UI SDK components for React, Vue, Svelte and Solid. The default build animates in plain CSS. An optional build uses Motion. Each component page includes Agent view, where you can see the state and actions exposed through UI SDK.`,
     "",
     `[Explore UI SDK components](${SITE}/docs/ui-sdk.mdx) · [Use UI SDK with shadcn/ui](${SITE}/blog/ui-sdk-with-shadcn.md) · [Inspect agent actions](${SITE}/docs/agent-view.mdx)`,
     "",
@@ -63,7 +63,7 @@ export const homeMarkdown = () =>
     "",
     "## Install",
     "",
-    `[React](${SITE}/docs/installation.mdx) uses shadcn. Use [shadcn-vue](${SITE}/docs/installation/vue.mdx) for Vue or [shadcn-svelte](${SITE}/docs/installation/svelte.mdx) for Svelte.`,
+    `[React](${SITE}/docs/installation.mdx) uses shadcn. Use [shadcn-vue](${SITE}/docs/installation/vue.mdx) for Vue and [shadcn-svelte](${SITE}/docs/installation/svelte.mdx) for Svelte. In [Solid 2](${SITE}/docs/installation/solid.mdx), run \`npx keyframery add tabs --solid\`.`,
     "",
     "### React",
     "",

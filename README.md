@@ -10,7 +10,7 @@
   <!-- product:header:start (written by scripts/stamp-copy.mjs from content/product.json) -->
   <h1>Keyframery</h1>
   <h3>The component library for Vercel's UI SDK.</h3>
-  <p>Free, open-source components for Vercel's UI SDK: quiet by default, lively when you want it, sheets on phones and Agent view. For React, Vue and Svelte.</p>
+  <p>Free, open-source components for Vercel's UI SDK: quiet by default, lively when you want it, sheets on phones and Agent view. For React, Vue, Svelte and Solid.</p>
 <!-- product:header:end -->
   <p>
     <a href="https://github.com/keyframery/keyframery/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-27272a?style=flat&labelColor=18181b"></a>
@@ -34,7 +34,7 @@
 
 ## Quick start
 
-Keyframery installs with the shadcn CLI, so the code is copied into your project and UI SDK comes with it. Pick your framework:
+The CLI for your framework copies the source into your project and installs UI SDK.
 
 ```bash
 # React
@@ -45,6 +45,9 @@ npx shadcn-vue@latest add https://keyframery.com/r/vue/event-calendar.json
 
 # Svelte
 npx shadcn-svelte@latest add https://keyframery.com/r/svelte/event-calendar.json
+
+# Solid 2
+npx keyframery add event-calendar --solid
 ```
 
 Swap `event-calendar` for any component's name, or `all` for every component.
@@ -54,6 +57,7 @@ Swap `event-calendar` for any component's name, or `all` for every component.
 | **React** | [shadcn](https://keyframery.com/docs/installation) | Next.js, Vite, TanStack Start, React Router, Astro, Laravel | Every component, Backroom, Frontdesk and Round |
 | **Vue** | [shadcn-vue](https://keyframery.com/docs/installation/vue) | Vite, Nuxt | Every component, Backroom and Frontdesk |
 | **Svelte** | [shadcn-svelte](https://keyframery.com/docs/installation/svelte) | SvelteKit (Svelte 5) | Every component, Backroom and Frontdesk |
+| **Solid** | [Keyframery](https://keyframery.com/docs/installation/solid) | Vite (Solid 2) | Every component, Backroom, Frontdesk and Round |
 
 Explore the [UI SDK component map](https://keyframery.com/docs/ui-sdk) and try [Frontdesk](https://keyframery.com/docs/templates/frontdesk) in the browser. Each framework supports five motion styles, including Subtle, the default. The [installation guide](https://keyframery.com/docs/installation) has the setup for each one.
 
@@ -68,7 +72,7 @@ Explore the [UI SDK component map](https://keyframery.com/docs/ui-sdk) and try [
 <!-- product:body:start (written by scripts/stamp-copy.mjs from content/product.json) -->
 ## What is it?
 
-UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessibility and a bridge that lets AI agents read and use your interface. Keyframery is the component library on top. Every component renders UI SDK underneath and adds a finished look and motion written in plain CSS, and the shadcn CLI (shadcn-vue for Vue, shadcn-svelte for Svelte) copies the code into your project, so it's yours.
+UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessibility and a bridge that lets AI agents read and use your interface. Keyframery is the component library on top. Every component renders UI SDK underneath and adds a finished look and motion written in plain CSS, and each framework’s CLI copies the source into your project.
 
 - **[99 components](https://keyframery.com/docs/components)**: Everything UI SDK ships, plus cards, charts, data tables, sidebars and more, each with a live demo and a Customize panel.
 - **[Event Calendar](https://keyframery.com/docs/components/event-calendar)**: New in 3.4: a scheduling calendar with week, day, month, agenda and year views. Draw, drag and stretch events with a pointer or the keyboard.
@@ -76,8 +80,8 @@ UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessi
 - **[Quiet by default](https://keyframery.com/docs/motion-styles)**: Subtle moves about as much as shadcn/ui. Calm, Springy, Snappy and Playful turn the motion up with one attribute. No animation library.
 - **[Sheets on phones](https://keyframery.com/docs/components/popover)**: Popovers, menus, selects and pickers open as a sheet from the bottom edge on small touch screens, and stay popovers everywhere else.
 - **[Agent view](https://keyframery.com/docs/agent-view)**: See the snapshot an AI agent reads from every component and run its actions. A skill for Claude Code and a prompt for any coding agent.
-- **[Create and templates](https://keyframery.com/create)**: Build a preset of colours, corners, font and motion and install it with one command. Try Round, a React landing page, or the Backroom store dashboard and Frontdesk CRM for React, Vue and Svelte.
-- **[Your code](https://keyframery.com/docs/installation)**: Installed with the shadcn CLI (shadcn-vue for Vue, shadcn-svelte for Svelte) in React (Next.js, Vite, TanStack Start, React Router, Astro and Laravel), Vue (Vite and Nuxt) and Svelte (SvelteKit). Free and MIT-licensed.
+- **[Create and templates](https://keyframery.com/create)**: Build a preset of colours, corners, font and motion and install it with one command. Try Round, a landing page for React and Solid, or the Backroom store dashboard and Frontdesk CRM for React, Vue, Svelte and Solid.
+- **[Your code](https://keyframery.com/docs/installation)**: Install the source in React (Next.js, Vite, TanStack Start, React Router, Astro and Laravel), Vue (Vite and Nuxt), Svelte (SvelteKit) and Solid (Vite) with shadcn, shadcn-vue, shadcn-svelte or the Keyframery CLI. Free and MIT-licensed.
 
 ## What's inside
 
@@ -101,6 +105,18 @@ Every component has a live demo, a Customize panel, five motion styles and [Agen
 | **AI** | Messages, tool calls, approvals, diffs and composers for agent interfaces | [Agent Pointer](https://keyframery.com/docs/components/agent-pointer), [Approval](https://keyframery.com/docs/components/approval), [Attachment](https://keyframery.com/docs/components/attachment), [Bubble](https://keyframery.com/docs/components/bubble), [Diff Viewer](https://keyframery.com/docs/components/diff-viewer), [Markdown](https://keyframery.com/docs/components/markdown), [Message](https://keyframery.com/docs/components/message), [Message Scroller](https://keyframery.com/docs/components/message-scroller), [Prompt Composer](https://keyframery.com/docs/components/prompt-composer), [Reasoning](https://keyframery.com/docs/components/reasoning), [Tool Call](https://keyframery.com/docs/components/tool-call), [Trace](https://keyframery.com/docs/components/trace) |
 | **Motion** | The motion-style switcher and UI SDK preferences | [Motion Style](https://keyframery.com/docs/components/motion-style), [Preferences](https://keyframery.com/docs/components/preferences) |
 <!-- product:body:end -->
+
+## Using it in Solid
+
+In a [Solid 2 and Vite project](https://keyframery.com/docs/installation/solid), run `npx keyframery add tabs --solid`. Import the stylesheet once after Tailwind in `src/app.css`.
+
+```css
+@layer ui-sdk;
+@import "tailwindcss";
+@import "./components/keyframery/keyframery.css";
+```
+
+Import the parts from `@/components/keyframery/tabs`. Select **Solid** on [the Tabs page](https://keyframery.com/docs/components/tabs) for the TSX examples. To play the Guitar lab locally, run `npx keyframery guitar --solid`.
 
 ## Using it in React
 
@@ -182,7 +198,7 @@ Pick a base colour, theme colour, radius, font and motion style on [keyframery.c
 
 Whole pages built with Keyframery, free to install.
 
-**Backroom** is an admin dashboard for a small print shop: orders, products, inventory, customers, discounts, reviews, payouts, an inbox and sign-in, with working tables, filters, exports and Agent view. For React, Vue and Svelte.
+**Backroom** is an admin dashboard for a small print shop: orders, products, inventory, customers, discounts, reviews, payouts, an inbox and sign-in, with working tables, filters, exports and Agent view. The Solid edition covers a smaller set of pages.
 
 <a href="https://keyframery.com/docs/templates/backroom">
   <img src="public/templates/backroom.jpg" alt="The Backroom admin dashboard: revenue, orders, average order and refund rate cards with sparklines, a revenue-by-channel bar chart and a best sellers list, beside a sidebar for the store" width="100%">
@@ -192,9 +208,12 @@ Whole pages built with Keyframery, free to install.
 npx shadcn@latest add @keyframery/backroom
 npx shadcn-vue@latest add https://keyframery.com/r/vue/backroom.json
 npx shadcn-svelte@latest add https://keyframery.com/r/svelte/backroom.json
+npx keyframery add backroom --solid
 ```
 
 [Open the live preview](https://keyframery.com/templates/backroom) · [Install guide](https://keyframery.com/docs/templates/backroom)
+
+**[Frontdesk](https://keyframery.com/docs/templates/frontdesk)** is a SaaS dashboard and CRM. Install the Solid edition with `npx keyframery add frontdesk --solid`. Both Solid admins have fewer pages than the React previews and offer read-only Ask with a server endpoint you provide.
 
 **Round** is an interactive landing page for a bill-splitting app: a hero ring you divide by dragging, a currency switch that re-prices every figure, and a scroll that settles the debts on a screen-wide odometer.
 
@@ -204,6 +223,7 @@ npx shadcn-svelte@latest add https://keyframery.com/r/svelte/backroom.json
 
 ```bash
 npx shadcn@latest add @keyframery/round
+npx keyframery add round --solid
 ```
 
 [Open the live preview](https://keyframery.com/templates/round) · [All templates](https://keyframery.com/docs/templates)
@@ -241,7 +261,7 @@ pnpm check:browser # demo screenshots and smoke checks; needs the lab on :4610
 - `src/components/ui/`: the finished components
 - `src/demos/`: self-playing demos, used by the lab and the website
 - `src/templates/`: the page templates
-- `frameworks/`: the Vue and Svelte components, their test benches and the templates
+- `frameworks/`: the Vue, Svelte and Solid components, their test benches and the templates
 
 </details>
 

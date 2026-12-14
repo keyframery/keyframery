@@ -2,7 +2,7 @@
 title: Frontdesk
 heading: "Frontdesk: a SaaS and CRM admin on UI SDK"
 seoTitle: "Shadcn CRM Dashboard Template, Free: Frontdesk"
-description: "Try Frontdesk, a free CRM admin template for React, Vue and Svelte on UI SDK. Move a deal or send a sample invoice, then install it with shadcn."
+description: "Try Frontdesk, a free CRM admin template for React, Vue, Svelte and Solid on UI SDK. Move a deal or send a sample invoice, then install it with shadcn."
 template: frontdesk
 full: true
 faq:
@@ -13,7 +13,7 @@ faq:
   - q: "Does it work with shadcn/ui?"
     a: "Yes. It installs with the shadcn CLI into the same components folder, and the Keyframery components it brings follow the shadcn conventions: you own the code and can edit every file."
   - q: "Does it need Next.js?"
-    a: "No. Frontdesk keeps its own addresses through the History API, so it needs one catch-all route: in Next.js, React Router or TanStack Router for React, Vite or Nuxt for Vue, and Vite or SvelteKit for Svelte, with Tailwind CSS v4."
+    a: "No. Frontdesk keeps its own addresses through the History API, so it needs one catch-all route: in Next.js, React Router or TanStack Router for React, Vite or Nuxt for Vue, or Vite or SvelteKit for Svelte. Solid uses hash routing by default in Vite. All use Tailwind CSS v4."
   - q: "Is it the same admin in Vue and Svelte?"
     a: "Yes. The Vue and Svelte versions have the same pages, the same sample workspace and the same agent bridge, written with each framework's own tools: Vue components with the Composition API, and Svelte 5 with runes. Install them with shadcn-vue or shadcn-svelte."
   - q: "Which languages does it come in?"
@@ -49,7 +49,7 @@ The shell around them has a collapsible sidebar (`⌘B`), a command menu (`⌘K`
 
 ## Install
 
-<Tabs groupId="framework" persist items={["React", "Vue", "Svelte"]}>
+<Tabs groupId="framework" persist items={["React", "Vue", "Svelte", "Solid"]}>
 <Tab value="React">
 
 ```npm
@@ -151,6 +151,31 @@ That copies the admin into `lib/components/frontdesk/` and installs every Keyfra
 ```
 
 Use the import alias from your `components.json`: new SvelteKit projects use `#lib`, older ones `$lib`. In Vite, `mount(Frontdesk, { target, props: { basePath: "/admin", askEndpoint: null } })` from your entry file and serve the same page for everything under `/admin`.
+
+</Tab>
+<Tab value="Solid">
+
+The Solid edition includes workspaces, dashboards, CRM, role preview, billing and support. The live preview shows the full React edition. The Solid edition includes fewer pages.
+
+In a [Solid 2 project with Vite](/docs/installation/solid), install Frontdesk and the components it uses.
+
+```npm
+npx keyframery add frontdesk --solid
+```
+
+For the [Motion engine](/docs/motion-engine), use `frontdesk-motion` in place of `frontdesk`.
+
+```tsx title="src/App.tsx"
+import Frontdesk from "@/components/keyframery/frontdesk/frontdesk"
+
+export default function App() {
+  return <Frontdesk />
+}
+```
+
+Frontdesk uses the URL hash by default. To use paths such as `/admin`, pass `basePath="/admin"` and configure the server to serve your app for every URL under that path.
+
+Ask is off by default. To enable read-only questions, pass `askEndpoint="/api/ask"` and provide a compatible server endpoint on the same origin. The client sends your question and a redacted summary of the visible page. Keep model credentials on the server.
 
 </Tab>
 </Tabs>

@@ -352,7 +352,7 @@ function Chat() {
         <CardTitle>Group chat</CardTitle>
         <CardAction>
           <Tooltip>
-            <TooltipTrigger render={<span className="flex gap-1" />}>
+            <TooltipTrigger aria-label="People in the group chat" render={<span className="flex gap-1" />}>
               {["MA", "JO", "PK"].map((initials) => (
                 <Avatar key={initials} id={initials === "JO" ? "jo" : undefined} className="size-7 ring-2 ring-card">
                   <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>

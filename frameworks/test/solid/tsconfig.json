@@ -5,9 +5,15 @@
     "moduleResolution": "bundler",
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
+    "types": ["vite/client"],
+    "paths": {
+      "@solidjs/web/jsx-runtime": ["./node_modules/@solidjs/web/types/jsx.d.ts"],
+      "@ui-sdk/solid/*": ["./node_modules/@ui-sdk/solid/dist/*"],
+      "*": ["./node_modules/*"]
+    },
     "strict": false,
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src/*.tsx"]
 }

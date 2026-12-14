@@ -1,8 +1,8 @@
 ---
 title: Round
 heading: "Round: a landing page people can operate"
-seoTitle: "Round: Free React App Landing Page Template"
-description: "Round is a free React landing page template for a bill-splitting app. Drag the ring to divide a bill, then scroll to watch the balance tick down."
+seoTitle: "Round: Free React and Solid Landing Page"
+description: "Round is a free React and Solid landing page template for a bill-splitting app. Drag the ring to divide a bill, then scroll to watch the balance tick down."
 template: round
 full: true
 faq:
@@ -11,7 +11,7 @@ faq:
   - q: "Do I need the rest of Keyframery to use it?"
     a: "No. Installing Round brings the five components it uses (Slider, Toggle, Button, Segmented Control and Accordion) and nothing else."
   - q: "Does it need Next.js?"
-    a: "No. The page is plain React with one CSS file and uses ordinary `<img>` tags, so it runs in any React 19 project that has Tailwind CSS v4."
+    a: "No. Choose React 19 or Solid 2 with Tailwind CSS v4."
 ---
 
 <TemplateStage slug="round" name="Round" />
@@ -34,6 +34,9 @@ The switch in the top bar changes the currency of every figure on the page at on
 
 ## Install
 
+<Tabs groupId="framework" persist items={["React", "Solid"]}>
+<Tab value="React">
+
 ```npm
 npx shadcn@latest add @keyframery/round
 ```
@@ -49,6 +52,28 @@ export default function Page() {
   return <RoundLanding />
 }
 ```
+
+</Tab>
+<Tab value="Solid">
+
+In a [Solid 2 project with Vite](/docs/installation/solid), install Round and the components it uses.
+
+```npm
+npx keyframery add round --solid
+```
+
+For the [Motion engine](/docs/motion-engine), use `round-motion` in place of `round`.
+
+```tsx title="src/App.tsx"
+import Round from "@/components/keyframery/round/round"
+
+export default function App() {
+  return <Round />
+}
+```
+
+</Tab>
+</Tabs>
 
 To have a coding agent do it, and then rewrite it for your product, use **Copy for your coding agent** at the top of this page and paste the result into Claude Code, Cursor or Codex.
 

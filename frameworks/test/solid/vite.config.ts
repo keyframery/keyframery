@@ -5,6 +5,11 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [solid(), tailwindcss()],
-  optimizeDeps: { exclude: ["@ui-sdk/core"] },
-  server: { fs: { allow: [path.resolve(import.meta.dirname, "../../..")] } },
+  resolve: {
+    alias: { "@/components/keyframery": path.resolve(import.meta.dirname, "../../solid"), "@": path.resolve(import.meta.dirname, "../../../src") },
+    dedupe: ["solid-js", "@solidjs/web", "@ui-sdk/solid", "@ui-sdk/core", "tailwind-merge"],
+  },
+  css: { postcss: { plugins: [] } },
+  optimizeDeps: { entries: ["index.html"], exclude: ["@ui-sdk/core"] },
+  server: { hmr: process.env.KF_PARITY ? false : undefined, fs: { allow: [path.resolve(import.meta.dirname, "../../..")] } },
 })

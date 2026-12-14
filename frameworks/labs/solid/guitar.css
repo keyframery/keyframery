@@ -1,0 +1,7 @@
+@import "../../../src/index.css";
+@source "./";
+@source "../../solid/button.tsx";
+@source "../../solid/select.tsx";
+@source "../../solid/slider.tsx";
+@source "../../solid/lib/roll.tsx";
+@keyframes kf-value-up { from { translate: 0 0.75em; opacity: 0; filter: blur(3px) } }

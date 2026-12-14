@@ -21,7 +21,8 @@ export function AgentPromptButton({ className, label = "Copy for your coding age
           setError(false)
           try {
             if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable")
-            await navigator.clipboard.writeText(agentPrompt())
+            const framework = sessionStorage.getItem("framework") ?? localStorage.getItem("framework") ?? "react"
+            await navigator.clipboard.writeText(agentPrompt(undefined, framework))
             trackCopy("agent_prompt_copy", "agent-prompt-button")
             setCopied(true)
             setTimeout(() => setCopied(false), 2000)

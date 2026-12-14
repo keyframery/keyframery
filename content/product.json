@@ -2,8 +2,8 @@
   "$comment": "The one description of Keyframery. The site reads it, and scripts/stamp-copy.mjs writes it into README.md, package.json and funding.json; pnpm check fails if they drift. {components}, {ai} and {frameworks} are filled in from the catalog and the frameworks list below, so counts and lists are never typed by hand. Each highlight's href is a site path; the README makes it absolute. Keep 'description' at 160 characters or fewer (Google and GitHub cut it).",
   "name": "Keyframery",
   "tagline": "The component library for Vercel's UI SDK.",
-  "description": "Free, open-source components for Vercel's UI SDK: quiet by default, lively when you want it, sheets on phones and Agent view. For React, Vue and Svelte.",
-  "summary": "UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessibility and a bridge that lets AI agents read and use your interface. Keyframery is the component library on top. Every component renders UI SDK underneath and adds a finished look and motion written in plain CSS, and the shadcn CLI (shadcn-vue for Vue, shadcn-svelte for Svelte) copies the code into your project, so it's yours.",
+  "description": "Free, open-source components for Vercel's UI SDK: quiet by default, lively when you want it, sheets on phones and Agent view. For React, Vue, Svelte and Solid.",
+  "summary": "UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessibility and a bridge that lets AI agents read and use your interface. Keyframery is the component library on top. Every component renders UI SDK underneath and adds a finished look and motion written in plain CSS, and each framework’s CLI copies the source into your project.",
   "highlights": [
     {
       "title": "{components} components",
@@ -37,12 +37,12 @@
     },
     {
       "title": "Create and templates",
-      "body": "Build a preset of colours, corners, font and motion and install it with one command. Try Round, a React landing page, or the Backroom store dashboard and Frontdesk CRM for React, Vue and Svelte.",
+      "body": "Build a preset of colours, corners, font and motion and install it with one command. Try Round, a landing page for React and Solid, or the Backroom store dashboard and Frontdesk CRM for React, Vue, Svelte and Solid.",
       "href": "/create"
     },
     {
       "title": "Your code",
-      "body": "Installed with the shadcn CLI (shadcn-vue for Vue, shadcn-svelte for Svelte) in {frameworks}. Free and MIT-licensed.",
+      "body": "Install the source in {frameworks} with shadcn, shadcn-vue, shadcn-svelte or the Keyframery CLI. Free and MIT-licensed.",
       "href": "/docs/installation"
     }
   ],
@@ -71,7 +71,8 @@
     },
     {
       "name": "Solid",
-      "status": "planned"
+      "status": "supported",
+      "targets": ["Vite"]
     },
     {
       "name": "Web Components",

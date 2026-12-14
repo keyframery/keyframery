@@ -9,20 +9,13 @@ import { AudioLines, Check, Copy, Ear, FlaskConical, Music2, SlidersHorizontal }
 import Link from "next/link"
 import * as React from "react"
 
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Button } from "@/components/ui/button"
 import { GuitarLab, useGuitar } from "@/labs/guitar/ui"
 import { PORCH_LIGHT } from "@/labs/guitar/songs"
 import { trackCopy } from "@site/lib/track-copy"
 
 import "./labs.css"
-
-const NPX = "npx keyframery guitar"
-const CLAUDE_CODE = "claude mcp add guitar -- npx -y keyframery guitar"
-const DESKTOP = `{
-  "mcpServers": {
-    "guitar": { "command": "npx", "args": ["-y", "keyframery", "guitar"] }
-  }
-}`
 
 function CopyBlock({ label, code }: { label: string; code: string }) {
   const [copied, setCopied] = React.useState(false)
@@ -83,6 +76,19 @@ const STEPS = [
 ]
 
 export function GuitarLabPage() {
+  const [renderer, setRenderer] = React.useState("react")
+  React.useEffect(() => {
+    try {
+      if ((sessionStorage.getItem("framework") ?? localStorage.getItem("framework")) === "solid") setRenderer("solid")
+    } catch { /* Storage is optional. */ }
+  }, [])
+  const solid = renderer === "solid"
+  const command = `keyframery guitar${solid ? " --solid" : ""}`
+  const desktop = `{
+  "mcpServers": {
+    "guitar": { "command": "npx", "args": ["-y", "keyframery", "guitar"${solid ? ', "--solid"' : ""}] }
+  }
+}`
   return (
     <div className="kf-ed kf-labs">
       <header className="lab-header">
@@ -100,7 +106,26 @@ export function GuitarLabPage() {
             A real-sounding guitar in your browser that any MCP client can play: Claude, Cursor, Codex. It listens to what it played and tells the
             AI, so it can tune itself and fix its own mistakes. Built on UI SDK.
           </p>
-          <CopyBlock label="Run it" code={NPX} />
+          <div className="grid min-w-0 justify-items-start gap-3">
+            <SegmentedControl
+              aria-label="Guitar app framework"
+              value={renderer}
+              onValueChange={next => {
+                if (next !== "react" && next !== "solid") return
+                setRenderer(next)
+                try {
+                  sessionStorage.setItem("framework", next)
+                  localStorage.setItem("framework", next)
+                } catch { /* Keep the selection for this page. */ }
+              }}
+            >
+              <SegmentedControlItem value="react">React</SegmentedControlItem>
+              <SegmentedControlItem value="solid">Solid</SegmentedControlItem>
+            </SegmentedControl>
+            <div className="w-full min-w-0">
+              <CopyBlock key={renderer} label="Run it" code={`npx ${command}`} />
+            </div>
+          </div>
         </div>
       </header>
 
@@ -131,8 +156,8 @@ export function GuitarLabPage() {
           </p>
         </div>
         <div className="grid min-w-0 gap-4">
-          <CopyBlock label="Claude Code" code={CLAUDE_CODE} />
-          <CopyBlock label="Claude Desktop, Cursor and other MCP clients" code={DESKTOP} />
+          <CopyBlock label="Claude Code" key={renderer + "-claude"} code={`claude mcp add guitar -- npx -y ${command}`} />
+          <CopyBlock label="Claude Desktop, Cursor and other MCP clients" key={renderer + "-desktop"} code={desktop} />
         </div>
       </section>
 

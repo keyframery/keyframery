@@ -22,7 +22,7 @@ import { traceMarkPop } from "./parts"
     <circle cx="8" cy="8" r="5.75" />
     <path
       d="M5.5 8.25 7.25 10l3.25-3.75"
-      path-length="1"
+      pathLength="1"
       class="[stroke-dasharray:1] animate-[kf-trace-tick_calc(320ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-house)_calc(120ms*var(--kf-speed,1)*var(--kf-flourish,1))_backwards] motion-reduce:animate-none"
     />
   </svg>

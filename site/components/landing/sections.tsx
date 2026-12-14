@@ -309,7 +309,7 @@ export function Skill() {
 /* ---------------------------------------------------------------- By hand */
 
 const STEPS = [
-  { n: "01", title: "Install", body: "The shadcn CLI copies the component and its primitive into your project, and installs UI SDK.", code: INSTALL_ONE },
+  { n: "01", title: "Install", body: "For React, the shadcn CLI copies the component and its primitive into your project and installs UI SDK.", code: INSTALL_ONE },
   { n: "02", title: "Import it", body: "Use the finished component, or the primitive if you already have your own styling.", code: '"@/components/keyframery/tabs"' },
   { n: "03", title: "Set the feel", body: "It's quiet by default. One attribute turns the motion up for the whole app.", code: '<html data-motion="springy">' },
 ]
@@ -355,7 +355,7 @@ export function ByHand() {
 const QUESTIONS = [
   {
     q: "What is Keyframery, in one sentence?",
-    a: `The component library for UI SDK: ${entries.length} free, open-source React components with the motion done in plain CSS, and Agent view on every component page.`,
+    a: `The component library for UI SDK: ${entries.length} free components for React, Vue, Svelte and Solid, with CSS motion and Agent view on every component page.`,
   },
   {
     q: "Is it a replacement for UI SDK?",

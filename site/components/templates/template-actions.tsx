@@ -24,7 +24,8 @@ export function TemplateActions({ slug }: { slug: string }) {
         onClick={async () => {
           try {
             if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable")
-            await navigator.clipboard.writeText(templatePrompt(slug))
+            const framework = sessionStorage.getItem("framework") ?? localStorage.getItem("framework") ?? "react"
+            await navigator.clipboard.writeText(templatePrompt(slug, undefined, framework))
             trackCopy("agent_prompt_copy", `template-${slug}`)
             setState("copied")
           } catch {

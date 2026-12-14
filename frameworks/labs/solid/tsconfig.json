@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "paths": {
+      "@/*": ["src/*"],
+      "solid-js": ["frameworks/test/solid/node_modules/solid-js/types/index.d.ts"],
+      "@solidjs/web": ["frameworks/test/solid/node_modules/@solidjs/web/types/index.d.ts"],
+      "@solidjs/web/jsx-runtime": ["frameworks/test/solid/node_modules/@solidjs/web/types/jsx.d.ts"],
+      "@ui-sdk/solid/*": ["frameworks/test/solid/node_modules/@ui-sdk/solid/dist/*"]
+    }
+  },
+  "include": ["*.tsx"]
+}

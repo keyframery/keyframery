@@ -63,8 +63,11 @@ const bounceChoices: Choice<Preset["bounce"]>[] = values("bounce").map((value) =
    <component>-motion installs that follow find it in place. "engine" is the docs' Fumadocs tab group, so the
    choice made here and on a component page is one choice. */
 type Engine = "css" | "motion"
-const command = (code: string, engine: Engine = "css") =>
-  `npx shadcn@latest add @keyframery/preset-${code}${engine === "motion" ? " @keyframery/motion-engine" : ""}`
+type Installer = "shadcn" | "solid"
+const command = (code: string, engine: Engine, installer: Installer) =>
+  installer === "solid"
+    ? `npx keyframery add preset-${code} --solid${engine === "motion" ? " --motion" : ""}`
+    : `npx shadcn@latest add @keyframery/preset-${code}${engine === "motion" ? " @keyframery/motion-engine" : ""}`
 function useEngine() {
   const [engine, setEngine] = React.useState<Engine>("css")
   React.useEffect(() => {
@@ -130,6 +133,12 @@ export function CreatePage() {
   const [preset, setPreset] = React.useState<Preset>(START_PRESET)
   const code = encodePreset(preset)
   const [engine, setEngine] = useEngine()
+  const [installer, setInstaller] = React.useState<Installer>("shadcn")
+  React.useEffect(() => {
+    const framework = sessionStorage.getItem("framework") ?? localStorage.getItem("framework")
+    if (framework === "solid") setInstaller("solid")
+  }, [])
+  const installCommand = command(code, engine, installer)
   /* Set by the visitor's own changes (not a restored link), so only those replay the motion. */
   const touched = React.useRef(false)
   const choose = (next: Preset | ((now: Preset) => Preset)) => {
@@ -195,6 +204,12 @@ export function CreatePage() {
         <PanelHeading>
           <Palette aria-hidden size={15} /><span id="create-look">Appearance</span>
         </PanelHeading>
+        <ChoiceRow<Installer> id="installer" label="Install with" value={installer} choices={[{ value: "shadcn", label: "shadcn" }, { value: "solid", label: "Solid CLI" }]} onChange={(next) => {
+          setInstaller(next)
+          const framework = next === "solid" ? "solid" : "react"
+          sessionStorage.setItem("framework", framework)
+          localStorage.setItem("framework", framework)
+        }} />
         <ChoiceRow id="base" label="Base colour" value={preset.base} choices={baseChoices} onChange={(v) => set("base", v)} />
         <ChoiceRow id="theme" label="Theme colour" value={preset.theme} choices={themeChoices} onChange={(v) => set("theme", v)} />
         <ChoiceRow id="chart" label="Chart colours" value={preset.chart} choices={chartChoices} onChange={(v) => set("chart", v)} />
@@ -248,10 +263,10 @@ export function CreatePage() {
           </p>
         </div>
         <div className="preset-actions">
-          <div className="preset-command" role="group" aria-label="Install with the shadcn CLI">
+          <div className="preset-command" role="group" aria-label="Install preset">
             <Terminal aria-hidden size={15} className="shrink-0 text-muted-foreground" />
-            <code data-preset-command>{command(code, engine)}</code>
-            <CopyButton text={() => command(code, engine)} label="Copy" event variant="primary" className="preset-primary" />
+            <code data-preset-command>{installCommand}</code>
+            <CopyButton text={() => installCommand} label="Copy" event variant="primary" className="preset-primary" />
           </div>
           <div className="preset-export">
             {engineSwitch}

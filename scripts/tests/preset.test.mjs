@@ -134,6 +134,7 @@ test("bounce curves start at 0, end at 1 and overshoot about as much as asked", 
 test("a calm, faster preset writes its default style on :root:not([data-motion])", () => {
   const preset = { ...DEFAULT_PRESET, motion: "calm", speed: "1.5", reduced: "gentle", radius: "1", font: "figtree" }
   const item = tokens.presetRegistryItem(preset, "http://localhost:4640")
+  assert.equal(item.meta.solidCss, tokens.presetCss(preset, "http://localhost:4640"))
   assert.equal(item.type, "registry:theme")
   assert.equal(item.css["@layer base"][":root:not([data-motion])"]["--kf-speed"], "0.9")
   assert.equal(item.css["@layer base"][":root"]["--dialog-radius"], "29px")

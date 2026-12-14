@@ -2,7 +2,22 @@
 
 **Keyframery Labs: interactive UI that AI agents can play.** The first lab is a real-sounding guitar. Your AI plays it, and you hear it in your browser. The guitar also listens to itself and tells the AI what came out, so the AI can check its own pitch, timing and tuning.
 
-## Add it to your AI app
+## Install Solid components
+
+From a Solid 2 app with Tailwind CSS v4, install the source for one component, several components, a template, or the entire library.
+
+```sh
+npx keyframery add tabs dialog --solid
+npx keyframery add tabs-motion --solid
+npx keyframery add round --solid
+npx keyframery add all --solid --motion
+```
+
+Import `./components/keyframery/keyframery.css` after Tailwind in your stylesheet under `src`. Import the parts from `./components/keyframery/tabs` in your app. Both engines use the same paths. To switch back to CSS, run the first command again. The installer checks for local edits and only replaces changed files if you use `--overwrite`. Use `--no-install` to print the package command and manage dependencies yourself.
+
+See the [Solid setup guide](https://keyframery.com/docs/installation/solid) for Vite configuration, motion styles and presets.
+
+## Add the guitar to your AI app
 
 ```json
 {
@@ -11,6 +26,8 @@
   }
 }
 ```
+
+To run the native Solid 2 version, set `args` to `["-y", "keyframery", "guitar", "--solid"]`. The default uses React. Both ship prebuilt with the same controls, sound engine, recordings and MCP tools.
 
 This works with Claude Desktop, Claude Code, Cursor and any MCP client that runs local servers. Ask your AI to play something. The guitar opens in your browser. Click **Turn on sound** once, because browsers need one click before a page can play audio.
 

@@ -85,12 +85,7 @@ export function syncMotion() {
 export function sync() {
   syncVue()
   syncSvelte()
-  const sdest = path.join(fw, "test/solid/src/kf")
-  fs.rmSync(sdest, { recursive: true, force: true })
-  fs.mkdirSync(sdest, { recursive: true })
-  for (const s of testSlugs) fs.copyFileSync(path.join(fw, "solid", s + ".tsx"), path.join(sdest, s + ".tsx"))
-  fs.cpSync(path.join(fw, "solid/lib"), path.join(sdest, "lib"), { recursive: true })
-  fs.copyFileSync(path.join(fw, "solid/keyframery.css"), path.join(sdest, "keyframery.css"))
+  // The Solid app imports the same source as the registry through its Vite alias.
   fs.mkdirSync(path.join(fw, "test/web/src"), { recursive: true })
   fs.copyFileSync(path.join(fw, "web/keyframery.css"), path.join(fw, "test/web/src/keyframery.css"))
 }

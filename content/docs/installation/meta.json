@@ -10,6 +10,7 @@
     "astro",
     "manual",
     "vue",
-    "svelte"
+    "svelte",
+    "solid"
   ]
 }

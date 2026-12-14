@@ -281,7 +281,15 @@ export const eventCalendar = definePrimitive({
         })
       }
     }
+    // A following adapter can deliver pending options synchronously inside store.set,
+    // before the new range lands. Do not re-enter with that intermediate snapshot.
+    let syncingRange = false
     function syncRange() {
+      if (syncingRange) return
+      syncingRange = true
+      try { updateRange() } finally { syncingRange = false }
+    }
+    function updateRange() {
       const state = store.get()
       const next = rangeOf(state.date, state.view, state.compact, state.options, state.inheritedLocale)
       const changed = previousDate !== state.date || previousView !== state.view
