@@ -62,24 +62,37 @@ const bounceChoices: Choice<Preset["bounce"]>[] = values("bounce").map((value) =
 /* The preset is the same for both engines; on Motion the command also sets up the Motion engine, so the
    <component>-motion installs that follow find it in place. "engine" is the docs' Fumadocs tab group, so the
    choice made here and on a component page is one choice. */
-type Engine = "css" | "motion"
-type Installer = "shadcn" | "solid"
-const command = (code: string, engine: Engine, installer: Installer) =>
-  installer === "solid"
-    ? `npx keyframery add preset-${code} --solid${engine === "motion" ? " --motion" : ""}`
-    : `npx shadcn@latest add @keyframery/preset-${code}${engine === "motion" ? " @keyframery/motion-engine" : ""}`
-function useEngine() {
-  const [engine, setEngine] = React.useState<Engine>("css")
+const installers = [
+  { value: "react", label: "shadcn", hint: "React" },
+  { value: "vue", label: "shadcn-vue" },
+  { value: "svelte", label: "shadcn-svelte" },
+  { value: "solid", label: "Solid CLI" },
+] as const
+const frameworks = installers.map(({ value }) => value)
+const engines = ["css", "motion"] as const
+type Engine = (typeof engines)[number]
+type Framework = (typeof installers)[number]["value"]
+
+function command(code: string, engine: Engine, framework: Framework) {
+  if (framework === "solid") return `npx keyframery add preset-${code} --solid${engine === "motion" ? " --motion" : ""}`
+  if (framework === "react") return `npx shadcn@latest add @keyframery/preset-${code}${engine === "motion" ? " @keyframery/motion-engine" : ""}`
+  return `npx shadcn-${framework}@latest add https://keyframery.com/r/${framework}/preset-${code}${engine === "motion" ? "-motion" : ""}.json`
+}
+
+// These preferences belong to the project. Randomize, Reset and preset links only change the theme.
+function usePreference<T extends string>(key: string, choices: readonly T[]) {
+  const [value, setValue] = React.useState<T>(choices[0])
   React.useEffect(() => {
-    const saved = sessionStorage.getItem("engine") ?? localStorage.getItem("engine")
-    if (saved === "motion" || saved === "css") setEngine(saved)
-  }, [])
-  const choose = React.useCallback((next: Engine) => {
-    setEngine(next)
-    sessionStorage.setItem("engine", next)
-    localStorage.setItem("engine", next)
-  }, [])
-  return [engine, choose] as const
+    const saved = sessionStorage.getItem(key) ?? localStorage.getItem(key)
+    const match = choices.find((choice) => choice === saved)
+    if (match) setValue(match)
+  }, [key, choices])
+  const choose = (next: T) => {
+    setValue(next)
+    sessionStorage.setItem(key, next)
+    localStorage.setItem(key, next)
+  }
+  return [value, choose] as const
 }
 
 /* A button that copies, then says so for a moment. */
@@ -132,13 +145,9 @@ export function CreatePage() {
   const [view, setView] = React.useState("preview")
   const [preset, setPreset] = React.useState<Preset>(START_PRESET)
   const code = encodePreset(preset)
-  const [engine, setEngine] = useEngine()
-  const [installer, setInstaller] = React.useState<Installer>("shadcn")
-  React.useEffect(() => {
-    const framework = sessionStorage.getItem("framework") ?? localStorage.getItem("framework")
-    if (framework === "solid") setInstaller("solid")
-  }, [])
-  const installCommand = command(code, engine, installer)
+  const [engine, setEngine] = usePreference("engine", engines)
+  const [framework, setFramework] = usePreference("framework", frameworks)
+  const installCommand = command(code, engine, framework)
   /* Set by the visitor's own changes (not a restored link), so only those replay the motion. */
   const touched = React.useRef(false)
   const choose = (next: Preset | ((now: Preset) => Preset)) => {
@@ -204,12 +213,7 @@ export function CreatePage() {
         <PanelHeading>
           <Palette aria-hidden size={15} /><span id="create-look">Appearance</span>
         </PanelHeading>
-        <ChoiceRow<Installer> id="installer" label="Install with" value={installer} choices={[{ value: "shadcn", label: "shadcn" }, { value: "solid", label: "Solid CLI" }]} onChange={(next) => {
-          setInstaller(next)
-          const framework = next === "solid" ? "solid" : "react"
-          sessionStorage.setItem("framework", framework)
-          localStorage.setItem("framework", framework)
-        }} />
+        <ChoiceRow id="installer" label="Install with" value={framework} choices={installers} onChange={setFramework} />
         <ChoiceRow id="base" label="Base colour" value={preset.base} choices={baseChoices} onChange={(v) => set("base", v)} />
         <ChoiceRow id="theme" label="Theme colour" value={preset.theme} choices={themeChoices} onChange={(v) => set("theme", v)} />
         <ChoiceRow id="chart" label="Chart colours" value={preset.chart} choices={chartChoices} onChange={(v) => set("chart", v)} />

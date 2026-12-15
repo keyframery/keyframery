@@ -19,6 +19,40 @@ const theming = JSON.parse(read("../../content/theming.json"))
 const spring = compile("../../src/components/core/motion/spring.ts")
 const tokens = compile("../../site/lib/preset-tokens.ts", { "../../src/components/core/motion/spring": spring, "./preset": codec, "../../content/theming.json": { __esModule: true, default: theming } })
 const { DEFAULT_PRESET, PRESET_FIELDS, START_PRESET, decodePreset, encodePreset, randomPreset, isPresetCode } = codec
+const registry = compile("../../app/r/[...path]/route.ts", {
+  "@site/lib/preset": codec, "@site/lib/preset-tokens": tokens, "@site/lib/shared": { SITE: "https://keyframery.com" },
+})
+
+test("Create serves the same theme with each framework's own motion files and font setup", async () => {
+  const origin = "http://localhost:4640"
+  const get = (...path) => registry.GET(new Request(origin + "/r/" + path.join("/")), { params: Promise.resolve({ path }) })
+  const preset = { ...DEFAULT_PRESET, theme: "rose", radius: "1", font: "inter", motion: "calm", reduced: "gentle" }
+  const code = encodePreset(preset)
+  const root = await (await get(`preset-${code}.json`)).json()
+  assert.equal(root.meta.solidCss, tokens.presetCss(preset, origin))
+  for (const framework of ["vue", "svelte"]) {
+    for (const motion of [false, true]) {
+      const name = `preset-${code}${motion ? "-motion" : ""}`
+      const response = await get(framework, name + ".json")
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.get("access-control-allow-origin"), "*")
+      const item = await response.json()
+      assert.equal(item.name, name)
+      assert.equal(item.registryDependencies[0], `${origin}/r/${framework}/${motion ? "motion-engine" : "motion"}.json`)
+      assert.deepEqual(item.cssVars.light, root.cssVars.light)
+      assert.deepEqual(item.cssVars.dark, root.cssVars.dark)
+      assert.deepEqual(item.css["@layer base"], root.css["@layer base"])
+      if (framework === "vue") {
+        assert.deepEqual(item.dependencies, ["@fontsource-variable/inter"])
+        assert.ok(item.css['@import "@fontsource-variable/inter"'])
+        assert.equal(item.cssVars.theme["font-sans"], tokens.FONTS.inter.family)
+      } else assert.equal(item.registryDependencies[1], origin + "/r/font-inter.json")
+    }
+  }
+  for (const path of [["vue", "preset-k00.json"], ["svelte", "font-inter.json"], ["unknown", "preset-k0.json"], ["vue", "a", "preset-k0.json"]]) {
+    assert.equal((await get(...path)).status, 404)
+  }
+})
 
 /* A small deterministic generator, so the random round trips are the same on every run. */
 function seeded(seed) {

@@ -318,26 +318,33 @@ function presetCssTree(preset: Preset): CssTree {
   return tree
 }
 
-/** The shadcn registry item served at /r/preset-<code>.json. `origin` is where its dependencies live. */
-export function presetRegistryItem(preset: Preset, origin: string) {
+/** React and Solid share the root item. Vue and Svelte need their own motion providers. */
+export function presetRegistryItem(preset: Preset, origin: string, framework?: "vue" | "svelte", motionEngine = false) {
   const code = encodePreset(preset)
   const { light, dark } = presetTokens(preset)
   const font = FONTS[preset.font]
   const css = presetCssTree(preset)
+  const directory = framework ? `${origin}/r/${framework}` : `${origin}/r`
+  const registryDependencies = [`${directory}/${motionEngine ? "motion-engine" : "motion"}.json`]
+  // shadcn-vue accepts registry:font but doesn't apply its font to the stylesheet.
+  const vueFont = framework === "vue" && font.dependency
+  if (vueFont) css[`@import "${vueFont}"`] = {}
+  else if (font.google) registryDependencies.push(`${origin}/r/font-${preset.font}.json`)
   return {
-    $schema: "https://ui.shadcn.com/schema/registry-item.json",
-    name: `preset-${code}`,
+    $schema: framework ? `https://shadcn-${framework}.com/schema/registry-item.json` : "https://ui.shadcn.com/schema/registry-item.json",
+    name: `preset-${code}${motionEngine ? "-motion" : ""}`,
     type: "registry:theme" as const,
     title: `Keyframery preset ${code}`,
     description: `${describePreset(preset)}. Made at ${origin}/create?preset=${code}`,
-    registryDependencies: [`${origin}/r/motion.json`, ...(font.google ? [`${origin}/r/font-${preset.font}.json`] : [])],
+    registryDependencies,
+    ...(vueFont && { dependencies: [vueFont] }),
     cssVars: {
-      ...(preset.font === "system" && font.family ? { theme: { "font-sans": font.family } } : {}),
+      ...((vueFont || preset.font === "system") && font.family ? { theme: { "font-sans": font.family } } : {}),
       light,
       dark,
     },
     ...(Object.keys(css).length ? { css } : {}),
-    meta: { preset: code, create: `${origin}/create?preset=${code}`, solidCss: presetCss(preset, origin) },
+    meta: { preset: code, create: `${origin}/create?preset=${code}`, ...(!framework && { solidCss: presetCss(preset, origin) }) },
   }
 }
 

@@ -184,7 +184,7 @@ Or let people pick with `npx shadcn@latest add @keyframery/motion-style`. Any si
 
 ## Create a preset
 
-Pick a base colour, theme colour, radius, font and motion style on [keyframery.com/create](https://keyframery.com/create), watch them on live components, then install the whole preset with one shadcn command.
+Pick a base colour, theme colour, radius, font and motion style on [keyframery.com/create](https://keyframery.com/create), watch them on live components, then install the preset in React, Vue, Svelte or Solid with one command.
 
 <a href="https://keyframery.com/create">
   <picture>

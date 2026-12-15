@@ -2,10 +2,10 @@
 title: Presets
 heading: "Presets: your colours, corners, font and motion as one code"
 seoTitle: "UI SDK Theme Presets, Installed in One Command"
-description: "Build a Keyframery preset at /create and install it with one shadcn CLI command. What a preset code holds, what it changes in your CSS and what it leaves alone."
+description: "Build a Keyframery preset at /create and install it in React, Vue, Svelte or Solid. See what a preset code holds and what it changes in your CSS."
 faq:
   - q: "Do I need a CLI of Keyframery's own?"
-    a: "In Solid, use `npx keyframery add preset-<code> --solid`. For React, a preset is a shadcn registry item at keyframery.com/r/preset-<code>.json, so `npx shadcn@latest add @keyframery/preset-<code>` installs it."
+    a: "Solid uses the Keyframery CLI. React uses shadcn, Vue uses shadcn-vue and Svelte uses shadcn-svelte. Choose your installer on Create to get the command."
   - q: "Does a preset change my components' code?"
     a: "No. It writes CSS variables into your global stylesheet. The components already read them."
   - q: "Can I go back to the default look?"
@@ -16,10 +16,24 @@ faq:
 
 ## Install a preset
 
-Choose an installer on the Create page and copy its command. For React, use shadcn.
+Under **Install with**, choose your project's CLI. Choose **CSS** or **Motion**, then copy the command. **Randomize** and **Reset** keep both choices. The examples below use CSS and the same preset in each framework.
+
+For [React](/docs/installation), choose **shadcn**.
 
 ```npm
 npx shadcn@latest add @keyframery/preset-k18OWX
+```
+
+For [Vue](/docs/installation/vue), choose **shadcn-vue**.
+
+```npm
+npx shadcn-vue@latest add https://keyframery.com/r/vue/preset-k18OWX.json
+```
+
+For [Svelte](/docs/installation/svelte), choose **shadcn-svelte**. Confirm the stylesheet update when prompted to apply the preset colours.
+
+```npm
+npx shadcn-svelte@latest add https://keyframery.com/r/svelte/preset-k18OWX.json
 ```
 
 For [Solid](/docs/installation/solid), choose **Solid CLI**.
@@ -30,7 +44,7 @@ npx keyframery add preset-k18OWX --solid
 
 For Solid, add `@import "./components/keyframery/preset.css";` after the Keyframery stylesheet in `src/app.css`. The preset file includes instructions for loading your chosen font. Run it again with another code to switch. The address `keyframery.com/create?preset=k18OWX` opens the same preset on the Create page, so you can share it or change it later.
 
-No shadcn CLI? **Copy CSS** on the Create page gives you the same rules to paste into your stylesheet.
+To skip the CLI, use **Copy CSS** on the Create page and paste the rules into your global stylesheet.
 
 ## What a preset sets
 

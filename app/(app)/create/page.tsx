@@ -7,7 +7,7 @@ import { SITE } from "@site/lib/shared"
 export const metadata = pageMetadata({
   title: "Create a theme preset for UI SDK components",
   description:
-    "Pick a base colour, theme colour, radius, font and motion style, see them on live Keyframery components, then install the preset with one shadcn CLI command.",
+    "Preview colours, corners, fonts and motion on live Keyframery components, then install your preset in React, Vue, Svelte or Solid with one command.",
   path: "/create",
 })
 
@@ -24,7 +24,7 @@ const data = {
   url: `${SITE}/create`,
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Any",
-  description: "A theme builder for Keyframery's animated UI SDK components: colours, radius, font and motion as one preset code for the shadcn CLI.",
+  description: "Build a theme for Keyframery components in React, Vue, Svelte or Solid. One preset code holds the colours, radius, font and motion.",
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   isPartOf: { "@id": `${SITE}/#website` },
 }

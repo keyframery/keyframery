@@ -18,7 +18,8 @@ export function installerArgs(args) {
   }
   const [cli, directory] = installers.get(frameworks[0])
   const urls = names.map(name => {
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) throw new Error("Invalid component name. " + usage)
+    const valid = name.startsWith("preset-") ? /^preset-k[0-9A-Za-z]+(-motion)?$/ : /^[a-z0-9]+(-[a-z0-9]+)*$/
+    if (!valid.test(name)) throw new Error("Invalid component name. " + usage)
     const suffix = args.includes("--motion") && !name.endsWith("-motion") ? "-motion" : ""
     return `https://keyframery.com/r/${directory}${name}${suffix}.json`
   })
