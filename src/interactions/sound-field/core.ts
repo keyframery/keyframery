@@ -71,7 +71,7 @@ function texture(context: AudioContext, kind: Source) {
   return buffer
 }
 
-function sound() {
+function sound(volume: number) {
   const context = new AudioContext()
   const master = context.createGain()
   const meter = context.createAnalyser()
@@ -97,7 +97,7 @@ function sound() {
     play() {
       clearTimeout(timer)
       const resume = context.resume()
-      master.gain.setTargetAtTime(.24, context.currentTime, .08)
+      master.gain.setTargetAtTime(volume, context.currentTime, .08)
       return resume
     },
     pause(immediate = false) {
@@ -135,7 +135,7 @@ const lights = [
 
 // Three sheets share a knot at the bead. Each filament traces a slightly
 // different depth on its sheet. Their overlapping folds catch the light.
-function paint(c: CanvasRenderingContext2D, w: number, h: number, point: Point, tension: number, time: number, energy: number) {
+function paint(c: CanvasRenderingContext2D, w: number, h: number, point: Point, tension: number, time: number, energy: number, count: number) {
   const x = w * (.5 + point.x * spanX), y = h * (upper + point.y * spanY)
   const levels = mix(point)
   const size = Math.min(w * .85, h)
@@ -170,7 +170,6 @@ function paint(c: CanvasRenderingContext2D, w: number, h: number, point: Point, 
     ink.addColorStop(.64, source.deep)
     ink.addColorStop(.98, source.deep + "00")
     c.strokeStyle = ink
-    const count = 130
     for (let j = 0; j < count; j++) {
       const k = (j / (count - 1) - .5) * 2
       const filament = phase + k * 2.45
@@ -202,6 +201,8 @@ function limitPose(x: number, y: number, tension: number): Pose {
 function field(el: HTMLElement, state: State, level: () => number) {
   const canvas = el.querySelector("canvas")!
   const ctx = canvas.getContext("2d", { alpha: false })!
+  const density = el.closest("[data-kf-sound-density]")?.getAttribute("data-kf-sound-density")
+  const count = density === "Fine" ? 52 : density === "Dense" ? 168 : 130
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
   let width = 0, height = 0, frame = 0, last = 0, time = 0, energy = 0
   let playing = false, settling = false
@@ -226,7 +227,7 @@ function field(el: HTMLElement, state: State, level: () => number) {
       energy += (level() - energy) * .19
       wake()
     } else last = energy = 0
-    paint(ctx, width, height, pose, pose.tension, time, energy)
+    paint(ctx, width, height, pose, pose.tension, time, energy, count)
     if (settling) wake()
   }
   function wake() {
@@ -294,7 +295,7 @@ export const soundField = definePrimitive({
     let art: ReturnType<typeof field> | undefined
     let audio: ReturnType<typeof sound> | undefined
     let cancel: (() => void) | undefined
-    let blend = home
+    let initial = home, blend = home, volume = .24
     let version = 0
 
     function update(point: Point, dragging = false) {
@@ -318,7 +319,7 @@ export const soundField = definePrimitive({
       if (document.hidden) return
       const id = ++version
       try {
-        audio ??= sound()
+        audio ??= sound(volume)
         audio.balance(mix(store.get()))
         store.set({ playing: true, error: false })
         art?.play(true)
@@ -332,6 +333,14 @@ export const soundField = definePrimitive({
     return {
       toggle,
       mount(el: HTMLElement) {
+        const preset = el.closest("[data-kf-sound-mix]")?.getAttribute("data-kf-sound-mix")
+        const output = el.closest("[data-kf-sound-volume]")?.getAttribute("data-kf-sound-volume")
+        initial = preset === "Rainfall" ? { x: 0, y: .2 }
+          : preset === "Coast" ? { x: -.7, y: .9 }
+          : preset === "Campfire" ? { x: .7, y: .9 } : home
+        blend = initial
+        volume = output === "Quiet" ? .12 : output === "Full" ? .36 : .24
+        if (initial !== home) store.set(initial)
         art = field(el, store.get(), () => audio?.level() ?? 0)
         const hide = () => { if (el.ownerDocument.hidden) pause(true) }
         const leave = () => pause(true)
@@ -384,7 +393,7 @@ export const soundField = definePrimitive({
       keydown(e: KeyboardEvent) {
         const step = e.shiftKey ? .2 : .05
         const { x, y } = store.get()
-        if (e.key === "Home") update(home)
+        if (e.key === "Home") update(initial)
         else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
           update({ x, y: y + (e.key === "ArrowUp" ? -step : step) })
         } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -398,6 +407,8 @@ export const soundField = definePrimitive({
   slots: slot => ({
     root: slot<{}, ReturnType<typeof describe>>({
       state: describe,
+      // Bind after the field and its configured ancestors are connected.
+      bind: (el, { api }) => api.mount(el.querySelector<HTMLElement>(".sf-field")!),
       attrs: s => ({
         "data-kf-engine": motion ? "motion" : undefined,
         "data-playing": s.playing ? "" : undefined,
@@ -413,7 +424,6 @@ export const soundField = definePrimitive({
         "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round((s.x + 1) * 50)),
         "aria-valuetext": describe(s).description,
       }),
-      bind: (el, { api }) => api.mount(el),
       on: {
         pointerdown: (e, { api, el }) => api.drag(e, el!),
         keydown: (e, { api }) => api.keydown(e),

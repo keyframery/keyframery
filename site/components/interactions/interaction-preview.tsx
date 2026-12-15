@@ -3,13 +3,14 @@
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useEffect, useRef, useState, type ComponentType } from "react"
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from "react"
 
 import { Customize } from "@/lib/customize"
-import { Speed } from "@/lib/keyframery"
 import { engines } from "@site/components/docs/install-block"
 import { Playground } from "@site/components/docs/playground"
 import { ExampleCopy, PreviewCode } from "@site/components/docs/preview-code"
+import { usePlaygroundSettings } from "@site/components/docs/use-playground-settings"
+import { interactionControls } from "@site/lib/interaction-controls"
 import { interactionExample, interactionTarget } from "@site/lib/interaction-code"
 import { interactions, interactionPath, numberOf } from "@site/lib/interactions"
 import { SITE } from "@site/lib/shared"
@@ -31,7 +32,7 @@ const demos: Record<string, ComponentType> = {
   "signal-square": dynamic(() => import("@/interactions/signal-square")),
 }
 
-const controls = {
+const platform = {
   framework: { type: "select", label: "Framework", options: frameworks, default: "React" },
   engine: { type: "select", label: "Motion engine", options: engines, default: "CSS" },
 } as const
@@ -62,14 +63,19 @@ function NativeDemo({ slug, item }: { slug: string; item: string }) {
 }
 
 export function InteractionPreview({ slug }: { slug: string }) {
+  return <InteractionPlayground key={slug} slug={slug} />
+}
+
+function InteractionPlayground({ slug }: { slug: string }) {
   const { framework, setFramework, engine, setEngine, item, relay } = useInteractionOptions(slug)
   const [reset, setReset] = useState(0)
-  const [speed, setSpeed] = useState(1)
+  const controls = interactionControls[slug]
+  const { values, setChanged, speed, setSpeed, customized } = usePlaygroundSettings("interactions/" + slug, controls)
   const Demo = demos[slug]
   const index = interactions.findIndex((item) => item.slug === slug)
   const next = interactions[index + 1]
   const previous = interactions[index - 1]
-  const { code, lang } = interactionExample(slug, framework, speed)
+  const { code, lang, attributes, style } = interactionExample(slug, framework, speed, controls, values)
   const target = interactionTarget(SITE, slug, framework)
   const prompt = [
     "Use Keyframery’s " + interactions[index].title + " interaction in my " + framework + " project with the " + engine + " engine.",
@@ -86,22 +92,21 @@ export function InteractionPreview({ slug }: { slug: string }) {
         installHref="#installation"
         onReplay={() => setReset((run) => run + 1)}
         action={<ExampleCopy code={code} prompt={prompt} />}
-        code={<PreviewCode code={code} lang={lang} changed={speed !== 1} />}
+        code={<PreviewCode code={code} lang={lang} changed={customized} />}
         customize={
-          <Customize className="kf-play-adjust" controls={controls} values={{ framework, engine }}
+          <Customize className="kf-play-adjust" controls={{ ...platform, ...controls }} values={{ framework, engine, ...values }}
             onChange={(key, value) => {
               if (key === "framework") setFramework(String(value))
-              else setEngine(value === "Motion" ? "Motion" : "CSS")
+              else if (key === "engine") setEngine(value === "Motion" ? "Motion" : "CSS")
+              else setChanged(current => ({ ...current, [key]: value }))
             }}
             speed={speed} onSpeedChange={setSpeed}
-            onReset={() => { setFramework("React"); setEngine("CSS"); setSpeed(1) }} />
+            onReset={() => { setFramework("React"); setEngine("CSS"); setChanged({}); setSpeed(1); setReset(run => run + 1) }} />
         }
       >
         <div className="ig-stage" data-demo={slug} data-framework={framework.toLowerCase()} data-engine={engine.toLowerCase()}>
-          <div data-agent-preview-content key={item + reset}>
-            <Speed speed={speed === 1 ? undefined : speed}>
-              {framework === "React" && engine === "CSS" ? <Demo /> : <NativeDemo slug={slug} item={item} />}
-            </Speed>
+          <div data-agent-preview-content key={item + reset + JSON.stringify(attributes)} {...attributes} style={style as CSSProperties}>
+            {framework === "React" && engine === "CSS" ? <Demo /> : <NativeDemo slug={slug} item={item} />}
           </div>
         </div>
       </Playground>

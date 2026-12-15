@@ -72,6 +72,8 @@ Each branch follows the street plan. Increasing the time draws the new stretch o
 
 ## API reference
 
+Set the initial walking time in [Customize](#customize). **Extend walk** keeps the current range when you choose a closer café. **Exact time** sets the range to that café’s walk. Open **Code** to copy the configured map.
+
 Listen for `walkfilterchange` on the parent to update a list of results. The event includes `minutes`, `selected` and an array of matching `ids`. Edit `cafes` and `branches` in `core.ts` to use your own places and measured routes. The illustration uses a fictional neighborhood and sample walking times. It never requests location access.
 
 ## Keyboard

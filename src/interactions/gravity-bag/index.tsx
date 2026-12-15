@@ -26,7 +26,7 @@ export default function GravityBag() {
                     </span>
                   </span>
                   <span className="gb-name">{drink.title}</span>
-                  <span className="gb-price">{price(drink.cents)}</span>
+                  <span className="gb-price">{price(drink.cents, s.currency)}</span>
                 </Offer>
               ))}
             </div>

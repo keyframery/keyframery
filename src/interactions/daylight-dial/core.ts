@@ -1,193 +1,6 @@
 import { bindDrag, createListbox, css, definePrimitive } from "@ui-sdk/core"
 import { motion } from "../engine"
-
-// City centres from Natural Earth populated places and IANA zone.tab (public domain).
-// A shared time zone does not imply shared daylight. Use each location's own coordinates.
-type LocationRow = [id: string, name: string, zone: string, lat: number, lon: number, country: string, aliases?: string]
-const locations: Record<string, LocationRow[]> = {
-  "Africa": [
-    ["ACC", "Accra", "Africa/Accra", 5.55, -0.22, "Ghana"],
-    ["ADD", "Addis Ababa", "Africa/Addis_Ababa", 9.04, 38.7, "Ethiopia"],
-    ["ALG", "Algiers", "Africa/Algiers", 36.77, 3.05, "Algeria"],
-    ["CAI", "Cairo", "Africa/Cairo", 30.05, 31.25, "Egypt"],
-    ["CPT", "Cape Town", "Africa/Johannesburg", -33.92, 18.43, "South Africa"],
-    ["CAS", "Casablanca", "Africa/Casablanca", 33.6, -7.62, "Morocco"],
-    ["DKR", "Dakar", "Africa/Dakar", 14.72, -17.48, "Senegal"],
-    ["DAR", "Dar es Salaam", "Africa/Dar_es_Salaam", -6.8, 39.27, "Tanzania"],
-    ["JNB", "Johannesburg", "Africa/Johannesburg", -26.17, 28.03, "South Africa"],
-    ["KGL", "Kigali", "Africa/Kigali", -1.95, 30.06, "Rwanda"],
-    ["FIH", "Kinshasa", "Africa/Kinshasa", -4.33, 15.31, "DR Congo"],
-    ["LOS", "Lagos", "Africa/Lagos", 6.45, 3.39, "Nigeria"],
-    ["NBO", "Nairobi", "Africa/Nairobi", -1.28, 36.81, "Kenya"],
-    ["MRU", "Port Louis", "Indian/Mauritius", -20.17, 57.5, "Mauritius"],
-    ["RAI", "Praia", "Atlantic/Cape_Verde", 14.92, -23.52, "Cabo Verde", "Cape Verde"],
-    ["TUN", "Tunis", "Africa/Tunis", 36.8, 10.18, "Tunisia"],
-  ],
-  "Asia": [
-    ["AUH", "Abu Dhabi", "Asia/Dubai", 24.47, 54.37, "United Arab Emirates", "uae"],
-    ["ALA", "Almaty", "Asia/Almaty", 43.33, 76.91, "Kazakhstan"],
-    ["AMM", "Amman", "Asia/Amman", 31.95, 35.93, "Jordan"],
-    ["BGW", "Baghdad", "Asia/Baghdad", 33.34, 44.39, "Iraq"],
-    ["BAK", "Baku", "Asia/Baku", 40.4, 49.86, "Azerbaijan"],
-    ["BKK", "Bangkok", "Asia/Bangkok", 13.75, 100.51, "Thailand"],
-    ["BJS", "Beijing", "Asia/Shanghai", 39.93, 116.39, "China"],
-    ["BEY", "Beirut", "Asia/Beirut", 33.87, 35.51, "Lebanon"],
-    ["BLR", "Bengaluru", "Asia/Kolkata", 12.97, 77.56, "India", "Bangalore"],
-    ["MAA", "Chennai", "Asia/Kolkata", 13.09, 80.28, "India", "Madras"],
-    ["CMB", "Colombo", "Asia/Colombo", 6.93, 79.86, "Sri Lanka"],
-    ["DEL", "Delhi", "Asia/Kolkata", 28.67, 77.23, "India", "New Delhi"],
-    ["DAC", "Dhaka", "Asia/Dhaka", 23.73, 90.41, "Bangladesh"],
-    ["DOH", "Doha", "Asia/Qatar", 25.29, 51.53, "Qatar"],
-    ["DXB", "Dubai", "Asia/Dubai", 25.23, 55.28, "United Arab Emirates", "uae"],
-    ["HAN", "Hanoi", "Asia/Ho_Chi_Minh", 21.04, 105.85, "Vietnam"],
-    ["SGN", "Ho Chi Minh City", "Asia/Ho_Chi_Minh", 10.78, 106.69, "Vietnam", "Saigon"],
-    ["HKG", "Hong Kong", "Asia/Hong_Kong", 22.31, 114.18, "Hong Kong"],
-    ["HYD", "Hyderabad", "Asia/Kolkata", 17.4, 78.48, "India"],
-    ["ISB", "Islamabad", "Asia/Karachi", 33.7, 73.16, "Pakistan"],
-    ["JKT", "Jakarta", "Asia/Jakarta", -6.17, 106.83, "Indonesia"],
-    ["KBL", "Kabul", "Asia/Kabul", 34.52, 69.18, "Afghanistan"],
-    ["KHI", "Karachi", "Asia/Karachi", 24.87, 66.99, "Pakistan"],
-    ["KTM", "Kathmandu", "Asia/Kathmandu", 27.72, 85.31, "Nepal", "Katmandu"],
-    ["CCU", "Kolkata", "Asia/Kolkata", 22.5, 88.32, "India", "Calcutta"],
-    ["KUL", "Kuala Lumpur", "Asia/Kuala_Lumpur", 3.17, 101.7, "Malaysia"],
-    ["LHE", "Lahore", "Asia/Karachi", 31.56, 74.35, "Pakistan"],
-    ["MLE", "Malé", "Indian/Maldives", 4.17, 73.5, "Maldives"],
-    ["MNL", "Manila", "Asia/Manila", 14.61, 120.98, "Philippines"],
-    ["BOM", "Mumbai", "Asia/Kolkata", 19.08, 72.88, "India", "Bombay"],
-    ["MCT", "Muscat", "Asia/Muscat", 23.61, 58.59, "Oman"],
-    ["OSA", "Osaka", "Asia/Tokyo", 34.75, 135.46, "Japan"],
-    ["PKC", "Petropavlovsk-Kamchatsky", "Asia/Kamchatka", 53.02, 158.65, "Russia", "Kamchatka"],
-    ["PNQ", "Pune", "Asia/Kolkata", 18.53, 73.85, "India"],
-    ["RUH", "Riyadh", "Asia/Riyadh", 24.64, 46.77, "Saudi Arabia"],
-    ["SEL", "Seoul", "Asia/Seoul", 37.57, 127.0, "South Korea"],
-    ["SHA", "Shanghai", "Asia/Shanghai", 31.22, 121.43, "China"],
-    ["SZX", "Shenzhen", "Asia/Shanghai", 22.55, 114.12, "China"],
-    ["SIN", "Singapore", "Asia/Singapore", 1.29, 103.85, "Singapore"],
-    ["TPE", "Taipei", "Asia/Taipei", 25.04, 121.57, "Taiwan"],
-    ["TAS", "Tashkent", "Asia/Tashkent", 41.31, 69.29, "Uzbekistan"],
-    ["TBS", "Tbilisi", "Asia/Tbilisi", 41.73, 44.79, "Georgia"],
-    ["THR", "Tehran", "Asia/Tehran", 35.67, 51.42, "Iran"],
-    ["TLV", "Tel Aviv", "Asia/Jerusalem", 32.08, 34.77, "Israel"],
-    ["TYO", "Tokyo", "Asia/Tokyo", 35.68, 139.69, "Japan"],
-    ["ULN", "Ulaanbaatar", "Asia/Ulaanbaatar", 47.92, 106.91, "Mongolia"],
-    ["VVO", "Vladivostok", "Asia/Vladivostok", 43.13, 131.91, "Russia"],
-    ["RGN", "Yangon", "Asia/Yangon", 16.79, 96.16, "Myanmar", "Rangoon"],
-  ],
-  "Europe": [
-    ["AMS", "Amsterdam", "Europe/Amsterdam", 52.35, 4.91, "Netherlands"],
-    ["ATH", "Athens", "Europe/Athens", 37.99, 23.73, "Greece"],
-    ["BCN", "Barcelona", "Europe/Madrid", 41.39, 2.18, "Spain"],
-    ["BER", "Berlin", "Europe/Berlin", 52.52, 13.4, "Germany"],
-    ["BRU", "Brussels", "Europe/Brussels", 50.84, 4.33, "Belgium"],
-    ["BUH", "Bucharest", "Europe/Bucharest", 44.44, 26.1, "Romania"],
-    ["BUD", "Budapest", "Europe/Budapest", 47.5, 19.08, "Hungary"],
-    ["CPH", "Copenhagen", "Europe/Copenhagen", 55.67, 12.58, "Denmark"],
-    ["DUB", "Dublin", "Europe/Dublin", 53.34, -6.25, "Ireland"],
-    ["EDI", "Edinburgh", "Europe/London", 55.95, -3.22, "United Kingdom", "UK Scotland"],
-    ["FRA", "Frankfurt", "Europe/Berlin", 50.1, 8.68, "Germany"],
-    ["HEL", "Helsinki", "Europe/Helsinki", 60.18, 24.93, "Finland"],
-    ["IST", "Istanbul", "Europe/Istanbul", 41.11, 29.01, "Türkiye", "Turkey"],
-    ["KIE", "Kyiv", "Europe/Kyiv", 50.44, 30.51, "Ukraine", "Kiev"],
-    ["LIS", "Lisbon", "Europe/Lisbon", 38.72, -9.15, "Portugal"],
-    ["LON", "London", "Europe/London", 51.51, -0.13, "United Kingdom", "UK England"],
-    ["MAD", "Madrid", "Europe/Madrid", 40.4, -3.69, "Spain"],
-    ["MAN", "Manchester", "Europe/London", 53.5, -2.25, "United Kingdom", "UK England"],
-    ["MIL", "Milan", "Europe/Rome", 45.47, 9.2, "Italy"],
-    ["MOW", "Moscow", "Europe/Moscow", 55.75, 37.61, "Russia"],
-    ["MUC", "Munich", "Europe/Berlin", 48.13, 11.57, "Germany"],
-    ["OSL", "Oslo", "Europe/Oslo", 59.92, 10.75, "Norway"],
-    ["PAR", "Paris", "Europe/Paris", 48.86, 2.35, "France"],
-    ["PRG", "Prague", "Europe/Prague", 50.09, 14.46, "Czechia"],
-    ["REK", "Reykjavík", "Atlantic/Reykjavik", 64.15, -21.95, "Iceland", "UTC GMT"],
-    ["RIX", "Riga", "Europe/Riga", 56.95, 24.1, "Latvia"],
-    ["ROM", "Rome", "Europe/Rome", 41.9, 12.48, "Italy"],
-    ["SOF", "Sofia", "Europe/Sofia", 42.69, 23.31, "Bulgaria"],
-    ["STO", "Stockholm", "Europe/Stockholm", 59.35, 18.1, "Sweden"],
-    ["TLL", "Tallinn", "Europe/Tallinn", 59.43, 24.73, "Estonia"],
-    ["VIE", "Vienna", "Europe/Vienna", 48.2, 16.36, "Austria"],
-    ["WAW", "Warsaw", "Europe/Warsaw", 52.25, 21.0, "Poland"],
-    ["ZRH", "Zürich", "Europe/Zurich", 47.38, 8.55, "Switzerland"],
-  ],
-  "North America": [
-    ["ANC", "Anchorage", "America/Anchorage", 61.22, -149.9, "United States", "usa alaska"],
-    ["ATL", "Atlanta", "America/New_York", 33.83, -84.4, "United States", "usa georgia"],
-    ["AUS", "Austin", "America/Chicago", 30.27, -97.74, "United States", "usa texas"],
-    ["BOS", "Boston", "America/New_York", 42.33, -71.07, "United States", "usa massachusetts"],
-    ["YYC", "Calgary", "America/Edmonton", 51.08, -114.08, "Canada", "Alberta"],
-    ["CHI", "Chicago", "America/Chicago", 41.83, -87.75, "United States", "usa illinois"],
-    ["DFW", "Dallas", "America/Chicago", 32.82, -96.84, "United States", "usa texas"],
-    ["DEN", "Denver", "America/Denver", 39.74, -104.99, "United States", "usa colorado"],
-    ["DTT", "Detroit", "America/Detroit", 42.33, -83.08, "United States", "usa michigan"],
-    ["YEA", "Edmonton", "America/Edmonton", 53.55, -113.5, "Canada", "Alberta"],
-    ["GUA", "Guatemala City", "America/Guatemala", 14.62, -90.53, "Guatemala"],
-    ["YHZ", "Halifax", "America/Halifax", 44.65, -63.6, "Canada", "Nova Scotia"],
-    ["HAV", "Havana", "America/Havana", 23.13, -82.37, "Cuba"],
-    ["HNL", "Honolulu", "Pacific/Honolulu", 21.31, -157.86, "United States", "usa hawaii"],
-    ["HOU", "Houston", "America/Chicago", 29.82, -95.34, "United States", "usa texas"],
-    ["KIN", "Kingston", "America/Jamaica", 17.98, -76.77, "Jamaica"],
-    ["LAS", "Las Vegas", "America/Los_Angeles", 36.21, -115.22, "United States", "usa nevada"],
-    ["LAX", "Los Angeles", "America/Los_Angeles", 33.99, -118.18, "United States", "usa california LA"],
-    ["MEX", "Mexico City", "America/Mexico_City", 19.44, -99.13, "Mexico"],
-    ["MIA", "Miami", "America/New_York", 25.79, -80.23, "United States", "usa florida"],
-    ["MSP", "Minneapolis", "America/Chicago", 44.98, -93.25, "United States", "usa minnesota"],
-    ["YMQ", "Montréal", "America/Toronto", 45.5, -73.59, "Canada", "Quebec"],
-    ["NYC", "New York", "America/New_York", 40.71, -74.01, "United States", "usa NYC Manhattan"],
-    ["YOW", "Ottawa", "America/Toronto", 45.42, -75.7, "Canada", "Ontario"],
-    ["PTY", "Panama City", "America/Panama", 8.97, -79.53, "Panama"],
-    ["PHL", "Philadelphia", "America/New_York", 40.0, -75.17, "United States", "usa pennsylvania"],
-    ["PHX", "Phoenix", "America/Phoenix", 33.54, -112.07, "United States", "usa arizona"],
-    ["PDX", "Portland", "America/Los_Angeles", 45.52, -122.68, "United States", "usa oregon"],
-    ["SAN", "San Diego", "America/Los_Angeles", 32.82, -117.18, "United States", "usa california"],
-    ["SFO", "San Francisco", "America/Los_Angeles", 37.77, -122.42, "United States", "usa california SF Bay Area"],
-    ["SJO", "San José", "America/Costa_Rica", 9.94, -84.09, "Costa Rica"],
-    ["SJU", "San Juan", "America/Puerto_Rico", 18.44, -66.13, "Puerto Rico"],
-    ["SEA", "Seattle", "America/Los_Angeles", 47.57, -122.34, "United States", "usa washington"],
-    ["YYT", "St. John’s", "America/St_Johns", 47.58, -52.68, "Canada", "Newfoundland St Johns"],
-    ["YTO", "Toronto", "America/Toronto", 43.7, -79.42, "Canada", "Ontario"],
-    ["YVR", "Vancouver", "America/Vancouver", 49.28, -123.12, "Canada", "British Columbia"],
-    ["WAS", "Washington DC", "America/New_York", 38.9, -77.01, "United States", "usa District of Columbia"],
-    ["YWG", "Winnipeg", "America/Winnipeg", 49.88, -97.17, "Canada", "Manitoba"],
-  ],
-  "Oceania": [
-    ["ADL", "Adelaide", "Australia/Adelaide", -34.93, 138.6, "Australia"],
-    ["APW", "Apia", "Pacific/Apia", -13.84, -171.74, "Samoa"],
-    ["AKL", "Auckland", "Pacific/Auckland", -36.85, 174.76, "New Zealand"],
-    ["BNE", "Brisbane", "Australia/Brisbane", -27.45, 153.03, "Australia"],
-    ["CHT", "Chatham Islands", "Pacific/Chatham", -43.95, -176.55, "New Zealand"],
-    ["DRW", "Darwin", "Australia/Darwin", -12.43, 130.85, "Australia"],
-    ["EUC", "Eucla", "Australia/Eucla", -31.72, 128.87, "Australia"],
-    ["HBA", "Hobart", "Australia/Hobart", -42.85, 147.3, "Australia"],
-    ["CXI", "Kiritimati", "Pacific/Kiritimati", 1.87, -157.33, "Kiribati", "Christmas Island"],
-    ["LDH", "Lord Howe Island", "Australia/Lord_Howe", -31.55, 159.08, "Australia"],
-    ["MEL", "Melbourne", "Australia/Melbourne", -37.82, 144.97, "Australia"],
-    ["NOU", "Nouméa", "Pacific/Noumea", -22.26, 166.44, "New Caledonia"],
-    ["NHV", "Marquesas Islands", "Pacific/Marquesas", -9.0, -139.5, "French Polynesia", "Marquesas"],
-    ["PPG", "Pago Pago", "Pacific/Pago_Pago", -14.28, -170.71, "American Samoa"],
-    ["PPT", "Papeete", "Pacific/Tahiti", -17.53, -149.57, "French Polynesia"],
-    ["PER", "Perth", "Australia/Perth", -31.95, 115.84, "Australia"],
-    ["POM", "Port Moresby", "Pacific/Port_Moresby", -9.46, 147.19, "Papua New Guinea"],
-    ["SUV", "Suva", "Pacific/Fiji", -18.13, 178.44, "Fiji"],
-    ["SYD", "Sydney", "Australia/Sydney", -33.87, 151.21, "Australia"],
-    ["WLG", "Wellington", "Pacific/Auckland", -41.3, 174.78, "New Zealand"],
-  ],
-  "South America": [
-    ["ASU", "Asunción", "America/Asuncion", -25.29, -57.64, "Paraguay"],
-    ["BOG", "Bogotá", "America/Bogota", 4.6, -74.09, "Colombia"],
-    ["BSB", "Brasília", "America/Sao_Paulo", -15.78, -47.92, "Brazil"],
-    ["BUE", "Buenos Aires", "America/Argentina/Buenos_Aires", -34.6, -58.4, "Argentina"],
-    ["CCS", "Caracas", "America/Caracas", 10.5, -66.92, "Venezuela"],
-    ["FEN", "Fernando de Noronha", "America/Noronha", -3.85, -32.42, "Brazil"],
-    ["LPB", "La Paz", "America/La_Paz", -16.5, -68.15, "Bolivia"],
-    ["LIM", "Lima", "America/Lima", -12.05, -77.05, "Peru"],
-    ["MAO", "Manaus", "America/Manaus", -3.1, -60.0, "Brazil"],
-    ["MDE", "Medellín", "America/Bogota", 6.28, -75.58, "Colombia"],
-    ["MVD", "Montevideo", "America/Montevideo", -34.86, -56.17, "Uruguay"],
-    ["UIO", "Quito", "America/Guayaquil", -0.21, -78.5, "Ecuador"],
-    ["RIO", "Rio de Janeiro", "America/Sao_Paulo", -22.92, -43.23, "Brazil"],
-    ["SCL", "Santiago", "America/Santiago", -33.45, -70.67, "Chile"],
-    ["SAO", "São Paulo", "America/Sao_Paulo", -23.56, -46.63, "Brazil"],
-  ],
-}
+import { locations } from "./cities"
 
 // Some engines ship an older IANA database. Omit unsupported zones without breaking the dial.
 const clockFormats = new Map<string, Intl.DateTimeFormat>()
@@ -223,6 +36,7 @@ type Dial = {
   span: number
   position: number
   minutes: number
+  clock24: boolean
   dragging: boolean
   saved: boolean
   choosing: "left" | "right" | null
@@ -235,7 +49,7 @@ const step = 15 * minute
 const day = 1440 * minute
 const clamp = (n: number, max = 1) => Math.min(max, Math.max(0, n))
 const timestamp = (s: Dial) => s.start + Math.round(s.position) * step
-function local(at: number, city: City) {
+function local(at: number, city: City, clock24 = false) {
   const parts = clockFormats.get(city.zone)!.formatToParts(at)
   const field = (name: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === name)!.value
   const hour = Number(field("hour"))
@@ -246,24 +60,24 @@ function local(at: number, city: City) {
     dayName: `${field("weekday")}, ${month} ${Number(field("day"))}`,
     ordinal: Date.parse(date),
     wall: hour * 60 + Number(field("minute")),
-    clock: `${hour % 12 || 12}:${field("minute")}`,
-    meridiem: hour < 12 ? "AM" : "PM",
+    clock: `${clock24 ? field("hour") : hour % 12 || 12}:${field("minute")}`,
+    meridiem: clock24 ? "" : hour < 12 ? "AM" : "PM",
     offset: field("timeZoneName"),
   }
 }
 
 // Times in the picker describe the meeting being edited, even across a date
 // boundary or daylight-saving change. Build this list only when it is opened.
-function cityOptions(at: number) {
+function cityOptions(at: number, clock24: boolean) {
   return regions.map((region) => ({
     type: "group" as const,
     label: region.label,
     items: region.cities.map((city) => {
-      const time = local(at, city)
+      const time = local(at, city, clock24)
       const offset = time.offset.replace("GMT", "UTC")
       return {
         value: city.id, label: city.name, country: city.country,
-        clock: `${time.clock} ${time.meridiem}`, offset,
+        clock: `${time.clock} ${time.meridiem}`.trimEnd(), offset,
         keywords: [city.id, city.country, region.label, city.aliases, city.zone, offset],
       }
     }),
@@ -305,13 +119,20 @@ function onDate(date: number, city: City, wall: number) {
   return { start, span, position }
 }
 
-function upcoming(now: number) {
-  const left = newYork
-  const right = tokyo
+function upcoming(now: number, el: HTMLElement) {
+  function city(attr: string, fallback: City) {
+    const value = el.closest("[" + attr + "]")?.getAttribute(attr)
+    return cities.find((item) => item.name === value || item.id === value) ?? fallback
+  }
+  const left = city("data-kf-daylight-first", newYork)
+  const right = city("data-kf-daylight-second", tokyo)
+  const duration = Number(el.closest("[data-kf-daylight-duration]")?.getAttribute("data-kf-daylight-duration"))
+  const minutes = durations.includes(duration) ? duration : 30
+  const clock24 = !!el.closest('[data-kf-daylight-clock="24 hour"]')
   const date = local(now, left).ordinal
   let timing = onDate(date, left, 8 * 60 + 45)
   if (timing.start + timing.position * step < now) timing = onDate(date + day, left, 8 * 60 + 45)
-  return { left, right, ...timing }
+  return { left, right, minutes, clock24, ...timing }
 }
 
 const rad = Math.PI / 180
@@ -334,8 +155,9 @@ function solar(at: number, city: City) {
 
 function describe(s: Dial) {
   const at = timestamp(s)
-  const first = local(at, s.left)
-  const second = local(at, s.right)
+  const first = local(at, s.left, s.clock24)
+  const second = local(at, s.right, s.clock24)
+  const spoken = (time: typeof first) => [time.dayName, time.clock, time.meridiem, time.offset].filter(Boolean).join(" ")
   const difference = Math.round((second.ordinal - first.ordinal) / day)
   return {
     cityA: s.left.name,
@@ -350,7 +172,7 @@ function describe(s: Dial) {
     rollover: difference === 0 ? "" : `${difference > 0 ? "+" : "−"}${Math.abs(difference)} day${Math.abs(difference) === 1 ? "" : "s"}`,
     duration: `${s.minutes} min`,
     action: s.saved ? "Downloaded" : "Add to calendar",
-    label: `${s.left.name} ${first.dayName} ${first.clock} ${first.meridiem} ${first.offset}. ${s.right.name} ${second.dayName} ${second.clock} ${second.meridiem} ${second.offset}.`,
+    label: `${s.left.name} ${spoken(first)}. ${s.right.name} ${spoken(second)}.`,
   }
 }
 
@@ -926,7 +748,9 @@ function ribbons(canvas: HTMLCanvasElement, s: Dial) {
     c.fillRect(x, 31, 1, 3)
     if (wall % (w < 192 ? 480 : w < 350 ? 360 : 240) !== 0) continue
     c.textAlign = i === 0 ? "left" : "center"
-    c.fillText(wall === 0 ? "12am" : wall < 720 ? `${wall / 60}am` : `${wall / 60 - 12 || 12}pm`, x, 49)
+    const label = s.clock24 ? String(wall / 60).padStart(2, "0") + ":00"
+      : wall === 0 ? "12am" : wall < 720 ? `${wall / 60}am` : `${wall / 60 - 12 || 12}pm`
+    c.fillText(label, x, 49)
   }
 }
 
@@ -935,7 +759,7 @@ export const daylightDial = definePrimitive({
   // Keep server and initial client markup identical. Only the mounted dial reads today's date.
   state: (): Dial => ({
     ready: false, left: newYork, right: tokyo, start: 0, span: 96, position: 35,
-    minutes: 30, dragging: false, saved: false, choosing: null, query: "", highlighted: null,
+    minutes: 30, clock24: false, dragging: false, saved: false, choosing: null, query: "", highlighted: null,
   }),
   controlled: ["left", "right", "start", "position", "minutes"],
   api: (context) => {
@@ -1004,15 +828,15 @@ export const daylightDial = definePrimitive({
     }
     return {
       choose, drag, setCity, listbox, pick, close,
-      mount() {
-        if (!store.get().ready) store.set({ ...upcoming(Date.now()), ready: true })
+      mount(el: HTMLElement) {
+        if (!store.get().ready) store.set({ ...upcoming(Date.now(), el), ready: true })
       },
       open(side: string, event: Event) {
         if (side !== "left" && side !== "right") return
         event.preventDefault()
         const s = store.get()
         if (s.choosing) return
-        options = cityOptions(timestamp(s))
+        options = cityOptions(timestamp(s), s.clock24)
         store.set({ choosing: side, query: "", highlighted: s[side].id })
       },
       search(query: string) {
@@ -1075,7 +899,7 @@ export const daylightDial = definePrimitive({
           style: css({ "--dd-time": `${s.position / (s.span - 1) * 100}%` }),
         }
       },
-      bind: (_, { api }) => api.mount(),
+      bind: (el, { api }) => api.mount(el),
     }),
     sky: slot({
       attrs: () => ({ "aria-hidden": "true" }),

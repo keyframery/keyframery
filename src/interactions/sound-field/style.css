@@ -60,13 +60,14 @@
   pointer-events: none;
 }
 .sf-art { display: block; pointer-events: none; }
+.sf-art, .sf-source svg { filter: hue-rotate(var(--kf-sound-hue)); }
 .sf-position {
   z-index: 1;
   transform: translate(calc(50% + 34.5% * clamp(-1.06, var(--kf-sf-x), 1.06)), calc(22.5% + 48% * clamp(-.02, var(--kf-sf-y), 1.04)));
   pointer-events: none;
 }
 .sf-orb {
-  width: clamp(46px, 8cqi, 58px);
+  width: max(44px, calc(clamp(46px, 8cqi, 58px) * var(--kf-sound-size, 1)));
   aspect-ratio: 1;
   position: absolute;
   top: 0;
@@ -127,7 +128,7 @@
   width: 54px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #fff;
+  background: color-mix(in srgb, var(--kf-sound-play, #fff) 50%, white);
   color: #10121a;
   display: grid;
   place-items: center;

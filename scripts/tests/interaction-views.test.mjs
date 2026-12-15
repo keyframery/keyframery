@@ -4,6 +4,7 @@ import { createRequire } from "node:module"
 import { join, resolve } from "node:path"
 import test from "node:test"
 import ts from "typescript"
+import { interactionExample } from "../../site/lib/interaction-code.ts"
 import { interactionView } from "../frameworks/interaction-views.mjs"
 
 const root = resolve(import.meta.dirname, "../..")
@@ -31,6 +32,31 @@ function compile(framework, code, slug) {
     })
   }
 }
+
+test("configured interaction wrappers keep pasted text literal in every framework", () => {
+  const controls = {
+    title: { type: "text", label: "Link title", default: "Keyframery", attr: "data-kf-orbit-title" },
+    hover: { type: "switch", label: "Open on hover", default: true, attr: "data-kf-orbit-hover" },
+    radius: { type: "slider", label: "Corners", min: 0, max: 32, default: 32, css: "--kf-orbit-radius", suffix: "px" },
+    tint: { type: "color", label: "Colour", default: "", css: "--kf-orbit-color" },
+  }
+  const values = { title: 'A "quote" & {literal} </div><script>', hover: false, radius: 0, tint: "#12abc0" }
+  for (const name of ["React", "Solid", "Vue", "Svelte"]) {
+    const plain = interactionExample("orbit-copy", name, 1, controls, { hover: true, radius: 32 })
+    assert.equal(plain.code, interactionExample("orbit-copy", name).code)
+    const { code, style, attributes } = interactionExample("orbit-copy", name, 1 / 1.5, controls, values)
+    assert.deepEqual(attributes, { "data-kf-orbit-hover": "false", "data-kf-orbit-title": values.title })
+    assert.deepEqual(style, { "--kf-orbit-radius": "0px", "--kf-orbit-color": "#12abc0", "--kf-speed": "0.6667" })
+    assert.match(code, /data-kf-orbit-hover="false"/)
+    assert.doesNotMatch(code, /\{literal\}|<\/div><script>/)
+    for (const [key, value] of Object.entries(style)) assert.ok(code.includes(key) && code.includes(value))
+    if (name === "React" || name === "Solid") {
+      const view = ts.createSourceFile("example.tsx", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      assert.equal(view.parseDiagnostics.length, 0)
+    }
+    if (name !== "React") compile(name.toLowerCase(), code, "example")
+  }
+})
 
 for (const slug of readdirSync(scenes)) {
   const file = join(scenes, slug, "index.tsx")

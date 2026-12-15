@@ -15,7 +15,7 @@
 .kf-shortcut-stage *, .kf-shortcut-stage *::before, .kf-shortcut-stage *::after { box-sizing: border-box; }
 .kf-shortcut-stage [hidden] { display: none; }
 .ss-stage {
-  --ss-u: clamp(74px, 28cqi, 140px);
+  --ss-u: clamp(74px, 28cqi, var(--kf-shortcut-size, 140px));
   --ss-small: 51px;
   display: grid;
   place-items: center;
@@ -45,7 +45,7 @@
 }
 .ss-key, .ss-result { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .ss-key {
-  --ss-wall: calc(var(--ss-cap) * .138);
+  --ss-wall: calc(var(--ss-cap) * var(--kf-shortcut-depth, 13.8) / 100);
   --ss-radius: calc(var(--ss-cap) * .16);
   --ss-offset: calc(var(--ss-u) * -.545);
   --ss-edge: calc(-50cqi + var(--ss-small) / 2 + 6px);
@@ -72,14 +72,27 @@
   --ss-width: var(--ss-u);
   --ss-offset: calc(var(--ss-u) * .865);
   --ss-edge: calc(50cqi - var(--ss-small) / 2 - 6px);
-  --ss-lip: #ff9a58;
-  --ss-top: #ff660f;
-  --ss-center: #ff7932;
-  --ss-bottom: #ed5307;
-  --ss-side: #dd4900;
-  --ss-dark: #bd3800;
-  --ss-depth: #9c3103;
+  /* Keep the original molded key when there is no custom pigment. */
+  --ss-tint-lip: color-mix(in srgb, var(--kf-shortcut-accent) 68%, white);
+  --ss-tint-center: color-mix(in srgb, var(--kf-shortcut-accent) 86%, white);
+  --ss-tint-bottom: color-mix(in srgb, var(--kf-shortcut-accent) 92%, black);
+  --ss-tint-side: color-mix(in srgb, var(--kf-shortcut-accent) 84%, black);
+  --ss-tint-dark: color-mix(in srgb, var(--kf-shortcut-accent) 71%, black);
+  --ss-tint-depth: color-mix(in srgb, var(--kf-shortcut-accent) 58%, black);
+  --ss-lip: var(--ss-tint-lip, #ff9a58);
+  --ss-top: var(--kf-shortcut-accent, #ff660f);
+  --ss-center: var(--ss-tint-center, #ff7932);
+  --ss-bottom: var(--ss-tint-bottom, #ed5307);
+  --ss-side: var(--ss-tint-side, #dd4900);
+  --ss-dark: var(--ss-tint-dark, #bd3800);
+  --ss-depth: var(--ss-tint-depth, #9c3103);
   color: #401c0d;
+}
+@supports (color: contrast-color(white)) {
+  .ss-slash {
+    --ss-legend: contrast-color(var(--ss-tint-center));
+    color: var(--ss-legend, #401c0d);
+  }
 }
 .ss-key::after {
   content: "";
@@ -136,6 +149,11 @@
   padding: calc(var(--ss-cap) * .11);
 }
 .ss-arrow { width: 1.33em; height: 1.33em; align-self: start; }
+.ss-modifier { font-size: 1.2em; align-self: start; }
+.kf-shortcut-stage[data-modifier="shift"] .ss-modifier,
+.kf-shortcut-stage:not([data-modifier="shift"]) .ss-arrow,
+.kf-shortcut-stage:not([data-modifier="shift"]) .ss-slash .ss-closed span:first-child { display: none; }
+.kf-shortcut-stage:not([data-modifier="shift"]) .ss-slash .ss-closed { align-items: center; justify-content: center; }
 .ss-slash .ss-closed { font-size: calc(var(--ss-cap) * .305); font-weight: 590; }
 .ss-slash .ss-closed span:first-child { align-self: flex-start; }
 .ss-slash .ss-closed span:last-child { font-weight: 460; }

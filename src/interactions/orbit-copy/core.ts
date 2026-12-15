@@ -1,10 +1,21 @@
 import { bindDrag, css, definePrimitive, dragThreshold } from "@ui-sdk/core"
 import { motion } from "../engine"
 
-// Override these defaults with data-copy-url and data-copy-title on a parent.
+// Keep the original data-copy-url and data-copy-title attributes working.
 const link = { url: "https://keyframery.com", title: "Keyframery" }
 type Link = typeof link
 const escapeHTML = (s: string) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+
+function copyLink(el: HTMLElement) {
+  const legacy = el.closest<HTMLElement>("[data-copy-url]")?.dataset
+  const value = el.closest("[data-kf-orbit-url]")?.getAttribute("data-kf-orbit-url")
+  const title = el.closest("[data-kf-orbit-title]")?.getAttribute("data-kf-orbit-title")?.trim()
+  if (value == null && legacy?.copyUrl) return { url: legacy.copyUrl, title: title || (legacy.copyTitle ?? legacy.copyUrl) }
+  const url = value?.trim() ?? link.url
+  // The HTML and Markdown formats may be pasted into a live page.
+  const valid = /^https?:\/\//i.test(url) && URL.canParse(url)
+  return { url: valid ? url : "", title: title || link.title }
+}
 
 export const formats = [
   { id: "title", name: "Title", write: ({ title }: Link) => title },
@@ -15,17 +26,17 @@ export const formats = [
 
 type State = {
   open: boolean; hot: number; copied: number; drag: boolean; x: number; y: number
-  error: boolean; link: Link
+  error: boolean; link: Link; primary: number; hover: boolean
 }
 const closed = { open: false, hot: -1, drag: false, x: 0, y: 0 }
 const byId = (id: string) => formats.findIndex((f) => f.id === id)
 function view(s: State) {
-  const index = s.hot >= 0 ? s.hot : s.copied >= 0 ? s.copied : 1
+  const index = s.hot >= 0 ? s.hot : s.copied >= 0 ? s.copied : s.primary
   const format = formats[index]
   return {
     status: s.error ? "Select the text to copy" : s.copied >= 0 ? format.name + " copied" : "",
-    label: s.error ? "Copy again" : s.copied >= 0 ? "Copied" : s.hot >= 0 ? "Copy " + format.name : "Copy link",
-    sample: format.write(s.link),
+    label: s.error ? "Copy again" : s.copied >= 0 ? "Copied" : s.hot < 0 && index === 1 ? "Copy link" : "Copy " + format.name,
+    sample: s.link.url ? format.write(s.link) : "Enter an HTTP or HTTPS link.",
   }
 }
 
@@ -85,7 +96,7 @@ function draw(el: HTMLCanvasElement, s: State) {
 
 export const orbitCopy = definePrimitive({
   name: "orbit-copy",
-  state: (): State => ({ ...closed, copied: -1, error: false, link }),
+  state: (): State => ({ ...closed, copied: -1, error: false, link, primary: 1, hover: true }),
   controlled: ["open", "link"],
   api: (context) => {
     const { store } = context
@@ -107,9 +118,9 @@ export const orbitCopy = definePrimitive({
       }
     }
 
-    async function copy(index = 1) {
+    async function copy(index = store.get().primary) {
       const format = formats[index]
-      if (!format) return
+      if (!format || !store.get().link.url) return
       const action = ++revision
       const text = format.write(store.get().link)
       clearTimeout(reset)
@@ -149,14 +160,14 @@ export const orbitCopy = definePrimitive({
         if (!store.get().drag && !root?.querySelector(".oc-key:focus-visible")) close()
       },
       key(e: KeyboardEvent) {
-        const { hot } = store.get()
+        const { hot, primary } = store.get()
         if (e.key === "Escape") {
           e.preventDefault()
           close()
           context.element("button")?.focus()
         } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
           e.preventDefault()
-          focus(e.key === "Home" ? 0 : e.key === "End" ? formats.length - 1 : hot < 0 ? 1 :
+          focus(e.key === "Home" ? 0 : e.key === "End" ? formats.length - 1 : hot < 0 ? primary :
             hot + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1))
         }
       },
@@ -200,13 +211,16 @@ export const orbitCopy = definePrimitive({
       state: view,
       attrs: (s) => ({
         "data-kf-engine": motion ? "motion" : undefined,
+        "data-primary": formats[s.primary].id, "data-invalid": s.link.url ? undefined : "",
         "data-open": s.open ? "" : undefined, "data-pulling": s.drag ? "" : undefined,
         "data-copied": !s.error ? formats[s.copied]?.id : undefined,
         "data-fallback": s.error ? "" : undefined, "data-aim": formats[s.hot]?.id,
       }),
       bind: (el, { api, store }) => {
-        const target = el.closest<HTMLElement>("[data-copy-url]")
-        if (target?.dataset.copyUrl) store.set({ link: { title: target.dataset.copyTitle ?? target.dataset.copyUrl, url: target.dataset.copyUrl } })
+        const name = el.closest("[data-kf-orbit-format]")?.getAttribute("data-kf-orbit-format")
+        const index = formats.findIndex((format) => format.name === name)
+        const hover = !el.closest('[data-kf-orbit-hover="false"]')
+        store.set({ link: copyLink(el), primary: index < 0 ? 1 : index, hover })
         const outside = (e: Event) => { if (store.get().open && !el.contains(e.target as Node)) api.close() }
         el.ownerDocument.addEventListener("pointerdown", outside)
         el.ownerDocument.addEventListener("focusin", outside)
@@ -221,15 +235,15 @@ export const orbitCopy = definePrimitive({
       on: { pointerleave: (e, { api }) => { if (e.pointerType === "mouse") api.leave() } },
     }),
     button: slot({
-      attrs: (s) => ({ type: "button", "aria-label": s.hot >= 0 ? view(s).label : "Copy link" }),
+      attrs: (s) => ({ type: "button", "aria-label": view(s).label, disabled: s.link.url ? undefined : "" }),
       press: ({ api }) => api.copy(),
       on: {
-        pointerenter: (e, { api }) => { if (e.pointerType === "mouse" && !e.buttons) api.reveal() },
+        pointerenter: (e, { api, store }) => { if (store.get().hover && e.pointerType === "mouse" && !e.buttons) api.reveal() },
         pointerdown: (e, { api, el }) => api.pull(e, el!),
       },
     }),
     expand: slot({
-      attrs: (s) => ({ type: "button", "aria-label": "Copy formats", "aria-expanded": String(s.open) }),
+      attrs: (s) => ({ type: "button", "aria-label": "Copy formats", "aria-expanded": String(s.open), disabled: s.link.url ? undefined : "" }),
       press: ({ api }) => api.toggle(),
     }),
     format: slot<{ value: string }>({

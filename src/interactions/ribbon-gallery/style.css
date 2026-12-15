@@ -1,7 +1,9 @@
 .kf-ribbon-gallery {
+  --rg-surface: color-mix(in srgb, var(--kf-ribbon-backdrop) 40%, black);
+  --rg-secondary: color-mix(in srgb, var(--rg-surface) 18%, white);
   width: 100%;
   container-type: inline-size;
-  background: #101011;
+  background: var(--rg-surface,#101011);
   color: white;
   font: 500 14px/1.3 "Inter Variable", system-ui, sans-serif;
   user-select: none;
@@ -22,10 +24,10 @@
 }
 .kf-ribbon-gallery[data-comparing] .rg-pinned { opacity: 1; transform: translateY(0); transition-delay: calc(270ms * var(--kf-speed,1)) }
 .rg-caption { display: flex; align-items: center; justify-content: flex-start; margin-inline: clamp(22px,4.4cqw,56px); gap: 25px }
-.rg-count { white-space: nowrap; color: #b7b7ba; font: 12px/1.3 var(--font-mono,ui-monospace,monospace); font-variant-numeric: tabular-nums }
+.rg-count { white-space: nowrap; color: var(--rg-secondary,#b7b7ba); font: 12px/1.3 var(--font-mono,ui-monospace,monospace); font-variant-numeric: tabular-nums }
 .rg-title { display: flex; align-items: baseline; column-gap: 12px; flex-wrap: wrap }
 .rg-title strong { font: 400 clamp(24px,3.4cqw,34px)/1.15 Georgia,serif; letter-spacing: -.045em }
-.rg-title span { color: #b7b7ba; font-size: 13px }
+.rg-title span { color: var(--rg-secondary,#b7b7ba); font-size: 13px }
 .rg-controls, .rg-controls button, .rg-compare { display: flex; align-items: center; justify-content: center; gap: 8px }
 .rg-controls { margin-left: auto }
 .rg-controls button {

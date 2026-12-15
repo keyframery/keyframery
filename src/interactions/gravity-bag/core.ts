@@ -16,16 +16,20 @@ export type BagChange = {
 }
 
 const product = (id: string) => drinks.find((drink) => drink.id === id)!
-export const price = (cents: number) => "$" + (cents / 100).toFixed(2)
+const symbols = { USD: "$", EUR: "€", GBP: "£", INR: "₹" }
+type Currency = keyof typeof symbols
+export const price = (cents: number, currency: Currency = "USD") => symbols[currency] + (cents / 100).toFixed(2)
 type Item = { seat: string; id: string }
-type State = { items: Item[]; target: boolean }
+type State = { items: Item[]; target: boolean; currency: Currency; capacity: number; repeats: boolean }
 const subtotal = (items: Item[]) => items.reduce((sum, item) => sum + product(item.id).cents, 0)
+const available = (s: State, id: string) => s.items.length < s.capacity && (s.repeats || !s.items.some((item) => item.id === id))
 
-function summary({ items }: State) {
+function summary({ items, capacity, currency }: State) {
   return {
-    count: items.length + " / " + seats.length,
-    total: price(subtotal(items)),
-    label: items.length === seats.length ? "Bag full" : "Your bag",
+    currency,
+    count: items.length + " / " + capacity,
+    total: price(subtotal(items), currency),
+    label: items.length === capacity ? "Bag full" : "Your bag",
   }
 }
 
@@ -266,7 +270,7 @@ function animateFlight(el: HTMLElement, duration: number, update: (t: number) =>
 
 export const gravityBag = definePrimitive({
   name: "gravity-bag",
-  state: (): State => ({ items: [], target: false }),
+  state: (): State => ({ items: [], target: false, capacity: seats.length, repeats: true, currency: "USD" }),
   controlled: ["items"],
   api: ({ store, onDestroy }) => {
     let root: HTMLElement
@@ -274,7 +278,10 @@ export const gravityBag = definePrimitive({
     let bag: HTMLElement
     const cans = new Map<string, Can>()
     const shelf = new Map<string, HTMLElement>()
-    const free = () => seats.find((seat) => !store.get().items.some((item) => item.seat === seat))
+    function free(id: string) {
+      const state = store.get()
+      if (available(state, id)) return seats.find((seat) => !state.items.some((item) => item.seat === seat))
+    }
     let stopDrag: (() => void) | undefined
     let dragging = false
     let geometry = 0
@@ -365,7 +372,7 @@ export const gravityBag = definePrimitive({
     }
 
     function add(id: string) {
-      const seat = free()
+      const seat = free(id)
       if (!dragging && seat && shelf.has(id)) commit(take(seat, id), true)
     }
 
@@ -388,6 +395,14 @@ export const gravityBag = definePrimitive({
       add, remove, tip,
       mount(el: HTMLElement) {
         root = el
+        const limit = Number(el.closest("[data-kf-bag-capacity]")?.getAttribute("data-kf-bag-capacity"))
+        const currency = el.closest("[data-kf-bag-currency]")?.getAttribute("data-kf-bag-currency")
+        const repeats = el.closest("[data-kf-bag-repeats]")?.getAttribute("data-kf-bag-repeats")
+        store.set({
+          capacity: Number.isFinite(limit) && limit > 0 ? clamp(Math.round(limit), 1, seats.length) : seats.length,
+          currency: currency === "EUR" || currency === "GBP" || currency === "INR" ? currency : "USD",
+          repeats: repeats !== "false",
+        })
         base = el.querySelector<HTMLElement>(".gb-base")!
         bag = el.querySelector<HTMLElement>(".gb-bundle")!
         const observer = new ResizeObserver(() => { geometry++ })
@@ -406,7 +421,7 @@ export const gravityBag = definePrimitive({
       },
       pick(event: PointerEvent, el: HTMLElement, key: string, inward: boolean) {
         if (!event.isPrimary || event.button !== 0 || dragging) return
-        const seat = inward ? free() : key
+        const seat = inward ? free(key) : key
         if (!seat) return
         stopDrag?.()
         let can: Can | undefined
@@ -499,7 +514,7 @@ export const gravityBag = definePrimitive({
         "data-count": String(s.items.length),
         "data-target": s.target ? "" : undefined,
         "data-kf-engine": motion ? "motion" : undefined,
-        style: css({ "--gb-weight": String(s.items.length / seats.length) }),
+        style: css({ "--gb-weight": String(s.items.length / s.capacity) }),
       }),
       bind: (el, { api }) => api.mount(el),
     }),
@@ -507,8 +522,8 @@ export const gravityBag = definePrimitive({
       props: { value: "string" },
       attrs: (s, { key }) => ({
         type: "button", "data-flavor": key,
-        "aria-label": "Add " + product(key).title + " tea, " + price(product(key).cents),
-        disabled: s.items.length === seats.length ? "" : undefined,
+        "aria-label": "Add " + product(key).title + " tea, " + price(product(key).cents, s.currency),
+        disabled: available(s, key) ? undefined : "",
       }),
       bind: (el, { key, api }) => api.stock(el, key),
       press: ({ key, api }) => api.add(key),

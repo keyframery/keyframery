@@ -16,9 +16,10 @@ type Feedback = Reaction & {
   dragging: boolean
   editing: boolean
   pointer: boolean
+  sendOnRelease: boolean
 }
 const limit = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-const initial = { rating: 3, importance: 1 }
+const defaults = { rating: 3, importance: 1 }
 const received = (s: Feedback) => !!s.saved && !s.editing && !s.dragging
 
 // All drawing coordinates are in units of 1/100 of the fruit's radius.
@@ -173,13 +174,16 @@ type Spring = { x: number; velocity: number; target: number }
 const spring = (): Spring => ({ x: 0, velocity: 0, target: 0 })
 const snap = (s: Spring, x: number) => { s.x = s.target = x; s.velocity = 0 }
 
-function puppet(canvas: HTMLCanvasElement, skin: HTMLCanvasElement) {
+function puppet(canvas: HTMLCanvasElement, skin: HTMLCanvasElement, initial: Reaction, size: number) {
   const c = canvas.getContext("2d")!
   const board = canvas.parentElement!
   const reduce = matchMedia("(prefers-reduced-motion: reduce)")
   const x = spring(), y = spring(), lookX = spring(), lookY = spring(), flex = spring(), emotion = spring()
   const axes = [x, y, lookX, lookY, flex, emotion]
-  let strength = 0
+  let strength = (initial.importance - 1) / 2
+  snap(emotion, (initial.rating - 3) / 2)
+  snap(x, emotion.x * .94)
+  snap(y, strength * .9)
   let width = 1
   let height = 1
   let r = 1
@@ -292,7 +296,7 @@ function puppet(canvas: HTMLCanvasElement, skin: HTMLCanvasElement) {
     canvas.width = width * 2
     canvas.height = height * 2
     c.setTransform(2, 0, 0, 2, 0, 0)
-    r = Math.min(width * 0.168, height * 0.227, 74)
+    r = Math.min(width * 0.168, height * 0.227, 74) * size
     lift = r * 1.48 + 34
     reach = Math.max(1, width / 2 - 1.25 * r - 5)
     drop = Math.max(1, height - lift - r * 1.24 - 17)
@@ -383,13 +387,15 @@ function readout(s: Feedback) {
 
 export const elasticFeedback = definePrimitive({
   name: "elastic-feedback",
-  state: (): Feedback => ({ ...initial, dragging: false, saved: null, prior: null, editing: false, pointer: false }),
+  state: (): Feedback => ({ ...defaults, dragging: false, saved: null, prior: null, editing: false, pointer: false, sendOnRelease: true }),
   controlled: ["rating", "importance", "saved"],
   api: (context) => {
     const { store } = context
+    let initial = defaults
     let unbind: (() => void) | undefined
     let skin: HTMLCanvasElement | undefined
     let actor: ReturnType<typeof puppet> | undefined
+    const atRest = (saved: Reaction | null) => !!saved || (initial.rating === defaults.rating && initial.importance === defaults.importance)
     const getSkin = (el: HTMLElement) => skin ??= peel(el.ownerDocument)
     let stopStamp: (() => void) | undefined
     function clearStamp() {
@@ -460,12 +466,20 @@ export const elasticFeedback = definePrimitive({
       unbind = undefined
       const value = s.prior ?? initial
       store.set({ ...value, saved: s.prior, prior: null, editing: false, dragging: false })
-      actor?.settle(value, true)
+      actor?.settle(value, atRest(s.prior))
       notify({ action: "undo", value: s.prior, previous: s.saved })
     }
     return {
       mount(el: HTMLElement) {
-        actor = puppet(el as HTMLCanvasElement, getSkin(el))
+        const option = (name: string) => el.closest("[" + name + "]")?.getAttribute(name)
+        initial = {
+          rating: sentiments.indexOf(option("data-kf-feedback-rating") ?? "") + 1 || defaults.rating,
+          importance: priorities.indexOf(option("data-kf-feedback-priority") ?? "") + 1 || defaults.importance,
+        }
+        const sendOnRelease = option("data-kf-feedback-release") !== "false"
+        const size = limit(Number(option("data-kf-feedback-size")) || 100, 60, 100) / 100
+        store.set({ ...initial, sendOnRelease })
+        actor = puppet(el as HTMLCanvasElement, getSkin(el), initial, size)
         return () => { actor?.destroy(); actor = undefined }
       },
       drawStamp(el: HTMLElement, s: Reaction) {
@@ -495,7 +509,7 @@ export const elasticFeedback = definePrimitive({
           event.preventDefault()
           const value = store.get().saved ?? initial
           store.set({ ...value, editing: false })
-          actor?.settle(value, true)
+          actor?.settle(value, atRest(store.get().saved))
         } else if (event.key === " " || event.key === "Enter") {
           event.preventDefault()
           if (!event.repeat) save()
@@ -513,9 +527,14 @@ export const elasticFeedback = definePrimitive({
           onMove: ({ x, y }) => store.set(move(x - event.clientX, y - event.clientY)),
           onEnd: (_, canceled) => {
             unbind = undefined
-            if (!canceled) return save()
+            if (!canceled) {
+              if (old.sendOnRelease) return save()
+              store.set({ editing: true, dragging: false })
+              actor?.settle(store.get(), false)
+              return
+            }
             store.set({ ...old, dragging: false })
-            actor?.settle(old, !old.editing)
+            actor?.settle(old, !old.editing && atRest(old.saved))
           },
         })
       },
@@ -524,6 +543,7 @@ export const elasticFeedback = definePrimitive({
   slots: (slot) => ({
     root: slot<{}, ReturnType<typeof readout>>({
       state: readout,
+      bind: (el, { api }) => api.mount(el.querySelector<HTMLCanvasElement>(".ef-fruit")!),
       attrs: (s) => ({
         "data-kf-engine": motion ? "motion" : undefined,
         "data-saved": received(s) ? "" : undefined,
@@ -537,7 +557,6 @@ export const elasticFeedback = definePrimitive({
     }),
     fruit: slot({
       attrs: () => ({ "aria-hidden": "true" }),
-      bind: (el, { api }) => api.mount(el),
     }),
     handle: slot({
       role: "slider",
@@ -547,7 +566,9 @@ export const elasticFeedback = definePrimitive({
         tabindex: "0",
         "data-pointer": s.pointer ? "" : undefined,
         "aria-label": "Rate this experience",
-        "aria-description": "Pull sideways to rate, down for importance, then release. Use left and right to rate, down and up for importance, Enter to send.",
+        "aria-description": (s.sendOnRelease ? "Pull sideways to rate, down for importance, then release. " :
+          "Pull sideways to rate, down for importance, then choose Send feedback. ") +
+          "Use left and right to rate, down and up for importance, Enter to send.",
         "aria-valuemin": "1",
         "aria-valuemax": "5",
         "aria-valuenow": String(s.rating),

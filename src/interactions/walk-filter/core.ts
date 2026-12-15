@@ -111,6 +111,7 @@ export const walkFilter = definePrimitive({
   controlled: ["minutes", "selected"],
   api: (context) => {
     const { store } = context
+    let exact = false
     function change(minutes: number, selected: string) {
       const value = Math.min(maxWalk, Math.max(minWalk, Math.round(minutes)))
       if (!Number.isFinite(value)) return
@@ -120,6 +121,13 @@ export const walkFilter = definePrimitive({
       }))
     }
     return {
+      mount(el: HTMLElement) {
+        const minutes = Number(el.closest("[data-kf-walk-minutes]")?.getAttribute("data-kf-walk-minutes"))
+        if (Number.isFinite(minutes) && minutes > 0) {
+          store.set({ minutes: Math.min(maxWalk, Math.max(minWalk, Math.round(minutes))) })
+        }
+        exact = el.closest("[data-kf-walk-action]")?.getAttribute("data-kf-walk-action") === "Exact time"
+      },
       setMinutes(minutes: number) {
         change(minutes, "")
       },
@@ -127,13 +135,14 @@ export const walkFilter = definePrimitive({
         const item = cafes.find((cafe) => cafe.id === id)
         if (!item) return
         const { minutes, selected } = store.get()
-        change(Math.max(minutes, item.minutes), id === selected ? "" : id)
+        change(exact ? item.minutes : Math.max(minutes, item.minutes), id === selected ? "" : id)
       },
     }
   },
   slots: (slot) => ({
     root: slot<{}, WalkFilterChange>({
       state: view,
+      bind: (el, { api }) => api.mount(el),
       attrs: ({ minutes, selected }) => ({
         "data-kf-engine": motion ? "motion" : undefined,
         "data-focus": selected || undefined,

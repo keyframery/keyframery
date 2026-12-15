@@ -20,12 +20,25 @@ function address(draft: string) {
   }
 }
 
-function dots(matrix: Matrix) {
+function appearance(canvas: HTMLCanvasElement) {
+  const option = (name: string) => canvas.closest("[" + name + "]")?.getAttribute(name)
+  const shape = option("data-kf-signal-shape")
+  const ink = option("data-kf-signal-ink")
+  // Keep the quiet zone and foreground contrast readable on a white card.
+  return {
+    margin: Math.max(4, Math.min(8, Math.round(Number(option("data-kf-signal-margin")) || 4))),
+    round: shape === "Square" ? 0 : shape === "Round" ? .42 : .24,
+    ink: ink === "Black" ? "#101010" : ink === "Forest" ? "#064e3b" : ink === "Plum" ? "#511853" : "#101b5c",
+  }
+}
+type Appearance = ReturnType<typeof appearance>
+
+function dots(matrix: Matrix, margin: number) {
   const points = new Map<number, Point>()
   const { side, cells } = matrix
-  const size = 1 / (side + 8)
+  const size = 1 / (side + 2 * margin)
   for (let i = 0; i < cells.length; i++) if (cells[i]) {
-    points.set(i, { x: (4.5 + i % side) * size, y: (4.5 + Math.floor(i / side)) * size, size })
+    points.set(i, { x: (margin + .5 + i % side) * size, y: (margin + .5 + Math.floor(i / side)) * size, size })
   }
   return points
 }
@@ -39,9 +52,9 @@ function point(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
 
 // Preserve identical modules. Only changed pieces lift, fly in an arc and
 // dock in the new grid. A version change rebuilds the full field.
-function trajectory(before: Matrix | null, after: Matrix) {
-  const previous = before ? dots(before) : new Map<number, Point>()
-  const next = dots(after)
+function trajectory(before: Matrix | null, after: Matrix, { margin, ink, round }: Appearance) {
+  const previous = before ? dots(before, margin) : new Map<number, Point>()
+  const next = dots(after, margin)
   const still: Point[] = []
   if (before?.side === after.side) {
     for (const [i, item] of next) {
@@ -64,14 +77,14 @@ function trajectory(before: Matrix | null, after: Matrix) {
   return (ctx: CanvasRenderingContext2D, progress: number) => {
     const w = ctx.canvas.width
     ctx.clearRect(0, 0, w, w)
-    ctx.fillStyle = "#101b5c"
+    ctx.fillStyle = ink
     ctx.beginPath()
-    for (const p of still) point(ctx, p.x, p.y, p.size * .982, .24)
+    for (const p of still) point(ctx, p.x, p.y, p.size * .982, round)
     for (const { a, b, delay } of paths) {
       const t = clamp((progress - delay) / .61)
       if (t === 0 || t === 1) {
         const p = t ? b : a
-        if (p.size) point(ctx, p.x, p.y, p.size * .982, .24)
+        if (p.size) point(ctx, p.x, p.y, p.size * .982, round)
       }
     }
     ctx.fill()
@@ -91,6 +104,7 @@ function trajectory(before: Matrix | null, after: Matrix) {
 
 function stamp(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d")!
+  const style = appearance(canvas)
   canvas.width = canvas.height = 900
   let last: Matrix | null = null
   let stop: (() => void) | undefined
@@ -102,7 +116,7 @@ function stamp(canvas: HTMLCanvasElement) {
       return
     }
     const next = encode(url)
-    const animate = trajectory(replay ? null : last, next)
+    const animate = trajectory(replay ? null : last, next, style)
     last = next
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       animate(ctx, 1)
@@ -124,22 +138,24 @@ function stamp(canvas: HTMLCanvasElement) {
       stop = () => cancelAnimationFrame(frame)
     }
   }
-  return { show, dispose: () => stop?.() }
+  return { show, dispose: () => stop?.(), picture: (url: string) => picture(url, style) }
 }
 
 // Render from the encoded URL, never a screenshot of an unfinished transition.
-function picture(url: string) {
+function picture(url: string, { margin, ink, round }: Appearance) {
   const matrix = encode(url)
   const scale = 24
   const output = document.createElement("canvas")
-  output.width = output.height = (matrix.side + 8) * scale
+  output.width = output.height = (matrix.side + 2 * margin) * scale
   const ctx = output.getContext("2d")!
   ctx.fillStyle = "#fff"
   ctx.fillRect(0, 0, output.width, output.height)
-  ctx.fillStyle = "#101b5c"
+  ctx.fillStyle = ink
+  ctx.beginPath()
   matrix.cells.forEach((bit, i) => {
-    if (bit) ctx.fillRect((4 + i % matrix.side) * scale, (4 + Math.floor(i / matrix.side)) * scale, scale, scale)
+    if (bit) ctx.roundRect((margin + i % matrix.side) * scale, (margin + Math.floor(i / matrix.side)) * scale, scale, scale, round * scale)
   })
+  ctx.fill()
   return new Promise<Blob>((resolve, reject) => output.toBlob((blob) => blob ? resolve(blob) : reject()))
 }
 
@@ -161,6 +177,8 @@ export const signalSquare = definePrimitive({
     onDestroy(() => { code?.dispose(); clearTimeout(note); revision++ })
     return {
       mount(canvas: HTMLCanvasElement) {
+        const draft = canvas.closest("[data-kf-signal-url]")?.getAttribute("data-kf-signal-url")
+        if (draft != null) store.set({ draft, ...address(draft) })
         code = stamp(canvas)
         code.show(store.get().url, true)
         let prev = store.get().url
@@ -177,10 +195,10 @@ export const signalSquare = definePrimitive({
       replay() { code?.show(store.get().url, true) },
       async save() {
         const { url } = store.get()
-        if (!url) return
+        if (!url || !code) return
         const id = ++revision
         try {
-          const blob = await picture(url)
+          const blob = await code.picture(url)
           if (id !== revision) return
           const ready = element("root")?.dispatchEvent(new CustomEvent("qr-export", {
             bubbles: true, cancelable: true, detail: { url, blob },
@@ -197,10 +215,10 @@ export const signalSquare = definePrimitive({
       },
       async copy() {
         const { url } = store.get()
-        if (!url) return
+        if (!url || !code) return
         const id = ++revision
         try {
-          await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(url) })])
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": code.picture(url) })])
           notify(id, "QR image copied")
         } catch { notify(id, "Use Save PNG to keep the image") }
       },
@@ -209,6 +227,7 @@ export const signalSquare = definePrimitive({
   slots: (slot) => ({
     root: slot<{}, ReturnType<typeof caption>>({
       state: caption,
+      bind: (el, { api }) => api.mount(el.querySelector<HTMLCanvasElement>(".sq-art")!),
       attrs: (s) => ({ "data-kf-engine": motion ? "motion" : undefined, "data-invalid": s.error ? "" : undefined }),
     }),
     field: slot({
@@ -219,7 +238,7 @@ export const signalSquare = definePrimitive({
         keydown: (e, { api }) => { if (e.key === "Enter") { e.preventDefault(); api.replay() } },
       },
     }),
-    canvas: slot({ bind: (el, { api }) => api.mount(el as HTMLCanvasElement) }),
+    canvas: slot({}),
     copy: slot({
       attrs: (s) => ({ type: "button", "aria-label": "Copy QR image", disabled: s.error ? "" : undefined }),
       press: ({ api }) => api.copy(),

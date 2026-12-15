@@ -1,9 +1,13 @@
 .kf-rewind-send {
   --rw-lift: 0px;
-  --rw-ink: #0876ef;
+  --rw-accent: oklch(from var(--kf-rewind-accent) min(l, .52) c h);
+  --rw-tint: color-mix(in srgb, var(--rw-accent) 72%, white);
+  --rw-depth: color-mix(in srgb, var(--rw-accent) 83%, black);
+  --rw-shadow: color-mix(in srgb, var(--rw-accent) 30%, transparent);
+  --rw-ink: var(--rw-accent, #0876ef);
   --rw-fast: calc(190ms * var(--kf-speed, 1)) var(--ease-house, ease-out);
   --rw-glide: calc(355ms * var(--kf-speed, 1)) var(--ease-spring, ease-out);
-  --rw-surface: color-mix(in srgb, var(--background) 94%, #89bafa);
+  --rw-surface: color-mix(in srgb, var(--background) 94%, var(--rw-tint,#89bafa));
   --rw-cloud: color-mix(in oklab, var(--foreground) 6%, var(--background));
   container-type: inline-size;
   width: 100%;
@@ -36,7 +40,7 @@
   background: radial-gradient(ellipse at 50% 60%, var(--background), transparent 72%);
 }
 .rw-chat {
-  width: min(100%, 456px);
+  width: min(100%, var(--kf-rewind-width,456px));
   min-width: 0;
   position: relative;
   transform: translateY(calc(.5 * var(--rw-lift)));
@@ -66,8 +70,8 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(170deg, #3295ff, #0971e4 26%, #0066d8 78%, #087af2);
-  box-shadow: inset 0 1px 1px #bcf3ff59, inset 0 -1px 2px #004cb640, 0 5px 14px -5px #0584ff4f;
+  background: linear-gradient(170deg, var(--rw-tint,#3295ff), var(--rw-accent,#0971e4) 26%, var(--rw-depth,#0066d8) 78%, var(--rw-accent,#087af2));
+  box-shadow: inset 0 1px 1px #bcf3ff59, inset 0 -1px 2px #004cb640, 0 5px 14px -5px var(--rw-shadow,#0584ff4f);
   transform-origin: 93% 90%;
 }
 .rw-copy, .rw-mirror { display: block; position: relative; overflow-wrap: anywhere; white-space: pre-wrap; min-height: 1lh }
@@ -110,8 +114,8 @@
   height: 46px;
   border-radius: 50%;
   color: white;
-  background: linear-gradient(160deg, #4cb0ff, #057aff 52%, #005ee0);
-  box-shadow: inset 0 1px 2px #fff8, inset 0 -1px 2px #00449c66, 0 1px 2px #0a4eb63d, 0 4px 9px -2px #057aff4d;
+  background: linear-gradient(160deg, var(--rw-tint,#4cb0ff), var(--rw-accent,#057aff) 52%, var(--rw-depth,#005ee0));
+  box-shadow: inset 0 1px 2px #fff8, inset 0 -1px 2px #00449c66, 0 1px 2px #0a4eb63d, 0 4px 9px -2px var(--rw-shadow,#057aff4d);
   transition: transform var(--rw-glide), opacity var(--rw-fast);
 }
 .rw-send:disabled { opacity: .35 }
@@ -145,17 +149,17 @@
   border-radius: inherit;
   transform: scaleX(var(--rw-drawn, 0));
   transform-origin: right;
-  background: linear-gradient(90deg, #0077ff, #68d9ff88);
-  box-shadow: 0 0 6px #0080ff59;
+  background: linear-gradient(90deg, var(--rw-accent,#0077ff), var(--rw-tint,#68d9ff88));
+  box-shadow: 0 0 6px var(--rw-shadow,#0080ff59);
 }
 .rw-filament {
   position: absolute;
   inset: 0;
   transform: scaleX(var(--rw-time, 1));
   transform-origin: right center;
-  background: linear-gradient(90deg, #62ddff, #0077ff 50%, #015cea);
+  background: linear-gradient(90deg, var(--rw-tint,#62ddff), var(--rw-accent,#0077ff) 50%, var(--rw-depth,#015cea));
   border-radius: inherit;
-  box-shadow: 0 0 8px #0080ff8f;
+  box-shadow: 0 0 8px var(--rw-shadow,#0080ff8f);
 }
 .rw-thread .rw-bead {
   position: absolute;

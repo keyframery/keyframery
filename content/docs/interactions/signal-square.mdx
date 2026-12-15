@@ -72,7 +72,7 @@ Each new address produces a grid. The encoder compares that grid with the last o
 
 ## API reference
 
-Set `origin` in `core.ts` for your initial address. The encoder in `qr.ts` accepts HTTP and HTTPS links up to 271 bytes after normalization. It runs entirely in the browser. To handle the PNG yourself, listen for the cancelable `qr-export` event and read `url` and `blob` from `event.detail`.
+Enter a starting URL in [Customize](#customize), then choose a module shape, ink and quiet zone. The PNG uses the same settings. Open **Code** to copy the configured wrapper. The encoder in `qr.ts` accepts HTTP and HTTPS links up to 271 bytes after normalization. It runs entirely in the browser. To handle the PNG yourself, listen for the cancelable `qr-export` event and read `url` and `blob` from `event.detail`.
 
 ## Keyboard
 

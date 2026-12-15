@@ -5,6 +5,7 @@ import { motion } from "../engine"
 export const sendEvent = "rewind-send:send"
 export type SendDetail = { text: string }
 export const undoSeconds = 7
+const draftLimit = 180
 
 type State = {
   draft: string
@@ -18,7 +19,9 @@ const smooth = (n: number) => n * n * (3 - 2 * n)
 
 // Measure the browser's actual line breaks and clusters on both sides of the transfer.
 // The only generated nodes are the temporary, inert glyphs in the animation layer.
-function messageWave(root: HTMLElement) {
+function messageWave(root: HTMLElement, seconds: number) {
+  const pixels = Number(root.closest("[data-kf-rewind-arc]")?.getAttribute("data-kf-rewind-arc") || 26)
+  const arcHeight = Number.isFinite(pixels) ? Math.max(0, Math.min(52, pixels)) : 26
   const find = (selector: string) => root.querySelector<HTMLElement>(selector)!
   const layer = find(".rw-wave")
   const source = find(".rw-mirror")
@@ -88,7 +91,7 @@ function messageWave(root: HTMLElement) {
       const t = smooth(unit((p - delay) / .57))
       const arc = Math.sin(t * Math.PI)
       const tx = x + dx * t + arc * 8
-      const ty = y + dy * t - arc * 26
+      const ty = y + dy * t - arc * arcHeight
       el.style.transform = "translate3d(" + tx + "px," + ty + "px,0) rotate(" + arc * -9 + "deg)"
       el.style.color = t > .72 && berth > .52 ? "white" : t > .15 ? "var(--rw-ink)" : "var(--foreground)"
     }
@@ -99,7 +102,7 @@ function messageWave(root: HTMLElement) {
     height: () => lift,
     pace: () => reduced.matches ? 0 : .6 + .4 * (parseFloat(getComputedStyle(root).getPropertyValue("--kf-speed")) || 1),
     tick(left: number) {
-      thread.style.setProperty("--rw-time", String(reduced.matches ? Math.ceil(left * undoSeconds) / undoSeconds : left))
+      thread.style.setProperty("--rw-time", String(reduced.matches ? Math.ceil(left * seconds) / seconds : left))
     },
     moveBead(ratio: number) {
       thread.style.setProperty("--rw-drawn", String(1 - ratio))
@@ -136,6 +139,7 @@ export const rewindSend = definePrimitive({
   api: ({ store, onDestroy }) => {
     let root: HTMLElement
     let wave: ReturnType<typeof messageWave>
+    let windowSeconds = undoSeconds
     let progress = 0
     let frame = 0
     let stopFlight: (() => void) | undefined
@@ -178,7 +182,7 @@ export const rewindSend = definePrimitive({
         const left = Math.max(0, end - performance.now())
         const seconds = Math.ceil(left / 1000)
         if (seconds !== store.get().remaining) store.set({ remaining: seconds })
-        wave.tick(left / (undoSeconds * 1000))
+        wave.tick(left / (windowSeconds * 1000))
         if (left) clock = requestAnimationFrame(tick)
       }
       tick()
@@ -228,8 +232,8 @@ export const rewindSend = definePrimitive({
       selection = [wave.field.selectionStart, wave.field.selectionEnd]
       progress = 0
       pausedAt = 0
-      end = performance.now() + undoSeconds * 1000
-      store.set({ phase: "queued", remaining: undoSeconds })
+      end = performance.now() + windowSeconds * 1000
+      store.set({ phase: "queued", remaining: windowSeconds })
       count(end)
       pauseFlight()
       frame = requestAnimationFrame(() => {
@@ -253,7 +257,13 @@ export const rewindSend = definePrimitive({
       },
       mount(el: HTMLElement) {
         root = el
-        wave = messageWave(root)
+        const seconds = Number(root.closest("[data-kf-rewind-undo]")?.getAttribute("data-kf-rewind-undo"))
+        windowSeconds = Number.isInteger(seconds) && seconds >= 3 && seconds <= 30 ? seconds : undoSeconds
+        const draft = root.closest("[data-kf-rewind-draft]")?.getAttribute("data-kf-rewind-draft")
+        wave = messageWave(root, windowSeconds)
+        if (draft != null || windowSeconds !== undoSeconds) {
+          store.set({ draft: draft?.slice(0, draftLimit) ?? store.get().draft, remaining: windowSeconds })
+        }
         const observer = new ResizeObserver(() => {
           if (store.get().phase === "editing") wave.reset(!!store.get().last)
           else {
@@ -318,7 +328,7 @@ export const rewindSend = definePrimitive({
     }),
     field: slot({
       attrs: (s) => ({
-        rows: "1", maxlength: "180", placeholder: "Message", "aria-label": "Message",
+        rows: "1", maxlength: String(draftLimit), placeholder: "Message", "aria-label": "Message",
         disabled: s.phase !== "editing" ? "" : undefined,
       }),
       bind: (el, { store }) => {
@@ -329,8 +339,8 @@ export const rewindSend = definePrimitive({
       },
       on: {
         input: (_, { el, api }) => api.edit((el as HTMLTextAreaElement).value),
-        keydown: (e, { api }) => {
-          if (e.key !== "Enter" || e.shiftKey || e.isComposing) return
+        keydown: (e, { api, el }) => {
+          if (e.key !== "Enter" || e.shiftKey || e.isComposing || el?.closest('[data-kf-rewind-enter="false"]')) return
           e.preventDefault()
           api.send()
         },

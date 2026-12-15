@@ -37,6 +37,10 @@
 }
 .oc-wire { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1 }
 .oc-pill {
+  --oc-face: oklch(from var(--kf-orbit-color) min(l, .54) c h);
+  --oc-light: color-mix(in srgb, var(--oc-face) 71%, white);
+  --oc-shadow: color-mix(in srgb, var(--oc-face) 78%, black);
+  --oc-glow: color-mix(in srgb, var(--oc-face) 26%, transparent);
   position: absolute;
   display: flex;
   justify-content: center;
@@ -48,11 +52,11 @@
   color: white;
   transform: translateX(-50%);
   transition: width calc(360ms * var(--oc-speed)) var(--oc-flight), scale var(--oc-quick);
-  background: linear-gradient(178deg,#6493ff 0%,#3f71fe 32%,#1743f6 85%,#163bec);
-  border-radius: 99px;
-  border: 1px solid #184bdb;
+  background: linear-gradient(178deg,var(--oc-light,#6493ff) 0%,var(--oc-face,#3f71fe) 32%,var(--oc-shadow,#1743f6) 85%,var(--oc-shadow,#163bec));
+  border-radius: var(--kf-orbit-radius,99px);
+  border: 1px solid var(--oc-shadow,#184bdb);
   box-shadow: inset 0 1px 1px #ffffff91, inset 0 -4px 3px -2px #12278550,
-    inset 0 -7px 14px #1e4ec879, 0 1px 1px #0a27a380, 0 3px 5px -1px #0a32b744, 0 9px 18px -4px #1645f74a, 0 19px 44px -11px #3863ff36;
+    inset 0 -7px 14px var(--oc-glow,#1e4ec879), 0 1px 1px #0a27a380, 0 3px 5px -1px #0a32b744, 0 9px 18px -4px var(--oc-glow,#1645f74a), 0 19px 44px -11px var(--oc-glow,#3863ff36);
 }
 .oc-pill::before {
   content: ""; position: absolute; inset: 1px 9% 55%;
@@ -61,9 +65,13 @@
 }
 .oc-pill:has(button:active) { scale: .968 }
 .kf-orbit-copy[data-pulling] .oc-pill { scale: .96 }
-.kf-orbit-copy[data-aim="md"] .oc-pill { width: 258px }
-.kf-orbit-copy[data-aim="html"] .oc-pill { width: 226px }
+.kf-orbit-copy[data-primary="md"]:not([data-aim],[data-copied]) .oc-pill,
+.kf-orbit-copy[data-aim="md"] .oc-pill { width: min(100%,258px) }
+.kf-orbit-copy[data-primary="html"]:not([data-aim],[data-copied]) .oc-pill,
+.kf-orbit-copy[data-aim="html"] .oc-pill { width: min(100%,226px) }
 .kf-orbit-copy[data-copied] .oc-pill { width: 182px }
+.kf-orbit-copy[data-invalid] .oc-pill { opacity: .58 }
+.kf-orbit-copy button:disabled { cursor: default }
 .kf-orbit-copy .oc-main {
   gap: 11px;
   flex: 1;
@@ -72,7 +80,7 @@
   font-size: 17px;
   font-weight: 565;
   padding: 0 5px 0 11px;
-  border-radius: 40px 0 0 40px;
+  border-radius: var(--kf-orbit-radius,40px) 0 0 var(--kf-orbit-radius,40px);
   text-shadow: 0 1px 2px #172ea45c;
   touch-action: none;
 }
@@ -91,7 +99,7 @@
 .kf-orbit-copy[data-copied] .oc-stack span { opacity: 0; transform: scale(.56) }
 .oc-stack svg { position: absolute; inset: 0; stroke-dasharray: 26; stroke-dashoffset: 26 }
 .kf-orbit-copy[data-copied] .oc-stack svg { stroke-dashoffset: 0; transition: stroke-dashoffset calc(340ms * var(--oc-speed)) var(--oc-ease) }
-.kf-orbit-copy .oc-toggle { width: 49px; border-radius: 0 40px 40px 0; position: relative; padding-right: 4px }
+.kf-orbit-copy .oc-toggle { width: 49px; border-radius: 0 var(--kf-orbit-radius,40px) var(--kf-orbit-radius,40px) 0; position: relative; padding-right: 4px }
 .oc-toggle::before { content: ""; position: absolute; top: 25%; left: 0; height: 50%; width: 1px; background: #ffffff49; box-shadow: -1px 0 #143aa138 }
 .oc-toggle svg { transition: transform calc(360ms * var(--oc-speed)) var(--oc-flight) }
 .kf-orbit-copy[data-open] .oc-toggle svg { transform: rotate(180deg) }
@@ -181,9 +189,9 @@
   text-align: center; font: 12px/1.5 var(--font-mono,ui-monospace,monospace);
   color: color-mix(in srgb,var(--foreground, #24262d) 74%,transparent);
   opacity: 0; transform: translateY(-4px); transition: opacity var(--oc-quick),transform var(--oc-quick);
-  overflow-wrap: anywhere; pointer-events: none;
+  overflow-wrap: anywhere; pointer-events: none; max-height: clamp(60px,19cqw,145px); overflow: auto;
 }
-.kf-orbit-copy:is([data-open],[data-copied],[data-fallback]) .oc-output { transform: translateY(0); opacity: 1 }
+.kf-orbit-copy:is([data-open],[data-copied],[data-fallback],[data-invalid]) .oc-output { transform: translateY(0); opacity: 1 }
 .kf-orbit-copy[data-fallback] .oc-live { inset: auto 0 10px; width: auto; height: auto; text-align: center; clip-path: none; font-size: 12px }
 .kf-orbit-copy[data-fallback] .oc-output { user-select: all; -webkit-user-select: all; pointer-events: auto }
 .oc-live { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }

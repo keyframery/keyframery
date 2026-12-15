@@ -23,7 +23,8 @@ export default function ShortcutStage() {
                       <svg className="ss-arrow" viewBox="0 0 40 40" stroke="currentColor" strokeWidth="2.8" fill="none" strokeLinejoin="round" strokeLinecap="round">
                         <path d="M20 4 3 21h9v14h16V21h9Z" />
                       </svg>
-                      <span>shift</span>
+                      <span className="ss-modifier">{s.shortcut === "cmd" ? "⌘" : "⌃"}</span>
+                      <span>{s.shortcut}</span>
                     </span>
                     <span className="ss-opened">esc</span>
                   </span>
@@ -37,7 +38,7 @@ export default function ShortcutStage() {
                   <span className="ss-face">
                     <span className="ss-closed">
                       <span>?</span>
-                      <span>/</span>
+                      <span>{s.shortcut === "shift" ? "/" : "K"}</span>
                     </span>
                     <span className="ss-opened">
                       <svg viewBox="0 0 26 26" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -47,7 +48,7 @@ export default function ShortcutStage() {
                   </span>
                 </span>
               </Slash>
-              <span className="ss-purpose" aria-hidden="true">Search docs</span>
+              <span className="ss-purpose" aria-hidden="true">{"Search " + s.scope}</span>
               <div className="ss-results" aria-hidden={s.open ? "false" : "true"}>
                 <div className="ss-strip">
                   <span role="status">{s.count} {s.count === 1 ? "result" : "results"}</span>

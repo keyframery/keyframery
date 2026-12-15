@@ -36,26 +36,30 @@ export const destinations = [
 export type ShortcutDestination = typeof destinations[number]
 export const letters = Array.from({ length: 8 }, (_, index) => index)
 const clean = (value: string) => value.toLowerCase().replace(/[\s-]+/g, "")
-function results(query: string) {
+type Scope = "docs" | "components" | "guides"
+type Shortcut = "shift" | "cmd" | "ctrl"
+function results(query: string, scope: Scope) {
   const needle = clean(query)
-  if (!needle) return destinations
+  const pages = scope === "docs" ? destinations : destinations.filter((item) =>
+    item.href.startsWith(docs + "components/") === (scope === "components"))
+  if (!needle) return pages
   const rank = (item: ShortcutDestination) => {
     const label = clean(item.name)
     return label === needle ? 0 : label.startsWith(needle) ? 1 : label.includes(needle) ? 2 : 3
   }
-  return destinations
+  return pages
     .filter((item) => clean(item.name).includes(needle) || clean(item.hint).includes(needle))
     .sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length)
 }
 
-type State = { open: boolean; query: string; matches: ShortcutDestination[]; cursor: number }
-function view({ open, query, matches }: State) {
-  return { open, keys: Array.from(query).slice(-letters.length), count: matches.length }
+type State = { open: boolean; query: string; matches: ShortcutDestination[]; cursor: number; shortcut: Shortcut; scope: Scope }
+function view({ open, query, matches, shortcut, scope }: State) {
+  return { open, keys: Array.from(query).slice(-letters.length), count: matches.length, shortcut, scope }
 }
 
 export const shortcutStage = definePrimitive({
   name: "shortcut-stage",
-  state: (): State => ({ open: false, query: "", matches: destinations, cursor: 0 }),
+  state: (): State => ({ open: false, query: "", matches: destinations, cursor: 0, shortcut: "shift", scope: "docs" }),
   controlled: ["open"],
   api: (context) => {
     const { store } = context
@@ -63,7 +67,7 @@ export const shortcutStage = definePrimitive({
     context.onDestroy(() => cancelAnimationFrame(focusFrame))
 
     function show(open: boolean) {
-      store.set({ open, query: "", matches: destinations, cursor: 0 })
+      store.set({ open, query: "", matches: results("", store.get().scope), cursor: 0 })
       cancelAnimationFrame(focusFrame)
       focusFrame = requestAnimationFrame(() => {
         context.element(open ? "input" : "shift")?.focus({ preventScroll: true })
@@ -83,7 +87,7 @@ export const shortcutStage = definePrimitive({
       show,
       visit,
       query(value: string) {
-        store.set({ query: value, matches: results(value), cursor: 0 })
+        store.set({ query: value, matches: results(value, store.get().scope), cursor: 0 })
         const list = context.element("list")
         if (list) list.scrollTop = 0
       },
@@ -113,17 +117,34 @@ export const shortcutStage = definePrimitive({
   slots: (slot) => ({
     root: slot<{}, ReturnType<typeof view>>({
       state: view,
-      attrs: ({ open }) => ({
+      bind: (el, { store }) => {
+        const option = (name: string) => el.closest("[" + name + "]")?.getAttribute(name)
+        const keys = option("data-kf-shortcut-keys")
+        const group = option("data-kf-shortcut-scope")
+        const scope = group === "Components" ? "components" : group === "Guides" ? "guides" : "docs"
+        // An initially open example must never steal focus from the page.
+        store.set({
+          scope, matches: results("", scope), open: option("data-kf-shortcut-open") === "true",
+          shortcut: keys === "Cmd + K" ? "cmd" : keys === "Ctrl + K" ? "ctrl" : "shift",
+        })
+      },
+      attrs: ({ open, shortcut }) => ({
         "data-kf-engine": motion ? "motion" : undefined,
         "data-open": open ? "" : undefined,
+        "data-modifier": shortcut,
       }),
       on: {
         keydown: (event, { store, api }) => {
-          if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return
-          if (!store.get().open && event.shiftKey && (event.code === "Slash" || event.key === "?")) {
+          if (event.isComposing || event.altKey) return
+          const { shortcut, open } = store.get()
+          const trigger = shortcut === "shift"
+            ? event.shiftKey && !event.metaKey && !event.ctrlKey && (event.code === "Slash" || event.key === "?")
+            : !event.shiftKey && event.metaKey === (shortcut === "cmd") && event.ctrlKey === (shortcut === "ctrl") && event.key.toLowerCase() === "k"
+          if (!open && trigger) {
             event.preventDefault()
+            event.stopPropagation()
             api.show(true)
-          } else if (store.get().open && event.key === "Escape") {
+          } else if (open && !event.metaKey && !event.ctrlKey && event.key === "Escape") {
             event.preventDefault()
             event.stopPropagation()
             api.show(false)
@@ -136,6 +157,7 @@ export const shortcutStage = definePrimitive({
         if (!motion) return
         const play = motion
         let progress = Number(store.get().open)
+        el.style.setProperty("--ss-open", String(progress))
         let goal = progress
         let stop: (() => void) | undefined
         const detach = store.subscribe(() => {
@@ -153,9 +175,9 @@ export const shortcutStage = definePrimitive({
       },
     }),
     shift: slot({
-      attrs: ({ open }) => ({
-        type: "button", "aria-label": open ? "Close search" : "Search Keyframery docs",
-        "aria-expanded": String(open), "aria-keyshortcuts": open ? "Escape" : "Shift+/",
+      attrs: ({ open, shortcut, scope }) => ({
+        type: "button", "aria-label": open ? "Close search" : "Search Keyframery " + scope,
+        "aria-expanded": String(open), "aria-keyshortcuts": open ? "Escape" : shortcut === "cmd" ? "Meta+K" : shortcut === "ctrl" ? "Control+K" : "Shift+/",
       }),
       press: ({ api, store }) => api.show(!store.get().open),
     }),
@@ -173,9 +195,9 @@ export const shortcutStage = definePrimitive({
     input: slot({
       role: "combobox", focus: "native",
       keys: ["ArrowDown", "ArrowUp", "Enter", "Escape"],
-      attrs: ({ open, matches, cursor, query }, { id }) => ({
-        type: "text", autocomplete: "off", spellcheck: "false", placeholder: "Search docs",
-        "aria-label": "Search Keyframery docs", "aria-expanded": String(open),
+      attrs: ({ open, matches, cursor, query, scope }, { id }) => ({
+        type: "text", autocomplete: "off", spellcheck: "false", placeholder: "Search " + scope,
+        "aria-label": "Search Keyframery " + scope, "aria-expanded": String(open),
         "aria-autocomplete": "list", "aria-controls": id + "-results",
         "aria-activedescendant": open && matches[cursor] ? id + "-" + matches[cursor].id : undefined,
         value: query, disabled: open ? undefined : "", "aria-hidden": open ? undefined : "true",

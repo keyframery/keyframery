@@ -55,7 +55,7 @@ export default function PrismPicker() {
                 </svg>
               </Reset>
             </div>
-            <Copy className="pr-copy">Copy CSS</Copy>
+            <Copy className="pr-copy">{s.copyLabel}</Copy>
           </div>
           <span className="pr-note" role="status">{s.notice}</span>
         </div>

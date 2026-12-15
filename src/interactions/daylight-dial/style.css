@@ -28,7 +28,7 @@
 
 .dd-view {
   position: relative;
-  border-radius: clamp(17px, 3cqi, 27px);
+  border-radius: var(--kf-daylight-radius, clamp(17px, 3cqi, 27px));
   overflow: hidden;
   isolation: isolate;
   background: #101b31;
@@ -206,6 +206,7 @@
 }
 
 .dd-second .dd-time { justify-content: flex-end; }
+.dd-time span:empty { display: none; }
 
 .dd-time span, .dd-roll {
   font-size: clamp(12px, 1.8cqi, 15px);
@@ -293,8 +294,10 @@
 .dd-tools label svg { color: var(--muted-foreground); }
 
 .dd-tools .dd-save {
-  color: var(--primary-foreground);
-  background: var(--primary);
+  --dd-button: oklch(from var(--kf-daylight-button) min(l, .52) c h);
+  --dd-ink: color-mix(in srgb, var(--kf-daylight-button) 0%, white);
+  color: var(--dd-ink, var(--primary-foreground));
+  background: var(--dd-button, var(--primary));
   display: inline-flex;
   font: inherit;
   font-weight: 550;
@@ -327,7 +330,7 @@
   .dd-clock label:hover { background: #ffffff26; }
   .dd-filter .dd-close:hover { background: #ffffff1a; }
   .dd-tools label:hover { background: var(--muted); }
-  .dd-tools .dd-save:hover { background: color-mix(in oklab, var(--primary), var(--background) 13%); }
+  .dd-tools .dd-save:hover { background: color-mix(in oklab, var(--dd-button, var(--primary)), var(--background) 13%); }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

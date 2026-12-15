@@ -2,11 +2,15 @@ import { bindDrag, definePrimitive, dragThreshold } from "@ui-sdk/core"
 import { motion } from "../engine"
 
 type Beat = { at: number; index: number; lift: number; lean: number; length: number }
-type State = { word: string; take: Beat[]; recording: boolean; playing: boolean; notice: string }
+type State = {
+  word: string; take: Beat[]; recording: boolean; playing: boolean; notice: string
+  direction: string; delay: number; lift: number
+}
 const seed = "Boing"
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 const wordOf = (word: string) => word.trim() || seed
 const split = (word: string) => Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(word), (v) => v.segment)
+const shortWord = (word: string) => split(word).slice(0, 12).join("")
 const duration = (take: Beat[]) => Math.max(...take.map((beat) => beat.at + beat.length))
 const short = (n: number) => Math.round(n * 1000) / 1000
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -14,8 +18,12 @@ const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "
 
 function score(s: State) {
   const letters = split(wordOf(s.word))
+  const order = (i: number) => s.direction === "Reverse" ? letters.length - 1 - i
+    : s.direction === "Center out" ? Math.floor(Math.abs(i - (letters.length - 1) / 2)) : i
   const take = s.take.length ? s.take : letters.map((_, i) => ({
-    at: i * 88, index: i, lift: .76 + .22 * Math.cos(i * 2.2), lean: .65, length: 740,
+    at: order(i) * s.delay, index: i, lift: (.76 + .22 * Math.cos(i * 2.2)) * s.lift,
+    lean: s.direction === "Reverse" || (s.direction === "Center out" && i < (letters.length - 1) / 2) ? -.65 : .65,
+    length: 740,
   }))
   return {
     letters, take, rhythm: take.length + (take.length === 1 ? " beat" : " beats"),
@@ -53,7 +61,7 @@ function frames(beats: Beat[], length: number) {
 
 // Export a portable document. The Latin variable font and its licence travel
 // with the file so the drawing works offline, without a script or a CDN.
-async function documentFor(state: State, fit: number, speed: number) {
+async function documentFor(state: State, fit: number, speed: number, ink: string, paper: string) {
   const { letters, take } = score(state)
   const [font, license] = await Promise.all([fetch("/demo/type/inter.woff2"), fetch("/demo/type/inter-license.txt")])
   if (!font.ok || !license.ok) throw new Error("Font unavailable")
@@ -66,7 +74,7 @@ async function documentFor(state: State, fit: number, speed: number) {
     '<title>' + escape(wordOf(state.word)) + '</title><style>',
     '/* ' + await license.text() + ' */',
     '@font-face{font-family:Wave;src:url(data:font/woff2;base64,' + btoa(raw) + ') format("woff2");font-weight:100 900}',
-    'body{margin:0;min-height:100svh;display:grid;place-items:center;background:#ff532f;color:#210f17}',
+    'body{margin:0;min-height:100svh;display:grid;place-items:center;background:' + paper + ';color:' + ink + '}',
     '.wave{display:flex;white-space:pre;font:820 min(' + fit + 'vw,38vh)/1 Wave,system-ui,sans-serif;letter-spacing:-.048em}',
     '.wave span{position:relative;display:grid;place-items:center}.wave span::before{content:attr(data-glyph);visibility:hidden}',
     '.wave i{position:absolute;font-style:normal;transform-origin:50% 65%;animation-duration:' + Math.round(length * speed) + 'ms;animation-timing-function:linear;animation-delay:180ms}',
@@ -89,7 +97,7 @@ async function documentFor(state: State, fit: number, speed: number) {
 
 export const variableWave = definePrimitive({
   name: "variable-wave",
-  state: (): State => ({ word: seed, take: [], recording: false, playing: false, notice: "" }),
+  state: (): State => ({ word: seed, take: [], recording: false, playing: false, notice: "", direction: "Forward", delay: 88, lift: 1 }),
   controlled: ["word", "take"],
   api: (context) => {
     const { store } = context
@@ -174,7 +182,7 @@ export const variableWave = definePrimitive({
       if (!el || index === before) return
       const rate = speed()
       const length = Math.round((760 - clamp(Math.abs(lean), 0, 1) * 225) * rate)
-      const beat = { index, at: Math.round(now - started), lift: short(lift), lean: short(lean), length }
+      const beat = { index, at: Math.round(now - started), lift: short(lift * store.get().lift), lean: short(lean), length }
       if (capture) {
         const prior = store.get().take
         if (beat.at > 6000 || prior.length >= 64) { notify("Take full"); return }
@@ -203,14 +211,23 @@ export const variableWave = definePrimitive({
     }
     return {
       play, size,
-      mount() {
+      mount(el: HTMLElement) {
+        const option = (name: string) => el.closest("[" + name + "]")?.getAttribute(name)
+        const delay = Number(option("data-kf-wave-delay") ?? 88)
+        const lift = Number(option("data-kf-wave-lift") ?? 100)
+        store.set({
+          word: shortWord(option("data-kf-wave-word") ?? seed),
+          direction: option("data-kf-wave-direction") ?? "Forward",
+          delay: Number.isFinite(delay) ? clamp(delay, 0, 200) : 88,
+          lift: Number.isFinite(lift) ? clamp(lift, 20, 130) / 100 : 1,
+        })
         size()
         void document.fonts.ready.then(() => { if (live) size() })
       },
       edit(input: HTMLInputElement) {
         pause()
         before = -1
-        const word = split(input.value).slice(0, 12).join("")
+        const word = shortWord(input.value)
         if (word !== input.value) input.value = word
         store.set({ word, take: [], notice: "" })
         size()
@@ -272,7 +289,8 @@ export const variableWave = definePrimitive({
       },
       async download() {
         try {
-          const html = await documentFor(store.get(), fit, store.get().take.length ? 1 : speed())
+          const { color, backgroundColor } = getComputedStyle(context.element("root")!)
+          const html = await documentFor(store.get(), fit, store.get().take.length ? 1 : speed(), color, backgroundColor)
           if (!live) return
           const a = document.createElement("a")
           a.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }))
@@ -288,7 +306,7 @@ export const variableWave = definePrimitive({
   slots: (slot) => ({
     root: slot<{}, ReturnType<typeof score>>({
       state: score,
-      bind: (_, { api }) => api.mount(),
+      bind: (el, { api }) => api.mount(el),
       attrs: (s) => ({
         "data-kf-engine": motion ? "motion" : undefined,
         "data-recording": s.recording ? "" : undefined, "data-playing": s.playing ? "" : undefined,

@@ -72,7 +72,7 @@ The timer measures real seconds at every animation speed. Holding the handle pau
 
 ## API reference
 
-The example stays local. When the timer finishes, `rewind-send:send` bubbles with the message in `detail.text`. Connect your send handler to this event. Set `undoSeconds` in `core.ts` to change the grace period. Leaving the page during the countdown discards the pending draft.
+The example stays local. When the timer finishes, `rewind-send:send` bubbles with the message in `detail.text`. Connect your send handler to this event. Use [Customize](#customize) to set a grace period of 3 to 30 seconds. Turn off **Send on Enter** to let Enter insert a line break. Open **Code** to copy those settings with your starting draft. Leaving the page during the countdown discards the pending draft.
 
 ## Keyboard
 

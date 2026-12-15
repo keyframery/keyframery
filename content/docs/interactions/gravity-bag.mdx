@@ -72,7 +72,7 @@ The release point determines the can’s path. It turns on the way in and settle
 
 ## API reference
 
-Replace `drinks` in `core.ts` with your products, using integer prices in cents. The bag has three seats and accepts duplicate flavors. Listen for `gravity-bag:change` to read the `action`, product `id`, current `items` and `totalCents`. The example keeps the order in memory.
+Replace `drinks` in `core.ts` with your products, using integer prices in cents. The default bag holds three items and allows repeats. Set a smaller capacity or turn off repeats in [Customize](#customize). Currency formats the sample prices without converting their values. Listen for `gravity-bag:change` to read the `action`, product `id`, current `items` and `totalCents`. The example keeps the order in memory.
 
 ## Keyboard
 

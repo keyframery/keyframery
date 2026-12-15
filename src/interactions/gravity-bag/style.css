@@ -1,8 +1,10 @@
 .kf-gravity-bag {
   --gb-quick: calc(190ms * var(--kf-speed, 1)) var(--ease-house, ease-out);
   --gb-settle: calc(420ms * var(--kf-speed, 1)) var(--ease-spring, ease-out);
-  --gb-impulse: calc(.65 + .35 * var(--gb-weight) + .4 * var(--kf-flourish, 0));
-  --gb-surface: color-mix(in srgb, var(--background) 92%, #c4b592);
+  --gb-impact: var(--kf-bag-impact, 1);
+  --gb-impulse: calc((.65 + .35 * var(--gb-weight) + .4 * var(--kf-flourish, 0)) * var(--gb-impact));
+  --gb-tint: var(--kf-bag-surface, color-mix(in srgb, var(--background) 80%, #c4b592));
+  --gb-surface: color-mix(in srgb, var(--background) 60%, var(--gb-tint));
   container-type: inline-size;
   width: 100%;
   color: var(--foreground);
@@ -122,14 +124,15 @@
 }
 .gb-bag .gb-lining, .gb-bag .gb-handles { top: -25% }
 .gb-lining, .gb-front { transform: scale(calc(.92 + .08 * var(--gb-weight)), calc(.94 + .06 * var(--gb-weight))) }
-.gb-lining { filter: drop-shadow(0 3px 2px #091d5022) }
+.gb-lining { filter: hue-rotate(var(--kf-bag-hue, 0deg)) drop-shadow(0 3px 2px #091d5022) }
 .gb-handles {
+  filter: hue-rotate(var(--kf-bag-hue));
   transform-origin: 50% 56%;
   transform: scale(calc(.92 + .08 * var(--gb-weight)), calc(.78 + .22 * var(--gb-weight)));
 }
 .gb-front {
   z-index: 3;
-  filter: drop-shadow(1px 3px 2px #0c1a5d22) drop-shadow(4px 12px 9px #0714591c);
+  filter: hue-rotate(var(--kf-bag-hue, 0deg)) drop-shadow(1px 3px 2px #0c1a5d22) drop-shadow(4px 12px 9px #0714591c);
 }
 .gb-bundle[data-catch] .gb-front { animation: gb-thump calc(375ms * var(--kf-speed, 1)) var(--ease-house, ease-out) }
 .gb-bundle[data-catch] .gb-handles { animation: gb-sway calc(480ms * var(--kf-speed, 1)) var(--ease-house, ease-out) }
@@ -174,12 +177,12 @@
 @keyframes gb-thump {
   0% { scale: 1 }
   26% { scale: calc(1 + .055 * var(--gb-impulse)) calc(1 - .063 * var(--gb-impulse)) }
-  66% { scale: calc(1 - .015 * var(--kf-flourish, 0)) calc(1 + .018 * var(--kf-flourish, 0)) }
+  66% { scale: calc(1 - .015 * var(--kf-flourish, 0) * var(--gb-impact)) calc(1 + .018 * var(--kf-flourish, 0) * var(--gb-impact)) }
 }
 @keyframes gb-sway {
   0% { rotate: 0deg }
   25% { rotate: calc(3deg * var(--gb-impulse)) }
-  66% { rotate: calc(-1.75deg * var(--kf-flourish, 0)) }
+  66% { rotate: calc(-1.75deg * var(--kf-flourish, 0) * var(--gb-impact)) }
 }
 @keyframes gb-pour {
   0% { transform: none }

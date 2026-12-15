@@ -2,7 +2,7 @@ import { bindDrag, css, definePrimitive } from "@ui-sdk/core"
 import { motion } from "../engine"
 
 type Point = { x: number; y: number; color: string; light: number }
-type State = { ink: Point; paper: Point; grip: string; notice: string; custom: boolean }
+type State = { ink: Point; paper: Point; grip: string; notice: string; custom: boolean; format: "CSS" | "CSS variables" | "JSON" }
 type Key = "ink" | "paper"
 const start = {
   ink: { x: .245, y: .36, color: "#2222aa", light: .03 },
@@ -12,10 +12,16 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 // A deterministic, woven colour field. Every sample (including an uploaded
 // photograph) comes from the same sRGB canvas as the two magnifiers.
-function weave(ctx: CanvasRenderingContext2D) {
+function weave(ctx: CanvasRenderingContext2D, artwork: string) {
   const { width, height } = ctx.canvas
   const pixels = ctx.createImageData(width, height)
-  const stops = [
+  const stops = artwork === "Coast" ? [
+    [6, 15, 34], [7, 41, 68], [17, 78, 123], [5, 107, 139], [21, 140, 150],
+    [107, 195, 181], [193, 229, 189], [239, 206, 159], [253, 224, 176], [255, 248, 230],
+  ] : artwork === "Orchid" ? [
+    [35, 5, 37], [76, 15, 53], [166, 18, 93], [236, 57, 106], [249, 144, 154],
+    [237, 175, 232], [159, 104, 213], [140, 141, 241], [194, 218, 248], [250, 242, 247],
+  ] : artwork === "Graphite" ? Array.from({ length: 10 }, (_, i) => [i * 27, i * 27, i * 27]) : [
     [4, 8, 32], [11, 22, 93], [33, 41, 228], [82, 36, 250],
     [142, 78, 245], [255, 124, 169], [253, 72, 44], [255, 144, 24],
     [255, 236, 101], [253, 250, 214],
@@ -43,35 +49,48 @@ function weave(ctx: CanvasRenderingContext2D) {
   ctx.putImageData(pixels, 0, 0)
 }
 
-function pixel(ctx: CanvasRenderingContext2D, x: number, y: number): Point {
+function pixel(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number): Point {
   const px = Math.round(clamp(x) * (ctx.canvas.width - 1))
   const py = Math.round(clamp(y) * (ctx.canvas.height - 1))
-  const [r, g, b] = ctx.getImageData(px, py, 1, 1).data
-  const color = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")
-  const [red, green, blue] = [r, g, b].map((value) => {
+  // Average only pixels inside the image when the lens reaches an edge.
+  const left = Math.max(0, px - radius), top = Math.max(0, py - radius)
+  const w = Math.min(ctx.canvas.width, px + radius + 1) - left
+  const h = Math.min(ctx.canvas.height, py + radius + 1) - top
+  const { data } = ctx.getImageData(left, top, w, h)
+  const channels = [0, 1, 2].map((channel) => {
+    let sum = 0
+    for (let i = channel; i < data.length; i += 4) sum += data[i]
+    return Math.round(sum / (w * h))
+  })
+  const color = "#" + channels.map((v) => v.toString(16).padStart(2, "0")).join("")
+  const [red, green, blue] = channels.map((value) => {
     const v = value / 255
     return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4
   })
   return { x: clamp(x), y: clamp(y), color, light: .2126 * red + .7152 * green + .0722 * blue }
 }
 
-function details({ ink, paper, notice }: State) {
+function details({ ink, paper, notice, format }: State) {
   const ratio = (Math.max(ink.light, paper.light) + .05) / (Math.min(ink.light, paper.light) + .05)
   const quality = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "Low"
   return {
     fg: ink.color.toUpperCase(), bg: paper.color.toUpperCase(),
     score: (Math.floor(ratio * 100) / 100).toFixed(2) + ":1", grade: quality, notice,
-    sample: "color: " + ink.color + ";\nbackground-color: " + paper.color + ";",
+    copyLabel: format === "CSS variables" ? "Copy vars" : "Copy " + format,
+    sample: format === "JSON" ? JSON.stringify({ color: ink.color, backgroundColor: paper.color }, null, 2)
+      : format === "CSS variables" ? "--ink: " + ink.color + ";\n--paper: " + paper.color + ";"
+      : "color: " + ink.color + ";\nbackground-color: " + paper.color + ";",
   }
 }
 
 export const prismPicker = definePrimitive({
   name: "prism-picker",
-  state: (): State => ({ ...start, grip: "", notice: "", custom: false }),
+  state: (): State => ({ ...start, grip: "", notice: "", custom: false, format: "CSS" }),
   controlled: ["ink", "paper"],
   api: (context) => {
     const { store } = context
     let surface: CanvasRenderingContext2D | null = null
+    let artwork = "Spectrum", zoom = 1, radius = 0
     let stop: (() => void) | undefined
     let current = 0
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -96,7 +115,7 @@ export const prismPicker = definePrimitive({
         const p = points[key]
         const { canvas } = surface
         const d = node.width
-        const size = canvas.width * .052
+        const size = canvas.width * .052 / zoom
         ctx.fillStyle = p.color
         ctx.fillRect(0, 0, d, d)
         ctx.drawImage(canvas, p.x * canvas.width - size / 2, p.y * canvas.height - size / 2, size, size, 0, 0, d, d)
@@ -108,13 +127,13 @@ export const prismPicker = definePrimitive({
       const { canvas } = surface
       canvas.style.width = Math.min(566, 318 * canvas.width / canvas.height) + "px"
       const { ink, paper } = store.get()
-      store.set({ ink: pixel(surface, ink.x, ink.y), paper: pixel(surface, paper.x, paper.y), custom, notice: "" })
+      store.set({ ink: pixel(surface, ink.x, ink.y, radius), paper: pixel(surface, paper.x, paper.y, radius), custom, notice: "" })
       lenses()
     }
     function move(key: Key, x: number, y: number) {
       if (!surface) return
       settle()
-      const point = pixel(surface, x, y)
+      const point = pixel(surface, x, y, radius)
       store.set(key === "ink" ? { ink: point, notice: "" } : { paper: point, notice: "" })
       lenses()
     }
@@ -128,12 +147,20 @@ export const prismPicker = definePrimitive({
       if (!surface) return
       surface.canvas.width = 960
       surface.canvas.height = 540
-      weave(surface)
+      weave(surface, artwork)
       resample(false)
     }
     return {
       reset,
       mount(canvas: HTMLCanvasElement) {
+        const read = (name: string) => canvas.closest("[" + name + "]")?.getAttribute(name)
+        artwork = read("data-kf-prism-artwork") || "Spectrum"
+        const format = read("data-kf-prism-copy")
+        if (format === "CSS variables" || format === "JSON") store.set({ format })
+        const area = read("data-kf-prism-sample")
+        radius = area === "9 × 9" ? 4 : area === "5 × 5" ? 2 : area === "3 × 3" ? 1 : 0
+        const amount = Number(read("data-kf-prism-zoom"))
+        zoom = Number.isFinite(amount) && amount > 0 ? Math.min(3, Math.max(.5, amount)) : 1
         surface = canvas.getContext("2d", { willReadFrequently: true })
         reset()
       },
@@ -232,7 +259,7 @@ export const prismPicker = definePrimitive({
         const result = details(store.get())
         try {
           await navigator.clipboard.writeText(result.sample)
-          announce("CSS copied")
+          announce(store.get().format + " copied")
         } catch { announce("Clipboard unavailable") }
       },
     }
@@ -240,6 +267,8 @@ export const prismPicker = definePrimitive({
   slots: (slot) => ({
     root: slot<{}, ReturnType<typeof details>>({
       state: details,
+      // Vue binds the child canvas before attaching the configured wrapper.
+      bind: (el, { api }) => api.mount(el.querySelector<HTMLCanvasElement>(".pr-art")!),
       attrs: (s) => ({
         style: css({ "--pr-ink": s.ink.color, "--pr-paper": s.paper.color }),
         "data-kf-engine": motion ? "motion" : undefined,
@@ -247,7 +276,6 @@ export const prismPicker = definePrimitive({
       }),
     }),
     art: slot({
-      bind: (el, { api }) => api.mount(el as HTMLCanvasElement),
       on: { pointerdown: (e, { api }) => api.place(e) },
     }),
     pipette: slot<{ value: string }>({
@@ -280,7 +308,7 @@ export const prismPicker = definePrimitive({
     }),
     veil: slot({}),
     swap: slot({ attrs: () => ({ type: "button", "aria-label": "Swap text and background" }), press: ({ api }) => api.swap() }),
-    copy: slot({ attrs: () => ({ type: "button", "aria-label": "Copy CSS" }), press: ({ api }) => api.copy() }),
+    copy: slot({ attrs: (s) => ({ type: "button", "aria-label": "Copy " + s.format }), press: ({ api }) => api.copy() }),
     choose: slot({
       attrs: () => ({ type: "button", "aria-label": "Choose a local image" }),
       press: ({ el }) => el?.parentElement?.querySelector("input")?.click(),

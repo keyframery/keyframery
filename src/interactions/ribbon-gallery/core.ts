@@ -31,6 +31,11 @@ function caption({ position, pin, lift }: State) {
 
 const pitch = (width: number) => Math.min(360, width * (width < 500 ? .64 : .41))
 
+function setting(el: HTMLElement, attr: string, fallback: number, max: number) {
+  const value = Number(el.closest("[" + attr + "]")?.getAttribute(attr) || fallback)
+  return Number.isFinite(value) ? Math.max(0, Math.min(value, max)) : fallback
+}
+
 // These EROS sheets include a metadata border. Show the picture window while
 // preserving the entire original sheet in the downloadable example.
 function area(photo: HTMLImageElement) {
@@ -41,10 +46,16 @@ function area(photo: HTMLImageElement) {
 
 // Project narrow strips of the actual image onto one continuous curved surface.
 // Both adjacent photographs sample the same edge, even during a direction change.
-function paint(canvas: HTMLCanvasElement, store: { get: () => State; subscribe: (fn: () => void) => () => void }) {
-  const ctx = canvas.getContext("2d", { alpha: false })
+function paint(canvas: HTMLCanvasElement, store: { get: () => State; set: (state: Partial<State>) => void; subscribe: (fn: () => void) => () => void }) {
+  const ctx = canvas.getContext("2d")
   if (!ctx) return
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+  const photo = canvas.closest("[data-kf-ribbon-photo]")?.getAttribute("data-kf-ribbon-photo")
+  const first = Math.max(0, images.findIndex((image) => image.title === photo))
+  const compare = canvas.closest('[data-kf-ribbon-compare="true"]')
+  const curvature = setting(canvas, "data-kf-ribbon-curve", 100, 120) / 100
+  const gap = setting(canvas, "data-kf-ribbon-gap", 5, 20)
+  if (first || compare) store.set({ position: compare ? first + 1 : first, pin: compare ? first : -1 })
   const state = store.get()
   let position = state.position, speed = 0, bend = 0
   let split = state.pin < 0 ? 0 : 1, held = state.pin, grip = 0
@@ -60,17 +71,16 @@ function paint(canvas: HTMLCanvasElement, store: { get: () => State; subscribe: 
   function render() {
     if (!ctx || !width) return
     const h = height, w = width
-    const gutter = 5
+    const gutter = Math.min(gap, w / 8)
     const seam = split * w * .5
     const scale = Math.min(pitch(w), h * 1.02)
     const span = scale + split * ((w - 3 * gutter) * .5 - scale)
     const center = w * .5 + w * .25 * split
     const length = Math.min(h * .784, Math.max(.62 * h, scale * 1.04))
     const dpr = canvas.width / w
-    const curve = 1 - split
+    const curve = (1 - split) * curvature
     const isPulling = grip > 0 && split < .01
-    ctx.fillStyle = "#101011"
-    ctx.fillRect(0, 0, w, h)
+    ctx.clearRect(0, 0, w, h)
     if (seam > 0 && held >= 0) {
       // During the handoff, the reference slides out from the same moving plane.
       const pinned = photos[held]
@@ -91,7 +101,7 @@ function paint(canvas: HTMLCanvasElement, store: { get: () => State; subscribe: 
     const edge = (v: number) => {
       const f = Math.min(1, Math.abs(v))
       const wave = Math.sin((v - bend * .5) * 2.45)
-      const dx = (v * .835 + Math.sin(v * 2.55) * .12) * curve + v * split
+      const dx = (v * .835 + Math.sin(v * 2.55) * .12) * curve + v * (1 - curve)
       const size = length * (1 - curve * (.154 * (1 - Math.cos(v * 2.5)) + .062 * f))
       const drop = curve * (h * (.108 + bend * .038) * wave + bend * .08 * h * Math.cos(v * 3))
       const centerY = h * .5 + drop
@@ -133,7 +143,7 @@ function paint(canvas: HTMLCanvasElement, store: { get: () => State; subscribe: 
             ctx.fillStyle = "#070812"
             ctx.globalAlpha = (1 - Math.cos((origin + step * i) * 2.62)) * .178 * curve
             ctx.fillRect(x, y, dx, left.h)
-            ctx.globalAlpha = curve
+            ctx.globalAlpha = Math.min(curve, 1)
             ctx.fillStyle = gloss
             ctx.fillRect(x, y, dx, left.h)
             ctx.globalAlpha = 1
@@ -270,6 +280,7 @@ export const ribbonGallery = definePrimitive({
         if (e.button !== 0 || !e.isPrimary) return
         const first = store.get()
         const unit = first.pin < 0 ? pitch(el.clientWidth) : el.clientWidth / 2
+        const momentum = setting(el, "data-kf-ribbon-momentum", 100, 200) / 100
         let prev = e.clientX, time = performance.now(), velocity = 0
         stop?.()
         stop = bindDrag(el, e, {
@@ -294,7 +305,7 @@ export const ribbonGallery = definePrimitive({
               if (s.lift > .61) pin()
               else store.set(first)
             } else {
-              const glide = performance.now() - time < 96 ? bounded(velocity * 145 / unit, 1.6) : 0
+              const glide = performance.now() - time < 96 ? bounded(velocity * 145 * momentum / unit, 1.6) : 0
               set(s.position + glide)
             }
           },
@@ -306,6 +317,8 @@ export const ribbonGallery = definePrimitive({
     root: slot<{}, ReturnType<typeof caption>>({
       state: caption,
       attrs: (s) => ({ "data-kf-engine": motion ? "motion" : undefined, "data-comparing": s.pin >= 0 ? "" : undefined, "data-drag": s.drag || undefined }),
+      // A child can bind before the framework attaches its ancestors.
+      bind: (el, { store }) => paint(el.querySelector<HTMLCanvasElement>(".rg-belt")!, store),
     }),
     belt: slot({
       role: "slider", focus: "tab-stop", keys: ["ArrowLeft", "ArrowRight", "Home", "End"],
@@ -313,7 +326,6 @@ export const ribbonGallery = definePrimitive({
         tabindex: "0", "aria-label": "Browse photographs", "aria-valuemin": "1", "aria-valuemax": String(images.length),
         "aria-valuenow": String(wrap(Math.round(s.position)) + 1), "aria-valuetext": caption(s).title + ", " + caption(s).place,
       }),
-      bind: (el, { store }) => paint(el as HTMLCanvasElement, store),
       on: {
         pointerdown: (e, { el, api }) => api.drag(e, el!),
         keydown: (e, { store, api }) => {

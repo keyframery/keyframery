@@ -34,7 +34,7 @@
 }
 .pr-loupe {
   position: absolute;
-  width: clamp(54px, 12cqw, 90px);
+  width: max(44px, calc(clamp(54px, 12cqw, 90px) * var(--kf-prism-size, 1)));
   aspect-ratio: 1;
   border-radius: 50%;
   left: var(--pr-x);
@@ -61,7 +61,7 @@
     linear-gradient(149deg,#fff8 0%,#ffffff24 17%,transparent 30% 73%,#ffffff41 88%,#fff7),
     radial-gradient(circle at 51% 55%,transparent 47%,#13002d33 61%,#ffffff54 65%,transparent 68%),
     radial-gradient(ellipse 30% 10% at 34% 12%,#fffa,transparent);
-  border: 2px solid #fffd;
+  border: 2px solid var(--kf-prism-rim, #fffd);
   box-shadow: inset 0 2px 3px #fffa, inset 0 -2px 2px #fff, inset 1px -3px 5px 2px #200b4136;
 }
 .pr-loupe::after {

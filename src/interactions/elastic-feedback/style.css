@@ -139,10 +139,16 @@
   place-items: center;
   min-height: 44px;
   width: 148px;
-  border-radius: 13px;
+  border-radius: var(--kf-feedback-radius, 13px);
   color: var(--primary-foreground);
-  background: var(--primary);
+  background: var(--kf-feedback-accent, var(--primary));
   box-shadow: inset 0 1px 0 #ffffff25, 0 1px 2px #0002, 0 2px 8px #0001;
+}
+@supports (color: contrast-color(white)) {
+  .ef-actions .ef-action {
+    --ef-contrast: contrast-color(var(--kf-feedback-accent));
+    color: var(--ef-contrast, var(--primary-foreground));
+  }
 }
 
 .ef-stamp, .ef-undo {
@@ -183,7 +189,7 @@
 @media (hover: hover) {
   .ef-widget .ef-rating:hover { color: var(--foreground); }
   .ef-importance:hover { background: var(--muted); }
-  .ef-actions .ef-action:hover { background: color-mix(in oklab, var(--primary), var(--background) 12%); }
+  .ef-actions .ef-action:hover { background: color-mix(in oklab, var(--kf-feedback-accent, var(--primary)), var(--background) 12%); }
 }
 
 @container (max-width: 540px) {

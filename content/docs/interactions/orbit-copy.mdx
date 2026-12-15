@@ -72,7 +72,7 @@ The button moves with your hand. Its tether bends toward the active format, then
 
 ## API reference
 
-Set `data-copy-url` and `data-copy-title` on a parent before mounting. The `formats` array in `core.ts` holds the title, URL, Markdown and HTML writers. A successful copy emits `link-copied` with `format` and `text`. Use a trusted URL from your app.
+Set the link, title and default copy format in [Customize](#customize). Open **Code** to copy the configured wrapper, including the hover setting. Existing wrappers using `data-copy-url` and `data-copy-title` still work. The `formats` array in `core.ts` holds the title, URL, Markdown and HTML writers. A successful copy emits `link-copied` with `format` and `text`. Use a trusted URL from your app.
 
 ## Keyboard
 

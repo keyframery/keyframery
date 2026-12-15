@@ -72,7 +72,7 @@ The local time, skylines and sunlight bands share one instant. The bands meet wh
 
 ## API reference
 
-The clock reads `Intl.DateTimeFormat` on your device. Older browsers may omit unsupported zones. Edit `cities` in `core.ts` to change the list. Select a duration and choose **Add to calendar** to download an `.ics` file. To handle the meeting yourself, call `preventDefault()` on `keyframery:meeting` and read `startsAt`, `endsAt`, `zones` and `minutes` from `event.detail`.
+The clock reads `Intl.DateTimeFormat` on your device. Older browsers may omit unsupported zones. Choose both cities, the clock format and meeting length in [Customize](#customize). Open **Code** to copy the starting values for your framework. Edit `cities.ts` to change the list. Select a duration and choose **Add to calendar** to download an `.ics` file. To handle the meeting yourself, call `preventDefault()` on `keyframery:meeting` and read `startsAt`, `endsAt`, `zones` and `minutes` from `event.detail`.
 
 The artwork estimates daylight from [NOAA’s solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) using city coordinates from [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) and [IANA](https://data.iana.org/time-zones/tzdb/zone.tab).
 

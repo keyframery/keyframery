@@ -8,8 +8,11 @@
   container: wave / inline-size;
   width: 100%;
   font: 580 14px/1.2 "Inter Variable", system-ui, sans-serif;
-  color: #210f17;
-  background: #ff532f;
+  color: var(--kf-wave-ink, #210f17);
+  background: var(--kf-wave-paper, #ff532f);
+  --vw-stroke: color-mix(in srgb, var(--kf-wave-ink) 33%, transparent);
+  --vw-placeholder: color-mix(in srgb, var(--kf-wave-ink) 67%, transparent);
+  --vw-hover: color-mix(in srgb, var(--kf-wave-ink) 7%, transparent);
   --vw-quick: calc(210ms * var(--kf-speed, 1)) var(--ease-house, ease-out);
 }
 .kf-variable-wave *, .kf-variable-wave *::before { box-sizing: border-box }
@@ -35,8 +38,8 @@
   transition: scale var(--vw-quick), background var(--vw-quick);
 }
 .vw-edit { max-width: 14ch; width: 20cqw; line-height: 36px; outline-offset: 5px }
-.vw-edit::placeholder { color: #210f17aa }
-.vw-caption { border-bottom: 1px solid #210f1755; gap: 8px; cursor: text }
+.vw-edit::placeholder { color: var(--vw-placeholder, #210f17aa) }
+.vw-caption { border-bottom: 1px solid var(--vw-stroke, #210f1755); gap: 8px; cursor: text }
 .vw-caption:focus-within { border-color: currentColor }
 .vw-hint { margin-left: auto; font-weight: 540; letter-spacing: -.025em }
 .vw-studio .vw-word {
@@ -72,10 +75,10 @@
   border-radius: 50px;
   font-weight: 610;
 }
-.vw-tools .vw-replay { color: #ff896f; background: #210f17; gap: 6px; padding-left: 17px }
+.vw-tools .vw-replay { color: var(--kf-wave-paper, #ff896f); background: var(--kf-wave-ink, #210f17); gap: 6px; padding-left: 17px }
 .vw-tools .vw-export { margin-left: auto; border: 1.4px solid currentColor }
 .vw-studio .vw-clear { width: 40px; border-radius: 24px }
-.vw-tools .vw-export:hover, .vw-studio .vw-clear:hover { background: #210f1712 }
+.vw-tools .vw-export:hover, .vw-studio .vw-clear:hover { background: var(--vw-hover, #210f1712) }
 .vw-tools button:active, .vw-head button:active { scale: .95 }
 .vw-studio .vw-time { font: 550 13px var(--font-mono, monospace); letter-spacing: -.04em }
 .kf-variable-wave:not([data-take]) .vw-clear { display: none }

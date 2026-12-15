@@ -3,14 +3,13 @@
 import * as React from "react"
 
 import { MotionStyleSwitcher } from "@/components/ui/preferences"
-import { type ControlValues, defaultValues } from "@/lib/controls"
 import { Customize } from "@/lib/customize"
 import { Demo, DemoFrame, useDemoModule } from "@site/components/demo"
 import { ExampleCopy, PreviewCode } from "@site/components/docs/preview-code"
 import { previewCode, type PreviewSource } from "@site/lib/preview-code"
-import { previewPreferencesKey, readPreviewPreferences, writePreviewPreferences } from "@site/lib/preview-preferences"
 
 import { Playground } from "./playground"
+import { usePlaygroundSettings } from "./use-playground-settings"
 
 export function ComponentPreview(props: { slug: string; source?: PreviewSource; children?: React.ReactNode }) {
   return <ComponentPlayground key={props.slug} {...props} />
@@ -19,30 +18,8 @@ export function ComponentPreview(props: { slug: string; source?: PreviewSource; 
 /** One configuration drives the mounted demo, the displayed source and the clipboard. */
 function ComponentPlayground({ slug, source, children }: { slug: string; source?: PreviewSource; children?: React.ReactNode }) {
   const demo = useDemoModule(slug)
-  const [changed, setChanged] = React.useState<ControlValues>({})
-  const [speed, setSpeed] = React.useState(1)
-  const [restored, setRestored] = React.useState(false)
-  React.useLayoutEffect(() => {
-    if (!demo) return
-    try {
-      const saved = readPreviewPreferences(localStorage.getItem(previewPreferencesKey(slug)), demo.controls)
-      setChanged(saved.values)
-      setSpeed(saved.speed)
-    } catch { /* Storage may be unavailable; this visit still keeps its live settings. */ }
-    setRestored(true)
-  }, [demo, slug])
-  React.useEffect(() => {
-    if (!restored || !demo) return
-    try {
-      const key = previewPreferencesKey(slug)
-      const saved = writePreviewPreferences(changed, demo.controls, speed)
-      if (saved === null) localStorage.removeItem(key)
-      else localStorage.setItem(key, saved)
-    } catch { /* Keep customization usable when browser storage is disabled or full. */ }
-  }, [changed, demo, restored, slug, speed])
-  const values = React.useMemo(() => ({ ...defaultValues(demo?.controls), ...changed }), [demo, changed])
+  const { values, setChanged, speed, setSpeed, customized } = usePlaygroundSettings(slug, demo?.controls, Boolean(demo))
   const code = React.useMemo(() => source ? previewCode(source, values, speed) : null, [source, values, speed])
-  const customized = speed !== 1 || Object.entries(demo?.controls ?? {}).some(([name, control]) => values[name] !== control.default)
   const hasCode = Boolean(source || children)
 
   return (

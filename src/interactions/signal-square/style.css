@@ -10,6 +10,9 @@
 }
 .kf-signal-square *, .kf-signal-square *::before, .kf-signal-square *::after { box-sizing: border-box }
 .sq-print {
+  --sq-light: color-mix(in srgb, var(--kf-signal-backdrop) 66%, white);
+  --sq-shade: color-mix(in srgb, var(--kf-signal-backdrop) 75%, black);
+  --sq-edge: color-mix(in srgb, var(--kf-signal-backdrop) 41%, black);
   isolation: isolate;
   position: relative;
   min-height: 500px;
@@ -19,8 +22,8 @@
   gap: 53px;
   padding: 52px 20px 62px;
   background:
-    radial-gradient(ellipse 45% 70% at 50% 43%, #758fff 5%, #3456ff 55%, transparent 96%),
-    radial-gradient(ellipse at 50% 52%, #163ce5 26%, #101fb0 67%, #0c1472);
+    radial-gradient(ellipse 45% 70% at 50% 43%, var(--sq-light, #758fff) 5%, var(--kf-signal-backdrop, #3456ff) 55%, transparent 96%),
+    radial-gradient(ellipse at 50% 52%, var(--sq-shade, #163ce5) 26%, var(--sq-shade, #101fb0) 67%, var(--sq-edge, #0c1472));
 }
 .sq-print::before {
   content: "";
@@ -31,7 +34,7 @@
   mask-image: radial-gradient(ellipse 66% 85% at 50% 43%, #000 2%, transparent 87%);
 }
 .sq-scanner {
-  width: min(252px, 100cqw - 74px);
+  width: min(var(--kf-signal-size, 252px), 100cqw - 74px);
   aspect-ratio: 1;
   position: relative;
   --sq-ink: #f3faff;
