@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils"
 import { AgentPromptButton } from "@site/components/agent-prompt-button"
 import { INSTALL_ONE, PLUGIN } from "@site/lib/agent"
 import { entries } from "@site/lib/catalog"
+import { interactions } from "@site/lib/interactions"
 import { WORKS_WITH } from "@site/lib/logos"
+import { isNewDocsPage } from "@site/lib/new-releases"
 import { faqData, JsonLd } from "@site/lib/seo"
 
 import horizon from "../../assets/horizon.jpg"
@@ -45,9 +47,9 @@ export function Hero() {
       </div>
 
       <div className={cn(wrap, "flex flex-col items-center pt-32 text-center text-white md:pt-40")}>
-        <Link prefetch={false} href="/docs/installation/solid" className="lp-tag group outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60">
-          <span className="rounded-full bg-white px-1.5 py-px text-[10.5px] font-semibold text-black">New</span>
-          Now available for Solid
+        <Link prefetch={false} href="/docs/interactions" className="lp-tag group outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/60">
+          {isNewDocsPage("/docs/interactions") && <span className="rounded-full bg-white px-1.5 py-px text-[10.5px] font-semibold text-black">New</span>}
+          Explore {interactions.length} free interactions
           <ArrowRight aria-hidden="true" className="size-3.5 transition-transform group-hover:translate-x-0.5" />
         </Link>
         <HeroTitle className="lp-display lp-hero-title relative mt-7 text-[34px] min-[380px]:text-[40px] leading-[1.06] text-balance sm:text-[60px] md:text-[76px]" />

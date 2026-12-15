@@ -1,0 +1,87 @@
+---
+title: Orbit Copy
+description: "Pull the button toward a format and release to copy. A quick click copies the plain URL."
+---
+
+<InteractionPreview slug="orbit-copy" />
+
+## Installation
+
+<InteractionInstall slug="orbit-copy" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import OrbitCopy from "@/components/keyframery/orbit-copy/OrbitCopy"
+
+export default function Example() {
+  return <OrbitCopy />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import OrbitCopy from "@/components/keyframery/orbit-copy/OrbitCopy.vue"
+</script>
+
+<template>
+  <OrbitCopy />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import OrbitCopy from "$lib/components/keyframery/orbit-copy/OrbitCopy.svelte"
+</script>
+
+<OrbitCopy />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import OrbitCopy from "@/components/keyframery/orbit-copy/OrbitCopy"
+
+export default function Example() {
+  return <OrbitCopy />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Try the different formats
+
+Hover over the button or open its chevron. The lettering along the curve follows the active choice. On a touch screen, drag up from the button or tap the chevron and pick an option.
+
+## Orbit Copy animation [#motion]
+
+The button moves with your hand. Its tether bends toward the active format, then retracts as the copied text appears.
+
+## API reference
+
+Set `data-copy-url` and `data-copy-title` on a parent before mounting. The `formats` array in `core.ts` holds the title, URL, Markdown and HTML writers. A successful copy emits `link-copied` with `format` and `text`. Use a trusted URL from your app.
+
+## Keyboard
+
+Focus the button and use the arrow keys to move between formats. Press Enter to copy or Escape to close. If the browser blocks clipboard access, select the text under the button.
+
+## Accessibility
+
+Every format is available through the chevron. A status message confirms the copy or provides the text to select manually.
+
+## Source code
+
+<InteractionSource slug="orbit-copy" />

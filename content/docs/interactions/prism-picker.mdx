@@ -1,0 +1,87 @@
+---
+title: Prism Picker
+description: "Drag the two glass lenses over an image to choose text and background colors. See the contrast ratio and copy both CSS declarations."
+---
+
+<InteractionPreview slug="prism-picker" />
+
+## Installation
+
+<InteractionInstall slug="prism-picker" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import PrismPicker from "@/components/keyframery/prism-picker/PrismPicker"
+
+export default function Example() {
+  return <PrismPicker />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import PrismPicker from "@/components/keyframery/prism-picker/PrismPicker.vue"
+</script>
+
+<template>
+  <PrismPicker />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import PrismPicker from "$lib/components/keyframery/prism-picker/PrismPicker.svelte"
+</script>
+
+<PrismPicker />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import PrismPicker from "@/components/keyframery/prism-picker/PrismPicker"
+
+export default function Example() {
+  return <PrismPicker />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Find a readable pair
+
+Move a lens or tap the artwork to reposition the nearest one. Swap the pair to try light text on a dark fill. The upload button opens a local image. The browser draws it onto a canvas and flattens transparency against white.
+
+## Prism Picker animation [#motion]
+
+Each lens enlarges the pixels under its center. Swapping roles exchanges the samples and reverses the foreground and background in the type specimen.
+
+## API reference
+
+The preview checks the sampled pair against the [WCAG contrast thresholds for normal text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). It labels a ratio of at least 4.5 to 1 as AA and at least 7 to 1 as [AAA](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html). It checks two solid colors only. Replace `weave` in `core.ts` to change the initial artwork.
+
+## Keyboard
+
+Focus either lens and move with the arrow keys. Hold Shift for a bigger step. **Copy CSS** writes the two declarations to your clipboard.
+
+## Accessibility
+
+Each sample exposes a color value. The preview reports both the numerical contrast ratio and a text grade.
+
+## Source code
+
+<InteractionSource slug="prism-picker" />

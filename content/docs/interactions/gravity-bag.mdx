@@ -1,0 +1,87 @@
+---
+title: Gravity Bag
+description: "Flick a can into the bag. Pull one back out by its rim, or tip the bag to return the last one you added."
+---
+
+<InteractionPreview slug="gravity-bag" />
+
+## Installation
+
+<InteractionInstall slug="gravity-bag" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import GravityBag from "@/components/keyframery/gravity-bag/GravityBag"
+
+export default function Example() {
+  return <GravityBag />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import GravityBag from "@/components/keyframery/gravity-bag/GravityBag.vue"
+</script>
+
+<template>
+  <GravityBag />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import GravityBag from "$lib/components/keyframery/gravity-bag/GravityBag.svelte"
+</script>
+
+<GravityBag />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import GravityBag from "@/components/keyframery/gravity-bag/GravityBag"
+
+export default function Example() {
+  return <GravityBag />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Change an order
+
+Add Melon, Yuzu and Berry, then take Yuzu back out. The other cans stay in the bag. Add another flavor and check that the total changes by the price on its label.
+
+## Gravity Bag animation [#motion]
+
+The release point determines the can’s path. It turns on the way in and settles into a free space. Removing it sends it back to its own shelf position.
+
+## API reference
+
+Replace `drinks` in `core.ts` with your products, using integer prices in cents. The bag has three seats and accepts duplicate flavors. Listen for `gravity-bag:change` to read the `action`, product `id`, current `items` and `totalCents`. The example keeps the order in memory.
+
+## Keyboard
+
+Tab to a flavor and press Enter or Space to add it. Each packed can becomes a button that returns it to the shelf. Activate the bag to remove the last item.
+
+## Accessibility
+
+Every gesture has a button equivalent. Packed cans are named by flavor and the subtotal updates in a live region.
+
+## Source code
+
+<InteractionSource slug="gravity-bag" />

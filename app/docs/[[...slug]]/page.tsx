@@ -40,7 +40,9 @@ export default async function Page(props: Props) {
   const heading = page.data.heading ?? page.data.title
   const intro = page.url === "/docs"
   const faq = page.data.faq ?? []
-  const sections = page.data.component
+  const interaction = page.slugs[0] === "interactions"
+  const interactionSlug = interaction ? page.slugs[1] : undefined
+  const sections = page.data.component || interactionSlug
     ? [{ title: "Preview", url: "#preview", depth: 2 }, { title: "Customize", url: "#customize", depth: 2 }, ...page.data.toc]
     : page.url === "/docs/components"
       ? [{ title: "Browse components", url: "#browse", depth: 2 }, ...page.data.toc]
@@ -63,9 +65,9 @@ export default async function Page(props: Props) {
     { item: next, label: "Next", Icon: ArrowRight },
   ]
   const title = intro ? "Get started with Keyframery" : template || (component && !page.data.seoLead) ? page.data.title : heading
-  const split = component || template || page.url === "/docs/components" || page.url === "/docs/templates"
+  const split = component || template || interaction || page.url === "/docs/components" || page.url === "/docs/templates"
   return (
-    <DocsPage toc={toc} full={page.data.full} data-component={component} className={component || template ? "max-w-none" : undefined} breadcrumb={{ enabled: false }} footer={{ enabled: false }}>
+    <DocsPage toc={toc} full={page.data.full} data-component={component} className={component || template || interaction ? "max-w-none" : undefined} breadcrumb={{ enabled: false }} footer={{ enabled: false }}>
       <JsonLd data={docData({ path: page.url, headline: heading, description: page.data.description ?? "", datePublished: firstPublished(page.url), dateModified: lastChanged(page.url), image: `/og/docs/${[...page.slugs, "image.png"].join("/")}` })} />
       <JsonLd
         data={breadcrumbData([
@@ -73,6 +75,7 @@ export default async function Page(props: Props) {
           { name: "Docs", path: "/docs" },
           ...(component ? [{ name: "Components", path: "/docs/components" }] : []),
           ...(template ? [{ name: "Templates", path: "/docs/templates" }] : []),
+          ...(interaction && parent ? [{ name: "Interactions", path: "/docs/interactions" }] : []),
           ...(page.url !== "/docs" ? [{ name: page.data.title, path: page.url }] : []),
         ])}
       />
@@ -82,7 +85,7 @@ export default async function Page(props: Props) {
           <nav className="kf-article-path" aria-label="Breadcrumb">
             {intro ? <Link href="/">Keyframery</Link> : <Link href="/docs">Docs</Link>}
             {parent && (
-              <Link href={parent.url}>{component ? "Components" : template ? "Templates" : parent.data.title}</Link>
+              <Link href={parent.url}>{component ? "Components" : template ? "Templates" : interaction ? "Interactions" : parent.data.title}</Link>
             )}
             <span aria-current="page">{page.data.title}</span>
           </nav>
@@ -112,7 +115,7 @@ export default async function Page(props: Props) {
               {isNewDocsPage(page.url) && <NewBadge size="regular" />}
               {template && <span className="kf-article-price">{template.price}</span>}
             </div>
-            {component && <PageChips slug={component} />}
+            {(component || interactionSlug) && <PageChips slug={component ?? interactionSlug!} />}
             {template && <div className="mt-4"><TemplateActions slug={template.slug} /></div>}
           </div>
           <DocsDescription>{page.data.description}</DocsDescription>

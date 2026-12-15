@@ -1,0 +1,87 @@
+---
+title: Signal Square
+description: "Paste a link to rearrange the dots. Click the QR code to copy the image or save it as a PNG."
+---
+
+<InteractionPreview slug="signal-square" />
+
+## Installation
+
+<InteractionInstall slug="signal-square" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import SignalSquare from "@/components/keyframery/signal-square/SignalSquare"
+
+export default function Example() {
+  return <SignalSquare />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import SignalSquare from "@/components/keyframery/signal-square/SignalSquare.vue"
+</script>
+
+<template>
+  <SignalSquare />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import SignalSquare from "$lib/components/keyframery/signal-square/SignalSquare.svelte"
+</script>
+
+<SignalSquare />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import SignalSquare from "@/components/keyframery/signal-square/SignalSquare"
+
+export default function Example() {
+  return <SignalSquare />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Make a code for another page
+
+Change the last word in a link. Dots that belong to both codes hold still while the others travel to their new positions. A longer address can require a larger grid. Scan it with your phone or choose **Save PNG**.
+
+## Signal Square animation [#motion]
+
+Each new address produces a grid. The encoder compares that grid with the last one, holds the shared dots in place and moves the rest on small arcs. The saved PNG always uses the final grid, even during the transition.
+
+## API reference
+
+Set `origin` in `core.ts` for your initial address. The encoder in `qr.ts` accepts HTTP and HTTPS links up to 271 bytes after normalization. It runs entirely in the browser. To handle the PNG yourself, listen for the cancelable `qr-export` event and read `url` and `blob` from `event.detail`.
+
+## Keyboard
+
+Press Enter in the address field to replay the assembly. Tab to the QR code to copy the image or to **Save PNG** to download it. Use the download if your browser blocks clipboard access.
+
+## Accessibility
+
+The editable address provides a text equivalent to the QR code. Invalid addresses clear the previous code and disable both image actions.
+
+## Source code
+
+<InteractionSource slug="signal-square" />

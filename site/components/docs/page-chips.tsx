@@ -1,20 +1,23 @@
 import { Code2, Layers, Activity } from "lucide-react"
 import { entry } from "@site/lib/catalog"
+import { interactions } from "@site/lib/interactions"
 
 /** Compact facts under the description; the live example remains the main visual object. */
 export function PageChips({ slug }: { slug: string }) {
   const component = entry(slug)
-  if (!component) return null
-  const moves = [...new Set(component.moves.map(([move]) => move))].slice(0, 4)
-  const sdk = component.sdk
+  const interaction = component ? undefined : interactions.find((item) => item.slug === slug)
+  if (!component && !interaction) return null
+  const moves = interaction?.moves ?? [...new Set(component?.moves.map(([move]) => move))].slice(0, 4).join(" · ")
+  const sdk = component?.sdk
     ? { text: `UI SDK ${component.sdk}`, href: `https://ui-sdk.dev/docs/components/${component.sdk}` }
-    : component.core
+    : component?.core || interaction
       ? { text: "UI SDK core", href: "https://ui-sdk.dev/docs/core" }
       : null
   const facts = [
     ...(sdk ? [{ ...sdk, Icon: Layers }] : []),
-    ...(moves.length ? [{ text: moves.join(" · "), href: "#motion", Icon: Activity }] : []),
-    { text: "Plain CSS", href: "/docs/motion-styles#how-it-works", Icon: Code2 },
+    ...(moves.length ? [{ text: moves, href: "#motion", Icon: Activity }] : []),
+    interaction ? { text: "CSS · Motion", href: "#installation", Icon: Code2 }
+      : { text: "Plain CSS", href: "/docs/motion-styles#how-it-works", Icon: Code2 },
   ]
   return (
     <ul aria-label="At a glance" className="not-prose flex flex-wrap gap-x-4 gap-y-1 text-[11px] leading-5 text-muted-foreground">

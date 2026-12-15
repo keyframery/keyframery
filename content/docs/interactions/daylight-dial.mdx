@@ -1,0 +1,89 @@
+---
+title: Daylight Dial
+description: "Search for two cities and slide through the day. When the clocks line up, save the meeting to your calendar."
+---
+
+<InteractionPreview slug="daylight-dial" />
+
+## Installation
+
+<InteractionInstall slug="daylight-dial" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import DaylightDial from "@/components/keyframery/daylight-dial/DaylightDial"
+
+export default function Example() {
+  return <DaylightDial />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import DaylightDial from "@/components/keyframery/daylight-dial/DaylightDial.vue"
+</script>
+
+<template>
+  <DaylightDial />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import DaylightDial from "$lib/components/keyframery/daylight-dial/DaylightDial.svelte"
+</script>
+
+<DaylightDial />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import DaylightDial from "@/components/keyframery/daylight-dial/DaylightDial"
+
+export default function Example() {
+  return <DaylightDial />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Schedule across time zones
+
+Choose a city name and type part of a place or time zone. The list shows the local time and UTC offset for the same meeting in 170 locations across 129 time zones. Try Kathmandu and New York, then move the time across midnight. The smaller label shows when the dates differ.
+
+## Daylight Dial animation [#motion]
+
+The local time, skylines and sunlight bands share one instant. The bands meet when both cities have daylight. Motion also moves the sun and the lights through the times between stops.
+
+## API reference
+
+The clock reads `Intl.DateTimeFormat` on your device. Older browsers may omit unsupported zones. Edit `cities` in `core.ts` to change the list. Select a duration and choose **Add to calendar** to download an `.ics` file. To handle the meeting yourself, call `preventDefault()` on `keyframery:meeting` and read `startsAt`, `endsAt`, `zones` and `minutes` from `event.detail`.
+
+The artwork estimates daylight from [NOAA’s solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) using city coordinates from [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) and [IANA](https://data.iana.org/time-zones/tzdb/zone.tab).
+
+## Keyboard
+
+Type in either city picker and use the arrow keys and Enter to select a location. Escape closes the list. On the time scale, the arrow keys move 15 minutes, Page Up and Page Down move an hour, and Home and End jump to the boundaries of the local day.
+
+## Accessibility
+
+The time control announces both local clocks. Exact offsets and date changes accompany the illustrations, so you can choose a time without relying on color.
+
+## Source code
+
+<InteractionSource slug="daylight-dial" />

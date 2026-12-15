@@ -39,11 +39,11 @@ export type InstallTarget = {
   registry?: string
   guide?: { label: string; href: string }
   /** Keyframery 4.0: the same component on Motion (motion.dev), installed at the same paths. */
-  motion?: { command: string; installs: string[]; registry: string }
+  motion?: { command: string; installs: string[]; registry?: string; files?: string[] }
 }
 
-const engines = ["CSS", "Motion"] as const
-type Engine = (typeof engines)[number]
+export const engines = ["CSS", "Motion"] as const
+export type Engine = (typeof engines)[number]
 
 const managers = ["npm", "pnpm", "yarn", "bun"] as const
 type Manager = (typeof managers)[number]
@@ -63,7 +63,7 @@ function split(command: string, pm: Manager): [string, string] {
 
 /* Keeps one value in a Fumadocs tab group. Fumadocs restores the stored choice on mount and tells every tab
    list in the group when one changes; a hidden list of triggers lets this component take part in both. */
-function useGroup<T extends string>(groupId: string, values: readonly T[], fallback: T) {
+export function useGroup<T extends string>(groupId: string, values: readonly T[], fallback: T) {
   const [value, setValue] = React.useState<T>(fallback)
   const triggers = React.useRef(new Map<string, HTMLButtonElement | null>())
   const select = React.useCallback((next: T) => {
@@ -143,7 +143,7 @@ function Runner({ text }: { text: string }) {
   )
 }
 
-function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = React.useState(false)
   React.useEffect(() => {
     if (!copied) return
@@ -193,6 +193,31 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   )
 }
 
+export function FrameworkPicker({ names, value, onChange }: { names: string[]; value: string; onChange: (name: string) => void }) {
+  return (
+    <SegmentedControl aria-label="Framework" className="max-sm:w-full max-sm:[--segmented-control-item-padding:0.375rem]" value={value} onValueChange={(v) => v && onChange(v as string)}>
+      {names.map((name) => (
+        <SegmentedControlItem key={name} value={name} className="max-sm:flex-1">
+          <FrameworkMark name={name} />
+          {name}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  )
+}
+
+export function EnginePicker({ value, onChange }: { value: Engine; onChange: (engine: Engine) => void }) {
+  return (
+    <SegmentedControl aria-label="Motion engine" value={value} onValueChange={(v) => v && onChange(v as Engine)} className="kf-install-engine">
+      {engines.map((e) => (
+        <SegmentedControlItem key={e} value={e}>
+          {e}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  )
+}
+
 /* ---- The block ---- */
 
 export function Install({ data, children }: { data: { frameworks: InstallTarget[] }; children?: React.ReactNode }) {
@@ -206,7 +231,7 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
   const base = data.frameworks.find((f) => f.name === framework) ?? data.frameworks[0]
   const onMotion = engine === "Motion" && Boolean(base.motion)
   const target: InstallTarget = onMotion && base.motion
-    ? { ...base, command: base.motion.command, installs: base.motion.installs, registry: base.motion.registry }
+    ? { ...base, command: base.motion.command, installs: base.motion.installs, registry: base.motion.registry, files: base.motion.files ?? base.files }
     : base
   const [lead, rest] = split(target.command, pm)
   const command = lead ? `${lead} ${rest}` : rest
@@ -218,25 +243,12 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
       {engineRelay}
       <div className="kf-install-bar">
         {names.length > 1 ? (
-          <SegmentedControl aria-label="Framework" className="max-sm:w-full max-sm:[--segmented-control-item-padding:0.375rem]" value={framework} onValueChange={(v) => v && setFramework(v as string)}>
-            {names.map((name) => (
-              <SegmentedControlItem key={name} value={name} className="max-sm:flex-1">
-                <FrameworkMark name={name} />
-                {name}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+          <FrameworkPicker names={names} value={framework} onChange={setFramework} />
         ) : (
           <span />
         )}
         {base.motion ? (
-          <SegmentedControl aria-label="Motion engine" value={engine} onValueChange={(v) => v && setEngine(v as Engine)} className="kf-install-engine">
-            {engines.map((e) => (
-              <SegmentedControlItem key={e} value={e}>
-                {e}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+          <EnginePicker value={engine} onChange={setEngine} />
         ) : null}
         <SegmentedControl aria-label="Install method" value={method} onValueChange={(v) => v && setMethod(v as "cli" | "manual")}>
           <SegmentedControlItem value="cli">CLI</SegmentedControlItem>

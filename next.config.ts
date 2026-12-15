@@ -84,6 +84,14 @@ const config: NextConfig = {
         ? [{ source: "/:path*", has: [{ type: "host" as const, value: "(?!.*--)(?<sub>.*)\\.netlify\\.app" }], destination: "https://keyframery.com/:path*", permanent: true }]
         : []),
       ...redirects,
+      // Keep local review links working as prototypes are replaced.
+      ...(process.env.NODE_ENV === "development" ? [
+        ["filter-forge", "walk-filter"],
+        ["reading-rail", "gravity-bag"],
+        ["squeeze-export", "sound-field"],
+        ["delta-trace", "shortcut-stage"],
+        ["peek-dock", "signal-square"],
+      ].map(([from, to]) => ({ source: `/docs/interactions/${from}`, destination: `/docs/interactions/${to}`, permanent: false })) : []),
       // shadcn/ui's names for components Keyframery ships under another name.
       ...[
         ["sheet", "drawer"],

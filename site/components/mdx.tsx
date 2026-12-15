@@ -18,6 +18,9 @@ import { Install } from "@site/components/docs/install-block"
 import { LazyCode } from "@site/components/docs/lazy-code"
 import { Note } from "@site/components/docs/note"
 import { RegistryCode } from "@site/components/docs/registry-code"
+import { InteractionGrid } from "@site/components/interactions/interaction-grid"
+import { InteractionPreview } from "@site/components/interactions/interaction-preview"
+import { InteractionInstall, InteractionSource } from "@site/components/interactions/interaction-source"
 import { TemplateGrid } from "@site/components/templates/template-grid"
 import { TemplateStage } from "@site/components/templates/template-stage"
 
@@ -48,6 +51,10 @@ export function getMDXComponents(components?: MDXComponents) {
     PropsTable,
     MotionStylePlayground,
     Note,
+    InteractionGrid,
+    InteractionPreview,
+    InteractionInstall,
+    InteractionSource,
     TemplateGrid,
     TemplateStage,
     ...components,

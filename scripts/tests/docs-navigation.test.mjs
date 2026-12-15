@@ -28,7 +28,7 @@ const catalog = loadTs("site/lib/catalog.ts", (name) =>
 const { isNewDocsPage, isNewRelease } = loadTs("site/lib/new-releases.ts", (name) => {
   if (name === "server-only") return {}
   if (name === "../../content/product.json") return {
-    new: { "agent-pointer": "2027-01-01", backroom: "2027-01-03" },
+    new: { "agent-pointer": "2027-01-01", backroom: "2027-01-03", interactions: "2027-01-13" },
   }
   throw new Error(`Unexpected release import: ${name}`)
 })
@@ -144,4 +144,11 @@ test("New is shown on configured component and template pages through their expi
   assert.equal(isNewDocsPage("/docs/templates/backroom", "2027-01-03"), true)
   assert.equal(isNewDocsPage("/docs/templates/backroom", "2027-01-04"), false)
   assert.equal(isNewDocsPage("/docs/guides/agent-pointer", "2027-01-01"), false)
+})
+
+test("the Interactions release labels the collection once through its expiry day", () => {
+  assert.equal(isNewDocsPage("/docs/interactions", "2027-01-13"), true)
+  assert.equal(isNewDocsPage("/docs/interactions/", "2027-01-13"), true)
+  assert.equal(isNewDocsPage("/docs/interactions", "2027-01-14"), false)
+  assert.equal(isNewDocsPage("/docs/interactions/walk-filter", "2027-01-13"), false)
 })

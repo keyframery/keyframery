@@ -1,0 +1,87 @@
+---
+title: Walk Filter
+description: "Set how long you want to walk. Follow the streets to see which cafés are in reach, or tap a pin to find out how much longer you need."
+---
+
+<InteractionPreview slug="walk-filter" />
+
+## Installation
+
+<InteractionInstall slug="walk-filter" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import WalkFilter from "@/components/keyframery/walk-filter/WalkFilter"
+
+export default function Example() {
+  return <WalkFilter />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import WalkFilter from "@/components/keyframery/walk-filter/WalkFilter.vue"
+</script>
+
+<template>
+  <WalkFilter />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import WalkFilter from "$lib/components/keyframery/walk-filter/WalkFilter.svelte"
+</script>
+
+<WalkFilter />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import WalkFilter from "@/components/keyframery/walk-filter/WalkFilter"
+
+export default function Example() {
+  return <WalkFilter />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Find a café across the river
+
+Start with a five-minute walk. Drag to nine minutes to reach June across the bridge. Tap a pale cup to extend your walk just enough to get there. Tap the highlighted cup again to see all the routes.
+
+## Walk Filter animation [#motion]
+
+Each branch follows the street plan. Increasing the time draws the new stretch of road before its label appears. Shortening the walk retracts the same branch.
+
+## API reference
+
+Listen for `walkfilterchange` on the parent to update a list of results. The event includes `minutes`, `selected` and an array of matching `ids`. Edit `cafes` and `branches` in `core.ts` to use your own places and measured routes. The illustration uses a fictional neighborhood and sample walking times. It never requests location access.
+
+## Keyboard
+
+Use the arrow keys on the time slider to add or remove a minute. Home sets three minutes and End sets fifteen. Tab to any café and press Enter or Space to follow its route.
+
+## Accessibility
+
+Each pin announces its name and walking time, including cafés outside the current limit. The result count updates as you change the slider.
+
+## Source code
+
+<InteractionSource slug="walk-filter" />

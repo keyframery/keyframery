@@ -15,7 +15,7 @@
 }
 .kf-doc-nav { display: none; }
 #nd-docs-layout .kf-create-key {
-  height: 36px;
+  height: 32px;
   color: #fff;
   background: linear-gradient(#4f89ff, #215de9);
   box-shadow: inset 0 1px 1px #ffffff70, inset 0 -1px 1px #13328760, 0 2px 7px #2061ff24;
@@ -65,12 +65,12 @@
 #nd-sidebar-mobile [data-id$="-viewport"] :is(button[aria-expanded], a[data-active]) { min-height: 40px; }
 @media (min-width: 48rem) {
   #nd-docs-layout:has(.kf-doc-nav) {
-    --fd-header-height: 64px;
+    --fd-header-height: 56px;
     --fd-sidebar-width: clamp(228px, 19.6vw, 300px);
   }
   .kf-doc-nav {
     grid-column: 3 / -1;
-    contain: inline-size;
+    container: doc-header / inline-size;
     grid-row: 1;
     position: sticky;
     top: var(--fd-docs-row-1);
@@ -78,7 +78,7 @@
     display: flex;
     align-items: center;
     height: var(--fd-header-height);
-    gap: clamp(1rem, 1.75vw, 1.75rem);
+    gap: clamp(1rem, 1.65vw, 1.5rem);
     background-color: color-mix(in srgb, var(--doc-paper) 93%, transparent);
     backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--doc-line);
@@ -86,10 +86,11 @@
   .kf-doc-nav > :first-child { margin-inline-start: clamp(1rem, 2vw, 2rem); }
   .kf-doc-nav > :last-child { margin-inline-end: max(1.5rem, calc((100vw - var(--fd-layout-width)) / 2)); padding-inline: 14px; }
   #nd-docs-layout[data-sidebar-collapsed="true"] [data-sidebar-panel] {
-    top: calc(var(--fd-docs-row-1) + 13px);
+    top: calc(var(--fd-docs-row-1) + 9px);
     z-index: 21;
   }
-  #nd-docs-layout[data-sidebar-collapsed="true"] .kf-doc-nav > :first-child { margin-inline-start: 104px; }
+  #nd-docs-layout [data-sidebar-panel] [data-search] { display: none; }
+  #nd-docs-layout[data-sidebar-collapsed="true"] .kf-doc-nav > :first-child { margin-inline-start: 74px; }
   .kf-doc-destination {
     display: flex;
     align-items: center;
@@ -104,19 +105,16 @@
     display: flex;
     margin-inline-start: auto;
     align-items: center;
-    gap: 4px;
-    background: var(--doc-surface);
-    box-shadow: 0 0 0 1px var(--doc-line);
-    padding: 3px;
-    border-radius: 11px;
+    gap: 10px;
   }
-  .kf-doc-tools [data-theme-toggle] { padding: 0 6px 0 0; border-right: 1px solid var(--doc-line); }
   .kf-doc-tools [data-search] { display: none; }
   .kf-doc-search {
     color: var(--doc-label);
-    border: 0;
-    background: transparent;
-    width: clamp(120px, 11vw, 190px);
+    background: var(--doc-surface);
+    border-color: var(--doc-line);
+    border-radius: 9px;
+    width: clamp(130px, 11vw, 164px);
+    height: 32px;
     font-size: 13px;
   }
   .kf-doc-search kbd { border: 0; font-size: 11px; padding: 2px 5px; }
@@ -147,22 +145,23 @@
   #nd-docs-layout #nd-toc a { font-size: 13px; color: var(--doc-label); }
   #nd-docs-layout #nd-toc a[data-active="true"] { color: var(--foreground); font-weight: 550; }
 }
-@media (48rem <= width < 74rem) {
+@media (48rem <= width < 68rem) {
   .kf-doc-tools [data-search] { display: inline-flex; }
   .kf-doc-search { display: none; }
+  .kf-doc-nav { gap: 14px; }
+  .kf-doc-nav > :last-child { margin-inline-end: 1rem; }
 }
-@media (48rem <= width < 66rem) {
-  .kf-doc-destination:is([href="/docs/motion-styles"], [href="/docs/ai-tools"]) { display: none; }
-}
-@media (48rem <= width < 55rem) {
-  .kf-doc-nav { gap: .625rem; }
+@media (48rem <= width < 57rem) {
+  .kf-doc-nav { gap: 10px; }
   .kf-doc-nav > :first-child { margin-inline-start: .75rem; }
   .kf-doc-tools { gap: 2px; }
-  .kf-doc-tools > a { padding-inline: .25rem; }
-  .kf-doc-tools [data-theme-toggle] { padding-right: 2px; }
-  .kf-doc-nav > :last-child { margin-inline-end: .875rem; padding-inline: .625rem; }
-  .kf-doc-destination[href="/blog"] { display: none; }
-  #nd-sidebar a[data-active][href="/blog"] { display: flex; }
+  .kf-doc-nav .kf-create-key span { display: none; }
+  .kf-doc-nav > .kf-create-key:last-child { flex-shrink: 0; justify-content: center; width: 32px; padding-inline: 0; }
+}
+@container doc-header (max-width: 580px) {
+  .kf-doc-destination, .kf-resources .kf-resources-trigger { font-size: 13px; }
+  .kf-doc-nav > :first-child { margin-inline-start: 8px; }
+  .kf-doc-nav > :last-child { margin-inline-end: 8px; }
 }
 @media (min-width: 80rem) {
   #nd-docs-layout:has(.kf-doc-nav):has(#nd-toc, #nd-toc-placeholder) {

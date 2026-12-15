@@ -1,0 +1,104 @@
+@font-face {
+  font-family: "Wave Inter";
+  src: url("/demo/type/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+.kf-variable-wave {
+  container: wave / inline-size;
+  width: 100%;
+  font: 580 14px/1.2 "Inter Variable", system-ui, sans-serif;
+  color: #210f17;
+  background: #ff532f;
+  --vw-quick: calc(210ms * var(--kf-speed, 1)) var(--ease-house, ease-out);
+}
+.kf-variable-wave *, .kf-variable-wave *::before { box-sizing: border-box }
+.vw-studio { padding: 27px 4.5cqw; position: relative; isolation: isolate; overflow: clip }
+.vw-head, .vw-tools, .vw-caption, .vw-studio button, .vw-hint { display: flex; gap: 9px; align-items: center }
+.vw-tools, .vw-head { height: 44px; position: relative; z-index: 1; pointer-events: none }
+.vw-head > *, .vw-tools > * { pointer-events: auto }
+.vw-hint, .vw-time { pointer-events: none }
+.vw-studio button, .vw-edit {
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  letter-spacing: -.03em;
+  padding: 0;
+  border-radius: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.vw-studio button {
+  justify-content: center;
+  cursor: pointer;
+  min-height: 40px;
+  transition: scale var(--vw-quick), background var(--vw-quick);
+}
+.vw-edit { max-width: 14ch; width: 20cqw; line-height: 36px; outline-offset: 5px }
+.vw-edit::placeholder { color: #210f17aa }
+.vw-caption { border-bottom: 1px solid #210f1755; gap: 8px; cursor: text }
+.vw-caption:focus-within { border-color: currentColor }
+.vw-hint { margin-left: auto; font-weight: 540; letter-spacing: -.025em }
+.vw-studio .vw-word {
+  width: 100%;
+  height: 358px;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  outline-offset: 3px;
+}
+.vw-line {
+  display: flex;
+  pointer-events: none;
+  font: 820 min(213px, var(--vw-size, 28cqw))/1 "Wave Inter", system-ui, sans-serif;
+  white-space: pre;
+  letter-spacing: -.048em;
+  padding-right: .048em;
+  margin-top: -.065em;
+}
+.vw-cell { position: relative; display: grid; place-items: center }
+.vw-cell::before { content: attr(data-glyph); visibility: hidden }
+.vw-cell i {
+  position: absolute;
+  font-style: normal;
+  transform-origin: 50% 65%;
+  font-kerning: none;
+}
+.vw-tools { gap: 18px }
+.vw-tools .vw-export, .vw-tools .vw-replay {
+  height: 44px;
+  padding: 0 21px;
+  border-radius: 50px;
+  font-weight: 610;
+}
+.vw-tools .vw-replay { color: #ff896f; background: #210f17; gap: 6px; padding-left: 17px }
+.vw-tools .vw-export { margin-left: auto; border: 1.4px solid currentColor }
+.vw-studio .vw-clear { width: 40px; border-radius: 24px }
+.vw-tools .vw-export:hover, .vw-studio .vw-clear:hover { background: #210f1712 }
+.vw-tools button:active, .vw-head button:active { scale: .95 }
+.vw-studio .vw-time { font: 550 13px var(--font-mono, monospace); letter-spacing: -.04em }
+.kf-variable-wave:not([data-take]) .vw-clear { display: none }
+.kf-variable-wave[data-recording] .vw-hint::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@container wave (width < 620px) {
+  .vw-studio { padding-block: 22px }
+  .vw-studio .vw-word { height: 276px }
+  .vw-edit { font-size: 16px }
+  .vw-hint, .vw-tools button { font-size: 12px }
+  .vw-hint { text-align: end; max-width: 50cqw }
+  .vw-tools { gap: 10px }
+  .vw-tools .vw-replay, .vw-tools .vw-export { padding: 0 13px; gap: 4px }
+}
+@container wave (width < 343px) {
+  .vw-studio .vw-time { display: none }
+  .vw-head { gap: 3px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kf-variable-wave * { transition: none !important }
+}

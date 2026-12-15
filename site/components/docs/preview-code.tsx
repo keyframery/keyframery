@@ -10,28 +10,29 @@ import { trackCopy } from "@site/lib/track-copy"
 const HighlightedCode = React.lazy(() => import("fumadocs-ui/components/dynamic-codeblock").then(({ DynamicCodeBlock }) => ({ default: DynamicCodeBlock })))
 
 /** Build the prompt only on click, using exactly the source the visitor can inspect. */
-export function ExampleCopy({ code, promptFor }: { code: string; promptFor?: string }) {
+export function ExampleCopy({ code, promptFor, prompt }: { code: string; promptFor?: string; prompt?: string }) {
   const [state, setState] = React.useState<"idle" | "copied" | "failed">("idle")
-  React.useEffect(() => { setState("idle") }, [code])
+  React.useEffect(() => { setState("idle") }, [code, prompt])
   React.useEffect(() => {
     if (state === "idle") return
     const timer = window.setTimeout(() => setState("idle"), 2000)
     return () => window.clearTimeout(timer)
   }, [state])
-  const label = promptFor ? "Copy prompt" : "Copy code"
+  const isPrompt = Boolean(prompt || promptFor)
+  const label = isPrompt ? "Copy prompt" : "Copy code"
   const message = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label
   async function copy() {
-    const text = promptFor ? [
+    const text = prompt ?? (promptFor ? [
       `Use Keyframery’s ${promptFor} component in my React project. Follow the project’s conventions and preserve its existing styles.`,
       `Read ${SITE}/docs/components/${promptFor}.mdx for the installation steps and API.`,
       `If needed, install @keyframery/${promptFor} and any companion components listed there with the shadcn CLI.`,
       "Adapt this configured example and verify its keyboard and reduced motion behavior.",
       "",
       code,
-    ].join("\n") : code
+    ].join("\n") : code)
     try {
       await navigator.clipboard.writeText(text)
-      if (promptFor) trackCopy("agent_prompt_copy", "agent-prompt-button")
+      if (isPrompt) trackCopy("agent_prompt_copy", "agent-prompt-button")
       setState("copied")
     } catch {
       setState("failed")
@@ -40,7 +41,7 @@ export function ExampleCopy({ code, promptFor }: { code: string; promptFor?: str
   return (
     <>
       <Button variant="ghost" size="sm" onClick={copy} className="kf-play-copy" data-copy={state}
-        aria-label={promptFor ? label : "Copy configured code"} title={promptFor ? "Copy a prompt with this configured React example" : label}>
+        aria-label={isPrompt ? label : "Copy configured code"} title={prompt ? "Copy a prompt with this configured example" : promptFor ? "Copy a prompt with this configured React example" : label}>
         <span aria-hidden className="kf-play-icon">
           <Copy /><Check /><TriangleAlert />
         </span>
@@ -49,24 +50,24 @@ export function ExampleCopy({ code, promptFor }: { code: string; promptFor?: str
           <span className="col-start-1 row-start-1">{message}</span>
         </span>
       </Button>
-      <span className="sr-only" role="status">{state === "idle" ? "" : state === "failed" ? "Clipboard unavailable. Select the code to copy it." : promptFor ? "Prompt copied" : "Configured code copied"}</span>
+      <span className="sr-only" role="status">{state === "idle" ? "" : state === "failed" ? "Clipboard unavailable. Select the code to copy it." : isPrompt ? "Prompt copied" : "Configured code copied"}</span>
     </>
   )
 }
 
 /** Highlighting loads only for Code. */
-export function PreviewCode({ code, changed }: { code: string; changed: boolean }) {
+export function PreviewCode({ code, changed, lang = "tsx" }: { code: string; changed: boolean; lang?: string }) {
   const plain = <pre className="m-0 overflow-auto p-5 text-[13px] leading-6"><code>{code}</code></pre>
   return (
     <section aria-label="Configured example code" data-preview-code className="min-w-0">
       <div className="kf-play-file">
-        <span><FileCode2 aria-hidden className="size-3.5" /> example.tsx</span>
+        <span><FileCode2 aria-hidden className="size-3.5" /> example.{lang}</span>
         {changed && <span>Your configuration</span>}
         <ExampleCopy code={code} />
       </div>
       <div className="kf-play-source max-h-[520px] min-h-[320px] overflow-auto text-[13px] [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0 [&_pre]:text-[13px]">
         <React.Suspense fallback={plain}>
-          <HighlightedCode code={code} lang="tsx" codeblock={{ allowCopy: false }} options={{ themes: { light: "github-light-high-contrast", dark: "github-dark-high-contrast" } }} />
+          <HighlightedCode code={code} lang={lang} codeblock={{ allowCopy: false }} options={{ themes: { light: "github-light-high-contrast", dark: "github-dark-high-contrast" } }} />
         </React.Suspense>
       </div>
     </section>

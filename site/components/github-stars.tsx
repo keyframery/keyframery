@@ -8,11 +8,12 @@ import { REPO } from "@site/lib/shared"
 export const githubLabel = "Star Keyframery on GitHub"
 
 /* The mark and the count without a link around them: the docs sidebar wraps it in its own icon button. */
-export function GitHubStarsMark() {
+export function GitHubStarsMark({ label }: { label?: string } = {}) {
   const stars = useGitHubStars()
   return (
     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium">
       <GitHubIcon className="size-4" />
+      {label && <span className="ms-1">{label}</span>}
       {stars !== null && (
         <span className="tabular-nums">
           {formatStars(stars)}

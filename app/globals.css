@@ -561,6 +561,84 @@
   animation: none !important;
 }
 
+/* The product links stay in one line. Secondary destinations share one small menu. */
+.kf-release-link { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.kf-release-link .kf-new-badge { --badge-font: 11px; }
+body:has(.lp) #nd-nav .kf-release-link .kf-new-badge {
+  --badge-face: rgb(112 145 255 / 17%);
+  --badge-ink: #b7caff;
+}
+@media (40rem <= width < 57rem) {
+  .kf-release-link .kf-new-badge-mark { display: none; }
+  .kf-release-link .kf-new-badge { --badge-padding: 4px; --badge-font: 10px; }
+  .kf-release-link { gap: 4px; }
+}
+.kf-resources .kf-resources-trigger {
+  font: inherit;
+  letter-spacing: inherit;
+  font-size: 14px;
+  padding-inline: 0;
+  color: var(--doc-label, var(--color-fd-muted-foreground));
+}
+.kf-resources .kf-resources-trigger:is(:hover, [data-open], [data-active="true"]) { color: var(--foreground); }
+.kf-resources .kf-resources-trigger[data-active="true"] { font-weight: 550; }
+.kf-resources-list { width: 198px; padding: 0; margin: 0; list-style: none; }
+.kf-resources-list a { align-items: center; font-size: 13.5px; gap: 10px; }
+.kf-resources-list svg { color: var(--muted-foreground); }
+.kf-resources-list li:last-child { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border); }
+.kf-resources-list li:last-child .tabular-nums { margin-inline-start: 2px; font-size: 12px; color: var(--muted-foreground); }
+body:has(.lp) .kf-resources-panel {
+  color-scheme: dark;
+  --navigation-menu-surface: #10131a;
+  --navigation-menu-ink: #f7f7fa;
+  --navigation-menu-highlight: #ffffff10;
+  --muted-foreground: #aeb6c6;
+  --border: #ffffff20;
+  box-shadow: 0 0 0 1px #ffffff24, 0 12px 32px -6px #0008;
+}
+#nd-nav [data-search-full] { max-width: 164px; height: 32px; border-radius: 9px; }
+#nd-nav .kf-resources-trigger { padding-inline: .5rem; }
+/* One theme button, showing the mode the click switches to. */
+:is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+}
+:is(#nd-nav, .kf-doc-tools) button[data-theme-toggle]:hover { background: var(--muted); }
+:is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] svg {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  fill: none;
+  border-radius: 0;
+}
+html:not(.dark) :is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] svg:first-child,
+html.dark :is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] svg:last-child { display: none; }
+@media (40rem <= width < 64rem) {
+  /* Keep Fumadocs' small search trigger next to theme and Create on tablets. */
+  #nd-nav > nav > div:first-child > div:has([data-search-full]) { display: flex; order: 1; flex: none; }
+  #nd-nav > nav > div:first-child > div:has([data-search]) { margin-inline-end: 0; }
+  #nd-nav [data-search-full], #nd-nav [data-search] + button, #nd-nav > nav > div:not(:first-child) { display: none; }
+}
+@media (40rem <= width < 44rem) {
+  #nd-nav > nav > div:first-child > ul > li, #nd-nav .kf-resources-trigger { font-size: 13px; }
+}
+@media (40rem <= width < 60rem) {
+  #nd-nav > nav > div:first-child > ul { padding-inline: clamp(6px, calc(12.5vw - 74px), 14px); gap: 0; white-space: nowrap; }
+  #nd-nav > nav > div:first-child > ul > li > a, #nd-nav .kf-resources-trigger { padding-inline: .325rem; }
+}
+@media (40rem <= width < 42rem) {
+  #nd-nav > nav > div:first-child > a:first-child > span { font-size: 14px; gap: 4px; }
+  #nd-nav > nav > div:first-child > ul > li > a, #nd-nav .kf-resources-trigger { padding-inline: .275rem; }
+}
+
 /* On the home page the site header turns into dark glass over the photo, and the footer joins the dark page. */
 body:has(.lp) #nd-nav,
 body:has(.lp) > footer {
@@ -585,6 +663,9 @@ body:has(.lp) > footer {
 body:has(.lp) #nd-nav > nav {
   background: rgb(0 6 20 / 0.35);
   border-color: rgb(255 255 255 / 0.08);
+}
+body:has(.lp) #nd-nav > nav:has([aria-label="Toggle Menu"][aria-expanded="true"]) {
+  background: rgb(2 8 20 / 96%);
 }
 body:has(.lp) > footer {
   background: #050608;

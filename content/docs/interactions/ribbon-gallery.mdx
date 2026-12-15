@@ -1,0 +1,89 @@
+---
+title: Ribbon Gallery
+description: "Drag the filmstrip sideways to browse. Pull a photo down to hold it in place while you choose a second one."
+---
+
+<InteractionPreview slug="ribbon-gallery" />
+
+## Installation
+
+<InteractionInstall slug="ribbon-gallery" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import RibbonGallery from "@/components/keyframery/ribbon-gallery/RibbonGallery"
+
+export default function Example() {
+  return <RibbonGallery />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import RibbonGallery from "@/components/keyframery/ribbon-gallery/RibbonGallery.vue"
+</script>
+
+<template>
+  <RibbonGallery />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import RibbonGallery from "$lib/components/keyframery/ribbon-gallery/RibbonGallery.svelte"
+</script>
+
+<RibbonGallery />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import RibbonGallery from "@/components/keyframery/ribbon-gallery/RibbonGallery"
+
+export default function Example() {
+  return <RibbonGallery />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Compare two photographs
+
+Center a photo, then pull down until the button says **Let go**. Browse the remaining images on the right. Choose **Release** to return to a single strip.
+
+## Ribbon Gallery animation [#motion]
+
+The strip bends around the centered image. Pulling down straightens the selected print before it moves into the comparison. The remaining strip stays draggable.
+
+## API reference
+
+Replace the `images` array in `core.ts` with your own titles, locations and image paths. Use at least two photos. The `gallery-change` event supplies the current `index` and a `pinned` index, or `null` when comparison is off.
+
+Satellite imagery from the U.S. Geological Survey EROS Center’s *Earth As Art* collection. [A Study in Algae](https://eros.usgs.gov/media-gallery/earth-as-art/6/study-algae) · [Eerie Cloud Shadows](https://eros.usgs.gov/media-gallery/earth-as-art/4/eerie-cloud-shadows) · [Re-entry](https://eros.usgs.gov/media-gallery/earth-as-art/6/re-entry) · [Copper and Blue](https://eros.usgs.gov/media-gallery/earth-as-art/6/copper-and-blue) · [Blue Ice](https://eros.usgs.gov/media-gallery/earth-as-art/6/blue-ice) · [Faults](https://eros.usgs.gov/media-gallery/earth-as-art/4/faults) · [Luminescence](https://eros.usgs.gov/media-gallery/earth-as-art/6/luminescence) · [Slessor Glacier](https://eros.usgs.gov/media-gallery/earth-as-art/4/slessor-glacier).
+
+## Keyboard
+
+With the strip focused, use Left and Right to step through photos, or Home and End to jump. The **Compare** button pins the current photo without dragging.
+
+## Accessibility
+
+Photo titles identify both images in a comparison. A separate button exposes the same action as pulling down on the strip.
+
+## Source code
+
+<InteractionSource slug="ribbon-gallery" />

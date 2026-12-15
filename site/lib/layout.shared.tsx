@@ -1,8 +1,18 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
 
 import { CreateNavButton } from "@site/components/create-nav-button"
+import { NewBadge } from "@site/components/docs/new-badge"
 import { GitHubStars } from "@site/components/github-stars"
 import { LogoMark } from "@site/components/logo"
+import { ResourcesMenu } from "@site/components/resources-menu"
+import { isNewDocsPage } from "./new-releases"
+
+export const resources = [
+  { text: "Motion styles", url: "/docs/motion-styles" },
+  { text: "AI tools", url: "/docs/ai-tools" },
+  { text: "Labs", url: "/labs" },
+  { text: "Blog", url: "/blog", active: "nested-url" },
+] as const
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -14,20 +24,24 @@ export function baseOptions(): BaseLayoutProps {
         </span>
       ),
       /* On a phone the header keeps only search and the menu, so the plus sits beside them. */
-      children: <CreateNavButton className="absolute top-1/2 right-[88px] -translate-y-1/2 sm:hidden" />,
+      children: <CreateNavButton className="absolute top-7 right-[88px] -translate-y-1/2 sm:hidden" />,
     },
     links: [
       { text: "Docs", url: "/docs", active: "url" },
       { text: "Components", url: "/docs/components", active: "nested-url" },
+      {
+        text: isNewDocsPage("/docs/interactions")
+          ? <span className="kf-release-link">Interactions <NewBadge decorative /></span>
+          : "Interactions",
+        url: "/docs/interactions",
+        active: "nested-url",
+      },
       { text: "Templates", url: "/docs/templates", active: "nested-url" },
-      { text: "Motion styles", url: "/docs/motion-styles" },
-      { text: "AI tools", url: "/docs/ai-tools" },
-      { text: "Labs", url: "/labs" },
-      { text: "Blog", url: "/blog", active: "nested-url" },
-      // The way into /create, a small key on the right beside GitHub and the theme toggle.
-      { type: "custom", secondary: true, children: <CreateNavButton /> },
-      // GitHub with the star count (Fumadocs' own githubUrl icon is an <svg role="img"> with no title, which fails axe).
-      { type: "custom", secondary: true, children: <GitHubStars /> },
+      { type: "custom", on: "nav", children: <li><ResourcesMenu links={resources} /></li> },
+      // On small screens Fumadocs already has a drawer. Keep its links one tap away.
+      ...resources.map((item) => ({ ...item, on: "menu" as const })),
+      { type: "custom", secondary: true, on: "nav", children: <CreateNavButton /> },
+      { type: "custom", secondary: true, on: "menu", children: <GitHubStars /> },
     ],
   }
 }

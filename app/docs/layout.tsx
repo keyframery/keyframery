@@ -10,9 +10,10 @@ import {
 } from "lucide-react"
 
 import { CreateNavButton } from "@site/components/create-nav-button"
-import { GitHubStars, GitHubStarsMark, githubLabel } from "@site/components/github-stars"
+import { GitHubStarsMark, githubLabel } from "@site/components/github-stars"
 import { getDocsNavigation } from "@site/lib/docs-navigation"
-import { baseOptions } from "@site/lib/layout.shared"
+import { ResourcesMenu } from "@site/components/resources-menu"
+import { baseOptions, resources } from "@site/lib/layout.shared"
 import { isNewDocsPage } from "@site/lib/new-releases"
 import { REPO } from "@site/lib/shared"
 
@@ -23,7 +24,7 @@ import { StarPrompt } from "./star-prompt"
 import "./docs.css"
 
 const sections: Record<string, LucideIcon> = {
-  "Get started": BookOpen, Templates: PanelsTopLeft, Motion: Gauge,
+  "Get started": BookOpen, Interactions: MousePointer2, Templates: PanelsTopLeft, Motion: Gauge,
   Components: Boxes, Guides: Library, Reference: ScrollText,
 }
 const categories: Record<string, LucideIcon> = {
@@ -56,14 +57,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       sidebar={{ defaultOpenLevel: 0, components: { Item: DocsSidebarItem, Folder: DocsSidebarFolder } }}
     >
       <nav aria-label="Site navigation" className="kf-doc-nav">
-        {options.links?.map((item) => (!item.type || item.type === "main") && (
+        {options.links?.map((item) => item.on !== "menu" && (!item.type || item.type === "main") && (
           <LinkItem key={item.url} item={item} className="kf-doc-destination">{item.text}</LinkItem>
         ))}
+        <ResourcesMenu links={resources} />
         <div className="kf-doc-tools">
-          <GitHubStars />
-          <ThemeSwitch mode="light-dark" />
           <FullSearchTrigger className="kf-doc-search" />
           <SearchTrigger />
+          <ThemeSwitch mode="light-dark" />
         </div>
         <CreateNavButton />
       </nav>

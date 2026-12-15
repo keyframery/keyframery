@@ -1,0 +1,87 @@
+---
+title: Elastic Feedback
+description: "Pull the fruit sideways to rate an experience and down to give it more priority. Let go to save both in one gesture."
+---
+
+<InteractionPreview slug="elastic-feedback" />
+
+## Installation
+
+<InteractionInstall slug="elastic-feedback" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import ElasticFeedback from "@/components/keyframery/elastic-feedback/ElasticFeedback"
+
+export default function Example() {
+  return <ElasticFeedback />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import ElasticFeedback from "@/components/keyframery/elastic-feedback/ElasticFeedback.vue"
+</script>
+
+<template>
+  <ElasticFeedback />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import ElasticFeedback from "$lib/components/keyframery/elastic-feedback/ElasticFeedback.svelte"
+</script>
+
+<ElasticFeedback />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import ElasticFeedback from "@/components/keyframery/elastic-feedback/ElasticFeedback"
+
+export default function Example() {
+  return <ElasticFeedback />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Send a reaction
+
+Drag the fruit toward a rating. A longer downward pull increases its priority. Release to save the reaction or use **Undo** to bring back the previous one.
+
+## Elastic Feedback animation [#motion]
+
+The face follows your horizontal movement while the stem stretches with your downward pull. Undo brings the previous expression and priority back together.
+
+## API reference
+
+Listen for `keyframery:feedback` on the parent. Its `action` is `save` or `undo`. The `value` and `previous` fields hold a rating from 1 to 5 and an importance from 1 to 3, or `null`. The demo keeps the response in memory.
+
+## Keyboard
+
+Use Left and Right on the fruit for the rating and Up and Down for priority. Enter or Space saves. You can also choose the labels and priority directly and use **Send feedback**.
+
+## Accessibility
+
+The rating and priority are both available as text. The direct controls let you send the same feedback without dragging.
+
+## Source code
+
+<InteractionSource slug="elastic-feedback" />

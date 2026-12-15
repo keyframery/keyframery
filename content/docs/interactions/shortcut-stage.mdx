@@ -1,0 +1,87 @@
+---
+title: Shortcut Stage
+description: "Tap either key or press Shift + / while focused on the keys. Search the docs without taking your hands off the keyboard."
+---
+
+<InteractionPreview slug="shortcut-stage" />
+
+## Installation
+
+<InteractionInstall slug="shortcut-stage" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import ShortcutStage from "@/components/keyframery/shortcut-stage/ShortcutStage"
+
+export default function Example() {
+  return <ShortcutStage />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import ShortcutStage from "@/components/keyframery/shortcut-stage/ShortcutStage.vue"
+</script>
+
+<template>
+  <ShortcutStage />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import ShortcutStage from "$lib/components/keyframery/shortcut-stage/ShortcutStage.svelte"
+</script>
+
+<ShortcutStage />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import ShortcutStage from "@/components/keyframery/shortcut-stage/ShortcutStage"
+
+export default function Example() {
+  return <ShortcutStage />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Find a component
+
+Open the keycaps and type **motion**. Move through the results and press the orange key to open a page. Choose **esc** to bring the shortcut back.
+
+## Shortcut Stage animation [#motion]
+
+The key faces depress and separate into the ends of the search field. Closing the search brings them back together and returns focus to the shortcut.
+
+## API reference
+
+Edit `destinations` in `core.ts` to search your own pages. Each entry has an `id`, `name`, `href` and `hint`. Listen for `shortcutselect` and call `preventDefault()` to handle `event.detail` in your router. By default the selected destination opens in a new tab.
+
+## Keyboard
+
+Focus either key and press Shift + / or Enter. Use Up and Down in the search field, Enter to open the selected result, and Escape to close. The shortcut only runs while focus is inside the example.
+
+## Accessibility
+
+Search exposes the highlighted result to assistive technology. It can be opened and closed with buttons, and leaves the page’s other shortcuts available.
+
+## Source code
+
+<InteractionSource slug="shortcut-stage" />

@@ -1,0 +1,87 @@
+---
+title: Rewind Send
+description: "Send a draft, then slide the timer back to pull the words into the editor. You have seven seconds to change your mind."
+---
+
+<InteractionPreview slug="rewind-send" />
+
+## Installation
+
+<InteractionInstall slug="rewind-send" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import RewindSend from "@/components/keyframery/rewind-send/RewindSend"
+
+export default function Example() {
+  return <RewindSend />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import RewindSend from "@/components/keyframery/rewind-send/RewindSend.vue"
+</script>
+
+<template>
+  <RewindSend />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import RewindSend from "$lib/components/keyframery/rewind-send/RewindSend.svelte"
+</script>
+
+<RewindSend />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import RewindSend from "@/components/keyframery/rewind-send/RewindSend"
+
+export default function Example() {
+  return <RewindSend />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Recover a draft
+
+Try sending a few lines with an emoji in the middle. Hold the blue handle to pause the timer, then drag it left. Undo restores the original draft and its text selection.
+
+## Rewind Send animation [#motion]
+
+The timer measures real seconds at every animation speed. Holding the handle pauses the countdown. The distance you drag sets how far the text travels back into the editor.
+
+## API reference
+
+The example stays local. When the timer finishes, `rewind-send:send` bubbles with the message in `detail.text`. Connect your send handler to this event. Set `undoSeconds` in `core.ts` to change the grace period. Leaving the page during the countdown discards the pending draft.
+
+## Keyboard
+
+Enter sends the draft. Shift + Enter inserts a line break. Use **Undo** or press Escape in the composer to bring the text back.
+
+## Accessibility
+
+The Undo button restores the draft in one step. The countdown stays available when the letter animation is reduced.
+
+## Source code
+
+<InteractionSource slug="rewind-send" />

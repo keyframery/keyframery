@@ -1,0 +1,149 @@
+.kf-signal-square {
+  container: signal / inline-size;
+  width: 100%;
+  color-scheme: dark;
+  background: #07136b;
+  color: white;
+  font: 550 14px/1.4 "Inter Variable", system-ui, sans-serif;
+  --sq-fast: calc(170ms * var(--kf-speed, 1)) var(--ease-house, ease-out);
+  --sq-spring: calc(380ms * var(--kf-speed, 1)) var(--ease-spring, ease-out);
+}
+.kf-signal-square *, .kf-signal-square *::before, .kf-signal-square *::after { box-sizing: border-box }
+.sq-print {
+  isolation: isolate;
+  position: relative;
+  min-height: 500px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 53px;
+  padding: 52px 20px 62px;
+  background:
+    radial-gradient(ellipse 45% 70% at 50% 43%, #758fff 5%, #3456ff 55%, transparent 96%),
+    radial-gradient(ellipse at 50% 52%, #163ce5 26%, #101fb0 67%, #0c1472);
+}
+.sq-print::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, #bed5ff85 1px, transparent 1.4px) center / 9px 9px;
+  mask-image: radial-gradient(ellipse 66% 85% at 50% 43%, #000 2%, transparent 87%);
+}
+.sq-scanner {
+  width: min(252px, 100cqw - 74px);
+  aspect-ratio: 1;
+  position: relative;
+  --sq-ink: #f3faff;
+  --sq-mark: linear-gradient(var(--sq-ink),var(--sq-ink));
+}
+.sq-scanner::before, .sq-scanner::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  pointer-events: none;
+  background:
+    var(--sq-mark) top left, var(--sq-mark) top right, var(--sq-mark) bottom left, var(--sq-mark) bottom right;
+  background-size: 17px 2px;
+  background-repeat: no-repeat;
+  opacity: .87;
+  transition: scale var(--sq-spring);
+}
+.sq-scanner::after { background-size: 2px 17px }
+.sq-scanner:has(.sq-copy:is(:focus-visible, :hover):enabled)::before,
+.sq-scanner:has(.sq-copy:is(:focus-visible, :hover):enabled)::after { scale: 1.065 }
+.sq-copy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: white;
+  color: #7685b3;
+  border: none;
+  padding: 0;
+  border-radius: 24px;
+  box-shadow: 0 2px 0 #cdd9ff, 0 4px 0 #98b3ff, 0 24px 26px -12px #010d79b0, 0 0 64px #94b5ff80;
+  cursor: copy;
+  transition: transform var(--sq-spring), box-shadow var(--sq-fast);
+}
+.sq-art { display: block; width: 100%; height: auto; border-radius: inherit }
+.sq-missing { position: absolute; width: 27%; opacity: 0; scale: .75; transition: opacity var(--sq-fast), scale var(--sq-spring) }
+.sq-copy:disabled { cursor: default }
+.sq-copy:disabled .sq-missing { opacity: 1; scale: 1 }
+.sq-copy:enabled:hover { transform: translateY(-2px) }
+.sq-copy:enabled:active { transform: translateY(2px) scale(.974) }
+.sq-tools {
+  width: min(100%, 440px);
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  border-radius: 19px;
+  background: #07134ee6;
+  box-shadow: inset 0 1px 2px #08093b85, 0 0 0 1px #b3ceff6b, 0 8px 16px -8px #05073b46;
+}
+.sq-link {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  color: #aabfff;
+}
+.sq-link svg { flex: none }
+.sq-field {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  line-height: 42px;
+  color: white;
+  letter-spacing: -.015em;
+  background: none;
+  border: 0;
+  padding: 0;
+  outline: none;
+  text-overflow: ellipsis;
+}
+.sq-field::placeholder { color: #becaff }
+.sq-field::selection { background: #335bfc }
+.sq-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 15px;
+  background: #f5f8ff;
+  color: #0f2480;
+  border: 0;
+  border-radius: 13px;
+  font: inherit;
+  font-weight: 660;
+  letter-spacing: -.02em;
+  box-shadow: inset 0 2px 1px white, inset 0 -2px 2px #becaff;
+  cursor: pointer;
+  transition: scale var(--sq-spring), opacity var(--sq-fast);
+}
+.sq-save:enabled:hover { background: white }
+.sq-save:enabled:active { scale: .95 }
+.sq-save:disabled { opacity: .55; cursor: default }
+.sq-tools:focus-within, .sq-copy:focus-visible, .sq-save:focus-visible { outline: 2px solid white; outline-offset: 4px }
+.sq-note { position: absolute; top: calc(100% + 12px); width: 100%; left: 0; text-align: center; font-size: 13px }
+.kf-signal-square[data-invalid] .sq-link { color: #ffbdb6 }
+@container signal (max-width: 475px) {
+  .sq-print { padding-inline: 13px }
+  .sq-link { padding-inline: 7px; gap: 7px }
+  .sq-field { font-size: 16px }
+  .sq-save { width: 44px; padding: 0 }
+  .sq-save span { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden }
+}
+@container signal (max-width: 310px) {
+  .sq-link svg { display: none }
+  .sq-field { font-size: 14px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kf-signal-square { --sq-spring: 0s; --sq-fast: 0s }
+}

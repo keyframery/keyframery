@@ -1,0 +1,87 @@
+---
+title: Variable Wave
+description: "Edit the word and drag across the letters to play them like keys. Replay the rhythm or export a self-contained HTML animation."
+---
+
+<InteractionPreview slug="variable-wave" />
+
+## Installation
+
+<InteractionInstall slug="variable-wave" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import VariableWave from "@/components/keyframery/variable-wave/VariableWave"
+
+export default function Example() {
+  return <VariableWave />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import VariableWave from "@/components/keyframery/variable-wave/VariableWave.vue"
+</script>
+
+<template>
+  <VariableWave />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import VariableWave from "$lib/components/keyframery/variable-wave/VariableWave.svelte"
+</script>
+
+<VariableWave />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import VariableWave from "@/components/keyframery/variable-wave/VariableWave"
+
+export default function Example() {
+  return <VariableWave />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Draw a rhythm
+
+Enter up to twelve characters. Sweep high across the word for a taller bounce or low for a quieter one. Change direction or pause between letters to record a different rhythm. A take holds up to six seconds or 64 beats.
+
+## Variable Wave animation [#motion]
+
+Each letter records a time and a height. Replay uses those times to preserve pauses, fast runs and changes of direction.
+
+## API reference
+
+The exported HTML contains a CSS animation for each moving letter, the Latin variable font from [Inter](https://rsms.me/inter/), and its license. It works offline and respects reduced motion. Copy the `.wave` rules and markup into a page to reuse your title. Change `seed` in `core.ts` to set the initial word.
+
+## Keyboard
+
+Focus the word and press Left or Right to record beats. Hold Shift for a smaller lift. Escape discards the take. **Replay** plays it again.
+
+## Accessibility
+
+The editable headline and keyboard controls let you record a sequence without a pointer. The exported file also honors the device’s reduced motion preference.
+
+## Source code
+
+<InteractionSource slug="variable-wave" />

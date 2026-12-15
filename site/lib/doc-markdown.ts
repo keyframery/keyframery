@@ -119,6 +119,25 @@ export function cleanDocMarkdown(md: string): string {
       } catch { /* A hand-written preview may contain expressions instead of generated JSON. */ }
     }
     if (DEMO.test(text)) continue
+    if (text === "<InteractionGrid />") {
+      out.push("[Browse all interactions](/docs/interactions)")
+      continue
+    }
+    const interaction = /^<Interaction(Preview|Install|Source) slug="([a-z0-9-]+)" \/>$/.exec(text)
+    if (interaction) {
+      const [, section, slug] = interaction
+      if (section === "Preview") out.push(`[Try the interaction](/docs/interactions/${slug}#preview)`)
+      else {
+        for (const name of ["React", "Vue", "Svelte", "Solid"]) {
+          const item = name.toLowerCase() + "/" + slug
+          const install = section === "Install"
+          const base = "https://keyframery.com/r/interactions/" + (install ? "install/" : "") + item
+          const ext = install ? ".json" : ".tar.gz"
+          out.push(`- ${name} ${install ? "registry" : "source"} · [CSS](${base}${ext}) · [Motion](${base}-motion${ext})`)
+        }
+      }
+      continue
+    }
     if (text.startsWith("<RegistryCode ")) {
       const reg = /registry="([^"]+)"/.exec(text)?.[1]
       const file = /file="([^"]+)"/.exec(text)?.[1]
