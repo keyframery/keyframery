@@ -8,7 +8,7 @@ export function CreateNavButton({ className }: { className?: string }) {
   return (
     <Link href="/create" className={className ? `kf-create-key ${className}` : "kf-create-key"} aria-label="Create a preset">
       <Plus aria-hidden className="size-3.5" strokeWidth={2.25} />
-      <span className="max-md:hidden">Create</span>
+      <span>Create</span>
     </Link>
   )
 }

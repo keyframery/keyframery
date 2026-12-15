@@ -10,7 +10,7 @@ import {
 } from "lucide-react"
 
 import { CreateNavButton } from "@site/components/create-nav-button"
-import { GitHubStarsMark, githubLabel } from "@site/components/github-stars"
+import { GitHubStars, GitHubStarsMark, githubLabel } from "@site/components/github-stars"
 import { getDocsNavigation } from "@site/lib/docs-navigation"
 import { ResourcesMenu } from "@site/components/resources-menu"
 import { baseOptions, resources } from "@site/lib/layout.shared"
@@ -62,9 +62,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ))}
         <ResourcesMenu links={resources} />
         <div className="kf-doc-tools">
+          <GitHubStars />
+          <ThemeSwitch mode="light-dark" />
           <FullSearchTrigger className="kf-doc-search" />
           <SearchTrigger />
-          <ThemeSwitch mode="light-dark" />
         </div>
         <CreateNavButton />
       </nav>

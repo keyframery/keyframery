@@ -389,12 +389,13 @@
 .dark .kf-create-key:hover {
   filter: brightness(1.04);
 }
-@media (max-width: 767px) {
+@media (width < 52rem) {
   .kf-create-key {
     width: 2rem;
     justify-content: center;
     padding: 0;
   }
+  .kf-create-key span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kf-create-key {
@@ -585,8 +586,6 @@ body:has(.lp) #nd-nav .kf-release-link .kf-new-badge {
 .kf-resources-list { width: 198px; padding: 0; margin: 0; list-style: none; }
 .kf-resources-list a { align-items: center; font-size: 13.5px; gap: 10px; }
 .kf-resources-list svg { color: var(--muted-foreground); }
-.kf-resources-list li:last-child { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border); }
-.kf-resources-list li:last-child .tabular-nums { margin-inline-start: 2px; font-size: 12px; color: var(--muted-foreground); }
 body:has(.lp) .kf-resources-panel {
   color-scheme: dark;
   --navigation-menu-surface: #10131a;
@@ -596,7 +595,7 @@ body:has(.lp) .kf-resources-panel {
   --border: #ffffff20;
   box-shadow: 0 0 0 1px #ffffff24, 0 12px 32px -6px #0008;
 }
-#nd-nav [data-search-full] { max-width: 164px; height: 32px; border-radius: 9px; }
+#nd-nav [data-search-full] { max-width: clamp(140px, 100vw - 884px, 164px); height: 32px; border-radius: 9px; }
 #nd-nav .kf-resources-trigger { padding-inline: .5rem; }
 /* One theme button, showing the mode the click switches to. */
 :is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] {
@@ -627,6 +626,9 @@ html.dark :is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] svg:last-child {
   #nd-nav > nav > div:first-child > div:has([data-search]) { margin-inline-end: 0; }
   #nd-nav [data-search-full], #nd-nav [data-search] + button, #nd-nav > nav > div:not(:first-child) { display: none; }
 }
+@media (40rem <= width < 48rem) {
+  #nd-nav .kf-brand-name { @apply sr-only; }
+}
 @media (40rem <= width < 44rem) {
   #nd-nav > nav > div:first-child > ul > li, #nd-nav .kf-resources-trigger { font-size: 13px; }
 }
@@ -635,7 +637,6 @@ html.dark :is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] svg:last-child {
   #nd-nav > nav > div:first-child > ul > li > a, #nd-nav .kf-resources-trigger { padding-inline: .325rem; }
 }
 @media (40rem <= width < 42rem) {
-  #nd-nav > nav > div:first-child > a:first-child > span { font-size: 14px; gap: 4px; }
   #nd-nav > nav > div:first-child > ul > li > a, #nd-nav .kf-resources-trigger { padding-inline: .275rem; }
 }
 

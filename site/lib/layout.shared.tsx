@@ -20,7 +20,7 @@ export function baseOptions(): BaseLayoutProps {
       title: (
         <span className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight">
           <LogoMark className="size-[18px]" />
-          Keyframery
+          <span className="kf-brand-name">Keyframery</span>
         </span>
       ),
       /* On a phone the header keeps only search and the menu, so the plus sits beside them. */
@@ -41,7 +41,7 @@ export function baseOptions(): BaseLayoutProps {
       // On small screens Fumadocs already has a drawer. Keep its links one tap away.
       ...resources.map((item) => ({ ...item, on: "menu" as const })),
       { type: "custom", secondary: true, on: "nav", children: <CreateNavButton /> },
-      { type: "custom", secondary: true, on: "menu", children: <GitHubStars /> },
+      { type: "custom", secondary: true, children: <GitHubStars /> },
     ],
   }
 }

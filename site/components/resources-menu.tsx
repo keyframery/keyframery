@@ -1,14 +1,12 @@
 "use client"
 
-import { ArrowUpRight, FlaskConical, Gauge, NotebookText, Sparkles } from "lucide-react"
+import { FlaskConical, Gauge, NotebookText, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink,
   NavigationMenuList, NavigationMenuTrigger, NavigationMenuViewport,
 } from "@/components/ui/navigation-menu"
-import { GitHubStarsMark, githubLabel } from "@site/components/github-stars"
-import { REPO } from "@site/lib/shared"
 
 const icons = { "/docs/motion-styles": Gauge, "/docs/ai-tools": Sparkles, "/labs": FlaskConical, "/blog": NotebookText }
 
@@ -34,12 +32,6 @@ export function ResourcesMenu({ links }: { links: readonly { text: string; url: 
                   </li>
                 )
               })}
-              <li>
-                <NavigationMenuLink href={REPO} target="_blank" rel="noopener noreferrer" aria-label={githubLabel}>
-                  <GitHubStarsMark label="GitHub" />
-                  <ArrowUpRight size={14} aria-hidden className="ms-auto" />
-                </NavigationMenuLink>
-              </li>
             </ul>
           </NavigationMenuContent>
         </NavigationMenuItem>
