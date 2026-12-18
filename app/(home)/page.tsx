@@ -1,7 +1,7 @@
 import { Inter } from "next/font/google"
 
 import { ForceDark } from "@site/components/landing/scenes"
-import { AgentView, ByHand, Closing, Faq, Hero, Moves, Skill, Styles, WhatItIs } from "@site/components/landing/sections"
+import { Agents, ByHand, Closing, Faq, Frameworks, Hero, Moves, Skill, Styles, Templates, WhatItIs } from "@site/components/landing/sections"
 import { entries } from "@site/lib/catalog"
 import product from "../../content/product.json"
 import { JsonLd, pageMetadata, projectData } from "@site/lib/seo"
@@ -22,13 +22,17 @@ export const metadata = pageMetadata({ absolute: "Keyframery: Free Animated Shad
 export default function Page() {
   return (
     <div className={`lp dark ${display.variable} flex flex-1 flex-col`}>
+      {/* Runs while the HTML is still being read, so the navbar and popups are dark from the first paint. ForceDark covers arriving by a link. */}
+      <script dangerouslySetInnerHTML={{ __html: 'document.body.classList.add("dark")' }} />
       <ForceDark />
       <JsonLd data={projectData(description)} />
       <Hero />
+      <Agents />
       <WhatItIs />
-      <AgentView />
+      <Frameworks />
       <Moves />
       <Styles />
+      <Templates />
       <Skill />
       <ByHand />
       <Faq />

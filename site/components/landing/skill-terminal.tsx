@@ -160,7 +160,7 @@ export function CopyLines({ lines, label, className, prompt = "$ " }: { lines: s
             setError(true)
           }
         }}
-        className="absolute top-2 right-2 grid size-8 place-items-center rounded-md lp-muted outline-none hover:bg-[color-mix(in_oklab,var(--lp-ink)_8%,transparent)] hover:text-[var(--lp-ink)] focus-visible:ring-2 focus-visible:ring-[var(--cut)]"
+        className="absolute top-2 right-2 grid size-8 place-items-center rounded-md bg-[var(--lp-card)] lp-muted outline-none hover:bg-[#1f1f22] hover:text-[var(--lp-ink)] focus-visible:ring-2 focus-visible:ring-[var(--cut)]"
       >
         <Icon className="size-4" />
       </button>

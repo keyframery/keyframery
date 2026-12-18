@@ -45,7 +45,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: boot }} />
       </head>
-      <body className="flex min-h-screen flex-col">
+      <body className="flex min-h-screen flex-col" suppressHydrationWarning>
         <JsonLd data={siteData()} />
         <SiteProvider>{children}</SiteProvider>
         <Suspense fallback={null}>

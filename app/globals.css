@@ -5,6 +5,11 @@
 @import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
 
+/* The site's dark mode stops at a daylight island (.kf-day): the pieces on the landing's stage are drawn in
+   their light theme on a dark page, and a dark: style must not reach into them. Both halves are :where(), so
+   no dark: utility gains or loses any weight from this. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.kf-day, .kf-day *)));
+
 @source "../src";
 @source "../site";
 @source "../content";
@@ -404,19 +409,16 @@
 }
 }
 
-/* ---------- Landing (cinematic) ----------
-   Always dark, like a film at night: an orbital sunrise behind the hero, translucent cards with real
-   components in them, buttons lit from the top. The page carries .dark so components use dark tokens. */
+/* ---------- Landing ----------
+   Always dark: a black page, and on it the product in daylight. Every live component sits in a light tile
+   (.lp-daylight), so the page reads as night and the work as lit. The page carries .dark so its own controls
+   use dark tokens. */
 .lp {
-  --lp-bg: #050608;
-  --lp-card: #0e0f13;
-  --lp-glass: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.015));
+  --lp-bg: #000;
+  --lp-card: #0f0f10;
   --lp-line: rgb(255 255 255 / 0.08);
   --lp-ink: #f4f3f0;
   --lp-muted: #9a9890;
-  --lp-orb-a: #ff7a3d;
-  --lp-orb-b: #6d5cf6;
-  --lp-orb-c: #2f6bff;
   /* Components on the landing sit on its own surfaces. */
   --background: #0c0d11;
   --card: #111216;
@@ -437,38 +439,7 @@
 .lp-muted {
   color: var(--lp-muted);
 }
-.lp-card {
-  background: var(--lp-glass), var(--lp-card);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px var(--lp-line);
-}
-.lp-stage {
-  background: radial-gradient(120% 90% at 50% 0%, rgb(70 110 220 / 0.16), transparent 60%), linear-gradient(180deg, rgb(255 255 255 / 0.02), transparent);
-}
-.lp-orb {
-  position: absolute;
-  pointer-events: none;
-  border-radius: 9999px;
-  filter: blur(80px);
-  opacity: 0.35;
-  background:
-    radial-gradient(circle at 30% 40%, var(--lp-orb-a), transparent 60%),
-    radial-gradient(circle at 70% 30%, var(--lp-orb-b), transparent 60%),
-    radial-gradient(circle at 50% 75%, var(--lp-orb-c), transparent 60%);
-}
-.lp-hero-sky {
-  background: linear-gradient(180deg, #000510 0%, #011636 55%, #012245 100%);
-}
-.lp-photo {
-  mask-image: linear-gradient(180deg, transparent 0, #000 22%);
-}
-.lp-photo-fade {
-  background: linear-gradient(180deg, transparent 45%, rgb(5 6 8 / 0.75) 75%, var(--lp-bg) 100%);
-}
-.lp-hero-title {
-  text-shadow: 0 2px 30px rgb(0 10 40 / 0.45);
-}
-
-/* Buttons: a gradient from top to bottom, a 1px light on the top edge, a soft drop. */
+/* Buttons: flat, with one light edge on the primary. */
 .lp-btn {
   position: relative;
   display: inline-flex;
@@ -497,34 +468,19 @@
 }
 .lp-btn-primary {
   color: #0a0a0b;
-  background: linear-gradient(180deg, #ffffff 0%, #f1efea 50%, #d9d6cf 100%);
-  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 24px -10px rgb(0 0 0 / 0.7);
+  background: #f4f3f0;
+  box-shadow: inset 0 1px 0 #fff;
 }
 .lp-btn-primary:hover {
-  filter: brightness(1.04);
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 4px rgb(255 255 255 / 0.12), 0 10px 24px -10px rgb(0 0 0 / 0.7);
+  background: #fff;
 }
-.lp-btn-glass {
+.lp-btn-quiet {
   color: #fff;
-  background: linear-gradient(180deg, rgb(30 40 70 / 0.55) 0%, rgb(5 10 25 / 0.65) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 0 1px rgb(255 255 255 / 0.16), 0 10px 24px -12px rgb(0 0 0 / 0.6);
-  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
 }
-.lp-btn-glass:hover {
-  background: linear-gradient(180deg, rgb(45 58 95 / 0.6) 0%, rgb(10 16 35 / 0.7) 100%);
-}
-.lp-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 9999px;
-  padding: 0.3rem 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #e8e6e1;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 1px rgb(255 255 255 / 0.1);
-  backdrop-filter: blur(10px);
+.lp-btn-quiet:hover {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
 }
 .lp-caret {
   display: inline-block;
@@ -551,6 +507,796 @@
     opacity: 0;
     transform: translateY(24px);
   }
+}
+
+/* ---------- Landing hero: the tour ----------
+   Twelve tiles on a board that is wider than the screen, and a camera that moves between them. The camera is
+   one transform on the track (--cx, --cy, in whole tiles). Each tile sits at its home (--hx, --hy) and never
+   moves by itself, so a pan is a single composited layer sliding. */
+.lp-tour {
+  /* The tile in focus fits the first screen: its width follows the window's height as well as its width. */
+  --tw: clamp(min(560px, 100vw - 2rem), (100svh - 474px) * 1.6, min(820px, 100vw - 2rem));
+  --th: calc(var(--tw) * 0.625);
+  --gap: 20px;
+  /* Live components are laid out at 800 by 500, the size they were drawn for, and scaled to the tile. */
+  --zoom: tan(atan2(var(--tw), 800px));
+  position: relative;
+}
+.lp-tour-window {
+  position: relative;
+  height: calc(var(--th) + 24px);
+  overflow: hidden;
+  transition: opacity 180ms ease-out;
+}
+.lp-tour[data-fade] .lp-tour-window {
+  opacity: 0;
+}
+/* The sides fall away into the page, so tiles arrive out of the dark and leave into it. */
+.lp-tour-window::before,
+.lp-tour-window::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: max(0px, calc(50% - var(--tw) / 2 - var(--gap)));
+  pointer-events: none;
+  background: linear-gradient(to right, var(--lp-bg) 0%, rgb(0 0 0 / 0.92) 14%, rgb(0 0 0 / 0.74) 34%, rgb(0 0 0 / 0.5) 56%, rgb(0 0 0 / 0.26) 76%, rgb(0 0 0 / 0.08) 92%, transparent 100%);
+}
+.lp-tour-window::before {
+  left: 0;
+}
+/* Top and bottom: a short fade, seen only while the camera is pulled back and other rows pass. */
+.lp-tour-zoom::before,
+.lp-tour-zoom::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: 12px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--lp-bg), transparent);
+}
+.lp-tour-zoom::before {
+  top: 0;
+}
+.lp-tour-zoom::after {
+  bottom: 0;
+  scale: 1 -1;
+}
+.lp-tour-window::after {
+  right: 0;
+  scale: -1 1;
+}
+.lp-tour-zoom {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  animation-duration: 1250ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+@keyframes lp-fly-a {
+  45% {
+    transform: scale(0.86);
+  }
+}
+@keyframes lp-fly-b {
+  45% {
+    transform: scale(0.86);
+  }
+}
+.lp-tour-track {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: translate3d(calc(var(--cx) * -1 * (var(--tw) + var(--gap))), calc(var(--cy) * -1 * (var(--th) + var(--gap))), 0);
+  transition: transform 1250ms cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+.lp-tour[data-fade] .lp-tour-track {
+  transition: none;
+}
+.lp-tile {
+  position: absolute;
+  top: calc(var(--hy) * (var(--th) + var(--gap)));
+  left: calc(var(--hx) * (var(--tw) + var(--gap)) - var(--tw) / 2);
+  width: var(--tw);
+  height: var(--th);
+  overflow: hidden;
+  border-radius: 18px;
+  background: #f7f7f8;
+  isolation: isolate;
+  contain: layout paint;
+}
+/* A hairline on top of the picture, so a white tile has an edge on black and a dark one does too. */
+.lp-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(0 0 0 / 0.06);
+  pointer-events: none;
+}
+/* Everything out of focus steps back. */
+.lp-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #000;
+  opacity: 0.46;
+  pointer-events: none;
+  transition: opacity 800ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.lp-tile[data-focus]::after {
+  opacity: 0;
+}
+.lp-tile-still,
+.lp-tile-clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lp-tile-clip {
+  z-index: 2;
+}
+.lp-tile-live {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  width: 800px;
+  height: 500px;
+  place-items: center;
+  overflow: hidden;
+  zoom: var(--zoom);
+  background: var(--stage);
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+  font-family: "Inter Variable", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+.lp-tile-live[data-ready] {
+  opacity: 1;
+}
+/* The agent's own pointer is a layer over the whole screen, placed in screen pixels. It still inherits the
+   tile's scale, which pulls every position toward the top left, so the layer is scaled back to 1. */
+.lp-tile-live [data-slot="agent-pointer-overlay"] {
+  zoom: tan(atan2(800px, var(--tw)));
+}
+/* Interactions fill the tile; a component demo sits in the middle of it with room around. */
+.lp-tile[data-kind="interaction"] .lp-tile-live > * {
+  width: 100%;
+}
+.lp-tile[data-kind="component"] .lp-tile-live {
+  padding: 28px 40px;
+}
+.lp-tile-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  cursor: pointer;
+  border-radius: inherit;
+  outline: none;
+}
+.lp-tile-pick:focus-visible {
+  box-shadow: inset 0 0 0 2px #8098ff;
+}
+/* The pieces are drawn for daylight. On the night-time landing each one keeps its own light. */
+.lp-daylight {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.165 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.165 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.165 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.965 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.962 0 0);
+  --muted-foreground: oklch(0.52 0 0);
+  --accent: oklch(0.955 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.225 27);
+  --border: oklch(0.915 0 0);
+  --input: oklch(0.885 0 0);
+  --ring: oklch(0.62 0.17 255);
+  --cut: #2447f5;
+  --stage: #f7f7f8;
+  --stage-dot: rgb(22 24 29 / 0.13);
+  color: var(--foreground);
+}
+
+/* The cursor: a dark arrow with a small label, the way a second person's pointer looks in a shared file. */
+.lp-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  transition-property: transform, opacity;
+  transition-duration: 600ms, 220ms;
+  transition-timing-function: cubic-bezier(0.45, 0, 0.2, 1), ease-out;
+  will-change: transform;
+}
+.lp-cursor[data-on] {
+  opacity: 1;
+}
+.lp-cursor-arrow {
+  position: absolute;
+  top: -3px;
+  left: -5px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
+  transform-origin: 5px 3px;
+  transition: scale 130ms ease-out;
+}
+.lp-cursor[data-down] .lp-cursor-arrow {
+  scale: 0.86;
+}
+.lp-cursor-say {
+  position: absolute;
+  top: 20px;
+  left: 14px;
+  border-radius: 7px;
+  padding: 4px 8px 5px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  color: #fff;
+  background: #0b0b0c;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 18px -6px rgb(0 0 0 / 0.5);
+}
+.lp-cursor-say:empty {
+  display: none;
+}
+/* Near a right edge the label hangs to the left of the arrow, so it is never cut off. */
+.lp-cursor[data-flip] .lp-cursor-say {
+  right: 6px;
+  left: auto;
+}
+.lp-cursor-ring {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgb(11 11 12 / 0.16);
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 420ms ease-out, scale 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-cursor[data-down] .lp-cursor-ring {
+  opacity: 1;
+  scale: 1;
+  transition-duration: 110ms;
+}
+
+/* The reel under the stage: what is on, a timeline of the twelve stops, and the install command. */
+.lp-reel {
+  width: var(--tw);
+  margin: 6px auto 0;
+  text-align: left;
+}
+.lp-reel-now {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lp-reel-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lp-ink);
+}
+.lp-reel-task {
+  margin-left: 10px;
+  color: var(--lp-muted);
+}
+.lp-reel-docs {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--lp-muted);
+  outline: none;
+  transition: color 150ms;
+}
+.lp-reel-docs:hover,
+.lp-reel-docs:focus-visible {
+  color: #fff;
+}
+.lp-reel-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.lp-reel-key {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  color: rgb(255 255 255 / 0.62);
+  outline: none;
+  transition: color 150ms, background 150ms, scale calc(200ms * var(--kf-speed, 1)) var(--ease-pop);
+}
+.lp-reel-key:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.08);
+}
+.lp-reel-key:active {
+  scale: 0.92;
+}
+.lp-reel-key:focus-visible {
+  box-shadow: 0 0 0 2px #8098ff;
+}
+/* The timeline. Each stop is a keyframe: a diamond, and the line that leads to the next one. */
+.lp-reel-frames {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+}
+.lp-reel-frames > li {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+}
+.lp-reel-frames > li:last-child {
+  flex: none;
+}
+.lp-reel-frames button {
+  display: grid;
+  width: 22px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  outline: none;
+}
+.lp-reel-frames i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  rotate: 45deg;
+  border-radius: 1.5px;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.34);
+  transition: background 300ms, box-shadow 300ms, scale 300ms var(--ease-pop);
+}
+.lp-reel-frames button:hover i {
+  box-shadow: inset 0 0 0 1.5px #fff;
+}
+.lp-reel-frames button:focus-visible i {
+  box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 3px #8098ff;
+}
+.lp-reel-frames li[data-state="past"] i {
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: none;
+}
+.lp-reel-frames li[data-state="now"] i {
+  background: #fff;
+  box-shadow: none;
+  scale: 1.3;
+}
+.lp-reel-gap {
+  position: relative;
+  height: 1px;
+  min-width: 0;
+  flex: 1;
+  background: rgb(255 255 255 / 0.14);
+}
+.lp-reel-frames > li:last-child .lp-reel-gap {
+  display: none;
+}
+.lp-reel-gap b {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 700ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.lp-reel-frames li[data-state="past"] .lp-reel-gap b {
+  scale: 1 1;
+  opacity: 0.4;
+  transition: none;
+}
+.lp-reel-frames li[data-state="now"] .lp-reel-gap b {
+  scale: var(--p) 1;
+}
+.lp-reel-count {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-ink);
+}
+.lp-reel-count > span {
+  color: var(--lp-muted);
+}
+.lp-reel-install {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  border-radius: 13px;
+  padding: 4px;
+  background: #0f0f10;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+}
+.lp-reel-frameworks {
+  --segmented-control-radius: 9px;
+  --segmented-control-track: transparent;
+  flex-shrink: 0;
+  box-shadow: none;
+}
+.lp-reel-frameworks [data-slot="segmented-control-item"] {
+  display: inline-grid;
+  width: 34px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+}
+.lp-reel-command {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  padding-inline: 10px 6px;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.74);
+}
+.lp-reel-copy {
+  display: inline-flex;
+  height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9px;
+  padding-inline: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #0a0a0b;
+  background: #f4f3f0;
+  outline: none;
+  transition: background 150ms, scale calc(200ms * var(--kf-speed, 1)) var(--ease-pop);
+}
+.lp-reel-copy:hover {
+  background: #fff;
+}
+.lp-reel-copy:active {
+  scale: 0.96;
+}
+.lp-reel-copy:focus-visible {
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #8098ff;
+}
+@media (max-width: 479px) {
+  /* On a phone the command gets a line to itself, under the framework switch and Copy. */
+  .lp-reel-install {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .lp-reel-command {
+    order: 3;
+    flex-basis: 100%;
+    padding: 7px 8px 5px;
+  }
+}
+@media (max-width: 639px) {
+  .lp-reel-task {
+    display: block;
+    margin-left: 0;
+  }
+  .lp-reel-now > p {
+    white-space: normal;
+  }
+  .lp-reel-line {
+    gap: 6px;
+  }
+  .lp-reel-frames button {
+    width: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-tour-zoom {
+    animation: none;
+  }
+  .lp-tour-track,
+  .lp-tour-window,
+  .lp-tile::after,
+  .lp-tile-live,
+  .lp-cursor,
+  .lp-reel-gap b {
+    transition: none;
+  }
+}
+
+/* ---------- Landing: the sections under the hero ----------
+   In the components layer so a utility on the same element can still adjust one of them. */
+@layer components {
+  .lp-sec {
+    padding-top: clamp(5.5rem, 10vw, 9.5rem);
+  }
+  .lp-h2 {
+    max-width: 19ch;
+    font-size: clamp(2.125rem, 1.3rem + 2.7vw, 3.25rem);
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  .lp-lede {
+    margin-top: 1.25rem;
+    max-width: 58ch;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--lp-muted);
+    text-wrap: pretty;
+  }
+  .lp-link {
+    border-radius: 3px;
+    color: var(--lp-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: rgb(255 255 255 / 0.3);
+    text-underline-offset: 4px;
+    outline: none;
+    transition: text-decoration-color 150ms;
+  }
+  .lp-link:hover {
+    text-decoration-color: currentColor;
+  }
+  .lp-link:focus-visible {
+    outline: 2px solid #8098ff;
+    outline-offset: 3px;
+  }
+  .lp-rule {
+    border-top: 1px solid var(--lp-line);
+    padding-top: 1.25rem;
+  }
+  /* A daylight tile: the frame every live component sits in. */
+  .lp-pane {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--stage);
+    isolation: isolate;
+  }
+  .lp-chip {
+    overflow: hidden;
+    border-radius: 9px;
+    padding: 0.5rem 0.75rem;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 0.82);
+    background: #0f0f10;
+    box-shadow: inset 0 0 0 1px var(--lp-line);
+  }
+}
+
+/* The Ask film. */
+.lp-film {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  background: #000;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.lp-film-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 300ms ease;
+}
+.lp-film-video[data-dim] {
+  opacity: 0;
+}
+.lp-film-key {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9999px;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  outline: none;
+  transition: background 150ms, scale calc(200ms * var(--kf-speed, 1)) var(--ease-pop);
+}
+.lp-film-key:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.lp-film-key:active {
+  scale: 0.94;
+}
+.lp-film-key:focus-visible {
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #8098ff;
+}
+@media (max-width: 639px) {
+  .lp-film {
+    border-radius: 12px;
+  }
+}
+
+/* The import line, before and after. */
+.lp-diff {
+  overflow-x: auto;
+  border-radius: 14px;
+  padding: 0.5rem;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  background: #0f0f10;
+  box-shadow: inset 0 0 0 1px var(--lp-line);
+  outline: none;
+}
+.lp-diff:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--lp-line), 0 0 0 2px #8098ff;
+}
+.lp-diff > span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  border-radius: 8px;
+  padding: 0.5rem 0.875rem;
+  white-space: pre;
+}
+.lp-diff > span > span {
+  display: inline-block;
+  width: 1.25rem;
+}
+.lp-diff [data-line="out"] {
+  color: rgb(255 255 255 / 0.42);
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 0.28);
+}
+.lp-diff [data-line="out"] > span {
+  text-decoration: none;
+}
+.lp-diff [data-line="in"] {
+  color: #f4f3f0;
+  background: rgb(128 152 255 / 0.13);
+}
+.lp-diff [data-line="in"] > span {
+  color: #a9b8ff;
+}
+
+/* Four frameworks: a switch, the build that is running, and its install command. */
+.lp-fw {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #0f0f10;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+.lp-fw-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+}
+.lp-fw-pick {
+  --segmented-control-track: transparent;
+  --segmented-control-key: #f4f3f0;
+  --segmented-control-ink: rgb(255 255 255 / 0.62);
+  --segmented-control-selected-ink: #0a0a0b;
+  --segmented-control-radius: 11px;
+  box-shadow: none;
+}
+.lp-fw-note {
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lp-muted);
+}
+.lp-fw-stage {
+  display: grid;
+  min-height: 520px;
+  place-items: center;
+  background: var(--stage);
+  font-family: "Inter Variable", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+.lp-fw-install {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 16px;
+}
+.lp-fw-install code {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.78);
+}
+@media (max-width: 479px) {
+  .lp-fw-note {
+    display: none;
+  }
+  .lp-fw-pick {
+    --segmented-control-item-padding: 0.55rem;
+  }
+}
+
+/* The nine moves: the names are Keyframery's own Tabs, in the page's colours. */
+.lp-moves {
+  --tabs-track: #0f0f10;
+  --tabs-key: #f4f3f0;
+  --tabs-ink: rgb(255 255 255 / 0.62);
+  --tabs-selected-ink: #0a0a0b;
+  --tabs-height: 2.25rem;
+  --tabs-radius: 14px;
+  --tabs-key-radius: 10px;
+}
+.lp-moves-rail {
+  margin-inline: -1rem;
+  overflow-x: auto;
+  padding-inline: 1rem;
+  scrollbar-width: none;
+}
+.lp-moves-rail::-webkit-scrollbar {
+  display: none;
+}
+/* Both controls wear a light key on a dark track, so the label under the key is dark. The component's hover
+   borrows that same ink, which would turn a hovered label black on black: on the track it stays light. */
+.lp-moves [role="tab"]:hover,
+.lp-fw-pick [data-slot="segmented-control-item"]:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.07);
+}
+@media (min-width: 1024px) {
+  /* Room to show the component larger than life. */
+  .lp-moves-scene {
+    zoom: 1.2;
+  }
+}
+
+/* A template's picture. */
+.lp-shot {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0f0f10;
+}
+.lp-shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  pointer-events: none;
+  transition: box-shadow 200ms;
+}
+.lp-shot:hover::after {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34), inset 0 0 0 1px rgb(0 0 0 / 0.08);
 }
 
 /* The "same click" comparison: the left side is UI SDK with the same styling and no motion at all. */
@@ -674,115 +1420,6 @@ body:has(.lp) > footer {
 /* No theme switch on the landing: it is always dark. */
 body:has(.lp) [data-theme-toggle] {
   display: none;
-}
-
-/* The hero's rotating word: each one arrives the way Keyframery moves that thing. */
-@media (prefers-reduced-motion: no-preference) {
-  .lp-word-in {
-    animation-duration: 620ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    animation-fill-mode: both;
-  }
-  .lp-word-in[data-w="grow"] {
-    transform-origin: 0% 100%;
-    animation-name: lp-in-grow;
-  }
-  .lp-word-in[data-w="slide"] {
-    animation-name: lp-in-slide;
-  }
-  .lp-word-in[data-w="drop"] {
-    animation-name: lp-in-drop;
-  }
-  .lp-word-in[data-w="rise"] {
-    animation-name: lp-in-rise;
-    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
-  }
-  .lp-word-in[data-w="roll"] {
-    animation-name: lp-in-roll;
-  }
-  .lp-word-in[data-w="unfold"] {
-    transform-origin: 50% 0%;
-    animation-name: lp-in-unfold;
-  }
-  .lp-word-out {
-    animation: 380ms cubic-bezier(0.4, 0, 1, 1) both lp-out-fade;
-  }
-  .lp-word-out[data-w="slide"] {
-    animation-name: lp-out-slide;
-  }
-  .lp-word-out[data-w="drop"],
-  .lp-word-out[data-w="roll"] {
-    animation-name: lp-out-down;
-  }
-  .lp-word-out[data-w="rise"] {
-    animation-name: lp-out-up;
-  }
-}
-@keyframes lp-in-grow {
-  from {
-    opacity: 0;
-    transform: scale(0.55);
-    filter: blur(10px);
-  }
-}
-@keyframes lp-in-slide {
-  from {
-    opacity: 0;
-    transform: translateX(0.9em);
-    filter: blur(4px);
-  }
-}
-@keyframes lp-in-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-0.7em);
-  }
-}
-@keyframes lp-in-rise {
-  from {
-    opacity: 0;
-    transform: translateY(0.8em);
-  }
-}
-@keyframes lp-in-roll {
-  from {
-    opacity: 0;
-    transform: translateY(0.9em) rotateX(-70deg);
-    filter: blur(3px);
-  }
-}
-@keyframes lp-in-unfold {
-  from {
-    opacity: 0;
-    transform: scaleY(0.3);
-    filter: blur(6px);
-  }
-}
-@keyframes lp-out-fade {
-  to {
-    opacity: 0;
-    filter: blur(8px);
-    transform: scale(0.96);
-  }
-}
-@keyframes lp-out-slide {
-  to {
-    opacity: 0;
-    transform: translateX(-0.9em);
-    filter: blur(4px);
-  }
-}
-@keyframes lp-out-down {
-  to {
-    opacity: 0;
-    transform: translateY(0.7em);
-  }
-}
-@keyframes lp-out-up {
-  to {
-    opacity: 0;
-    transform: translateY(-0.6em);
-  }
 }
 
 /* ---------------------------------------------------------------- Footer wordmark */

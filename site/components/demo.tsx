@@ -26,6 +26,7 @@ export function DemoFrame({
   values,
   speed,
   replay = true,
+  replayKey,
 }: {
   demo: DemoModule | null
   slug: string
@@ -39,8 +40,16 @@ export function DemoFrame({
   speed?: number
   /** Comparison stages can provide one shared replay button for both examples. */
   replay?: boolean
+  /** When this changes the demo plays again from the start, as the Replay button does. Its first value starts nothing. */
+  replayKey?: string | number
 }) {
   const [run, setRun] = React.useState(0)
+  const lastReplayKey = React.useRef(replayKey)
+  React.useEffect(() => {
+    if (lastReplayKey.current === replayKey) return
+    lastReplayKey.current = replayKey
+    setRun((now) => now + 1)
+  }, [replayKey])
   const box = React.useRef<HTMLDivElement>(null)
   const fit = React.useRef<HTMLDivElement>(null)
   useAutoplay(box, demo?.play, run)
@@ -109,7 +118,7 @@ export function useDemoModule(slug: string) {
 }
 
 /* The same frame, loading the demo itself. */
-export function Demo({ slug, className, pad, fitHeight }: { slug: string; className?: string; pad?: number; fitHeight?: boolean }) {
+export function Demo({ slug, className, pad, fitHeight, replayKey }: { slug: string; className?: string; pad?: number; fitHeight?: boolean; replayKey?: string | number }) {
   const demo = useDemoModule(slug)
-  return <DemoFrame demo={demo} slug={slug} className={className} pad={pad} fitHeight={fitHeight} />
+  return <DemoFrame demo={demo} slug={slug} className={className} pad={pad} fitHeight={fitHeight} replayKey={replayKey} />
 }

@@ -2,7 +2,6 @@
 
 /* The live pieces of the landing page. Every scene is a real Keyframery component playing its own demo. */
 
-import Link from "next/link"
 import * as React from "react"
 import { RotateCw } from "lucide-react"
 
@@ -10,22 +9,16 @@ import { Button } from "@/components/ui/button"
 import { type PlayStep, useAutoplay } from "@/lib/autoplay"
 
 import { MotionStyle, motionStyle, type MotionStyleValue, usePreference } from "@/components/primitives/preferences"
-import { MotionStyleSwitcher } from "@/components/ui/preferences"
-import * as menu from "@/demos/menu"
-import * as meter from "@/demos/meter"
-import * as otpInput from "@/demos/otp-input"
-import * as switchDemo from "@/demos/switch"
 import * as tabs from "@/demos/tabs"
 import { cn } from "@/lib/utils"
 import { Demo, DemoFrame } from "@site/components/demo"
 import type { DemoModule } from "@site/lib/demo-types"
 
-// Render the hero immediately. Other demos have fixed-height stages and load as the reader approaches.
-const HERO: Record<string, DemoModule> = { menu, meter, "otp-input": otpInput, switch: switchDemo, tabs }
+import { CopyLines } from "./skill-terminal"
 
-type SceneProps = { slug: string; className?: string; pad?: number }
+type SceneProps = { slug: string; className?: string; pad?: number; /** Change it to play the demo again. */ replayKey?: string | number }
 
-export function Scene({ slug, className, pad }: SceneProps) {
+export function Scene({ slug, className, pad, replayKey }: SceneProps) {
   const box = React.useRef<HTMLDivElement>(null)
   const [near, setNear] = React.useState(false)
   React.useEffect(() => {
@@ -44,7 +37,7 @@ export function Scene({ slug, className, pad }: SceneProps) {
     return () => observer.disconnect()
   }, [])
   if (!near) return <div ref={box} className={className} aria-hidden="true" />
-  return <Demo slug={slug} className={className} pad={pad} fitHeight />
+  return <Demo slug={slug} className={className} pad={pad} fitHeight replayKey={replayKey} />
 }
 
 /* The landing page is always dark. Popups render at the end of <body>, outside the page's own .dark
@@ -55,56 +48,6 @@ export function ForceDark() {
     return () => document.body.classList.remove("dark")
   }, [])
   return null
-}
-
-/* ---------------------------------------------------------------- Hero: a board of live components */
-
-const BOARD = [
-  { slug: "tabs", name: "Tabs" },
-  { slug: "menu", name: "Menu" },
-  { slug: "calendar", name: "Calendar" },
-  { slug: "otp-input", name: "OTP Input" },
-  { slug: "meter", name: "Meter" },
-  { slug: "switch", name: "Switch" },
-]
-
-export function HeroBoard() {
-  return (
-    <div className="rounded-[28px] bg-white/[0.04] p-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_0_0_1px_rgb(255_255_255/0.07),0_50px_120px_-40px_rgb(0_0_0/0.9)] backdrop-blur-sm sm:p-3 md:rounded-[36px]">
-      <div className="overflow-hidden rounded-[20px] bg-[#08090c] ring-1 ring-white/[0.08] md:rounded-[26px]">
-        <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-2.5">
-          <span aria-hidden="true" className="flex gap-1.5">
-            <span className="size-2.5 rounded-full bg-white/15" />
-            <span className="size-2.5 rounded-full bg-white/15" />
-            <span className="size-2.5 rounded-full bg-white/15" />
-          </span>
-          <p className="ml-1 hidden text-[12.5px] text-white/50 sm:block">Live components. Point at one to take over.</p>
-          <div className="ml-auto flex items-center gap-2.5">
-            <span className="hidden text-[12.5px] text-white/50 md:inline">Motion style</span>
-            <MotionStyleSwitcher />
-          </div>
-        </div>
-        <ul aria-label="Live components" className="grid grid-cols-[minmax(0,1fr)] gap-px bg-white/[0.07] md:grid-cols-3">
-          {BOARD.map(({ slug, name }, i) => (
-            <li key={slug} className={cn("relative min-w-0 bg-[#0a0b0f]", i > 2 && "hidden md:block")}>
-              {HERO[slug] ? (
-                <DemoFrame demo={HERO[slug]} slug={slug} className="lp-stage h-[360px] pb-10!" pad={24} fitHeight />
-              ) : (
-                <Demo slug={slug} className="lp-stage h-[360px] pb-10!" pad={24} fitHeight />
-              )}
-              <Link
-                prefetch={false}
-                href={`/docs/components/${slug}`}
-                className="absolute bottom-3 left-4 rounded-full px-2 py-0.5 font-mono text-[11px] text-white/45 outline-none ring-1 ring-white/10 hover:text-white focus-visible:ring-white/60"
-              >
-                {name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  )
 }
 
 /* ---------------------------------------------------------------- The same click, twice */
@@ -124,24 +67,22 @@ export function SameClick() {
   useAutoplay(root, comparisonPlay, run)
 
   return (
-    <div ref={root} className="grid gap-5 md:grid-cols-2">
+    <div ref={root} className="grid gap-x-5 gap-y-8 md:grid-cols-2">
       {[
-        { side: "still", dot: "bg-white/35", name: "UI SDK", note: "as it ships: the tab changes at once", frame: "kf-still" },
-        { side: "moving", dot: "bg-[#8098ff]", name: "with Keyframery", note: "the key stretches across and the panel follows", frame: "" },
-      ].map(({ side, dot, name, note, frame }) => (
+        { side: "still", name: "UI SDK", note: "as it ships: the tab changes at once", frame: "kf-still" },
+        { side: "moving", name: "With Keyframery", note: "the key stretches across and the panel follows", frame: "" },
+      ].map(({ side, name, note, frame }) => (
         <div key={side} data-side={side} className="min-w-0">
-          <p className="mb-3 flex flex-wrap items-center gap-x-2 text-[13.5px]">
-            <span aria-hidden="true" className={cn("size-2 rounded-full", dot)} />
-            <span className="font-medium">{name}</span>
-            <span className="lp-muted">{note}</span>
-          </p>
-          <div className={cn("lp-card relative overflow-hidden rounded-2xl", frame)}>
+          <div className={cn("lp-pane lp-daylight kf-day", frame)}>
             {side === "moving" && <Button variant="ghost" size="icon" onClick={() => setRun((now) => now + 1)} aria-label="Replay the comparison" title="Replay both examples"
               className="absolute top-3 right-3 z-20 size-8 rounded-[10px] border border-border/70 bg-background/90 text-muted-foreground shadow-sm hover:text-foreground">
               <RotateCw aria-hidden className="size-3.5" />
             </Button>}
-            <DemoFrame key={run} demo={still} slug={`tabs-${side}`} className="lp-stage h-[300px]" pad={24} fitHeight replay={false} />
+            <DemoFrame key={run} demo={still} slug={`tabs-${side}`} className="h-[320px]" pad={24} fitHeight replay={false} />
           </div>
+          <p className="mt-3 text-[14.5px] leading-snug">
+            <span className="font-medium">{name}</span> <span className="lp-muted">{note}</span>
+          </p>
         </div>
       ))}
     </div>
@@ -176,15 +117,15 @@ export function StylePicker() {
               onClick={(event) => motionStyle.set(s.value, { reason: "press", event: event.nativeEvent })}
               className={cn(
                 "rounded-xl p-4 text-left outline-none ring-1 sm:first:col-span-2 transition-[scale,background-color,box-shadow] duration-[calc(200ms*var(--kf-speed,1))] ease-pop focus-visible:ring-2 focus-visible:ring-[#8098ff] active:scale-[0.98] motion-reduce:transition-none",
-                on ? "bg-white/[0.07] ring-[#8098ff]/60" : "bg-white/[0.02] ring-white/10 hover:bg-white/[0.05]",
+                on ? "bg-white/[0.08] ring-white/55" : "bg-white/[0.02] ring-white/10 hover:bg-white/[0.05]",
               )}
             >
               <span className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-[15px] font-semibold">
-                  <span aria-hidden="true" className={cn("size-2 rounded-full transition-colors", on ? "bg-[#8098ff]" : "bg-white/20")} />
+                  <span aria-hidden="true" className={cn("size-2 rounded-full transition-colors", on ? "bg-white" : "bg-white/20")} />
                   {s.name}
                 </span>
-                <span className="font-mono text-[11px] text-white/45">{s.pace}</span>
+                <span className="text-[12.5px] tabular-nums text-white/45">{s.pace}</span>
               </span>
               <span className="mt-1.5 block text-[13.5px] leading-relaxed lp-muted">{s.body}</span>
             </button>
@@ -193,4 +134,34 @@ export function StylePicker() {
       </div>
     </MotionStyle>
   )
+}
+
+/* A component beside the style picker. Choosing a style plays its demo again, so the difference between two
+   styles is seen and not only read about. If the scene is off screen at that moment (on a phone it sits under
+   the picker), it waits and plays when it comes into view. */
+export function StyleScene({ slug }: { slug: string }) {
+  const { value } = usePreference(motionStyle)
+  const box = React.useRef<HTMLDivElement>(null)
+  const [inView, setInView] = React.useState(false)
+  const [played, setPlayed] = React.useState(value)
+  React.useEffect(() => {
+    if (!box.current) return
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.6 })
+    io.observe(box.current)
+    return () => io.disconnect()
+  }, [])
+  React.useEffect(() => {
+    if (inView) setPlayed(value)
+  }, [inView, value])
+  return (
+    <div ref={box} className="lp-pane lp-daylight kf-day">
+      <Scene slug={slug} className="h-[290px]" pad={20} replayKey={played} />
+    </div>
+  )
+}
+
+/* The one line that sets a style, always showing the style that is chosen. */
+export function StyleSnippet({ className }: { className?: string }) {
+  const { value } = usePreference(motionStyle)
+  return <CopyLines lines={[`<html data-motion="${value}">`]} label="the motion style attribute" prompt="" className={className} />
 }
