@@ -13,7 +13,7 @@ import { CreateNavButton } from "@site/components/create-nav-button"
 import { GitHubStars, GitHubStarsMark, githubLabel } from "@site/components/github-stars"
 import { getDocsNavigation } from "@site/lib/docs-navigation"
 import { ResourcesMenu } from "@site/components/resources-menu"
-import { baseOptions, resources } from "@site/lib/layout.shared"
+import { baseOptions, resources, SupportNavLink } from "@site/lib/layout.shared"
 import { isNewDocsPage } from "@site/lib/new-releases"
 import { REPO } from "@site/lib/shared"
 
@@ -62,6 +62,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         ))}
         <ResourcesMenu links={resources} />
         <div className="kf-doc-tools">
+          <SupportNavLink />
           <GitHubStars />
           <ThemeSwitch mode="light-dark" />
           <FullSearchTrigger className="kf-doc-search" />

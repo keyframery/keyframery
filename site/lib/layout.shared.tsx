@@ -1,4 +1,5 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
+import { Coffee } from "lucide-react"
 
 import { CreateNavButton } from "@site/components/create-nav-button"
 import { NewBadge } from "@site/components/docs/new-badge"
@@ -16,6 +17,21 @@ export const resources = [
   SUPPORT,
 ] as const
 
+export function SupportNavLink() {
+  return (
+    <a
+      href={SUPPORT.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={SUPPORT.text}
+      title={SUPPORT.text}
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      <Coffee aria-hidden className="size-4" strokeWidth={1.8} />
+    </a>
+  )
+}
+
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
@@ -25,8 +41,12 @@ export function baseOptions(): BaseLayoutProps {
           <span className="kf-brand-name">Keyframery</span>
         </span>
       ),
-      /* On a phone the header keeps only search and the menu, so the plus sits beside them. */
-      children: <CreateNavButton className="absolute top-7 right-[88px] -translate-y-1/2 sm:hidden" />,
+      children: (
+        <div className="absolute top-7 right-[88px] hidden -translate-y-1/2 items-center gap-1 max-sm:in-[#nd-nav]:flex in-[#nd-subnav]:flex">
+          <SupportNavLink />
+          <CreateNavButton />
+        </div>
+      ),
     },
     links: [
       { text: "Docs", url: "/docs", active: "url" },
@@ -43,6 +63,7 @@ export function baseOptions(): BaseLayoutProps {
       // On small screens Fumadocs already has a drawer. Keep its links one tap away.
       ...resources.map((item) => ({ ...item, on: "menu" as const })),
       { type: "custom", secondary: true, on: "nav", children: <CreateNavButton /> },
+      { type: "custom", secondary: true, on: "nav", children: <SupportNavLink /> },
       { type: "custom", secondary: true, children: <GitHubStars /> },
     ],
   }
