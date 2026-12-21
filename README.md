@@ -23,7 +23,8 @@
     <a href="https://keyframery.com/docs/components"><strong>Components</strong></a> ·
     <a href="https://keyframery.com/docs/templates"><strong>Templates</strong></a> ·
     <a href="https://keyframery.com/create"><strong>Create</strong></a> ·
-    <a href="https://keyframery.com/docs/agent-view"><strong>Agent view</strong></a>
+    <a href="https://keyframery.com/docs/agent-view"><strong>Agent view</strong></a> ·
+    <a href="https://buymeacoffee.com/briyan_keyframery"><strong>Buy me a coffee</strong></a>
   </p>
   <br />
 </div>
