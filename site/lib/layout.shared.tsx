@@ -6,12 +6,14 @@ import { GitHubStars } from "@site/components/github-stars"
 import { LogoMark } from "@site/components/logo"
 import { ResourcesMenu } from "@site/components/resources-menu"
 import { isNewDocsPage } from "./new-releases"
+import { SUPPORT } from "./shared"
 
 export const resources = [
   { text: "Motion styles", url: "/docs/motion-styles" },
   { text: "AI tools", url: "/docs/ai-tools" },
   { text: "Labs", url: "/labs" },
   { text: "Blog", url: "/blog", active: "nested-url" },
+  SUPPORT,
 ] as const
 
 export function baseOptions(): BaseLayoutProps {

@@ -1,6 +1,6 @@
 "use client"
 
-import { FlaskConical, Gauge, NotebookText, Sparkles } from "lucide-react"
+import { Coffee, FlaskConical, Gauge, NotebookText, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -8,7 +8,9 @@ import {
   NavigationMenuList, NavigationMenuTrigger, NavigationMenuViewport,
 } from "@/components/ui/navigation-menu"
 
-const icons = { "/docs/motion-styles": Gauge, "/docs/ai-tools": Sparkles, "/labs": FlaskConical, "/blog": NotebookText }
+import { SUPPORT } from "@site/lib/shared"
+
+const icons = { "/docs/motion-styles": Gauge, "/docs/ai-tools": Sparkles, "/labs": FlaskConical, "/blog": NotebookText, [SUPPORT.url]: Coffee }
 
 export function ResourcesMenu({ links }: { links: readonly { text: string; url: keyof typeof icons }[] }) {
   const path = usePathname()
@@ -26,7 +28,7 @@ export function ResourcesMenu({ links }: { links: readonly { text: string; url: 
                 const Icon = icons[url]
                 return (
                   <li key={url}>
-                    <NavigationMenuLink render={<Link href={url} />} current={active(url)}>
+                    <NavigationMenuLink render={url === SUPPORT.url ? <a href={url} target="_blank" rel="noopener noreferrer" /> : <Link href={url} />} current={active(url)}>
                       <Icon size={16} strokeWidth={1.7} aria-hidden />{text}
                     </NavigationMenuLink>
                   </li>

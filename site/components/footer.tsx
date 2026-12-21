@@ -1,7 +1,8 @@
+import { Coffee } from "lucide-react"
 import Link from "next/link"
 
 import { builtOnNetlify } from "@site/lib/hosting"
-import { REPO } from "@site/lib/shared"
+import { REPO, SUPPORT } from "@site/lib/shared"
 
 import { LogoMark } from "./logo"
 
@@ -29,6 +30,15 @@ export function SiteFooter() {
               Briyan Hingrajiya
             </a>
           </p>
+          <a
+            href={SUPPORT.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <Coffee aria-hidden className="size-4" strokeWidth={1.7} />
+            {SUPPORT.text}
+          </a>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
           {GROUPS.map((g) => (
