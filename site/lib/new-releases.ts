@@ -11,7 +11,8 @@ export function isNewRelease(slug: string, day = buildDay): boolean {
 }
 
 export function isNewDocsPage(url: string, day = buildDay): boolean {
-  if (url === "/docs/interactions" || url === "/docs/interactions/") return isNewRelease("interactions", day)
+  const collection = /^\/docs\/(interactions|blocks)\/?$/.exec(url)?.[1]
+  if (collection) return isNewRelease(collection, day)
   const slug = /^\/docs\/(?:components|templates)\/([^/]+)\/?$/.exec(url)?.[1]
   return slug !== undefined && isNewRelease(slug, day)
 }

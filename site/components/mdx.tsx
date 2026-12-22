@@ -18,6 +18,8 @@ import { Install } from "@site/components/docs/install-block"
 import { LazyCode } from "@site/components/docs/lazy-code"
 import { Note } from "@site/components/docs/note"
 import { RegistryCode } from "@site/components/docs/registry-code"
+import { BlockGallery as BlockGrid } from "@site/components/blocks/gallery"
+import { BlockPreview, BlockInstall, BlockSource } from "@site/components/blocks/viewer"
 import { InteractionGrid } from "@site/components/interactions/interaction-grid"
 import { InteractionPreview } from "@site/components/interactions/interaction-preview"
 import { InteractionInstall, InteractionSource } from "@site/components/interactions/interaction-source"
@@ -51,6 +53,10 @@ export function getMDXComponents(components?: MDXComponents) {
     PropsTable,
     MotionStylePlayground,
     Note,
+    BlockGrid,
+    BlockPreview,
+    BlockInstall,
+    BlockSource,
     InteractionGrid,
     InteractionPreview,
     InteractionInstall,

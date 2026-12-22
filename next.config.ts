@@ -84,6 +84,7 @@ const config: NextConfig = {
         ? [{ source: "/:path*", has: [{ type: "host" as const, value: "(?!.*--)(?<sub>.*)\\.netlify\\.app" }], destination: "https://keyframery.com/:path*", permanent: true }]
         : []),
       ...redirects,
+      { source: "/blocks/:slug*", destination: "/docs/blocks/:slug*", permanent: false },
       // Keep local review links working as prototypes are replaced.
       ...(process.env.NODE_ENV === "development" ? [
         ["filter-forge", "walk-filter"],

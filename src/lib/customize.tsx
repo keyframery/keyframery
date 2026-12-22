@@ -115,12 +115,14 @@ export function PreviewSelect({
   label,
   value,
   options,
+  labels,
   onChange,
 }: {
   id: string
   label: string
   value: string
   options: readonly string[]
+  labels?: Readonly<Record<string, string>>
   onChange: (value: string) => void
 }) {
   return (
@@ -128,7 +130,7 @@ export function PreviewSelect({
       <SelectTrigger data-control={id} aria-label={label} className={cn(well, focus, "cursor-pointer text-start")}>
         <span className={name}>{label}</span>
         <span className={cn(amount, "flex items-center gap-1.5 pe-2.5")}>
-          {words(value)}
+          {labels?.[value] ?? words(value)}
           <ChevronsUpDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
         </span>
       </SelectTrigger>
@@ -146,10 +148,10 @@ export function PreviewSelect({
           <SelectItem
             key={option}
             value={option}
-            label={words(option)}
+            label={labels?.[option] ?? words(option)}
             className="relative flex h-8 cursor-default items-center justify-between gap-6 rounded-[8px] px-2 outline-none select-none data-highlighted:text-accent-foreground"
           >
-            {words(option)}
+            {labels?.[option] ?? words(option)}
             {option === value ? <Check aria-hidden="true" className="size-3.5" /> : null}
           </SelectItem>
         ))}
@@ -229,7 +231,7 @@ function Row({ id, control, value, onChange }: { id: string; control: Control; v
   if (control.type === "slider")
     return <PreviewSlider id={id} label={control.label} value={value as number} min={control.min} max={control.max} step={control.step} unit={control.unit} onChange={onChange} />
   if (control.type === "switch") return <PreviewSwitch id={id} label={control.label} checked={value as boolean} onChange={onChange} />
-  if (control.type === "select") return <PreviewSelect id={id} label={control.label} value={value as string} options={control.options} onChange={onChange} />
+  if (control.type === "select") return <PreviewSelect id={id} label={control.label} value={value as string} options={control.options} labels={control.labels} onChange={onChange} />
   if (control.type === "color") return <PreviewColor id={id} label={control.label} value={value as string} onChange={onChange} />
   return <PreviewInput id={id} label={control.label} value={value as string} onChange={onChange} />
 }

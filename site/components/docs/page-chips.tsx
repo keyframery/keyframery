@@ -3,20 +3,21 @@ import { entry } from "@site/lib/catalog"
 import { interactions } from "@site/lib/interactions"
 
 /** Compact facts under the description; the live example remains the main visual object. */
-export function PageChips({ slug }: { slug: string }) {
-  const component = entry(slug)
+export function PageChips({ slug, block }: { slug: string; block?: boolean }) {
+  const component = block ? undefined : entry(slug)
   const interaction = component ? undefined : interactions.find((item) => item.slug === slug)
-  if (!component && !interaction) return null
+  if (!component && !interaction && !block) return null
   const moves = interaction?.moves ?? [...new Set(component?.moves.map(([move]) => move))].slice(0, 4).join(" · ")
   const sdk = component?.sdk
     ? { text: `UI SDK ${component.sdk}`, href: `https://ui-sdk.dev/docs/components/${component.sdk}` }
-    : component?.core || interaction
+    : component?.core || interaction || block
       ? { text: "UI SDK core", href: "https://ui-sdk.dev/docs/core" }
       : null
   const facts = [
     ...(sdk ? [{ ...sdk, Icon: Layers }] : []),
+    ...(block ? [{ text: "Live settings", href: "#customize", Icon: Activity }] : []),
     ...(moves.length ? [{ text: moves, href: "#motion", Icon: Activity }] : []),
-    interaction ? { text: "CSS · Motion", href: "#installation", Icon: Code2 }
+    interaction || block ? { text: "CSS · Motion", href: "#installation", Icon: Code2 }
       : { text: "Plain CSS", href: "/docs/motion-styles#how-it-works", Icon: Code2 },
   ]
   return (

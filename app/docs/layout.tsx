@@ -24,7 +24,7 @@ import { StarPrompt } from "./star-prompt"
 import "./docs.css"
 
 const sections: Record<string, LucideIcon> = {
-  "Get started": BookOpen, Interactions: MousePointer2, Templates: PanelsTopLeft, Motion: Gauge,
+  "Get started": BookOpen, Interactions: MousePointer2, Blocks: Layers, Templates: PanelsTopLeft, Motion: Gauge,
   Components: Boxes, Guides: Library, Reference: ScrollText,
 }
 const categories: Record<string, LucideIcon> = {

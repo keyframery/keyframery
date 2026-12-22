@@ -5,6 +5,7 @@ import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from "react"
 
+import { registerPreviewRuntime } from "@/lib/agent-preview"
 import { Customize } from "@/lib/customize"
 import { engines } from "@site/components/docs/install-block"
 import { Playground } from "@site/components/docs/playground"
@@ -37,25 +38,28 @@ const platform = {
   engine: { type: "select", label: "Motion engine", options: engines, default: "CSS" },
 } as const
 
-function NativeDemo({ slug, item }: { slug: string; item: string }) {
+export function NativeDemo({ slug, item, collection = "interactions" }: { slug: string; item: string; collection?: "blocks" | "interactions" }) {
   const host = useRef<HTMLDivElement>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
     const node = host.current!
     let dispose: (() => void) | undefined
     let stopped = false
-    const url = "/r/interactions/runtime/" + item + ".js"
+    const url = "/r/" + collection + "/runtime/" + item + ".js"
     import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url).then((module) => {
-      if (!stopped) dispose = module.mount(node)
+      if (stopped) return
+      const unmount = module.mount(node)
+      const unregister = collection === "blocks" ? registerPreviewRuntime(node, module) : undefined
+      dispose = () => { unregister?.(); unmount() }
     }).catch(() => { if (!stopped) setError(true) })
     return () => {
       stopped = true
       dispose?.()
     }
-  }, [item])
+  }, [item, collection])
   return (
     <>
-      <link rel="stylesheet" href={"/r/interactions/styles/" + slug + ".css"} precedence="interactions" />
+      <link rel="stylesheet" href={"/r/" + collection + "/styles/" + slug + ".css"} precedence="interactions" />
       {error && <p className="ig-error" role="alert">This preview could not load. Replay the demo or choose another framework.</p>}
       <div ref={host} />
     </>

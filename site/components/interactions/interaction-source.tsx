@@ -22,9 +22,9 @@ export function InteractionInstall({ slug }: { slug: string }) {
   )
 }
 
-export function InteractionSource({ slug }: { slug: string }) {
+export function InteractionSource({ slug, collection = "interactions" }: { slug: string; collection?: "blocks" | "interactions" }) {
   const { framework, setFramework, engine, setEngine, item, relay } = useInteractionOptions(slug)
-  const path = "/r/interactions/" + item
+  const path = "/r/" + collection + "/" + item
   return (
     <section className="ig-source kf-install not-prose" aria-label="Source files">
       {relay}

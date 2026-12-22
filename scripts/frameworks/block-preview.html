@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Keyframery block preview</title>
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <style>
+    @font-face {
+      font-family: "Inter Variable";
+      font-weight: 100 900;
+      font-display: swap;
+      src: url("/demo/type/inter.woff2") format("woff2");
+    }
+    :root { color-scheme: light dark; font-family: "Inter Variable", system-ui, sans-serif; color: var(--foreground); }
+    body { margin: 0; }
+    main { display: flow-root; }
+    *, ::before, ::after { box-sizing: border-box; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button:enabled { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main></main>
+  <script type="module">
+    const params = new URLSearchParams(location.search)
+    const slug = params.get("slug")
+    const framework = params.get("framework") ?? "react"
+    const suffix = params.get("engine") === "motion" ? "-motion" : ""
+    const html = document.documentElement
+    html.lang = ["ar", "es"].includes(params.get("lang")) ? params.get("lang") : "en"
+    html.dir = html.lang === "ar" ? "rtl" : "ltr"
+    html.classList.toggle("dark", params.get("theme") === "dark")
+    if (parent === window) html.style.background = "var(--background)"
+    html.dataset.motion = params.get("motion") || "subtle"
+
+    const main = document.querySelector("main")
+    function reportHeight() {
+      const height = Math.ceil(main.getBoundingClientRect().height)
+      if (height && parent !== window) parent.postMessage({ type: "kf-block-height", height }, location.origin)
+    }
+    new ResizeObserver(reportHeight).observe(main)
+
+    try {
+      if (!slug || !/^[a-z0-9-]+$/.test(slug) || !["react", "vue", "svelte", "solid"].includes(framework)) {
+        throw new Error("Invalid block preview")
+      }
+      const link = document.createElement("link")
+      link.rel = "stylesheet"
+      link.href = "./styles/" + slug + ".css"
+      const ready = new Promise((resolve, reject) => {
+        link.onload = resolve
+        link.onerror = reject
+      })
+      document.head.append(link)
+      const [{ mount }] = await Promise.all([import("./runtime/" + framework + "/" + slug + suffix + ".js"), ready])
+      mount(main)
+    } catch (error) {
+      main.textContent = "Unable to load this block. Reload to try again."
+      console.error(error)
+    }
+  </script>
+</body>
+</html>

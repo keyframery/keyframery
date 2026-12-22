@@ -45,7 +45,7 @@ function sourceFiles(dir, framework) {
   const component = read(entry).match(/export default function (\w+)/)?.[1]
   if (!component) throw new Error("Missing named view in " + dir)
   const core = read(path.join(dir, "core.ts"))
-  const local = core.replace(/from ["']\.\.\/engine["']/, 'from "./engine"')
+  const local = core.replace(/from ["']\.\.\/(?:\.\.\/interactions\/)?engine["']/, 'from "./engine"')
   if (local === core) throw new Error("Missing engine import in " + dir)
   const helpers = fs.readdirSync(dir).filter(name => name.endsWith(".ts") && name !== "core.ts")
   return [
@@ -117,9 +117,11 @@ function archive(file, scene, framework, bundle, credits) {
   }
 }
 
-export function buildInteractions(registry, scenes = interactions) {
-  const output = path.join(registry, "interactions")
+export function buildInteractions(registry, scenes = interactions, collection = "interactions") {
+  const blocks = collection === "blocks"
+  const output = path.join(registry, collection)
   fs.mkdirSync(path.join(output, "styles"), { recursive: true })
+  if (blocks) fs.writeFileSync(path.join(output, "styles/tokens.css"), tokens)
   for (const framework of Object.keys(extensions)) {
     const deps = dependencies(framework)
     const catalog = framework === "react" ? registry : path.join(registry, framework)
@@ -127,10 +129,10 @@ export function buildInteractions(registry, scenes = interactions) {
     const dir = path.join(output, framework)
     const install = path.join(output, "install", framework)
     fs.mkdirSync(dir, { recursive: true })
-    fs.mkdirSync(install, { recursive: true })
+    if (!blocks) fs.mkdirSync(install, { recursive: true })
     for (const scene of scenes) {
       const { slug } = scene
-      const folder = path.join(src, slug)
+      const folder = path.join(root, "src", collection, slug)
       const files = sourceFiles(folder, framework)
       if (framework === "react") fs.copyFileSync(path.join(folder, "style.css"), path.join(output, "styles", slug + ".css"))
       const assets = [...new Set(files.flatMap(({ content }) => content.match(/\/demo\/[\w/-]+\.\w+/g) ?? []))]
@@ -146,17 +148,18 @@ export function buildInteractions(registry, scenes = interactions) {
           assets,
         }
         fs.writeFileSync(path.join(dir, name + ".json"), JSON.stringify(bundle))
-        const item = installer(scene, framework, name, bundle, credits)
-        fs.writeFileSync(path.join(install, name + ".json"), JSON.stringify(item))
+        const item = installer(scene, framework, blocks ? "block-" + name : name, bundle, credits)
+        if (blocks) item.type = "registry:block"
+        else fs.writeFileSync(path.join(install, name + ".json"), JSON.stringify(item))
         // The existing Keyframery CLI resolves names in each framework's catalog.
         // Its Solid installer checks the project's Solid runtime itself and
         // expects the same shared stylesheet as other installed components.
-        const named = framework === "solid" ? {
+        const named = !blocks && framework === "solid" ? {
           ...item,
           dependencies: item.dependencies.filter(dep => !/^(solid-js|@solidjs\/web)@/.test(dep)),
           registryDependencies: ["https://keyframery.com/r/solid/styles.json"],
         } : item
-        const dest = path.join(catalog, name + ".json")
+        const dest = path.join(catalog, item.name + ".json")
         if (fs.existsSync(dest) && !JSON.parse(read(dest)).files?.some(file => file.path === item.files[0].path)) {
           throw new Error("Interaction conflicts with an existing registry item at " + dest)
         }
@@ -164,7 +167,7 @@ export function buildInteractions(registry, scenes = interactions) {
         archive(path.join(dir, name + ".tar.gz"), scene, framework, bundle, credits)
       }
     }
-    console.log(`Packaged ${scenes.length} ${framework} interactions for CSS and Motion`)
+    console.log(`Packaged ${scenes.length} ${framework} ${collection} for CSS and Motion`)
   }
 }
 

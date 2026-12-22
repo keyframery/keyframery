@@ -82,7 +82,7 @@ export function kindWords(kind: string) {
 /* Actions that take no arguments in UI SDK, so one click runs them. */
 const immediate = new Set(["clear", "toggle", "previous", "next", "close", "open", "openAll", "closeAll", "submit",
   "selectAll", "increment", "decrement", "first", "last", "expandAll", "collapseAll", "dismiss", "play", "pause",
-  "reset", "rotate", "scrollToEnd", "toggleVisible", "skip", "copy", "run", "clearActive"])
+  "reset", "rotate", "scrollToEnd", "toggleVisible", "skip", "copy", "run", "clearActive", "join"])
 
 const booleanSetter: Record<string, [on: string, off: string]> = {
   open: ["Open", "Close"], checked: ["Check", "Uncheck"], pressed: ["Turn on", "Turn off"],

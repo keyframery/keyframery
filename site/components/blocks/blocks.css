@@ -1,0 +1,54 @@
+.kb-filters, .kb-filters > div, .kb-empty { display: flex; align-items: center; gap: 8px }
+.kb-filters { justify-content: space-between }
+.kb-filters { margin-bottom: 34px }
+.kb-filters > div { gap: 4px }
+.kb-filters button { border-radius: 99px; padding-inline: 13px; height: 34px; font-size: 13px; font-weight: 510; color: var(--ig-quiet) }
+.kb-filters button[aria-pressed=true] { background: var(--foreground); color: var(--background) }
+.kb-filters small { font-size: 11px; opacity: .72; font-variant-numeric: tabular-nums }
+.kb-filters label { position: relative; width: 212px }
+.kb-filters label svg { position: absolute; z-index: 1; left: 11px; top: 10px; color: var(--ig-quiet); pointer-events: none }
+.kb-filters input { padding-left: 34px }
+
+.kb-group + .kb-group { margin-top: clamp(44px, 5.4cqi, 72px) }
+.kb-group header { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; margin-bottom: 18px }
+.kb-group h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; scroll-margin-top: 90px }
+.kb-group p { margin: 0; color: var(--ig-quiet); font-size: 14px }
+
+/* A category with one block gives it the whole row */
+@container gallery (min-width: 641px) {
+  .kb-group .ig-cards:has(> :only-child) { grid-template-columns: 1fr }
+  .kb-group .ig-cards > :only-child .ig-frame { aspect-ratio: 2 }
+}
+
+.kb-empty { justify-content: center; padding-block: 64px; gap: 18px }
+.kb-poster, .kb-stage { background: var(--kb-paper, #f3f4f6) }
+[data-block=waitlist] { --kb-paper: #fff }
+.dark [data-block=waitlist] { background: #0e0e0f }
+.dark :is(.kb-poster,.kb-stage) { background: #1b1c20 }
+.kb-poster iframe { position: absolute; top: 50%; left: 50%; border: 0; pointer-events: none; max-width: none }
+.kb-stage { display: grid; align-items: center; grid-template-columns: minmax(0,1fr); min-height: 380px; padding: 32px clamp(6px, 2cqw, 28px) }
+.kb-stage [data-agent-preview-content] { width: 100%; max-width: 1120px; margin: auto }
+/* The stub falls off the bottom of the stage */
+.kb-stage[data-block=waitlist] { padding: 0; align-items: start; --kb-paper: var(--background) }
+.kb-stage[data-block=waitlist] [data-agent-preview-content] { max-width: none }
+/* Less air than on a real page, so the whole ticket shows beside the docs */
+.kb-stage[data-block=waitlist] .wl-body { padding-block: 40px }
+.kb-stage[data-block=waitlist] h2 { font-size: clamp(32px,5cqi,46px) }
+.kb-stage[data-block=waitlist] .wl-stage { margin-top: 30px }
+.kb-view:fullscreen { background: var(--background); overflow: auto; padding: 0 3vw 28px }
+.kb-view .ig-counter { font-size: 13px }
+.kb-view .ig-code { cursor: pointer }
+.kb-view .ig-code:active { scale: .97 }
+@container gallery (max-width: 640px) {
+  .kb-filters { flex-direction: column-reverse; gap: 14px; align-items: stretch; margin-bottom: 14px }
+  .kb-filters label { width: 100% }
+  .kb-filters > div { gap: 2px; justify-content: space-between }
+  .kb-filters button { padding-inline: 9px; gap: 4px; font-size: 12.5px }
+}
+@container gallery (max-width: 343px) {
+  .kb-filters small, .kb-view .ig-counter { display: none }
+  .kb-filters button { padding-inline: 7px }
+}
+@container preview (max-width: 460px) {
+  .kb-stage { padding: 14px 4px; min-height: 320px }
+}

@@ -119,19 +119,26 @@ export function cleanDocMarkdown(md: string): string {
       } catch { /* A hand-written preview may contain expressions instead of generated JSON. */ }
     }
     if (DEMO.test(text)) continue
-    if (text === "<InteractionGrid />") {
-      out.push("[Browse all interactions](/docs/interactions)")
+    if (text === "<InteractionGrid />" || text === "<BlockGrid />") {
+      const collection = text === "<BlockGrid />" ? "blocks" : "interactions"
+      out.push(`[Browse all ${collection}](/docs/${collection})`)
       continue
     }
-    const interaction = /^<Interaction(Preview|Install|Source) slug="([a-z0-9-]+)" \/>$/.exec(text)
-    if (interaction) {
-      const [, section, slug] = interaction
-      if (section === "Preview") out.push(`[Try the interaction](/docs/interactions/${slug}#preview)`)
+    const demo = /^<(Interaction|Block)(Preview|Install|Source) slug="([a-z0-9-]+)" \/>$/.exec(text)
+    if (demo) {
+      const [, kind, section, slug] = demo
+      const label = kind.toLowerCase()
+      if (section === "Preview") out.push(`[Try the ${label}](/docs/${label}s/${slug}#preview)`)
       else {
         for (const name of ["React", "Vue", "Svelte", "Solid"]) {
-          const item = name.toLowerCase() + "/" + slug
+          const framework = name.toLowerCase()
+          const item = framework + "/" + slug
           const install = section === "Install"
-          const base = "https://keyframery.com/r/interactions/" + (install ? "install/" : "") + item
+          // Block installers live in the framework registries, with React at the root.
+          const registry = kind === "Block"
+            ? (framework === "react" ? "" : framework + "/") + "block-" + slug
+            : "interactions/install/" + item
+          const base = "https://keyframery.com/r/" + (install ? registry : label + "s/" + item)
           const ext = install ? ".json" : ".tar.gz"
           out.push(`- ${name} ${install ? "registry" : "source"} · [CSS](${base}${ext}) · [Motion](${base}-motion${ext})`)
         }

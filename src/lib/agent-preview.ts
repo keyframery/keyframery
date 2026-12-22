@@ -21,17 +21,35 @@ export const emptyAgentPreview: AgentPreviewSnapshot = {
 }
 
 const scopes = new Set<HTMLElement>()
-let bridge: Bridge | undefined
+// A separately compiled preview owns a separate SDK registry. Scope its
+// inspector to that runtime, even when two registries issue the same ref.
+type PreviewRuntime = { createAgent: typeof createAgent; elementOf: typeof elementOf }
+const runtimes = new WeakMap<HTMLElement, PreviewRuntime>()
+const bridges = new WeakMap<typeof createAgent, Bridge>()
+
+export function registerPreviewRuntime(host: HTMLElement, runtime: PreviewRuntime) {
+  const scope = host.closest<HTMLElement>("[data-agent-preview-canvas]")
+  if (!scope) return
+  runtimes.set(scope, runtime)
+  scope.dispatchEvent(new Event("keyframery:preview-runtime"))
+  return () => {
+    if (runtimes.get(scope) !== runtime) return
+    runtimes.delete(scope)
+    scope.dispatchEvent(new Event("keyframery:preview-runtime"))
+  }
+}
+
 let authorized: { scope: HTMLElement; ref: string; action: string } | undefined
 let actionQueue = Promise.resolve()
 
-function elementFor(ref: string) {
-  try { return elementOf(ref) } catch { return undefined }
+function elementFor(ref: string, scope?: HTMLElement | null) {
+  const resolve = (scope && runtimes.get(scope)?.elementOf) || elementOf
+  try { return resolve(ref) } catch { return undefined }
 }
 
 /** The element UI SDK registered for a snapshot ref, for pointing at it in the preview. */
-export function elementForRef(ref: string): HTMLElement | undefined {
-  const el = elementFor(ref)
+export function elementForRef(ref: string, scope?: HTMLElement | null): HTMLElement | undefined {
+  const el = elementFor(ref, scope)
   return el instanceof HTMLElement && el.isConnected ? el : undefined
 }
 
@@ -50,16 +68,22 @@ function ownedRegions(scope: HTMLElement) {
 }
 
 function owns(scope: HTMLElement, ref: string) {
-  const el = elementFor(ref)
+  const el = elementFor(ref, scope)
   return !!el?.isConnected && !el.closest("[data-agent-hidden]") && [...ownedRegions(scope)].some((region) => region.contains(el))
 }
 
-function pageBridge() {
+function pageBridge(scope: HTMLElement) {
   if (typeof document === "undefined") throw new Error("Agent previews are available in the browser.")
-  return bridge ??= createAgent({
+  const create = runtimes.get(scope)?.createAgent ?? createAgent
+  const cached = bridges.get(create)
+  if (cached) return cached
+  const bridge = create({
     allow: (step: AgentAction) => !!authorized && !step.confirm &&
+      (runtimes.get(authorized.scope)?.createAgent ?? createAgent) === create &&
       step.ref === authorized.ref && step.action === authorized.action && owns(authorized.scope, step.ref),
   })
+  bridges.set(create, bridge)
+  return bridge
 }
 
 function serializeAction<T>(run: () => Promise<T>) {
@@ -110,7 +134,7 @@ function hasRef(refs: Set<string>, value: string) {
 }
 
 export function createAgentPreviewSession(scope: HTMLElement) {
-  const agent = pageBridge()
+  const agent = pageBridge(scope)
   scopes.add(scope)
   let state = emptyAgentPreview
   let disposed = false

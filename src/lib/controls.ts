@@ -28,7 +28,7 @@ type Shared = { label: string; group?: string }
 export type Control =
   | (Shared & { type: "slider"; min: number; max: number; step?: number; default: number; unit?: string })
   | (Shared & { type: "switch"; default: boolean })
-  | (Shared & { type: "select"; options: readonly string[]; default: string })
+  | (Shared & { type: "select"; options: readonly string[]; labels?: Readonly<Record<string, string>>; default: string })
   | (Shared & { type: "color"; default: string })
   | (Shared & { type: "text"; default: string })
 

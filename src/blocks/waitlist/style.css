@@ -1,0 +1,146 @@
+/* Your own colours: set --waitlist-paper, --waitlist-ink and --waitlist-foil on .kf-waitlist or anywhere
+   above it. --waitlist-corners takes a length and --waitlist-grain a number, 0 for smooth card. */
+.kf-waitlist {
+  --wl-stock: #e8431f; --wl-print: #140804; --wl-metal: #eceae6;
+  --wl-paper: var(--waitlist-paper, var(--wl-stock));
+  --wl-ink: var(--waitlist-ink, var(--wl-print));
+  --wl-foil: var(--waitlist-foil, var(--wl-metal));
+  --wl-corners: var(--waitlist-corners, 16px);
+  --wl-grain: var(--waitlist-grain, 1);
+  /* Black or white, whichever reads on the ink */
+  --wl-on-ink: oklch(from var(--wl-ink) clamp(0, (.6 - l) * 1000, 1) 0 0);
+  --wl-line: color-mix(in srgb, var(--wl-ink) 34%, transparent);
+  --wl-speed: calc(260ms * var(--kf-speed, 1));
+  --wl-ease: var(--ease-house, cubic-bezier(.22,1,.36,1));
+  container: waitlist / inline-size;
+  width: 100%;
+  color: var(--foreground);
+  font: 450 16px/1.5 "Inter Variable", system-ui, sans-serif;
+  letter-spacing: -.011em;
+}
+.kf-waitlist[data-look=cotton] { --wl-stock: #f2efe8; --wl-print: #1b1712; --wl-metal: #f0c46a }
+.kf-waitlist[data-look=night] { --wl-stock: #1b1b1d; --wl-print: #f4f3f0; --wl-metal: #e9c57a }
+.kf-waitlist[data-look=cobalt] { --wl-stock: #1c2fd6; --wl-print: #fff; --wl-metal: #eceae6 }
+.kf-waitlist[data-look=citron] { --wl-stock: #d9f25c; --wl-print: #10140a; --wl-metal: #8f9396 }
+.kf-waitlist[data-look=forest] { --wl-stock: #12402f; --wl-print: #f5f1e6; --wl-metal: #eda678 }
+.kf-waitlist[data-look=blush] { --wl-stock: #f6bfc9; --wl-print: #3a0a16; --wl-metal: #e0405a }
+.kf-waitlist[data-look=blackout] { --wl-stock: #1a1a1c; --wl-print: #f2f2f2; --wl-metal: #7e8187 }
+.kf-waitlist * { box-sizing: border-box }
+.kf-waitlist [hidden] { display: none }
+.wl-body { display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; padding: clamp(48px,9cqi,104px) 20px clamp(40px,7cqi,72px); text-align: center }
+.wl-body h2 { margin: 0; font: 640 clamp(34px,6.2cqi,68px)/1.04 "Inter Variable", system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; color: inherit }
+.kf-waitlist:lang(ar) h2, .kf-waitlist[dir=rtl] h2 { letter-spacing: 0; line-height: 1.25 }
+.wl-intro { margin: 14px 0 0; font-size: clamp(16px,1.9cqi,19px); color: var(--muted-foreground); text-wrap: pretty }
+
+.wl-stage { width: 100%; display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; margin-top: clamp(32px,5cqi,56px) }
+.wl-ticket { position: relative; display: flex; flex-direction: column; width: min(100%,372px); text-align: start; line-height: 1.35 }
+.wl-canvas { position: absolute; pointer-events: none; color: var(--wl-paper); outline: 0 solid var(--wl-foil); --wl-backdrop: var(--background) }
+/* A new ink colour waits for the roller, which goes over the pass first */
+.wl-pass, .wl-stub { position: relative; display: flex; flex-direction: column; margin: 0; color: var(--wl-ink); transition: color calc(380ms * var(--kf-speed, 1)) calc(120ms * var(--kf-speed, 1)) }
+.wl-stub { transition: color calc(260ms * var(--kf-speed, 1)) calc(480ms * var(--kf-speed, 1)) }
+.kf-waitlist[data-printed] :is(.wl-pass,.wl-stub) { opacity: 0 }
+/* The stub falls in front of whatever is next on the page */
+.kf-waitlist[data-wide] .wl-stage { position: relative; z-index: 1 }
+/* Ready before the tear starts, so the first frame of it is not late */
+.wl-pass, .wl-stub { will-change: transform, opacity }
+
+.wl-pass { flex: none; height: 262px; padding: 22px 24px }
+.wl-stub { flex: 1; padding: 22px 24px 18px; -webkit-user-select: none; user-select: none }
+
+/* No WebGL, or not ready yet: the same card without the grain, the foil or the curl */
+.kf-waitlist:not([data-foil]) :is(.wl-pass,.wl-stub) { background: var(--wl-paper); border-radius: var(--wl-corners) }
+.kf-waitlist:not([data-foil]) .wl-stub::before { content: ""; position: absolute; inset: 0 14px auto; border-top: 2px dotted var(--wl-line) }
+.kf-waitlist:not([data-foil]) .wl-number { color: var(--wl-foil) }
+.kf-waitlist[data-foil] .wl-number { color: transparent }
+
+.wl-top { display: flex; align-items: center; gap: 9px; min-height: 22px; font-size: 15px }
+.wl-top svg { flex: none }
+.wl-top b { font-weight: 640; letter-spacing: -.02em }
+.wl-top span { margin-inline-start: auto; font-weight: 520 }
+.wl-number { margin-block: auto; font: 620 clamp(56px,calc((100cqi - 88px) / 2.75),100px)/1 "Inter Variable", system-ui, sans-serif; letter-spacing: -.055em; white-space: nowrap; font-variant-numeric: normal; user-select: none }
+.kf-waitlist[dir=rtl] .wl-number { letter-spacing: 0; font-weight: 800 }
+.wl-facts { display: flex; justify-content: space-between; gap: 24px; margin: 0; font-size: 15px }
+.wl-facts > div { min-width: 0 }
+.wl-facts dt { font-size: 13px }
+.wl-facts dd { margin: 1px 0 0; font-weight: 560; white-space: nowrap }
+.wl-facts > div:last-child { flex: none }
+.wl-private { flex: 1 }
+.wl-pass[data-shared] .wl-private { display: none }
+.wl-facts .wl-holder { overflow: hidden; text-overflow: ellipsis; min-height: calc(1.35em + 1px); max-width: 280px; border-bottom: 1px solid var(--wl-line); text-align: start }
+.kf-waitlist[dir=rtl] .wl-holder { text-align: end }
+.wl-holder i { font-style: normal; animation: wl-print var(--wl-speed) var(--wl-ease) }
+@keyframes wl-print { from { opacity: 0 } }
+
+.wl-stub .wl-top span { margin: 0 }
+.wl-form { margin-top: auto; padding-top: 14px }
+.wl-field { position: relative; display: block; font-size: 13px }
+.wl-field > span { display: block; margin-bottom: 6px; font-weight: 520 }
+.kf-waitlist .wl-email {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 39px 0 13px;
+  border: 1px solid var(--wl-line);
+  border-radius: 9px;
+  outline: 0;
+  background: #fff;
+  color: #16120f;
+  font: 500 16px/1 "Inter Variable", system-ui, sans-serif;
+  letter-spacing: -.015em;
+}
+.wl-email::placeholder { color: #6f6a66; opacity: 1 }
+.kf-waitlist .wl-email:focus-visible, .kf-waitlist .wl-email[aria-invalid] { outline: 2px solid var(--wl-ink); outline-offset: 2px }
+.kf-waitlist[dir=rtl] .wl-email { text-align: end }
+.wl-tick { position: absolute; right: 13px; bottom: 15px; fill: none; stroke: #16120f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; opacity: 0; transition: stroke-dashoffset var(--wl-speed) var(--wl-ease), opacity 60ms }
+.kf-waitlist[data-ready] .wl-tick { stroke-dashoffset: 0; opacity: 1 }
+.kf-waitlist[dir=rtl] .wl-tick { right: auto; left: 13px }
+.kf-waitlist[dir=rtl] .wl-email { padding: 0 13px 0 39px }
+
+.kf-waitlist button { cursor: pointer; border: 0; font: 600 16px/1 "Inter Variable", system-ui, sans-serif; letter-spacing: -.018em; transition: scale calc(140ms * var(--kf-speed,1)) var(--wl-ease), background-color var(--wl-speed) var(--wl-ease) }
+.kf-waitlist button:active { scale: .98 }
+.kf-waitlist .wl-join { width: 100%; height: 48px; margin-top: 10px; border-radius: 9px; background: var(--wl-ink); color: var(--wl-on-ink); transition: scale calc(140ms * var(--kf-speed,1)) var(--wl-ease), background-color calc(260ms * var(--kf-speed,1)) calc(480ms * var(--kf-speed,1)), color calc(260ms * var(--kf-speed,1)) calc(480ms * var(--kf-speed,1)) }
+.kf-waitlist .wl-join:focus-visible { outline: 2px solid var(--wl-ink); outline-offset: 3px }
+.wl-note { margin: 0; padding-top: 12px; font-size: 13.5px; line-height: 1.35; min-height: 31px }
+.wl-note [role=status]:not(:empty) { display: inline-block; margin-top: -3px; padding: 4px 9px; border-radius: 7px; background: var(--wl-ink); color: var(--wl-on-ink); font-weight: 560 }
+.wl-hint { touch-action: none }
+.wl-hint svg { display: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+/* A finger pulls by this grip, so the rest of the stub scrolls the page */
+@media (pointer: coarse) {
+  .wl-note { padding-top: 10px }
+  .wl-hint:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 9px; background: color-mix(in srgb,var(--wl-ink) 11%,transparent); font-size: 15px; font-weight: 560 }
+  .wl-hint svg { display: block }
+}
+
+.wl-below { width: 100%; min-height: 134px; padding-top: 44px }
+.wl-done { outline: 0; opacity: 0; transform: translateY(calc(6px - var(--wl-stub,0px))); transition: opacity var(--wl-speed) var(--wl-ease), transform var(--wl-speed) var(--wl-ease) }
+.kf-waitlist[data-free] .wl-done { opacity: 1; transform: translateY(calc(-1 * var(--wl-stub,0px))); transition-delay: calc(400ms * var(--kf-speed, 1)) }
+.wl-done p { margin: 0; font-size: 17px; text-wrap: balance }
+.wl-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px }
+.kf-waitlist .wl-actions button { height: 44px; padding: 0 18px; border-radius: 10px; font-size: 15px }
+.kf-waitlist .wl-primary { background: var(--foreground); color: var(--background) }
+.kf-waitlist .wl-plain { background: color-mix(in srgb,var(--foreground) 7%,transparent); color: var(--foreground) }
+.kf-waitlist .wl-actions button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }
+@media (hover: hover) {
+  .kf-waitlist .wl-plain:hover { background: color-mix(in srgb,var(--foreground) 12%,transparent) }
+  .wl-stub { cursor: grab }
+  .kf-waitlist .wl-stub:active { cursor: grabbing }
+}
+
+@container waitlist (min-width: 780px) {
+  .wl-ticket { flex-direction: row; width: min(100%,920px); height: clamp(300px,37cqi,340px) }
+  .wl-pass { flex: 1; min-width: 0; height: auto; padding: 28px 34px 28px 36px }
+  .wl-stub { flex: 0 0 318px; padding: 28px 28px 22px 30px }
+  .kf-waitlist[dir=rtl] .wl-stub { padding: 28px 30px 22px 28px }
+  .kf-waitlist:not([data-foil]) .wl-stub::before { inset: 14px auto 14px 0; border-top: 0; border-inline-start: 2px dotted var(--wl-line) }
+  .wl-top { font-size: 16px }
+  .kf-waitlist :is(.wl-email,.wl-join) { height: 52px }
+  .wl-tick { bottom: 17px }
+  .wl-hint svg { rotate: -90deg }
+  .kf-waitlist[dir=rtl] .wl-hint svg { rotate: 90deg }
+  .kf-waitlist[data-free] .wl-done { transition-delay: 0s }
+  .wl-number { font-size: clamp(110px,calc((100cqi - 432px) / 2.75),190px) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kf-waitlist *, .wl-holder i { animation: none; transition-duration: 1ms }
+  .wl-hint { display: none }
+}

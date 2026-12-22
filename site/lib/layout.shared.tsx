@@ -51,13 +51,10 @@ export function baseOptions(): BaseLayoutProps {
     links: [
       { text: "Docs", url: "/docs", active: "url" },
       { text: "Components", url: "/docs/components", active: "nested-url" },
-      {
-        text: isNewDocsPage("/docs/interactions")
-          ? <span className="kf-release-link">Interactions <NewBadge decorative /></span>
-          : "Interactions",
-        url: "/docs/interactions",
-        active: "nested-url",
-      },
+      ...([["Interactions", "/docs/interactions"], ["Blocks", "/docs/blocks"]] as const).map(([name, url]) => ({
+        text: isNewDocsPage(url) ? <span className="kf-release-link">{name} <NewBadge decorative /></span> : name,
+        url, active: "nested-url" as const,
+      })),
       { text: "Templates", url: "/docs/templates", active: "nested-url" },
       { type: "custom", on: "nav", children: <li><ResourcesMenu links={resources} /></li> },
       // On small screens Fumadocs already has a drawer. Keep its links one tap away.

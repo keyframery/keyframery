@@ -123,14 +123,14 @@ function uncovered(parts: HTMLElement[]) {
 
 /* An outline over the part a row describes, drawn in the top layer so it also sits over a demo's
    open popup. It follows the element while shown and never takes the pointer. */
-function Highlight({ target }: { target: { ref: string; name: string } | null }) {
+function Highlight({ target, scope }: { scope: React.RefObject<HTMLElement | null>; target: { ref: string; name: string } | null }) {
   const box = React.useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
   React.useEffect(() => {
     const el = box.current
     if (!el || !target) return
-    const node = elementForRef(target.ref)
+    const node = elementForRef(target.ref, scope.current)
     if (!node) return
     try { if (!el.matches(":popover-open")) el.showPopover() } catch { /* older browsers: fixed position still works */ }
     const parts = partsOf(node)
@@ -152,7 +152,7 @@ function Highlight({ target }: { target: { ref: string; name: string } | null })
       el.style.opacity = "0"
       try { el.hidePopover() } catch { /* not shown as a popover */ }
     }
-  }, [target])
+  }, [target, scope])
   if (!mounted) return null
   return createPortal(
     <div ref={box} popover="manual" data-agent-hidden aria-hidden
@@ -258,7 +258,7 @@ export function AgentInspector({ id: inspectorId, scope, label = "this preview" 
 
   const show = (entry: AgentComponent) => {
     setPinned(entry.ref)
-    const node = elementForRef(entry.ref)
+    const node = elementForRef(entry.ref, scope.current)
     if (!node) return
     const r = node.getBoundingClientRect()
     if (r.bottom < 0 || r.top > window.innerHeight) {
@@ -336,7 +336,7 @@ export function AgentInspector({ id: inspectorId, scope, label = "this preview" 
           {lastChange.label || kindWords(lastChange.component)}: {lastChange.key} changed {sourceWords[lastChange.source] ?? ""}
         </span>}
       </div>
-      <Highlight target={focusEntry ? { ref: focusEntry.ref, name: nameOf(focusEntry) } : null} />
+      <Highlight scope={scope} target={focusEntry ? { ref: focusEntry.ref, name: nameOf(focusEntry) } : null} />
     </aside>
   )
 }

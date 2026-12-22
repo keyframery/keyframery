@@ -9,9 +9,22 @@ import { interactions } from "../../site/lib/interactions.ts"
 import { interactionView } from "./interaction-views.mjs"
 
 const root = path.resolve(import.meta.dirname, "../..")
-const scenes = path.join(root, "src/interactions")
-const runtime = path.join(root, "public/r/interactions/runtime")
-if (!interactions.length) throw new Error("No interaction scenes found")
+const blocks = process.argv[2] === "--blocks"
+const collection = blocks ? "blocks" : "interactions"
+const scenes = path.join(root, "src", collection)
+const output = path.join(root, "public/r", collection)
+const runtime = path.join(output, "runtime")
+const requested = process.argv.slice(3)
+let entries = interactions
+if (blocks) {
+  const { blocks: catalog } = await import("../../site/lib/blocks.ts")
+  const { buildInteractions } = await import("../build-interactions.mjs")
+  entries = requested.length ? catalog.filter(({ slug }) => requested.includes(slug)) : catalog
+  if (requested.length && entries.length !== requested.length) throw new Error("Unknown or repeated block slug")
+  buildInteractions(path.dirname(output), entries, collection)
+  fs.copyFileSync(path.join(import.meta.dirname, "block-preview.html"), path.join(output, "preview.html"))
+}
+if (!entries.length) throw new Error("No scenes found for " + collection)
 
 const targets = {
   react: {
@@ -68,13 +81,13 @@ for (const [framework, { plugin, entry }] of Object.entries(targets)) {
   const extension = react || framework === "solid" ? "tsx" : framework
   const inputs = {}
   const files = new Map()
-  for (const { slug } of interactions) {
+  for (const { slug } of entries) {
     const dir = path.join(scenes, slug)
     const view = interactionView(path.join(dir, "index.tsx"), framework)
       .replace(/^["']use client["'];?\s*/, "")
       .replace(/^import ["']\.\/style\.css["'];?$/m, "")
     const core = fs.readFileSync(path.join(dir, "core.ts"), "utf8")
-    const motionCore = core.replace(/from ["']\.\.\/engine["']/, 'from "../motion"')
+    const motionCore = core.replace(/from ["'](\.\.\/(?:\.\.\/interactions\/)?)engine["']/, 'from "$1motion"')
     const animated = view.replace(/from ["']\.\/core["']/, 'from "./core-motion.ts"')
     if (core === motionCore || view === animated) throw new Error(`Missing engine or core import in ${slug} (${framework})`)
     files.set(path.join(dir, "core-motion.ts"), motionCore)
@@ -85,10 +98,11 @@ for (const [framework, { plugin, entry }] of Object.entries(targets)) {
       const name = `preview${suffix}.${extension}`
       const mount = path.join(dir, `mount${suffix}.${extension === "tsx" ? "tsx" : "ts"}`)
       inputs[slug + suffix] = mount
-      files.set(mount, `import View from "./${name}"\n${entry}`)
+      const inspector = blocks ? 'export { createAgent } from "@ui-sdk/core/agent"\nexport { elementOf } from "@ui-sdk/core/observe"' : ""
+      files.set(mount, `import View from "./${name}"\n${entry}\n${inspector}`)
       files.set(path.join(dir, name), source)
     }
-    if (!react) add("", view)
+    if (blocks || !react) add("", view)
     add("-motion", animated)
   }
 
@@ -114,10 +128,10 @@ for (const [framework, { plugin, entry }] of Object.entries(targets)) {
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     build: {
       outDir,
-      emptyOutDir: true,
+      emptyOutDir: !requested.length,
       lib: { entry: inputs, formats: ["es"], fileName: (_, name) => `${name}.js` },
       [rolldownVersion ? "rolldownOptions" : "rollupOptions"]: { output: { chunkFileNames: "chunks/[name]-[hash].js" } },
     },
   })
-  console.log(`Built ${Object.keys(inputs).length} ${framework} interaction previews in ${path.relative(root, outDir)}`)
+  console.log(`Built ${Object.keys(inputs).length} ${framework} ${collection} previews in ${path.relative(root, outDir)}`)
 }

@@ -1,0 +1,133 @@
+---
+title: Waitlist ticket
+heading: Animated waitlist section
+seoTitle: Animated Waitlist Section for React, Vue, Svelte and Solid
+description: "A waitlist section built as a paper ticket. The stub is the sign-up form, and it tears off when someone joins."
+---
+
+<BlockPreview slug="waitlist" />
+
+## Installation
+
+<BlockInstall slug="waitlist" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tab value="React">
+
+```tsx
+import Waitlist from "@/components/keyframery/waitlist/Waitlist"
+
+export default function Example() {
+  return <Waitlist />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import Waitlist from "@/components/keyframery/waitlist/Waitlist.vue"
+</script>
+
+<template>
+  <Waitlist />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import Waitlist from "$lib/components/keyframery/waitlist/Waitlist.svelte"
+</script>
+
+<Waitlist />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import Waitlist from "@/components/keyframery/waitlist/Waitlist"
+
+export default function Example() {
+  return <Waitlist />
+}
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Tear the stub off
+
+Type an email, hold the stub anywhere outside the field and pull. It comes off in your hand, and letting go sends the form. Let go while any of it is still joined, or bring it back to the pass, and it seals on again. Nothing is sent.
+
+Pull without an email and the paper tears halfway, seals itself and asks for the email.
+
+On a phone, pull the grip under the button in any direction. The rest of the stub scrolls the page as usual.
+
+### Change the colors
+
+Set `data-kf-look` on the block's parent to `signal`, `cotton`, `night`, `cobalt`, `citron`, `forest`, `blush` or `blackout`. The new color rolls across the ticket.
+
+```html
+<div data-kf-look="cotton">
+  <!-- the waitlist -->
+</div>
+```
+
+For your own brand, set the colors on the same parent. They win over the preset.
+
+```css
+.launch {
+  --waitlist-paper: #123c2f;
+  --waitlist-ink: #f5f1e6;
+  --waitlist-foil: #eda678;
+}
+```
+
+`--waitlist-corners` takes a length. `--waitlist-grain` takes a number, with `0` for smooth card.
+
+### Launch with no numbers yet
+
+Set `next` to `undefined` in `config.ts`. The foil shows your product name in place of a number, and the labels read "Early access".
+
+## API reference
+
+Edit `config.ts` before you publish. It holds the product name, the sample number, the words in English, Spanish and Arabic, and the `join` function.
+
+| Setting | What it does |
+| --- | --- |
+| `product` | The name on the ticket and in the saved file name. |
+| `next` | The number on the next ticket, or `undefined` for none. |
+| `look` | The color preset used when no parent sets `data-kf-look`. |
+| `remember` | Keeps a visitor's ticket in their browser. Off by default. |
+| `join(email)` | Sends the email. Return `{ number, link }`, or throw to show "Try again". |
+
+The sample `join` only waits and returns a made-up number. Replace it with a request to your own server:
+
+```ts
+async join(email) {
+  const response = await fetch("/api/waitlist", { method: "POST", body: JSON.stringify({ email }) })
+  if (!response.ok) throw new Error("Waitlist request failed")
+  return response.json() // { number: 12481, link: "https://…" }
+}
+```
+
+The block also sends a `waitlistjoin` event with `email`, `number` and `link`, for analytics.
+
+**Save ticket** makes a 1200 by 630 image. It leaves the email out, because people post it.
+
+## Keyboard
+
+Tab to the email and press Enter to join. Focus then moves to the result. With reduced motion turned on, the ticket goes straight to its joined state.
+
+## Source code
+
+<BlockSource slug="waitlist" />

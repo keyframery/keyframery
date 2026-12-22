@@ -673,8 +673,25 @@
   zoom: tan(atan2(800px, var(--tw)));
 }
 /* Interactions fill the tile; a component demo sits in the middle of it with room around. */
-.lp-tile[data-kind="interaction"] .lp-tile-live > * {
+.lp-tile:is([data-kind="interaction"], [data-kind="block"]) .lp-tile-live > * {
   width: 100%;
+}
+/* The hero has its own headline, so the waitlist brings only its ticket. */
+.lp-tile-live .kf-waitlist :is(h2, .wl-intro) {
+  display: none;
+}
+.lp-tile-live .kf-waitlist .wl-body {
+  padding-block: 62px 0;
+}
+.lp-tile-live .kf-waitlist .wl-stage {
+  margin-top: 0;
+}
+.lp-tile-live .kf-waitlist .wl-ticket {
+  width: 724px;
+}
+.lp-tile-live .kf-waitlist .wl-below {
+  min-height: 138px;
+  padding-top: 26px;
 }
 .lp-tile[data-kind="component"] .lp-tile-live {
   padding: 28px 40px;
@@ -1366,19 +1383,22 @@ body:has(.lp) .kf-resources-panel {
 }
 html:not(.dark) :is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] svg:first-child,
 html.dark :is(#nd-nav, .kf-doc-tools) button[data-theme-toggle] svg:last-child { display: none; }
-@media (40rem <= width < 64rem) {
+@media (40rem <= width < 71rem) {
+  #nd-nav .kf-release-link .kf-new-badge { display: none; }
   /* Keep Fumadocs' small search trigger next to theme and Create on tablets. */
   #nd-nav > nav > div:first-child > div:has([data-search-full]) { display: flex; order: 1; flex: none; }
-  #nd-nav > nav > div:first-child > div:has([data-search]) { margin-inline-end: 0; }
+  #nd-nav > nav > div:first-child > div:has([data-search]) { display: flex; margin-inline-end: 0; }
   #nd-nav [data-search-full], #nd-nav [data-search] + button, #nd-nav > nav > div:not(:first-child) { display: none; }
 }
-@media (40rem <= width < 48rem) {
+@media (40rem <= width < 57rem) {
   #nd-nav .kf-brand-name { @apply sr-only; }
 }
-@media (40rem <= width < 44rem) {
+@media (40rem <= width < 46rem) {
+  /* Support stays available inside Resources. */
+  #nd-nav a[aria-label="Buy me a coffee"] { display: none; }
   #nd-nav > nav > div:first-child > ul > li, #nd-nav .kf-resources-trigger { font-size: 13px; }
 }
-@media (40rem <= width < 60rem) {
+@media (40rem <= width < 65rem) {
   #nd-nav > nav > div:first-child > ul { padding-inline: clamp(6px, calc(12.5vw - 74px), 14px); gap: 0; white-space: nowrap; }
   #nd-nav > nav > div:first-child > ul > li > a, #nd-nav .kf-resources-trigger { padding-inline: .325rem; }
 }

@@ -10,7 +10,7 @@ const quoteAttribute = (value: string) => '"' + value
   .replace(/[{}\r\n]/g, char => "&#" + char.charCodeAt(0) + ";") + '"'
 const indent = (text: string, pad = "  ") => text.split("\n").map(line => pad + line).join("\n")
 
-export function interactionExample(slug: string, framework: string, speed = 1, controls: InteractionControls = {}, values: ControlValues = {}) {
+export function interactionExample(slug: string, framework: string, speed = 1, controls: InteractionControls = {}, values: ControlValues = {}, motionStyle?: string) {
   const component = componentName(slug)
   const lang = extension(framework)
   const alias = framework === "Svelte" ? "$lib" : "@"
@@ -25,6 +25,8 @@ export function interactionExample(slug: string, framework: string, speed = 1, c
     if ("attr" in control) attributes[control.attr] = String(value)
     else style[control.css] = String(value) + (control.suffix ?? "")
   }
+  if (motionStyle && motionStyle !== "subtle") attributes["data-motion"] = motionStyle
+  if (attributes.lang === "ar") attributes.dir = "rtl"
   if (speed !== 1) style["--kf-speed"] = String(Number(speed.toFixed(4)))
 
   const props = Object.entries(attributes).map(([name, value]) => name + "=" + quoteAttribute(value))
@@ -48,14 +50,19 @@ export function interactionExample(slug: string, framework: string, speed = 1, c
   return { lang, code, attributes, style }
 }
 
-export function interactionTarget(origin: string, slug: string, name: string) {
+export function interactionTarget(origin: string, slug: string, name: string, collection: "blocks" | "interactions" = "interactions") {
   const cli = name === "Vue" ? "shadcn-vue" : name === "Svelte" ? "shadcn-svelte" : "shadcn"
-  const prefix = "npx " + cli + "@latest add " + origin + "/r/interactions/install/" + name.toLowerCase() + "/" + slug
+  const framework = name.toLowerCase()
+  const route = collection === "blocks"
+    ? (name === "React" ? "" : framework + "/") + "block-"
+    : "interactions/install/" + framework + "/"
+  const prefix = "npx " + cli + "@latest add " + origin + "/r/" + route + slug
   const base = name === "Svelte" ? "src/lib/" : name === "Solid" ? "src/" : ""
   const root = base + "components/keyframery/" + slug + "/"
   const files = [componentName(slug) + "." + extension(name), "core.ts", "style.css", "tokens.css", "engine.ts"]
   if (slug === "signal-square") files.push("qr.ts")
   if (slug === "daylight-dial") files.push("cities.ts")
+  if (slug === "waitlist") files.push("config.ts", "scene.ts", "ticket.ts", "print.ts", "paper.ts")
   return {
     name, root, files,
     command: prefix + ".json",

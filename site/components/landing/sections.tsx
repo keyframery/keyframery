@@ -71,7 +71,7 @@ export function Hero() {
 
       <div className="lp-rise mt-6 sm:mt-7">
         {/* Keeps the outline in order: the pieces on the board carry their own names. */}
-        <h2 className="sr-only">A tour of the library: {interactions.length - 2} interactions, Agent Pointer and Approval, live</h2>
+        <h2 className="sr-only">A tour of the library: the Waitlist ticket, {interactions.length - 3} interactions, Agent Pointer and Approval, live</h2>
         <HeroTour />
       </div>
 

@@ -9,13 +9,23 @@ export function useAgentPreview(scope: React.RefObject<HTMLElement | null>) {
   const session = React.useRef<AgentPreviewSession | null>(null)
   const [state, setState] = React.useState(emptyAgentPreview)
   React.useEffect(() => {
-    if (!scope.current) return
-    const current = createAgentPreviewSession(scope.current)
-    session.current = current
-    const changed = () => setState(current.getSnapshot())
-    const stop = current.subscribe(changed)
-    changed()
-    return () => { stop(); current.destroy(); session.current = null }
+    const canvas = scope.current
+    if (!canvas) return
+    function connect() {
+      session.current?.destroy()
+      const current = createAgentPreviewSession(canvas!)
+      session.current = current
+      const changed = () => setState(current.getSnapshot())
+      current.subscribe(changed)
+      changed()
+    }
+    connect()
+    canvas.addEventListener("keyframery:preview-runtime", connect)
+    return () => {
+      canvas.removeEventListener("keyframery:preview-runtime", connect)
+      session.current?.destroy()
+      session.current = null
+    }
   }, [scope])
 
   const refresh = React.useCallback(() => { void session.current?.refresh() }, [])

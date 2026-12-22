@@ -14,7 +14,7 @@
  *   moment early, so nothing loads while the camera is moving.
  * - The cursor is moved directly (no React state per frame) and stays on a handle while it is being dragged.
  *
- * Phones and touch screens get each interaction's short clip in place of the live component. Under reduced
+ * Phones and touch screens get a short clip of each interaction and block in place of the live component. Under reduced
  * motion nothing travels or plays by itself: the first piece is simply there to use, and the controls work.
  */
 
@@ -31,6 +31,7 @@ import { trackCopy } from "@site/lib/track-copy"
 import { uiFrameworks } from "@site/lib/ui-frameworks"
 
 const live: Record<string, React.ComponentType> = {
+  waitlist: dynamic(() => import("@/blocks/waitlist"), { ssr: false }),
   "agent-pointer": dynamic(() => import("@/demos/agent-pointer"), { ssr: false }),
   approval: dynamic(() => import("@/demos/approval"), { ssr: false }),
   "orbit-copy": dynamic(() => import("@/interactions/orbit-copy"), { ssr: false }),
@@ -40,7 +41,6 @@ const live: Record<string, React.ComponentType> = {
   "prism-picker": dynamic(() => import("@/interactions/prism-picker"), { ssr: false }),
   "gravity-bag": dynamic(() => import("@/interactions/gravity-bag"), { ssr: false }),
   "elastic-feedback": dynamic(() => import("@/interactions/elastic-feedback"), { ssr: false }),
-  "variable-wave": dynamic(() => import("@/interactions/variable-wave"), { ssr: false }),
   "shortcut-stage": dynamic(() => import("@/interactions/shortcut-stage"), { ssr: false }),
   "signal-square": dynamic(() => import("@/interactions/signal-square"), { ssr: false }),
 }
@@ -52,18 +52,32 @@ type Step = { at: string; nth?: number; say: string; wait?: number } & (
   | { type: string; enter?: boolean }
   /* `hold` is the handle the cursor stays on while the keys move it; `hop` are elements it visits, one per key. */
   | { keys: string; times: number; hold?: string; hop?: string }
+  /* Take hold of the element, pull it this far (in the tile's own 800 by 500), and let go. */
+  | { pull: readonly [number, number] }
 )
 
-type Stop = { id: string; kind: "component" | "interaction"; title?: string; task: string; steps: Step[] }
+type Stop = { id: string; kind: "component" | "interaction" | "block"; title?: string; task: string; steps: Step[] }
 
 /* The tour, in the order the camera visits. */
 const STOPS: Stop[] = [
   {
-    id: "agent-pointer",
-    kind: "component",
-    title: "Agent Pointer",
-    task: "An AI agent fills in the form while you watch",
-    steps: [{ at: '[data-pointer-play="start"]', click: true, leave: true, say: "Let the agent do it", wait: 6400 }],
+    id: "waitlist",
+    kind: "block",
+    title: "Waitlist ticket",
+    task: "Join a waitlist by tearing off the stub",
+    steps: [
+      { at: ".wl-email", type: "ada@lovelace.dev", say: "Type an email", wait: 500 },
+      { at: ".wl-stub .wl-top", pull: [96, 150], say: "Tear the stub off", wait: 3300 },
+    ],
+  },
+  {
+    id: "orbit-copy",
+    kind: "interaction",
+    task: "Choose how a link gets copied",
+    steps: [
+      { at: ".oc-toggle", click: true, say: "Show the formats", wait: 2300 },
+      { at: ".oc-toggle", click: true, say: "Tuck them away", wait: 1200 },
+    ],
   },
   {
     id: "daylight-dial",
@@ -74,6 +88,13 @@ const STOPS: Stop[] = [
       { at: ".dd-second .dd-zone", click: true, say: "Change the second city", wait: 1100 },
       { at: ".dd-choice", nth: 4, click: true, say: "Pick it", wait: 1600 },
     ],
+  },
+  {
+    id: "agent-pointer",
+    kind: "component",
+    title: "Agent Pointer",
+    task: "An AI agent fills in the form while you watch",
+    steps: [{ at: '[data-pointer-play="start"]', click: true, leave: true, say: "Let the agent do it", wait: 6400 }],
   },
   {
     id: "gravity-bag",
@@ -144,15 +165,6 @@ const STOPS: Stop[] = [
     ],
   },
   {
-    id: "orbit-copy",
-    kind: "interaction",
-    task: "Choose how a link gets copied",
-    steps: [
-      { at: ".oc-toggle", click: true, say: "Show the formats", wait: 2300 },
-      { at: ".oc-toggle", click: true, say: "Tuck them away", wait: 1200 },
-    ],
-  },
-  {
     id: "shortcut-stage",
     kind: "interaction",
     task: "Open search from a shortcut",
@@ -160,15 +172,6 @@ const STOPS: Stop[] = [
       { at: ".ss-slash", click: true, say: "Press the shortcut", wait: 1100 },
       { at: ".ss-input", type: "tabs", say: "Search the docs", wait: 1700 },
       { at: ".ss-shift", click: true, say: "Escape", wait: 1200 },
-    ],
-  },
-  {
-    id: "variable-wave",
-    kind: "interaction",
-    task: "Play a headline's motion back",
-    steps: [
-      { at: ".vw-word", hop: ".vw-cell", keys: "ArrowRight", times: 9, say: "Sweep across the letters", wait: 700 },
-      { at: ".vw-replay", click: true, say: "Replay it", wait: 2500 },
     ],
   },
 ]
@@ -184,11 +187,11 @@ const mod = (value: number, n: number) => ((value % n) + n) % n
 const ROUTE = [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [1, 2], [0, 1], [0, 2], [3, 0], [3, 2], [2, 0], [3, 1]] as const
 const cell = (k: number) => ({ c: ROUTE[k][0], r: ROUTE[k][1] })
 const titleOf = (stop: Stop) => stop.title ?? interactions.find((item) => item.slug === stop.id)!.title
-const docsOf = (stop: Stop) => (stop.kind === "interaction" ? interactionPath(stop.id) : `/docs/components/${stop.id}`)
+const docsOf = (stop: Stop) => (stop.kind === "interaction" ? interactionPath(stop.id) : `/docs/${stop.kind}s/${stop.id}`)
 
 /* The install command for a stop, in the framework picked. */
 function commandOf(stop: Stop, framework: string) {
-  if (stop.kind === "interaction") return interactionTarget(SITE, stop.id, framework).command
+  if (stop.kind !== "component") return interactionTarget(SITE, stop.id, framework, stop.kind === "block" ? "blocks" : "interactions").command
   if (framework === "React") return `npx shadcn@latest add @keyframery/${stop.id}`
   const cli = framework === "Vue" ? "shadcn-vue" : framework === "Svelte" ? "shadcn-svelte" : "shadcn"
   return `npx ${cli}@latest add ${SITE}/r/${framework.toLowerCase()}/${stop.id}.json`
@@ -455,6 +458,33 @@ export function HeroTour() {
             await sleep(260)
             field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))
           }
+        } else if ("pull" in move) {
+          const from = centre(el)
+          const unit = tile.clientWidth / 800
+          const send = (type: string) => {
+            const box = board.getBoundingClientRect()
+            el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: "mouse", isPrimary: true, clientX: box.left + here.x, clientY: box.top + here.y }))
+          }
+          arrow.dataset.down = ""
+          send("pointerdown")
+          await sleep(220)
+          /* The paper resists, then gives: start slowly and end quickly. */
+          const began = performance.now()
+          await new Promise<void>((resolve) => {
+            const drag = (now: number) => {
+              const p = Math.min(1, Math.max(0, (now - began) / 900))
+              const far = p * p * (2.2 - 1.2 * p)
+              place({ x: from.x + move.pull[0] * unit * far, y: from.y + move.pull[1] * unit * far }, 0)
+              send("pointermove")
+              if (p < 1 && alive) frame = requestAnimationFrame(drag)
+              else resolve()
+            }
+            frame = requestAnimationFrame(drag)
+          })
+          await sleep(260)
+          send("pointerup")
+          delete arrow.dataset.down
+          delete arrow.dataset.on
         } else {
           arrow.dataset.down = ""
           const release = handle ? hold(handle) : undefined
@@ -501,7 +531,7 @@ export function HeroTour() {
   const leave = React.useRef(0)
   const seen = React.useRef<{ x: number; y: number } | null>(null)
   const overTile = (event: React.PointerEvent) => {
-    if (mode !== "tour" || !roomy || event.pointerType === "touch") return
+    if (mode !== "tour" || !roomy || event.pointerType === "touch" || !event.isTrusted) return
     if (!seen.current) {
       seen.current = { x: event.clientX, y: event.clientY }
       return
@@ -561,15 +591,15 @@ export function HeroTour() {
                 data-kind={item.kind}
                 style={{ "--hx": home.x, "--hy": home.y } as React.CSSProperties}
                 onPointerMove={focused ? overTile : undefined}
-                onPointerDown={focused && mode === "tour" && roomy ? () => setMode("yours") : undefined}
+                onPointerDown={focused && mode === "tour" && roomy ? (event) => { if (event.isTrusted) setMode("yours") } : undefined}
                 onPointerLeave={focused ? offTile : undefined}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- a fixed picture straight from /public */}
                 <img src={`/landing/tour/${item.id}.webp`} alt="" width={1600} height={1000} className="lp-tile-still"
                   loading={k === 0 ? "eager" : "lazy"} fetchPriority={k === 0 ? "high" : undefined} decoding="async" />
                 {roomy && key !== undefined && <LiveSlot key={key} id={item.id} agentRun={mode === "tour"} />}
-                {!roomy && focused && !reduced && item.kind === "interaction" && (
-                  <video key={run} className="lp-tile-clip" src={`/interactions/${item.id}.mp4`} muted playsInline autoPlay loop aria-hidden="true" />
+                {!roomy && focused && !reduced && item.kind !== "component" && (
+                  <video key={run} className="lp-tile-clip" src={item.kind === "block" ? `/landing/tour/${item.id}.mp4` : `/interactions/${item.id}.mp4`} muted playsInline autoPlay loop aria-hidden="true" />
                 )}
                 {!focused && (
                   <button type="button" className="lp-tile-pick" onClick={() => pick(k)} aria-label={`Show ${titleOf(item)}`} tabIndex={near ? 0 : -1} />

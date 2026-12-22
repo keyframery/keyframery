@@ -16,11 +16,12 @@ const devices = [
 ] as const
 
 /** Keep the same mounted surface while switching devices or reading the source. */
-export function Playground({ slug, installHref, action, code, customize, onReplay, children }: {
+export function Playground({ slug, installHref, action, code, afterPreview, customize, onReplay, children }: {
   slug: string
   installHref: string
   action?: React.ReactNode
   code?: React.ReactNode
+  afterPreview?: React.ReactNode
   customize: React.ReactNode
   onReplay?: () => void
   children: React.ReactNode
@@ -74,6 +75,7 @@ export function Playground({ slug, installHref, action, code, customize, onRepla
         </div>
         {view === "code" && code}
       </div>
+      {afterPreview}
       <div id="customize" className="mt-6 scroll-mt-28">
         {customize}
       </div>

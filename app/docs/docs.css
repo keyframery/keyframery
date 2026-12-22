@@ -38,6 +38,8 @@
   letter-spacing: -.015em;
 }
 :is(#nd-sidebar, #nd-sidebar-mobile) p:first-of-type { margin-top: 0; }
+/* A group inside a section, such as Pricing in Blocks. Sections have an icon; groups are quieter. */
+:is(#nd-sidebar, #nd-sidebar-mobile) p:not(:has(svg)) { margin-block: 13px 1px; font-size: 12.5px; font-weight: 550; color: color-mix(in srgb, var(--foreground) 78%, var(--doc-label)); }
 :is(#nd-sidebar, #nd-sidebar-mobile) p svg { width: 16px; height: 16px; color: var(--doc-label); }
 :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active] {
   font-size: 14px;
@@ -160,7 +162,10 @@
 }
 @media (48rem <= width < 53rem) {
   #nd-docs-layout:has(.kf-doc-nav) { --fd-sidebar-width: clamp(192px, 100vw - 580px, 228px); }
-  .kf-doc-nav { gap: 8px; }
+  .kf-doc-nav { gap: 7px; }
+}
+@container doc-header (max-width: 970px) {
+  .kf-doc-destination .kf-new-badge { display: none; }
 }
 @container doc-header (max-width: 610px) {
   .kf-doc-tools .tabular-nums { display: none; }
