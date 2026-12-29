@@ -60,10 +60,10 @@ export function AlertDialogClose(props: Parameters<typeof AlertDialogClosePart>[
 }
 
 const AlertDialogContentClass0 = "group/alert-dialog fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(var(--alert-dialog-width,400px),calc(100vw-32px))] max-w-none overflow-y-auto overscroll-contain border-0 p-5 outline-none backdrop:bg-transparent rounded-[var(--alert-dialog-radius,18px)] bg-[var(--alert-dialog-face,var(--popover))] text-[color:var(--alert-dialog-ink,var(--popover-foreground))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.08),0_24px_56px_-12px_rgb(0_0_0/0.28)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_24px_56px_-12px_rgb(0_0_0/0.8)]"
-export function AlertDialogContent(props: Parameters<typeof AlertDialogContentPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function AlertDialogContent<Payload = unknown>(props: Parameters<typeof AlertDialogContentPart<Payload>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof AlertDialogContentPart<Payload>>[0]
   return (
-    <AlertDialogContentPart {...rest} style={useSpeedStyle((props as any).style) as any} ref={moveRef([kf.engine, (el) => kf.nested(el, { scale: 0.95, opacity: 0.7 }), (el) => kf.presence(el, kf.appearing({ ms: 420, ease: "spring", from: { y: [8, 16], scale: [0.95, -0.05], opacity: 0, blur: [0, 8] }, out: { y: [8, 0], scale: [0.96, 0], opacity: 0, blur: [0, 4], ms: 180, ease: "house" } }, { cascade: true }))], (props as any).ref)} class={withClass(AlertDialogContentClass0, props.class)}>{props.children}</AlertDialogContentPart>
+    <AlertDialogContentPart<Payload> {...rest} style={useSpeedStyle((props as any).style) as any} ref={moveRef([kf.engine, (el) => kf.nested(el, { scale: 0.95, opacity: 0.7 }), (el) => kf.presence(el, kf.appearing({ ms: 420, ease: "spring", from: { y: [8, 16], scale: [0.95, -0.05], opacity: 0, blur: [0, 8] }, out: { y: [8, 0], scale: [0.96, 0], opacity: 0, blur: [0, 4], ms: 180, ease: "house" } }, { cascade: true }))], (props as any).ref)} class={withClass(AlertDialogContentClass0, props.class)}>{props.children}</AlertDialogContentPart>
   )
 }
 

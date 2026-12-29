@@ -44,11 +44,11 @@ export function Checkbox(props: Parameters<typeof CheckboxPart>[0] & { speed?: S
 }
 
 const CheckboxGroupClass0 = "flex flex-col gap-[var(--checkbox-gap,0.625rem)]"
-export function CheckboxGroup(props: Parameters<typeof CheckboxGroupPart>[0] & { speed?: SpeedValue }) {
-  const rest = omit(props, "class", "children", "speed")
+export function CheckboxGroup<T extends string = string>(props: Parameters<typeof CheckboxGroupPart<T>>[0] & { speed?: SpeedValue }) {
+  const rest = omit(props as Record<string, unknown>, "class", "children", "speed") as Parameters<typeof CheckboxGroupPart<T>>[0]
   return (
     <Speed speed={props.speed}>
-      {<CheckboxGroupPart {...rest} class={withClass(CheckboxGroupClass0, props.class)}>{props.children}</CheckboxGroupPart>}
+      {<CheckboxGroupPart<T> {...rest} class={withClass(CheckboxGroupClass0, props.class)}>{props.children}</CheckboxGroupPart>}
     </Speed>
   )
 }

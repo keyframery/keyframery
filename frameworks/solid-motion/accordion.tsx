@@ -9,11 +9,11 @@ import { content, withClass } from "./lib/utils"
 export * from "@ui-sdk/solid/accordion"
 
 const AccordionClass0 = "flex w-full flex-col"
-export function Accordion(props: Parameters<typeof AccordionPart>[0] & { speed?: SpeedValue }) {
-  const rest = omit(props, "class", "children", "speed")
+export function Accordion<A extends string = string, B extends unknown = unknown>(props: Parameters<typeof AccordionPart<A, B>>[0] & { speed?: SpeedValue }) {
+  const rest = omit(props as Record<string, unknown>, "class", "children", "speed") as Parameters<typeof AccordionPart<A, B>>[0]
   return (
     <Speed speed={props.speed}>
-      {<AccordionPart {...rest} class={withClass(AccordionClass0, props.class)}>{props.children}</AccordionPart>}
+      {<AccordionPart<A, B> {...rest} class={withClass(AccordionClass0, props.class)}>{props.children}</AccordionPart>}
     </Speed>
   )
 }
@@ -27,10 +27,10 @@ export function AccordionHeader(props: Parameters<typeof AccordionHeaderPart>[0]
 }
 
 const AccordionItemClass0 = "border-b border-[color:var(--accordion-border,var(--border))] last:border-b-0"
-export function AccordionItem(props: Parameters<typeof AccordionItemPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function AccordionItem<T extends string = string>(props: Parameters<typeof AccordionItemPart<T>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof AccordionItemPart<T>>[0]
   return (
-    <AccordionItemPart {...rest} class={withClass(AccordionItemClass0, props.class)}>{props.children}</AccordionItemPart>
+    <AccordionItemPart<T> {...rest} class={withClass(AccordionItemClass0, props.class)}>{props.children}</AccordionItemPart>
   )
 }
 

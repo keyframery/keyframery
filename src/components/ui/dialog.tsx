@@ -142,13 +142,13 @@ function DialogBackdrop({
 }
 
 /* The sheet. The primitive unfolds it from below and cascades its sections in. */
-function DialogContent({
+function DialogContent<Payload = unknown>({
   className,
   style,
   ...props
-}: React.ComponentProps<typeof DialogContentPart>) {
+}: React.ComponentProps<typeof DialogContentPart<Payload>>) {
   return (
-    <DialogContentPart
+    <DialogContentPart<Payload>
       className={withClass(
         cn(
           "fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(var(--dialog-width,440px),calc(100vw-32px))] max-w-none overflow-y-auto overscroll-contain",

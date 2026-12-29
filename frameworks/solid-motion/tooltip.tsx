@@ -35,10 +35,10 @@ export function TooltipArrow(props: Parameters<typeof TooltipArrowPart>[0]) {
 }
 
 const TooltipContentClass0 = "origin-(--transform-origin) m-0 flex max-w-[var(--tooltip-width,16rem)] items-center gap-[var(--tooltip-gap,0.5rem)] border-0 px-2 py-1.5 text-[length:var(--tooltip-font,12px)] leading-4 font-medium text-balance outline-none rounded-[var(--tooltip-radius,8px)] bg-[var(--tooltip-face,var(--foreground))] text-[color:var(--tooltip-ink,var(--background))] shadow-[0_1px_2px_rgb(0_0_0/0.12),0_6px_16px_-4px_rgb(0_0_0/0.24)] dark:shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_6px_16px_-4px_rgb(0_0_0/0.7)]"
-export function TooltipContent(props: Parameters<typeof TooltipContentPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function TooltipContent<Payload = unknown>(props: Parameters<typeof TooltipContentPart<Payload>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof TooltipContentPart<Payload>>[0]
   return (
-    <TooltipContentPart sideOffset={6} {...rest} style={useSpeedStyle((props as any).style) as any} ref={moveRef([kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 300, ease: "pop", instant: true, from: { side: 8, scale: [0.95, -0.25], opacity: 0, blur: [0, 4] }, out: { scale: [0.95, -0.05], opacity: 0, ms: 150, ease: "house" } }))], (props as any).ref)} class={withClass(TooltipContentClass0, props.class)}>{props.children}</TooltipContentPart>
+    <TooltipContentPart<Payload> sideOffset={6} {...rest} style={useSpeedStyle((props as any).style) as any} ref={moveRef([kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 300, ease: "pop", instant: true, from: { side: 8, scale: [0.95, -0.25], opacity: 0, blur: [0, 4] }, out: { scale: [0.95, -0.05], opacity: 0, ms: 150, ease: "house" } }))], (props as any).ref)} class={withClass(TooltipContentClass0, props.class)}>{props.children}</TooltipContentPart>
   )
 }
 

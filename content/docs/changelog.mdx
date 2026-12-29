@@ -5,6 +5,24 @@ heading: "Changelog"
 description: "Read what's new in Keyframery, from the Event Calendar and Svelte support to Agent Pointer. Find the release that added a component or changed a motion style."
 ---
 
+## UI SDK beta.26, and value types that survive the swap
+
+December 2026
+
+**Value types**
+
+- **A choice of `"a" | "b"` stays that way.** `RadioGroup`, `ToggleGroup` and `SegmentedControl` widened their values to `string`, so swapping UI SDK's import for ours could break a typed project. They now pass your type through to `onValueChange`, and accept it explicitly: `<RadioGroup<Choice>>`. Reported by [johncliang](https://github.com/keyframery/keyframery/issues/2).
+- **The finished components too.** In React, `Tabs`, `Accordion`, `CheckboxGroup` and `Slider` keep the type of their value, and `DialogContent`, `AlertDialogContent` and `DrawerContent` accept the type of their payload.
+- **Vue and Solid.** The same fix covers `RadioGroup`, `ToggleGroup`, `SegmentedControl`, `CheckboxGroup` and `Slider`. Svelte already kept them.
+
+Only types changed. To get the fix, add the component again with the command on its page.
+
+**UI SDK 0.1.0-beta.26**
+
+- **Built and tested on UI SDK `0.1.0-beta.26`.** The registry pins it, so adding a component brings a project up to beta.26. The [UI SDK releases](https://github.com/vercel-labs/ui/releases) list every fix.
+- **New UI SDK parts, ready to style.** `DialogViewport` scrolls a tall dialog over the page, `MenuArrow` points a menu at its trigger, and `ToastProgress` shows how long a toast has left. Import them from the same Keyframery files; they come without a Keyframery look for now.
+- **One change to check.** A Segmented Control inside a Toolbar now shares the toolbar's single tab stop. Arrow keys move between its options, and Space or Enter picks one.
+
 ## Blocks, starting with a waitlist
 
 December 2026

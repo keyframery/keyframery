@@ -8,16 +8,16 @@ export * from "@ui-sdk/solid/segmented-control"
 
 const SegmentedControlClass0 = "relative isolate items-stretch gap-[var(--segmented-control-gap,0.125rem)] p-1 data-[orientation=vertical]:flex-col inline-flex w-fit rounded-[var(--segmented-control-radius,12px)] bg-[var(--segmented-control-track,var(--muted))] outline-none shadow-[inset_0_1px_2px_rgb(0_0_0/0.07),inset_0_0_0_1px_rgb(0_0_0/0.035)] dark:shadow-[inset_0_1px_2px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(255_255_255/0.04)] data-disabled:opacity-60"
 const SegmentedControlClass1 = "pointer-events-none absolute [[data-slot=segmented-control]:not(:has([data-checked]))>&]:invisible [--kf-la:var(--segmented-control-indicator-left,0px)] [--kf-lb:var(--segmented-control-indicator-left,0px)] [--kf-ra:var(--segmented-control-indicator-right,0px)] [--kf-rb:var(--segmented-control-indicator-right,0px)] [--kf-ta:var(--segmented-control-indicator-top,0px)] [--kf-tb:var(--segmented-control-indicator-top,0px)] [--kf-ba:var(--segmented-control-indicator-bottom,0px)] [--kf-bb:var(--segmented-control-indicator-bottom,0px)] top-[min(var(--kf-ta),var(--kf-tb))] right-[min(var(--kf-ra),var(--kf-rb))] bottom-[min(var(--kf-ba),var(--kf-bb))] left-[min(var(--kf-la),var(--kf-lb))] motion-reduce:transition-none! data-ready:[transition:--kf-la_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ra_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ta_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-ba_calc(260ms*var(--kf-speed,1))_var(--ease-house),--kf-lb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-rb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-tb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1)),--kf-bb_calc((260ms+120ms*var(--kf-flourish,1))*var(--kf-speed,1))_var(--ease-house)_calc(80ms*var(--kf-flourish,1)*var(--kf-speed,1))] motion-reduce:[transition:none]! rounded-[var(--segmented-control-key-radius,9px)] bg-[var(--segmented-control-key,var(--background))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--segmented-control-key,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] z-10"
-export function SegmentedControl(props: Parameters<typeof SegmentedControlPart>[0] & { speed?: SpeedValue }) {
+export function SegmentedControl<T extends string = string>(props: Parameters<typeof SegmentedControlPart<T>>[0] & { speed?: SpeedValue }) {
   const labels = mirrorLabels("segmented-control", "segmented-control-item", "inline-flex h-[var(--segmented-control-height,2rem)] shrink-0 items-center justify-center gap-1.5 rounded-[var(--segmented-control-key-radius,9px)] px-[var(--segmented-control-item-padding,0.75rem)] text-[13px] leading-none font-medium whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0", "segmented-control-item-copy")
-  const rest = omit(props, "class", "children", "speed")
+  const rest = omit(props as Record<string, unknown>, "class", "children", "speed") as Parameters<typeof SegmentedControlPart<T>>[0]
   /* Hold the transitions until UI SDK has measured, so the marker is simply there on load. */
   const [ready, setReady] = createSignal(false)
   const readyTimer = setTimeout(() => setReady(true), 150)
   onCleanup(() => clearTimeout(readyTimer))
   return (
     <Speed speed={props.speed}>
-      {<SegmentedControlPart {...rest} class={withClass(SegmentedControlClass0, props.class)}>
+      {<SegmentedControlPart<T> {...rest} class={withClass(SegmentedControlClass0, props.class)}>
       {(state2: any) => (
         <>
           {content(props.children, state2, undefined)}

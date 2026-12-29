@@ -181,10 +181,45 @@ function sdkGenerics(mod, name) {
   if (!fs.existsSync(sdkDtsDir)) throw new Error(`generate: ${sdkDtsDir} is missing (pnpm install in frameworks/test/vue); the props types read UI SDK's generics from it`)
   const file = path.join(sdkDtsDir, mod.replace("@ui-sdk/vue/", "") + ".d.ts")
   if (!dtsCache.has(file)) dtsCache.set(file, fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "")
+  /* Either on the part itself, or on the type it is declared with: `const RadioGroup: RadioGroupComponent`.
+     Select, Combobox and Listbox declare one signature per `multiple`; one set of parameters can't stand for
+     all of them, so they stay as they are. */
+  const alias = dtsCache.get(file).match(new RegExp(`^type ${name}Component = [\\s\\S]*?(?=^declare |^type |^/\\*\\*)`, "m"))?.[0] ?? ""
   const m = dtsCache.get(file).match(new RegExp(`^declare const ${name}: new <([^>(]*)>\\(`, "m"))
+    ?? ((alias.match(/\bnew </g) ?? []).length === 1 ? alias.match(/new <([^>(]*)>\(/) : null)
   if (!m || m[1].includes("<")) return null
-  const names = m[1].split(",").map((p) => p.trim().split(/\s/)[0])
-  return { params: m[1], args: `<${names.join(", ")}>` }
+  const { params, args } = genericsFrom(m[1])
+  return { params, args }
+}
+
+/* "T extends string = string" → the parameters to declare and the arguments to pass on. The Slider's `Value` is
+   a type private to UI SDK's file, so it is written out. */
+function genericsFrom(text) {
+  const params = text.replace(/\bV extends Value = Value\b/, "V extends number | number[] = number | number[]")
+  const names = params.split(",").map((p) => p.trim().split(/\s/)[0])
+  return { params, args: `<${names.join(", ")}>` }
+}
+
+/* Solid: the same, from @ui-sdk/solid's .d.ts, applied to the written source. Each wrapper around a generic part
+   takes the part's type parameters, so `value` keeps its type through to `onValueChange`. */
+const solidDtsDir = path.join(fw, "test/solid/node_modules/@ui-sdk/solid/dist")
+function solidGenerics(slug, source) {
+  if (!fs.existsSync(solidDtsDir)) throw new Error(`generate: ${solidDtsDir} is missing (pnpm install in frameworks/test/solid); the props types read UI SDK's generics from it`)
+  const file = path.join(solidDtsDir, `${slug}.d.ts`)
+  const dts = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""
+  const typed = source.replace(/export function (\w+)\(props: Parameters<typeof \1Part>\[0\][\s\S]*?\n\}\n/g, (whole, name) => {
+    const own = dts.match(new RegExp(`^declare (?:function ${name}|const ${name}: )<([^>(]*)>\\(`, "m"))?.[1]
+    const text = own ?? (new RegExp(`^declare const ${name}: [^\\n]*\\.GenericPartComponent<`, "m").test(dts) ? "T extends string = string" : null)
+    if (!text || text.includes("<")) return whole
+    const { params, args } = genericsFrom(text)
+    const type = `Parameters<typeof ${name}Part${args}>[0]`
+    return whole
+      .replace(`${name}(props: Parameters<typeof ${name}Part>[0]`, `${name}<${params}>(props: ${type}`)
+      .replace(/const rest = omit\(props, (.*)\)\n/, `const rest = omit(props as Record<string, unknown>, $1) as ${type}\n`)
+      .replace(new RegExp(`<${name}Part(?=[\\s>])`), `<${name}Part${args}`)
+  })
+  /* The one constraint that names a type of UI SDK's own; `export *` re-exports it but doesn't bring it into scope. */
+  return typed.includes("extends TreeMode") ? typed.replace(/\n/, '\nimport type { TreeMode } from "@ui-sdk/solid/tree"\n') : typed
 }
 
 /* What a user's strict tsconfig rejects (Vite's vue-ts template: noUnusedLocals): drop the helpers a
@@ -1057,7 +1092,7 @@ async function main() {
       </Toast>
     ))}</ToastRegionPart>`)
       }
-      write(path.join(fw, "solid" + suffix, d.slug + ".tsx"), typed)
+      write(path.join(fw, "solid" + suffix, d.slug + ".tsx"), solidGenerics(d.slug, typed))
     }
     if (!isMotion && !args.length) {
       write(path.join(fw, "solid/lib/utils.ts"), solidUtilsTs)

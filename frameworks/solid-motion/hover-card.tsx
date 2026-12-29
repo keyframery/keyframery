@@ -36,10 +36,10 @@ export function HoverCardArrow(props: Parameters<typeof HoverCardArrowPart>[0]) 
 }
 
 const HoverCardContentClass0 = "origin-(--transform-origin) m-0 w-[var(--hover-card-width,18rem)] max-w-[calc(100vw-16px)] border-0 p-[var(--hover-card-padding,1rem)] text-[13px] outline-none rounded-[var(--hover-card-radius,14px)] bg-[var(--hover-card-surface,var(--popover))] text-[color:var(--hover-card-ink,var(--popover-foreground))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.08),0_12px_32px_-8px_rgb(0_0_0/0.18)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_12px_32px_-8px_rgb(0_0_0/0.7)]"
-export function HoverCardContent(props: Parameters<typeof HoverCardContentPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function HoverCardContent<Payload = unknown>(props: Parameters<typeof HoverCardContentPart<Payload>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof HoverCardContentPart<Payload>>[0]
   return (
-    <HoverCardContentPart sideOffset={8} {...rest} style={useSpeedStyle((props as any).style) as any} ref={moveRef([kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 380, ease: "spring", from: { side: 8, scale: [0.95, -0.09], opacity: 0, blur: [0, 6] }, out: { scale: [0.96, 0], opacity: 0, blur: [0, 2], ms: 150, ease: "house" } }, { cascade: true }))], (props as any).ref)} class={withClass(HoverCardContentClass0, props.class)}>{props.children}</HoverCardContentPart>
+    <HoverCardContentPart<Payload> sideOffset={8} {...rest} style={useSpeedStyle((props as any).style) as any} ref={moveRef([kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 380, ease: "spring", from: { side: 8, scale: [0.95, -0.09], opacity: 0, blur: [0, 6] }, out: { scale: [0.96, 0], opacity: 0, blur: [0, 2], ms: 150, ease: "house" } }, { cascade: true }))], (props as any).ref)} class={withClass(HoverCardContentClass0, props.class)}>{props.children}</HoverCardContentPart>
   )
 }
 

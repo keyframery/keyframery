@@ -36,10 +36,10 @@ export function ListboxGroupLabel(props: Parameters<typeof ListboxGroupLabelPart
 }
 
 const ListboxItemClass0 = "hover:[anchor-name:--kf-hl] data-highlighted:[anchor-name:--kf-hl] group-has-[[data-slot=listbox-item]:hover]/kf-lb:data-highlighted:not-hover:[anchor-name:none] group/item relative flex min-h-[var(--listbox-row-height,2rem)] shrink-0 cursor-default items-center gap-2 rounded-[var(--listbox-item-radius,8px)] px-2 py-1.5 leading-4 text-[color:var(--listbox-ink,var(--foreground))] outline-none select-none data-disabled:cursor-not-allowed data-disabled:text-muted-foreground/60 group-data-readonly/listbox:cursor-default [[data-has-icons]_&:not([data-has-icon])]:ps-8"
-export function ListboxItem(props: Parameters<typeof ListboxItemPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function ListboxItem<T = string>(props: Parameters<typeof ListboxItemPart<T>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof ListboxItemPart<T>>[0]
   return (
-    <ListboxItemPart {...rest} class={withClass(ListboxItemClass0, props.class)}>{props.children}</ListboxItemPart>
+    <ListboxItemPart<T> {...rest} class={withClass(ListboxItemClass0, props.class)}>{props.children}</ListboxItemPart>
   )
 }
 

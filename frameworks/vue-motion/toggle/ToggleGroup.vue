@@ -9,17 +9,17 @@ type OwnProps = {
   speed?: "fast" | "normal" | "slow" | number
 }
 /** Props of ToggleGroup: everything UI SDK's ToggleGroup takes (its props, its events as on* props, its element's attributes), plus Keyframery's own. */
-export type ToggleGroupProps = Omit<PartProps<typeof SdkToggleGroup>, keyof OwnProps> & OwnProps
+export type ToggleGroupProps<T extends string = string> = Omit<PartProps<typeof SdkToggleGroup<T>>, keyof OwnProps> & OwnProps
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string = string">
 import { computed, useAttrs, useSlots } from "vue"
 import { ToggleGroup as ToggleGroupPart } from "@ui-sdk/vue/toggle"
 import { useSpeed } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<OwnProps & /* @vue-ignore */ ToggleGroupProps>()
+const props = defineProps<OwnProps & /* @vue-ignore */ ToggleGroupProps<T>>()
 /* The user's props and attrs, passed through to UI SDK's part as they are (it checks them). */
 const attrs = useAttrs() as any
 const speedStyle = useSpeed(() => props.speed)

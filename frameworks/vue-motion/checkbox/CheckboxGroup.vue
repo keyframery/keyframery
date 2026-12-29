@@ -9,17 +9,17 @@ type OwnProps = {
   speed?: "fast" | "normal" | "slow" | number
 }
 /** Props of CheckboxGroup: everything UI SDK's CheckboxGroup takes (its props, its events as on* props, its element's attributes), plus Keyframery's own. */
-export type CheckboxGroupProps = Omit<PartProps<typeof SdkCheckboxGroup>, keyof OwnProps> & OwnProps
+export type CheckboxGroupProps<T extends string = string> = Omit<PartProps<typeof SdkCheckboxGroup<T>>, keyof OwnProps> & OwnProps
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string = string">
 import { computed, useAttrs, useSlots } from "vue"
 import { CheckboxGroup as CheckboxGroupPart } from "@ui-sdk/vue/checkbox"
 import { useSpeed } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<OwnProps & /* @vue-ignore */ CheckboxGroupProps>()
+const props = defineProps<OwnProps & /* @vue-ignore */ CheckboxGroupProps<T>>()
 /* The user's props and attrs, passed through to UI SDK's part as they are (it checks them). */
 const attrs = useAttrs() as any
 const speedStyle = useSpeed(() => props.speed)

@@ -8,11 +8,11 @@ import { content, withClass } from "./lib/utils"
 export * from "@ui-sdk/solid/tabs"
 
 const TabsClass0 = "flex flex-col data-[orientation=vertical]:flex-row data-[orientation=vertical]:gap-4"
-export function Tabs(props: Parameters<typeof TabsPart>[0] & { speed?: SpeedValue }) {
-  const rest = omit(props, "class", "children", "speed")
+export function Tabs<A extends string = string, B extends unknown = unknown>(props: Parameters<typeof TabsPart<A, B>>[0] & { speed?: SpeedValue }) {
+  const rest = omit(props as Record<string, unknown>, "class", "children", "speed") as Parameters<typeof TabsPart<A, B>>[0]
   return (
     <Speed speed={props.speed}>
-      {<TabsPart {...rest} class={withClass(TabsClass0, props.class)}>{props.children}</TabsPart>}
+      {<TabsPart<A, B> {...rest} class={withClass(TabsClass0, props.class)}>{props.children}</TabsPart>}
     </Speed>
   )
 }

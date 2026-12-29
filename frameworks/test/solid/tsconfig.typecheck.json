@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": true, "rootDirs": ["../../solid", "../../solid-motion"] },
+  "include": ["typecheck/*.tsx"]
+}

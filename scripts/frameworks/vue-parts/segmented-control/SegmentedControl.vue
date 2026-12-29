@@ -8,10 +8,10 @@ type OwnProps = {
   speed?: "fast" | "normal" | "slow" | number
 }
 /** Props of SegmentedControl: everything UI SDK's SegmentedControl takes (its props, its events as on* props, its element's attributes), plus Keyframery's own. */
-export type SegmentedControlProps = Omit<PartProps<typeof SdkSegmentedControl>, keyof OwnProps> & OwnProps
+export type SegmentedControlProps<T extends string = string> = Omit<PartProps<typeof SdkSegmentedControl<T>>, keyof OwnProps> & OwnProps
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string = string">
 /* @@BANNER
    The control draws its own key (the indicator), like the tabs list. Inside the key: a copy of the
    labels in the selected colour, clipped to the key and offset by its moving edges (React:
@@ -22,7 +22,7 @@ import { LabelCopies, useSpeed } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<OwnProps & /* @vue-ignore */ SegmentedControlProps>()
+const props = defineProps<OwnProps & /* @vue-ignore */ SegmentedControlProps<T>>()
 const attrs = useAttrs() as any
 /* The speed sits on the control itself (style + provide), no wrapper element. */
 const speedStyle = useSpeed(() => props.speed)

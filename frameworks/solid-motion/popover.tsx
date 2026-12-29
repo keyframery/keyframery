@@ -48,10 +48,10 @@ export function PopoverClose(props: Parameters<typeof PopoverClosePart>[0] & { v
 }
 
 const PopoverContentClass0 = "origin-(--transform-origin) m-0 max-h-(--available-height) w-[var(--popover-width,18rem)] max-w-[calc(100vw-16px)] overflow-visible border-0 p-[var(--popover-padding,1rem)] outline-none rounded-[var(--popover-radius,14px)] bg-[var(--popover-surface,var(--popover))] text-[color:var(--popover-ink,var(--popover-foreground))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.08),0_12px_32px_-8px_rgb(0_0_0/0.18)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_12px_32px_-8px_rgb(0_0_0/0.7)] data-[presentation=sheet]:m-0 data-[presentation=sheet]:w-auto! data-[presentation=sheet]:min-w-0! data-[presentation=sheet]:max-w-none! data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:pt-6 data-[presentation=sheet]:pb-[calc(0.75rem+env(safe-area-inset-bottom))] data-[presentation=sheet]:after:pointer-events-none data-[presentation=sheet]:after:absolute data-[presentation=sheet]:after:top-2 data-[presentation=sheet]:after:left-1/2 data-[presentation=sheet]:after:h-1 data-[presentation=sheet]:after:w-9 data-[presentation=sheet]:after:-translate-x-1/2 data-[presentation=sheet]:after:rounded-full data-[presentation=sheet]:after:bg-foreground/15 data-[presentation=sheet]:after:content-['']"
-export function PopoverContent(props: Parameters<typeof PopoverContentPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function PopoverContent<Payload = unknown>(props: Parameters<typeof PopoverContentPart<Payload>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof PopoverContentPart<Payload>>[0]
   return (
-    <PopoverContentPart sideOffset={8} {...rest} style={useSpeedStyle((props as any).style) as any} ref={moveRef([kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 380, ease: "spring", from: { side: 8, scale: [0.95, -0.09], opacity: 0, blur: [0, 6] }, out: { scale: [0.96, 0], opacity: 0, blur: [0, 2], ms: 150, ease: "house" } }, { cascade: true }))], (props as any).ref)} class={withClass(PopoverContentClass0, props.class)}>{props.children}</PopoverContentPart>
+    <PopoverContentPart<Payload> sideOffset={8} {...rest} style={useSpeedStyle((props as any).style) as any} ref={moveRef([kf.engine, (el) => kf.presence(el, kf.appearing({ ms: 380, ease: "spring", from: { side: 8, scale: [0.95, -0.09], opacity: 0, blur: [0, 6] }, out: { scale: [0.96, 0], opacity: 0, blur: [0, 2], ms: 150, ease: "house" } }, { cascade: true }))], (props as any).ref)} class={withClass(PopoverContentClass0, props.class)}>{props.children}</PopoverContentPart>
   )
 }
 

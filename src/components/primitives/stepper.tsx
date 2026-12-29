@@ -1,6 +1,6 @@
 "use client"
 
-/* Animated stepper, on UI SDK's core. UI SDK ships none, so the behaviour is defined in
+/* Animated stepper, on UI SDK's core. Its behaviour, which differs from UI SDK's own Stepper, is defined in
    `@/components/core/stepper` with `definePrimitive` and rendered here. This file adds motion only.
    Colours, radii and spacing stay yours.
 

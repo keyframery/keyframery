@@ -24,11 +24,11 @@ export function Toggle(props: Parameters<typeof TogglePart>[0] & { size?: "sm" |
 }
 
 const ToggleGroupClass0 = "relative isolate [anchor-scope:--kf-toggle] [&>[data-slot=toggle]:not([data-disabled]):hover]:[anchor-name:--kf-toggle] before:pointer-events-none before:absolute before:-z-20 before:rounded-[9px] before:content-[''] before:bg-[color-mix(in_oklch,currentColor_7%,transparent)] before:[position-anchor:--kf-toggle] before:top-[anchor(top)] before:right-[anchor(right)] before:bottom-[anchor(bottom)] before:left-[anchor(left)] before:opacity-0 before:transition-[top,right,bottom,left,opacity] before:duration-[calc(260ms*var(--kf-speed,1))] before:ease-spring has-[>[data-slot=toggle]:not([data-disabled]):hover]:before:opacity-100 motion-reduce:before:transition-none! inline-flex w-fit items-center gap-[var(--toggle-gap,0.125rem)] rounded-[var(--toggle-group-radius,12px)] bg-[var(--toggle-track,var(--muted))] p-1 shadow-[inset_0_1px_2px_rgb(0_0_0/0.07),inset_0_0_0_1px_rgb(0_0_0/0.035)] dark:shadow-[inset_0_1px_2px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(255_255_255/0.04)] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch data-disabled:opacity-60"
-export function ToggleGroup(props: Parameters<typeof ToggleGroupPart>[0] & { speed?: SpeedValue }) {
-  const rest = omit(props, "class", "children", "speed")
+export function ToggleGroup<T extends string = string>(props: Parameters<typeof ToggleGroupPart<T>>[0] & { speed?: SpeedValue }) {
+  const rest = omit(props as Record<string, unknown>, "class", "children", "speed") as Parameters<typeof ToggleGroupPart<T>>[0]
   return (
     <Speed speed={props.speed}>
-      {<ToggleGroupPart {...rest} class={withClass(ToggleGroupClass0, props.class)}>{props.children}</ToggleGroupPart>}
+      {<ToggleGroupPart<T> {...rest} class={withClass(ToggleGroupClass0, props.class)}>{props.children}</ToggleGroupPart>}
     </Speed>
   )
 }

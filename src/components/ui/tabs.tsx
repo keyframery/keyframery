@@ -41,10 +41,10 @@ const tabBox =
 const listLayout =
   "flex items-center gap-[var(--tabs-gap,0.125rem)] p-1 data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch"
 
-function Tabs({ speed, className, ...props }: React.ComponentProps<typeof TabsRoot> & SpeedProps) {
+function Tabs<A extends string = string, B = unknown>({ speed, className, ...props }: React.ComponentProps<typeof TabsRoot<A, B>> & SpeedProps) {
   return (
     <Speed speed={speed}>
-      <TabsRoot
+      <TabsRoot<A, B>
         className={withClass("flex flex-col data-[orientation=vertical]:flex-row data-[orientation=vertical]:gap-4", className)}
         {...props}
       />

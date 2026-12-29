@@ -90,10 +90,10 @@ function ToggleIcon({ className, ...props }: React.ComponentProps<typeof ToggleI
 }
 
 /* The well. */
-function ToggleGroup({ speed, className, ...props }: React.ComponentProps<typeof ToggleGroupPrimitive> & SpeedProps) {
+function ToggleGroup<T extends string = string>({ speed, className, ...props }: React.ComponentProps<typeof ToggleGroupPrimitive<T>> & SpeedProps) {
   return (
     <Speed speed={speed}>
-      <ToggleGroupPrimitive
+      <ToggleGroupPrimitive<T>
         className={withClass(
           cn(
             "inline-flex w-fit items-center gap-[var(--toggle-gap,0.125rem)] rounded-[var(--toggle-group-radius,12px)] bg-[var(--toggle-track,var(--muted))] p-1",

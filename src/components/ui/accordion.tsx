@@ -29,21 +29,21 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
   return typeof className === "function" ? (state: S) => cn(base, className(state)) : cn(base, className)
 }
 
-function Accordion({ speed, className, ...props }: React.ComponentProps<typeof AccordionRoot> & SpeedProps) {
+function Accordion<A extends string = string, B = unknown>({ speed, className, ...props }: React.ComponentProps<typeof AccordionRoot<A, B>> & SpeedProps) {
   return (
     <Speed speed={speed}>
-      <AccordionRoot className={withClass("flex w-full flex-col", className)} {...props} />
+      <AccordionRoot<A, B> className={withClass("flex w-full flex-col", className)} {...props} />
     </Speed>
   )
 }
 
 /* Rows are separated by one hairline; the last row has none. */
-function AccordionItem({
+function AccordionItem<A extends string = string>({
   className,
   ...props
-}: React.ComponentProps<typeof AccordionItemPart>) {
+}: Parameters<typeof AccordionItemPart<A>>[0]) {
   return (
-    <AccordionItemPart
+    <AccordionItemPart<A>
       className={withClass("border-b border-[color:var(--accordion-border,var(--border))] last:border-b-0", className)}
       {...props}
     />

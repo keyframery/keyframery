@@ -40,13 +40,13 @@ function DrawerClose({ ref, className, ...props }: React.ComponentProps<typeof D
   return <DrawerClosePart className={withClass("", className)} {...props} ref={useMove(ref as React.Ref<HTMLElement>, kf.engine, (el) => kf.press(el))} />
 }
 
-function DrawerContent({ className, ...props }: React.ComponentProps<typeof DrawerContentPart>) {
+function DrawerContent<Payload = unknown>({ className, ...props }: React.ComponentProps<typeof DrawerContentPart<Payload>>) {
   return (
     <>
       <style href="kf-cascade" precedence="default">
         {cascadeKeyframes}
       </style>
-      <DrawerContentPart
+      <DrawerContentPart<Payload>
         className={withClass(
           cn(
             "[&>*:not([data-slot$=-close],[data-slot$=-arrow])]:animate-[kf-cascade_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards]",

@@ -9,17 +9,17 @@ type OwnProps = {
   speed?: "fast" | "normal" | "slow" | number
 }
 /** Props of Slider: everything UI SDK's Slider takes (its props, its events as on* props, its element's attributes), plus Keyframery's own. */
-export type SliderProps = Omit<PartProps<typeof SdkSlider>, keyof OwnProps> & OwnProps
+export type SliderProps<V extends number | number[] = number | number[]> = Omit<PartProps<typeof SdkSlider<V>>, keyof OwnProps> & OwnProps
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="V extends number | number[] = number | number[]">
 import { computed, useAttrs, useSlots } from "vue"
 import { Slider as SliderPart } from "@ui-sdk/vue/slider"
 import { useSpeed } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<OwnProps & /* @vue-ignore */ SliderProps>()
+const props = defineProps<OwnProps & /* @vue-ignore */ SliderProps<V>>()
 /* The user's props and attrs, passed through to UI SDK's part as they are (it checks them). */
 const attrs = useAttrs() as any
 const speedStyle = useSpeed(() => props.speed)

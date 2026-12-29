@@ -28,11 +28,11 @@ export function Radio(props: Parameters<typeof RadioPart>[0] & { speed?: SpeedVa
 }
 
 const RadioGroupClass0 = "relative isolate [anchor-scope:--kf-radio] before:pointer-events-none before:absolute before:-z-10 before:rounded-full before:content-[''] before:[position-anchor:--kf-radio] before:top-[calc(anchor(top)-var(--kf-radio-pad))] before:right-[calc(anchor(right)-var(--kf-radio-pad))] before:bottom-[calc(anchor(bottom)-var(--kf-radio-pad))] before:left-[calc(anchor(left)-var(--kf-radio-pad))] before:transition-[top,right,bottom,left,opacity] before:duration-[calc(460ms*var(--kf-speed,1))] before:ease-spring not-has-data-checked:before:opacity-0 motion-reduce:before:transition-none! flex flex-col gap-[var(--radio-gap,0.625rem)] outline-none [--kf-radio-pad:4px] before:bg-transparent before:shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--radio-ring,var(--primary))_28%,transparent)]"
-export function RadioGroup(props: Parameters<typeof RadioGroupPart>[0] & { speed?: SpeedValue }) {
-  const rest = omit(props, "class", "children", "speed")
+export function RadioGroup<T extends string = string>(props: Parameters<typeof RadioGroupPart<T>>[0] & { speed?: SpeedValue }) {
+  const rest = omit(props as Record<string, unknown>, "class", "children", "speed") as Parameters<typeof RadioGroupPart<T>>[0]
   return (
     <Speed speed={props.speed}>
-      {<RadioGroupPart {...rest} class={withClass(RadioGroupClass0, props.class)}>{props.children}</RadioGroupPart>}
+      {<RadioGroupPart<T> {...rest} class={withClass(RadioGroupClass0, props.class)}>{props.children}</RadioGroupPart>}
     </Speed>
   )
 }

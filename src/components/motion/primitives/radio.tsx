@@ -28,9 +28,9 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
    CSS anchors. By default it is a soft halo around the checked radio, `--kf-radio-pad` outside
    it; restyle it with `before:` classes. To ring a whole row instead, give the row
    `has-data-checked:[anchor-name:--kf-radio]` and the radio `data-checked:[anchor-name:none]`. */
-function RadioGroup({ className, ...props }: React.ComponentProps<typeof RadioGroupPart>) {
+function RadioGroup<T extends string = string>({ className, ...props }: React.ComponentProps<typeof RadioGroupPart<T>>) {
   return (
-    <RadioGroupPart
+    <RadioGroupPart<T>
       className={withClass(
         cn(
           "relative isolate [anchor-scope:--kf-radio] [--kf-radio-pad:5px]",

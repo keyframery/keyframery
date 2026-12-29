@@ -37,10 +37,10 @@ export function DrawerClose(props: Parameters<typeof DrawerClosePart>[0] & { var
 }
 
 const DrawerContentClass0 = "[&>*:not([data-slot$=-close],[data-slot$=-arrow])]:animate-[kf-cascade_calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))_var(--ease-spring)_backwards] [&>*:not([data-slot$=-close],[data-slot$=-arrow])]:[animation-delay:calc((calc(60ms*var(--kf-speed,1))+(min(sibling-index(),10)-1)*calc(40ms*var(--kf-speed,1)))*var(--kf-flourish,1))] [--kf-sheet-progress:var(--drawer-progress,1)] *:opacity-[calc(0.55+var(--kf-sheet-progress,1)*0.45)] motion-reduce:[&>*]:animate-none group/drawer flex flex-col border-0 bg-[var(--drawer-face,var(--popover))] text-[color:var(--drawer-ink,var(--popover-foreground))] outline-none shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_-8px_32px_-8px_rgb(0_0_0/0.18)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_-8px_32px_-8px_rgb(0_0_0/0.7)] data-[side=bottom]:mx-auto data-[side=bottom]:max-h-[calc(100dvh-48px)] data-[side=bottom]:w-full data-[side=bottom]:max-w-[var(--drawer-width,480px)] data-[side=bottom]:rounded-t-[var(--drawer-radius,18px)] data-[side=bottom]:pb-[max(20px,env(safe-area-inset-bottom))] data-[side=bottom]:after:absolute data-[side=bottom]:after:inset-x-0 data-[side=bottom]:after:top-full data-[side=bottom]:after:h-24 data-[side=bottom]:after:bg-[var(--drawer-face,var(--popover))] data-[side=top]:mx-auto data-[side=top]:max-h-[calc(100dvh-48px)] data-[side=top]:w-full data-[side=top]:max-w-[var(--drawer-width,480px)] data-[side=top]:rounded-b-[var(--drawer-radius,18px)] data-[side=left]:h-full data-[side=left]:w-[min(var(--drawer-width,380px),calc(100vw-48px))] data-[side=left]:rounded-r-[var(--drawer-radius,18px)] data-[side=right]:h-full data-[side=right]:w-[min(var(--drawer-width,380px),calc(100vw-48px))] data-[side=right]:rounded-l-[var(--drawer-radius,18px)] origin-top scale-[calc(1-var(--drawer-stack,0)*0.04)] data-dragging:cursor-grabbing"
-export function DrawerContent(props: Parameters<typeof DrawerContentPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function DrawerContent<Payload = unknown>(props: Parameters<typeof DrawerContentPart<Payload>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof DrawerContentPart<Payload>>[0]
   return (
-    <DrawerContentPart {...rest} style={useSpeedStyle((props as any).style) as any} class={withClass(DrawerContentClass0, props.class)}>{props.children}</DrawerContentPart>
+    <DrawerContentPart<Payload> {...rest} style={useSpeedStyle((props as any).style) as any} class={withClass(DrawerContentClass0, props.class)}>{props.children}</DrawerContentPart>
   )
 }
 

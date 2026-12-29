@@ -8,11 +8,11 @@ import { content, withClass } from "./lib/utils"
 
 export * from "@ui-sdk/solid/trigger-menu"
 
-export function TriggerMenu(props: Parameters<typeof TriggerMenuPart>[0] & { speed?: SpeedValue }) {
-  const rest = omit(props, "children", "speed")
+export function TriggerMenu<T = string>(props: Parameters<typeof TriggerMenuPart<T>>[0] & { speed?: SpeedValue }) {
+  const rest = omit(props as Record<string, unknown>, "children", "speed") as Parameters<typeof TriggerMenuPart<T>>[0]
   return (
     <Speed speed={props.speed}>
-      {<TriggerMenuPart {...rest}>{props.children}</TriggerMenuPart>}
+      {<TriggerMenuPart<T> {...rest}>{props.children}</TriggerMenuPart>}
     </Speed>
   )
 }
@@ -75,10 +75,10 @@ export function TriggerMenuInput(props: Parameters<typeof TriggerMenuInputPart>[
 }
 
 const TriggerMenuItemClass0 = "data-highlighted:[anchor-name:--kf-hl] group/item relative flex min-h-8 cursor-default items-center gap-2 rounded-[var(--trigger-menu-item-radius,8px)] px-2 py-1.5 text-[13px] leading-4 outline-none select-none data-highlighted:text-[color:var(--trigger-menu-ink,var(--accent-foreground))] data-disabled:text-muted-foreground/60 data-disabled:data-highlighted:text-muted-foreground/60 [[data-has-icons]_&:not([data-has-icon])]:ps-8"
-export function TriggerMenuItem(props: Parameters<typeof TriggerMenuItemPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function TriggerMenuItem<T = string>(props: Parameters<typeof TriggerMenuItemPart<T>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof TriggerMenuItemPart<T>>[0]
   return (
-    <TriggerMenuItemPart {...rest} class={withClass(TriggerMenuItemClass0, props.class)}>{props.children}</TriggerMenuItemPart>
+    <TriggerMenuItemPart<T> {...rest} class={withClass(TriggerMenuItemClass0, props.class)}>{props.children}</TriggerMenuItemPart>
   )
 }
 

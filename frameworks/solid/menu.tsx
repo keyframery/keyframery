@@ -80,10 +80,10 @@ export function MenuItemIndicator(props: Parameters<typeof MenuItemIndicatorPart
   )
 }
 
-export function MenuRadioGroup(props: Parameters<typeof MenuRadioGroupPart>[0]) {
-  const rest = omit(props, "children")
+export function MenuRadioGroup<T extends string = string>(props: Parameters<typeof MenuRadioGroupPart<T>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "children") as Parameters<typeof MenuRadioGroupPart<T>>[0]
   return (
-    <MenuRadioGroupPart {...rest}>{props.children}</MenuRadioGroupPart>
+    <MenuRadioGroupPart<T> {...rest}>{props.children}</MenuRadioGroupPart>
   )
 }
 
@@ -183,10 +183,10 @@ export function Menu(props: MenuProps) {
   </Speed>
 }
 
-export function MenuContent(props: Parameters<typeof MenuContentPart>[0]) {
+export function MenuContent<Payload = unknown>(props: Parameters<typeof MenuContentPart<Payload>>[0]) {
   const menu = useContext(MenuContext)
   menu?.register()
-  const rest = omit(props, "children")
+  const rest = omit(props as Record<string, unknown>, "children") as Parameters<typeof MenuContentPart<Payload>>[0]
   return <MenuSheet {...rest}>{props.children ?? (menu?.items() && <MenuItems items={menu.items()!} />)}</MenuSheet>
 }
 
