@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26
       '@ui-sdk/vue':
-        specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(vue@3.5.46(typescript@5.9.3))
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.26)(vue@3.5.46(typescript@5.9.3))
       motion:
         specifier: 14.14.0
         version: 14.14.0
@@ -305,15 +305,15 @@ packages:
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
 
-  '@ui-sdk/core@0.1.0-beta.24':
-    resolution: {integrity: sha512-TuWtM1As1YzkciHUqEgdNho7KbhPYa23LDHAHZTc+Yo+epnKhEYP9EHJxHJaBc0DNqzkAueF+cnNnWSebCIKTQ==}
+  '@ui-sdk/core@0.1.0-beta.26':
+    resolution: {integrity: sha512-VP0AQxU2PBtFuVSXFUew4p80KVy0HuQY9rDKTgqO6C3ipRDeVSEsG7gX/nT3pJmm0Lb0ecXF6aJnURHsvcUuqw==}
 
-  '@ui-sdk/vue@0.1.0-beta.24':
-    resolution: {integrity: sha512-Da9sZh1ljIzIQd8IdNDeyQA9pJ37i7aB3BMUBEvSWRsU7zI6K4Nfn3RZgJL/zHhMbS66ngPLRB+k+s6dRh5qnA==}
+  '@ui-sdk/vue@0.1.0-beta.26':
+    resolution: {integrity: sha512-Fp1/C2/Djt/lDI9DtuH2p5mHCFhi2EB7lXVPS/5Yz3447I2KlkYyVIOTL9SZ8Ctr1cBrbwntYDfznqsGa1TRGw==}
     peerDependencies:
       '@nuxt/kit': ^4.0.0 || ^5.0.0-0
       '@nuxt/schema': ^4.0.0 || ^5.0.0-0
-      '@ui-sdk/core': ^0.1.0-beta.24
+      '@ui-sdk/core': ^0.1.0-beta.26
       nuxt: ^4.0.0 || ^5.0.0-0
       vue: '>=3.5'
     peerDependenciesMeta:
@@ -855,11 +855,11 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@ui-sdk/core@0.1.0-beta.24': {}
+  '@ui-sdk/core@0.1.0-beta.26': {}
 
-  '@ui-sdk/vue@0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(vue@3.5.46(typescript@5.9.3))':
+  '@ui-sdk/vue@0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.26)(vue@3.5.46(typescript@5.9.3))':
     dependencies:
-      '@ui-sdk/core': 0.1.0-beta.24
+      '@ui-sdk/core': 0.1.0-beta.26
       vue: 3.5.46(typescript@5.9.3)
 
   '@vitejs/plugin-vue@6.0.11(vite@8.3.8(jiti@2.7.0))(vue@3.5.46(typescript@5.9.3))':

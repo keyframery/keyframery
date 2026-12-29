@@ -877,7 +877,9 @@
     "toast-title": "text-[13px] leading-[18px] font-medium text-[color:var(--toast-ink,var(--foreground))]"
   },
   "styles": {},
-  "passthrough": [],
+  "passthrough": [
+    "ToastProgress"
+  ],
   "lost": [],
   "adaptations": [],
   "lostKinds": {

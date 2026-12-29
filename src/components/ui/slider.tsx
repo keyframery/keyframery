@@ -31,10 +31,10 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
   return typeof className === "function" ? (state: S) => cn(base, className(state)) : cn(base, className)
 }
 
-function Slider({ speed, className, ...props }: React.ComponentProps<typeof SliderRoot> & SpeedProps) {
+function Slider<Value extends number | number[] = number | number[]>({ speed, className, ...props }: React.ComponentProps<typeof SliderRoot<Value>> & SpeedProps) {
   return (
     <Speed speed={speed}>
-      <SliderRoot
+      <SliderRoot<Value>
         className={withClass(
           cn(
             "group/slider flex w-full flex-col gap-2 data-[orientation=vertical]:h-full data-[orientation=vertical]:w-auto",

@@ -126,14 +126,14 @@ function DrawerBackdrop({
 
 /* The sheet. The drawer owns its position and translate; this gives it a size, a surface
    and corners for whichever edge it comes from. */
-function DrawerContent({
+function DrawerContent<Payload = unknown>({
   className,
   children,
   style,
   ...props
-}: React.ComponentProps<typeof DrawerContentPart>) {
+}: React.ComponentProps<typeof DrawerContentPart<Payload>>) {
   return (
-    <DrawerContentPart
+    <DrawerContentPart<Payload>
       className={withClass(
         cn(
           "group/drawer flex flex-col border-0 bg-[var(--drawer-face,var(--popover))] text-[color:var(--drawer-ink,var(--popover-foreground))] outline-none",

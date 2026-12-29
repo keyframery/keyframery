@@ -47,9 +47,9 @@ function Toggle({ ref, className, ...props }: React.ComponentProps<typeof Toggle
 
 /* Glide: one hover highlight moves between the toggles of a group, positioned with CSS
    anchors, instead of each toggle lighting up on its own. Restyle it with `before:` classes. */
-function ToggleGroup({ className, ...props }: React.ComponentProps<typeof ToggleGroupPart>) {
+function ToggleGroup<T extends string = string>({ className, ...props }: React.ComponentProps<typeof ToggleGroupPart<T>>) {
   return (
-    <ToggleGroupPart
+    <ToggleGroupPart<T>
       className={withClass(
         cn(
           "relative isolate [anchor-scope:--kf-toggle]",

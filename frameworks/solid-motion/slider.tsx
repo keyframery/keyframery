@@ -8,11 +8,11 @@ import { withClass } from "./lib/utils"
 export * from "@ui-sdk/solid/slider"
 
 const SliderClass0 = "group/slider flex w-full flex-col gap-2 data-[orientation=vertical]:h-full data-[orientation=vertical]:w-auto data-disabled:opacity-50"
-export function Slider(props: Parameters<typeof SliderPart>[0] & { speed?: SpeedValue }) {
-  const rest = omit(props, "class", "children", "speed")
+export function Slider<Value extends number | number[] = number | number[]>(props: Parameters<typeof SliderPart<Value>>[0] & { speed?: SpeedValue }) {
+  const rest = omit(props as Record<string, unknown>, "class", "children", "speed") as Parameters<typeof SliderPart<Value>>[0]
   return (
     <Speed speed={props.speed}>
-      {<SliderPart {...rest} class={withClass(SliderClass0, props.class)}>{props.children}</SliderPart>}
+      {<SliderPart<Value> {...rest} class={withClass(SliderClass0, props.class)}>{props.children}</SliderPart>}
     </Speed>
   )
 }

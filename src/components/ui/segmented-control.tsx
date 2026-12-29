@@ -38,16 +38,16 @@ const rowLayout = "flex items-stretch gap-[var(--segmented-control-gap,0.125rem)
 
 /* The control renders its own key (the indicator), like the tabs list does, so don't add a
    SegmentedControlIndicator inside it. */
-function SegmentedControl({
+function SegmentedControl<T extends string = string>({
   speed,
   className,
   children,
   orientation,
   ...props
-}: React.ComponentProps<typeof SegmentedControlRoot> & SpeedProps) {
+}: React.ComponentProps<typeof SegmentedControlRoot<T>> & SpeedProps) {
   return (
     <Speed speed={speed}>
-      <SegmentedControlRoot
+      <SegmentedControlRoot<T>
         orientation={orientation}
         className={withClass(
           cn(

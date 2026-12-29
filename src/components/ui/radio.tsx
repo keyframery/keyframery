@@ -31,10 +31,10 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
 }
 
 /* The gliding selection ring: a thin primary ring 4px outside the checked radio. */
-function RadioGroup({ speed, className, ...props }: React.ComponentProps<typeof RadioGroupPrimitive> & SpeedProps) {
+function RadioGroup<T extends string = string>({ speed, className, ...props }: React.ComponentProps<typeof RadioGroupPrimitive<T>> & SpeedProps) {
   return (
     <Speed speed={speed}>
-      <RadioGroupPrimitive
+      <RadioGroupPrimitive<T>
         className={withClass(
           cn(
             "flex flex-col gap-[var(--radio-gap,0.625rem)] outline-none [--kf-radio-pad:4px]",

@@ -9,11 +9,11 @@ import { content, withClass } from "./lib/utils"
 export * from "@ui-sdk/solid/navigation-menu"
 
 const NavigationMenuClass0 = "group/nav relative flex items-center data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch"
-export function NavigationMenu(props: Parameters<typeof NavigationMenuPart>[0] & { speed?: SpeedValue }) {
-  const rest = omit(props, "class", "children", "speed")
+export function NavigationMenu<T extends string = string>(props: Parameters<typeof NavigationMenuPart<T>>[0] & { speed?: SpeedValue }) {
+  const rest = omit(props as Record<string, unknown>, "class", "children", "speed") as Parameters<typeof NavigationMenuPart<T>>[0]
   return (
     <Speed speed={props.speed}>
-      {<NavigationMenuPart {...rest} class={withClass(NavigationMenuClass0, props.class)}>{props.children}</NavigationMenuPart>}
+      {<NavigationMenuPart<T> {...rest} class={withClass(NavigationMenuClass0, props.class)}>{props.children}</NavigationMenuPart>}
     </Speed>
   )
 }

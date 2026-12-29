@@ -101,14 +101,14 @@ function CheckboxIndicator({
   )
 }
 
-function CheckboxGroup({
+function CheckboxGroup<T extends string = string>({
   speed,
   className,
   ...props
-}: React.ComponentProps<typeof CheckboxGroupPrimitive> & SpeedProps) {
+}: React.ComponentProps<typeof CheckboxGroupPrimitive<T>> & SpeedProps) {
   return (
     <Speed speed={speed}>
-      <CheckboxGroupPrimitive className={withClass("flex flex-col gap-[var(--checkbox-gap,0.625rem)]", className)} {...props} />
+      <CheckboxGroupPrimitive<T> className={withClass("flex flex-col gap-[var(--checkbox-gap,0.625rem)]", className)} {...props} />
     </Speed>
   )
 }

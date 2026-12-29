@@ -25,10 +25,10 @@ export function ComboboxArrow(props: Parameters<typeof ComboboxArrowPart>[0]) {
 }
 
 const ComboboxChipClass0 = "transition-[scale,opacity] duration-[calc(380ms*var(--kf-speed,1))] ease-pop starting:scale-[calc(1-0.5*var(--kf-flourish,1))] starting:opacity-0 motion-reduce:transition-none! inline-flex h-7 max-w-full items-center gap-1 rounded-[7px] pr-1 pl-2 text-[12px] leading-none font-medium whitespace-nowrap outline-none bg-[var(--combobox-face,var(--background))] shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_1px_rgb(0_0_0/0.05),0_3px_6px_-2px_rgb(0_0_0/0.1)] dark:bg-[var(--combobox-face,var(--accent))] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.07),inset_0_1px_0_rgb(255_255_255/0.08),0_2px_6px_-1px_rgb(0_0_0/0.6)] focus-visible:ring-2 focus-visible:ring-ring data-disabled:opacity-60"
-export function ComboboxChip(props: Parameters<typeof ComboboxChipPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function ComboboxChip<T = string>(props: Parameters<typeof ComboboxChipPart<T>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof ComboboxChipPart<T>>[0]
   return (
-    <ComboboxChipPart {...rest} class={withClass(ComboboxChipClass0, props.class)}>{props.children}</ComboboxChipPart>
+    <ComboboxChipPart<T> {...rest} class={withClass(ComboboxChipClass0, props.class)}>{props.children}</ComboboxChipPart>
   )
 }
 
@@ -152,10 +152,10 @@ export function ComboboxInput(props: Parameters<typeof ComboboxInputPart>[0]) {
 }
 
 const ComboboxItemClass0 = "transition-[opacity,translate,filter] duration-[calc(420ms*var(--kf-speed,1)*var(--kf-flourish,1))] ease-spring [transition-delay:calc((min(sibling-index(),10)-1)*calc(32ms*var(--kf-speed,1))*var(--kf-flourish,1))] group-data-starting-style/kf-content:translate-y-2 group-data-starting-style/kf-content:opacity-0 group-data-starting-style/kf-content:blur-[4px] group-data-ending-style/kf-content:[transition-delay:0ms] group-data-starting-style/kf-content:transition-none data-highlighted:[anchor-name:--kf-hl] motion-reduce:transition-none! group/item relative flex min-h-8 cursor-default items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-[13px] leading-[1.3] outline-none select-none data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-40"
-export function ComboboxItem(props: Parameters<typeof ComboboxItemPart>[0]) {
-  const rest = omit(props, "class", "children")
+export function ComboboxItem<T = string>(props: Parameters<typeof ComboboxItemPart<T>>[0]) {
+  const rest = omit(props as Record<string, unknown>, "class", "children") as Parameters<typeof ComboboxItemPart<T>>[0]
   return (
-    <ComboboxItemPart {...rest} class={withClass(ComboboxItemClass0, props.class)}>{props.children}</ComboboxItemPart>
+    <ComboboxItemPart<T> {...rest} class={withClass(ComboboxItemClass0, props.class)}>{props.children}</ComboboxItemPart>
   )
 }
 

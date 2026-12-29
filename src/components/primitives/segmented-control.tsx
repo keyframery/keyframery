@@ -19,8 +19,8 @@ function withClass<S>(base: string, className: string | ((state: S) => string | 
   return typeof className === "function" ? (state: S) => cn(base, className(state)) : cn(base, className)
 }
 
-function SegmentedControl({ className, ...props }: React.ComponentProps<typeof SegmentedControlRoot>) {
-  return <SegmentedControlRoot className={withClass("relative isolate", className)} {...props} />
+function SegmentedControl<T extends string = string>({ className, ...props }: React.ComponentProps<typeof SegmentedControlRoot<T>>) {
+  return <SegmentedControlRoot<T> className={withClass("relative isolate", className)} {...props} />
 }
 
 function SegmentedControlItem({ className, ...props }: React.ComponentProps<typeof SegmentedControlItemPart>) {

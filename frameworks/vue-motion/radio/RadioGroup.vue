@@ -9,17 +9,17 @@ type OwnProps = {
   speed?: "fast" | "normal" | "slow" | number
 }
 /** Props of RadioGroup: everything UI SDK's RadioGroup takes (its props, its events as on* props, its element's attributes), plus Keyframery's own. */
-export type RadioGroupProps = Omit<PartProps<typeof SdkRadioGroup>, keyof OwnProps> & OwnProps
+export type RadioGroupProps<T extends string = string> = Omit<PartProps<typeof SdkRadioGroup<T>>, keyof OwnProps> & OwnProps
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string = string">
 import { computed, useAttrs, useSlots } from "vue"
 import { RadioGroup as RadioGroupPart } from "@ui-sdk/vue/radio"
 import { useSpeed } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<OwnProps & /* @vue-ignore */ RadioGroupProps>()
+const props = defineProps<OwnProps & /* @vue-ignore */ RadioGroupProps<T>>()
 /* The user's props and attrs, passed through to UI SDK's part as they are (it checks them). */
 const attrs = useAttrs() as any
 const speedStyle = useSpeed(() => props.speed)

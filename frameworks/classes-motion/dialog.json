@@ -622,7 +622,9 @@
   "styles": {
     "kf-cascade": "@keyframes kf-cascade{from{opacity:0;translate:0 8px;filter:blur(4px)}}@media (prefers-reduced-motion:reduce){@keyframes kf-cascade{from{opacity:0}}}"
   },
-  "passthrough": [],
+  "passthrough": [
+    "DialogViewport"
+  ],
   "lost": [],
   "adaptations": [],
   "lostKinds": {

@@ -177,11 +177,42 @@ check("theme variables never replace UI SDK layout output variables", () => {
     for (const [name] of metadata.cssVars ?? []) assert.ok(!native.has(name), `${slug} theme variable ${name} shadows SDK geometry`)
   }
 })
+/* Components Keyframery had before UI SDK shipped one of the same name, still on their own core primitive.
+   Remove a slug once its primitive re-exports UI SDK's.
+   - stepper: UI SDK added one in 0.1.0-beta.26. Ours takes its steps as data and has error, completed and
+     read-only states UI SDK's doesn't, so moving over would break the projects that installed it. */
+const ownPrimitives = new Set(["stepper"])
+/* Type parameters of a component: RadioGroup<T> has one. A wrapper that drops them widens what
+   onValueChange receives (github.com/keyframery/keyframery/issues/2). */
+function typeParametersOf(source) {
+  const found = new Map()
+  for (const symbol of checker.getExportsOfModule(checker.getSymbolAtLocation(source))) {
+    const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+    if (!/^[A-Z]/.test(symbol.name) || !(target.flags & ts.SymbolFlags.Value)) continue
+    const [signature] = checker.getTypeOfSymbolAtLocation(target, source).getCallSignatures()
+    if (signature) found.set(symbol.name, signature.typeParameters?.length ?? 0)
+  }
+  return found
+}
 let sdkComponents = 0
+let genericParts = 0
 for (const key of Object.keys(sdkPackage.exports)) {
   const slug = key.slice(2)
-  if (utilities.has(slug)) continue
+  if (utilities.has(slug) || ownPrimitives.has(slug)) continue
   sdkComponents++
+  for (const layer of process.argv.includes("--primitives-only") ? ["primitives"] : ["primitives", "motion/primitives", "ui"]) check(`${layer}: ${slug} keeps UI SDK's value types`, () => {
+    const wrapped = program.getSourceFile(path.join(root, "src/components", layer, `${slug}.tsx`))
+    if (!wrapped && layer === "motion/primitives") return
+    assert.ok(wrapped, `Missing ${layer}/${slug}.tsx`)
+    const sdk = program.getSourceFiles().find((source) => source.fileName.endsWith(`/@ui-sdk/react/dist/${slug}.d.ts`))
+    assert.ok(sdk, `SDK module ${slug} is not reachable`)
+    const ours = typeParametersOf(wrapped)
+    const lost = [...typeParametersOf(sdk)].filter(([name, count]) => {
+      if (count) genericParts++
+      return count && ours.has(name) && ours.get(name) < count
+    })
+    assert.ok(lost.length === 0, `Type parameters lost in ${layer}/${slug}: ${lost.map(([name]) => name).join(", ")}`)
+  })
   for (const layer of process.argv.includes("--primitives-only") ? ["primitives"] : ["primitives", "ui"]) check(`${layer}: ${slug} preserves all SDK exports`, () => {
     const wrapped = program.getSourceFile(path.join(root, "src/components", layer, `${slug}.tsx`))
     assert.ok(wrapped, `Missing ${layer}/${slug}.tsx`)
@@ -198,4 +229,4 @@ if (failures.length) {
   console.error(failures.join("\n\n"))
   console.error(`\n${failures.length} failed; ${checks} passed.`)
   process.exitCode = 1
-} else console.log(`SDK contracts: ${checks} checks passed; all ${components} components use UI SDK behavior; all ${sdkComponents} SDK components preserve their exports.`)
+} else console.log(`SDK contracts: ${checks} checks passed; all ${components} components use UI SDK behavior; all ${sdkComponents} SDK components preserve their exports; ${genericParts} generic parts keep their types.`)

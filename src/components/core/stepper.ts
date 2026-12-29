@@ -1,5 +1,6 @@
-/* A stepper, as a UI SDK primitive. UI SDK ships none, so it is defined with its core: the same
-   definition renders in React, Vue, Svelte, Solid and web components.
+/* A stepper, as a UI SDK primitive, defined with its core: the same definition renders in React, Vue,
+   Svelte, Solid and web components. UI SDK has a Stepper of its own since 0.1.0-beta.26. This one came
+   first and does more (steps as data, error and completed states, a read-only strip), so it stays.
 
    It owns the steps (as data, so every step's place and state is known before anything mounts), the
    current one, how far someone has got, and which way they last moved. Each step is complete,

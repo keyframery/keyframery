@@ -133,13 +133,13 @@ function AlertDialogBackdrop({
 }
 
 /* The same sheet as the dialog. The primitive unfolds it from below and cascades its sections in. */
-function AlertDialogContent({
+function AlertDialogContent<Payload = unknown>({
   className,
   style,
   ...props
-}: React.ComponentProps<typeof AlertDialogContentPart>) {
+}: React.ComponentProps<typeof AlertDialogContentPart<Payload>>) {
   return (
-    <AlertDialogContentPart
+    <AlertDialogContentPart<Payload>
       className={withClass(
         cn(
           "fixed inset-0 m-auto h-fit max-h-[calc(100dvh-32px)] w-[min(var(--alert-dialog-width,400px),calc(100vw-32px))] max-w-none overflow-y-auto overscroll-contain",

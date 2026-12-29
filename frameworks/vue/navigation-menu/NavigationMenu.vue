@@ -9,17 +9,17 @@ type OwnProps = {
   speed?: "fast" | "normal" | "slow" | number
 }
 /** Props of NavigationMenu: everything UI SDK's NavigationMenu takes (its props, its events as on* props, its element's attributes), plus Keyframery's own. */
-export type NavigationMenuProps = Omit<PartProps<typeof SdkNavigationMenu>, keyof OwnProps> & OwnProps
+export type NavigationMenuProps<T extends string = string> = Omit<PartProps<typeof SdkNavigationMenu<T>>, keyof OwnProps> & OwnProps
 </script>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string = string">
 import { computed, useAttrs, useSlots } from "vue"
 import { NavigationMenu as NavigationMenuPart } from "@ui-sdk/vue/navigation-menu"
 import { useSpeed } from "@/lib/keyframery"
 import { cn } from "@/lib/utils"
 
 defineOptions({ inheritAttrs: false })
-const props = defineProps<OwnProps & /* @vue-ignore */ NavigationMenuProps>()
+const props = defineProps<OwnProps & /* @vue-ignore */ NavigationMenuProps<T>>()
 /* The user's props and attrs, passed through to UI SDK's part as they are (it checks them). */
 const attrs = useAttrs() as any
 const speedStyle = useSpeed(() => props.speed)
