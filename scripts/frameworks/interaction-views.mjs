@@ -2,6 +2,7 @@
    Root state callback. Behaviour stays in core.ts in every target. */
 import { readFileSync } from "node:fs"
 import ts from "typescript"
+import { webScene } from "./scene-web.mjs"
 import { convertSvelte } from "./bench-convert-svelte.mjs"
 
 const html = { className: "class", htmlFor: "for", tabIndex: "tabindex", readOnly: "readonly", dateTime: "datetime" }
@@ -21,7 +22,7 @@ export function interactionView(file, framework) {
   const source = readFileSync(file, "utf8")
   if (framework === "react") return source
   const vue = framework === "vue"
-  if (!vue && framework !== "solid") throw new Error(`Unknown interaction framework: ${framework}`)
+  if (!vue && framework !== "solid" && framework !== "web") throw new Error(`Unknown interaction framework: ${framework}`)
 
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const raw = (node) => node.getText(tree)
@@ -29,6 +30,7 @@ export function interactionView(file, framework) {
   const result = component?.body?.statements.find(ts.isReturnStatement)?.expression
   if (!result) throw new Error(`${file}: expected one portable interaction component`)
   const root = unwrap(result)
+  if (framework === "web") return webScene(tree, root, attrName)
   const setup = source.slice(0, component.getStart(tree)).trimEnd()
     .replace(/^["']use client["'];?\s*/m, "").replace("@ui-sdk/react/primitive", `@ui-sdk/${framework}/primitive`)
   let needsFor = false

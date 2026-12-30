@@ -1,9 +1,8 @@
 "use client"
 
 /*
- * One interaction, running in whichever framework is picked. React renders the component itself. Vue, Svelte
- * and Solid load that framework's own build (the same file the docs preview uses) and mount it in place, so
- * this is Vue, Svelte or Solid on the page, not React pretending. The install command follows the choice.
+ * One interaction, running in whichever framework is picked. React renders the component itself.
+ * The other frameworks load and mount the same builds as the docs previews.
  *
  * Left alone, the card plays itself: a pointer rates, sends, then switches to the next framework and does it
  * again there. A visitor's own pointer over the card makes it step aside; a click or a key inside the card ends
@@ -15,21 +14,78 @@ import dynamic from "next/dynamic"
 import * as React from "react"
 
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
-import { interactionTarget } from "@site/lib/interaction-code"
-import { SITE } from "@site/lib/shared"
 import { trackCopy } from "@site/lib/track-copy"
-import { uiFrameworks } from "@site/lib/ui-frameworks"
+import { type UiFramework, uiFrameworks } from "@site/lib/ui-frameworks"
 
 const SLUG = "elastic-feedback"
-const frameworks = uiFrameworks.filter((item) => item.supported)
-const names = frameworks.map((item) => item.name)
+export const frameworks = uiFrameworks.filter((item) => item.supported)
 const ReactBuild = dynamic(() => import("@/interactions/elastic-feedback"), { ssr: false })
-const buildOf = (framework: string) => `/r/interactions/runtime/${framework.toLowerCase()}/${SLUG}.js`
+const buildOf = (framework: UiFramework) => `/r/interactions/runtime/${framework.slug}/${SLUG}.js`
 
 /* The rating the pointer picks in each framework (Awful 0 … Great 4), so the fruit shows a new mood each time. */
-const RATE: Record<string, number> = { React: 4, Vue: 1, Svelte: 3, Solid: 0 }
+const RATE: Record<string, number> = { react: 4, vue: 1, svelte: 3, solid: 0, web: 2 }
 
-function Mounted({ framework }: { framework: string }) {
+export function FrameworkPicker({ value, onChange, compact }: { value: UiFramework; onChange: (framework: UiFramework) => void; compact?: boolean }) {
+  return (
+    <SegmentedControl
+      aria-label="Framework"
+      value={value.slug}
+      onValueChange={(slug) => {
+        const next = frameworks.find((item) => item.slug === slug)
+        if (next) onChange(next)
+      }}
+      className={compact ? "lp-reel-frameworks" : "lp-fw-pick"}
+    >
+      {frameworks.map((item) => (
+        <SegmentedControlItem key={item.slug} value={item.slug} aria-label={item.name} title={item.name}>
+          <svg viewBox={item.viewBox} aria-hidden="true" className="size-3.5 fill-current">
+            {item.paths.map((d) => <path key={d.slice(0, 24)} d={d} />)}
+          </svg>
+          {!compact && <span className="lp-fw-label">{item.name}</span>}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  )
+}
+
+/* The short CLI form keeps the full command visible, including the name of the current stop. */
+export function InstallCommand({ framework, slug, title }: { framework: UiFramework; slug: string; title?: string }) {
+  const command = `npx keyframery add ${slug} --${framework.slug}`
+  const label = title ? `the install command for ${title}` : `the ${framework.name} install command`
+  const [lastCopy, setLastCopy] = React.useState("")
+  const copied = lastCopy === command
+  React.useEffect(() => {
+    if (!lastCopy) return
+    const timer = window.setTimeout(() => setLastCopy(""), 1800)
+    return () => window.clearTimeout(timer)
+  }, [lastCopy])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(command)
+      trackCopy("install_copy", "install-command")
+      setLastCopy(command)
+    } catch {
+      setLastCopy("")
+    }
+  }
+
+  return (
+    <>
+      <code title={command}>{command}</code>
+      <button type="button" onClick={copy} className="lp-reel-copy" aria-label={`Copy ${label}`}>
+        {copied ? <CheckIcon aria-hidden className="size-3.5" /> : <CopyIcon aria-hidden className="size-3.5" />}
+        <span className="grid">
+          <span className={copied ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"}>Copy</span>
+          <span className={copied ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1"}>Copied</span>
+        </span>
+      </button>
+      <span role="status" className="sr-only">{copied ? `Copied ${label}` : ""}</span>
+    </>
+  )
+}
+
+function Mounted({ framework }: { framework: UiFramework }) {
   const host = React.useRef<HTMLDivElement>(null)
   const [failed, setFailed] = React.useState(false)
   React.useEffect(() => {
@@ -64,12 +120,10 @@ export function FrameworkStage() {
   const say = React.useRef<HTMLSpanElement>(null)
   const [near, setNear] = React.useState(false)
   const [inView, setInView] = React.useState(false)
-  const [framework, setFramework] = React.useState("React")
-  const [copied, setCopied] = React.useState(false)
+  const [framework, setFramework] = React.useState(frameworks[0])
   /* `auto`: nobody has used the card yet. `over`: a visitor's pointer is on it right now. */
   const [auto, setAuto] = React.useState(true)
   const [over, setOver] = React.useState(false)
-  const command = interactionTarget(SITE, SLUG, framework).command
 
   /* Nothing loads until the section is close, and nothing plays until half the card is on screen. */
   React.useEffect(() => {
@@ -144,22 +198,22 @@ export function FrameworkStage() {
       place(here, 0)
       await sleep(700)
       while (alive) {
-        const name = current.current
-        const next = names[(names.indexOf(name) + 1) % names.length]
+        const selected = current.current
+        const next = frameworks[(frameworks.indexOf(selected) + 1) % frameworks.length]
         const stage = await ready()
         if (!alive) return
         /* Coming back after a pause that cut a turn short, go on to the next framework: this one is half used. */
-        if (stage && begun.current !== name) {
+        if (stage && begun.current !== selected.slug) {
           /* Fetch the next build now, so the switch is not left waiting on the network. */
-          if (next !== "React") void import(/* webpackIgnore: true */ /* turbopackIgnore: true */ buildOf(next)).catch(() => {})
+          if (next.slug !== "react") void import(/* webpackIgnore: true */ /* turbopackIgnore: true */ buildOf(next)).catch(() => {})
           await sleep(520)
           if (!alive) return
-          const rating = stage.querySelectorAll<HTMLElement>(".ef-rating")[RATE[name] ?? 4]
+          const rating = stage.querySelectorAll<HTMLElement>(".ef-rating")[RATE[selected.slug] ?? 4]
           await moveTo(rating, "Rate it")
           if (!alive) return
           await press()
           rating.click()
-          begun.current = name
+          begun.current = selected.slug
           await sleep(1350)
           if (!alive) return
           const send = stage.querySelector<HTMLElement>(".ef-action")
@@ -174,9 +228,9 @@ export function FrameworkStage() {
           await sleep(1800)
         }
         if (!alive) return
-        const tab = card.querySelectorAll<HTMLElement>('.lp-fw-pick [data-slot="segmented-control-item"]')[names.indexOf(next)]
+        const tab = card.querySelectorAll<HTMLElement>('.lp-fw-pick [data-slot="segmented-control-item"]')[frameworks.indexOf(next)]
         if (tab) {
-          await moveTo(tab, `Switch to ${next}`)
+          await moveTo(tab, card.clientWidth < 500 ? next.name : `Switch to ${next.name}`)
           if (!alive) return
           await press()
         }
@@ -219,17 +273,6 @@ export function FrameworkStage() {
     if (event.nativeEvent.isTrusted) setAuto(false)
   }
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(command)
-      trackCopy("install_copy", "install-command")
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
-      setCopied(false)
-    }
-  }
-
   return (
     <div
       ref={box}
@@ -242,32 +285,15 @@ export function FrameworkStage() {
       onFocusCapture={used}
     >
       <div className="lp-fw-bar">
-        <SegmentedControl aria-label="Framework" value={framework} onValueChange={(next) => next && setFramework(next as string)} className="lp-fw-pick">
-          {frameworks.map((item) => (
-            <SegmentedControlItem key={item.name} value={item.name}>
-              <svg viewBox={item.viewBox} aria-hidden="true" className="size-3.5 fill-current">
-                {item.paths.map((d) => <path key={d.slice(0, 24)} d={d} />)}
-              </svg>
-              {item.name}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+        <FrameworkPicker value={framework} onChange={setFramework} />
         {/* Announced only once a person is choosing: the run would read out a new framework every few seconds. */}
-        <p className="lp-fw-note" aria-live={auto ? "off" : "polite"}>Running in {framework}</p>
+        <p className="lp-fw-note" aria-live={auto ? "off" : "polite"}><span>Running in </span>{framework.name}</p>
       </div>
       <div className="lp-fw-stage lp-daylight kf-day">
-        {near && (framework === "React" ? <ReactBuild /> : <Mounted key={framework} framework={framework} />)}
+        {near && (framework.slug === "react" ? <ReactBuild /> : <Mounted key={framework.slug} framework={framework} />)}
       </div>
       <div className="lp-fw-install">
-        <code title={command}>{command.replace("https://", "").replace("/r/interactions/install/", "/…/")}</code>
-        <button type="button" onClick={copy} className="lp-reel-copy" aria-label={`Copy the ${framework} install command`}>
-          {copied ? <CheckIcon aria-hidden className="size-3.5" /> : <CopyIcon aria-hidden className="size-3.5" />}
-          <span className="grid">
-            <span className={copied ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"}>Copy</span>
-            <span className={copied ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1"}>Copied</span>
-          </span>
-        </button>
-        <span role="status" className="sr-only">{copied ? `Copied the ${framework} install command` : ""}</span>
+        <InstallCommand framework={framework} slug={SLUG} />
       </div>
 
       {/* The pointer travels in the card's own space, above the picker and the stage. */}

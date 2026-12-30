@@ -61,7 +61,7 @@ function SourceFiles({ path }: { path: string }) {
     <>
       <div className="ig-command"><code>{command}</code><CopyButton text={command} /></div>
       <p className="ig-use">
-        Import the default component from <code>{bundle.files[0].name}</code>. Keep the source files together.
+        {path.includes("/web/") ? "Register the custom element by importing" : "Import the default component from"} <code>{bundle.files[0].name}</code>. Keep the source files together.
         {bundle.assets.length > 0 && <> Copy the included <code>public/demo</code> folder to your app’s public directory, keeping the <code>/demo</code> paths.</>}
       </p>
       <div className="ig-tabs">

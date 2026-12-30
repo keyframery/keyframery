@@ -5,6 +5,7 @@ import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { interactions } from "../site/lib/interactions.ts"
+import { sceneRenderer } from "./frameworks/scene-web.mjs"
 import { interactionView } from "./frameworks/interaction-views.mjs"
 
 const root = path.resolve(import.meta.dirname, "..")
@@ -14,7 +15,7 @@ const publicFile = url => path.join(root, "public", url)
 const appCSS = read(path.join(root, "src/index.css"))
 const tokens = [...appCSS.matchAll(/^(?::root|\.dark|@theme|\[data-motion="\w+"\]) \{[^{}]*\}/gm)]
   .map(([block]) => block.replace(/^@theme /, ":root ")).join("\n\n")
-const extensions = { react: "tsx", vue: "vue", svelte: "svelte", solid: "tsx" }
+const extensions = { react: "tsx", vue: "vue", svelte: "svelte", solid: "tsx", web: "ts" }
 const types = {
   jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", png: "image/png",
   avif: "image/avif", svg: "image/svg+xml", woff2: "font/woff2", txt: "text/plain",
@@ -50,6 +51,7 @@ function sourceFiles(dir, framework) {
   const helpers = fs.readdirSync(dir).filter(name => name.endsWith(".ts") && name !== "core.ts")
   return [
     { name: component + "." + extensions[framework], content: interactionView(entry, framework) },
+    ...(framework === "web" ? [{ name: "view.ts", content: sceneRenderer }] : []),
     { name: "core.ts", content: local },
     ...helpers.map(name => ({ name, content: read(path.join(dir, name)) })),
     { name: "style.css", content: '@import "./tokens.css";\n\n' + read(path.join(dir, "style.css")) },
@@ -60,7 +62,7 @@ function sourceFiles(dir, framework) {
 // shadcn writes source files as text. Embed the binary resources where the
 // component references them so installs work under any public base path.
 function installer(scene, framework, name, bundle, credits) {
-  const solid = framework === "solid"
+  const explicitTargets = framework === "solid" || framework === "web"
   const host = { vue: "shadcn-vue.com", svelte: "shadcn-svelte.com" }[framework] ?? "ui.shadcn.com"
   const resources = bundle.assets.map(url => {
     const mime = types[path.extname(url).slice(1)]
@@ -70,7 +72,7 @@ function installer(scene, framework, name, bundle, credits) {
   return {
     $schema: "https://" + host + "/schema/registry-item.json",
     name, title: scene.title + (name.endsWith("-motion") ? " (Motion)" : ""),
-    type: solid ? "registry:block" : "registry:component",
+    type: explicitTargets ? "registry:block" : "registry:component",
     description: scene.caption,
     dependencies: bundle.dependencies,
     registryDependencies: [],
@@ -80,7 +82,7 @@ function installer(scene, framework, name, bundle, credits) {
       for (const [url, data] of resources) content = content.replaceAll(url, data)
       // shadcn removes file-header comments while rewriting React imports.
       if (credits && file.name === "core.ts") content += "\n/*\n" + credits.trimEnd() + "\n*/\n"
-      if (solid) return { type: "registry:file", path: scene.slug + "/" + file.name, target: "src/components/" + target, content }
+      if (explicitTargets) return { type: "registry:file", path: scene.slug + "/" + file.name, target: "src/components/" + target, content }
       return {
         type: "registry:component", path: "registry/components/" + target,
         ...(framework === "svelte" ? { target } : {}), content,
@@ -102,9 +104,11 @@ function archive(file, scene, framework, bundle, credits) {
     }
     const notes = [
       "# " + scene.title, "",
-      "Use this component inside a TypeScript " + framework + " app.",
+      framework === "web" ? "Use a TypeScript bundler with CSS imports, such as Vite." : "Use this component inside a TypeScript " + framework + " app.",
       "Install its dependencies with `npm install " + bundle.dependencies.join(" ") + "`.",
-      "Keep the source files together and import the default component from `./" + bundle.files[0].name + "`.",
+      framework === "web"
+        ? `Import \`./${bundle.files[0].name}\` once in your app entry, then use \`<kf-${scene.slug}></kf-${scene.slug}>\` in HTML.`
+        : "Keep the source files together and import the default component from `./" + bundle.files[0].name + "`.",
       ...(bundle.assets.length ? ["Copy the included public/demo files to your app’s public directory, preserving the /demo URL prefix."] : []),
       "Set data-motion on a parent to subtle, calm, springy, snappy or playful. Use the dark class for a dark theme.",
       "The included tokens.css supplies the default Keyframery theme. Omit that import if your project already defines these tokens.",
@@ -154,7 +158,7 @@ export function buildInteractions(registry, scenes = interactions, collection = 
         // The existing Keyframery CLI resolves names in each framework's catalog.
         // Its Solid installer checks the project's Solid runtime itself and
         // expects the same shared stylesheet as other installed components.
-        const named = !blocks && framework === "solid" ? {
+        const named = framework === "solid" ? {
           ...item,
           dependencies: item.dependencies.filter(dep => !/^(solid-js|@solidjs\/web)@/.test(dep)),
           registryDependencies: ["https://keyframery.com/r/solid/styles.json"],

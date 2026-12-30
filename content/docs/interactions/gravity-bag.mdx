@@ -11,7 +11,7 @@ description: "Flick a can into the bag. Pull one back out by its rim, or tip the
 
 ## Usage
 
-<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
 <Tab value="React">
 
 ```tsx
@@ -55,6 +55,16 @@ import GravityBag from "@/components/keyframery/gravity-bag/GravityBag"
 export default function Example() {
   return <GravityBag />
 }
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/gravity-bag/GravityBag.ts"></script>
+<kf-gravity-bag></kf-gravity-bag>
 ```
 
 </Tab>

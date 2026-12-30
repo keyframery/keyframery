@@ -14,7 +14,7 @@ faq:
 
 Keyframery 4.0 gives every component and every template a second install. The default moves in plain CSS. The `-motion` install adds [Motion](https://motion.dev) for supported effects such as pressing a tab. Some components keep all their CSS transitions in both installs. The exact mix depends on the component and framework.
 
-<Tabs groupId="framework" persist items={["React", "Vue", "Svelte", "Solid"]}>
+<Tabs groupId="framework" persist items={["React", "Vue", "Svelte", "Solid", "Web Components"]}>
 <Tab value="React">
 
 ```npm
@@ -43,6 +43,15 @@ npx shadcn@latest add https://keyframery.com/r/solid/tabs-motion.json
 ```
 
 </Tab>
+<Tab value="Web Components">
+
+```npm
+npx keyframery add tabs --web --motion
+```
+
+Keep the [same HTML and module paths](/docs/installation/web). The browser module includes the Motion code it needs.
+
+</Tab>
 </Tabs>
 
 Every component page has a **CSS | Motion** switch in its Installation card. Your choice is remembered, so every page then shows its `-motion` command.
@@ -66,11 +75,11 @@ Every component page has a **CSS | Motion** switch in its Installation card. You
 npx shadcn@latest add @keyframery/all-motion
 ```
 
-For Vue and Svelte, use `https://keyframery.com/r/vue/all-motion.json` or `https://keyframery.com/r/svelte/all-motion.json`. For Solid, run `npx shadcn@latest add https://keyframery.com/r/solid/all-motion.json`.
+For Vue and Svelte, use `https://keyframery.com/r/vue/all-motion.json` or `https://keyframery.com/r/svelte/all-motion.json`. For Solid, run `npx shadcn@latest add https://keyframery.com/r/solid/all-motion.json`. For Web Components, run `npx keyframery add all --web --motion`.
 
 ## Templates
 
-Backroom and Frontdesk have Motion installs in React, Vue, Svelte and Solid (`backroom-motion`, `frontdesk-motion`), and Round has one in React and Solid (`round-motion`). See each template's page.
+All three templates have Motion installs for React, Solid and Web Components. Backroom and Frontdesk also support Motion in Vue and Svelte. With the Keyframery CLI, append `--motion` to the template command, such as `npx keyframery add round --web --motion`.
 
 ## Switching engines
 

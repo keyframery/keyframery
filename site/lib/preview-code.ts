@@ -24,3 +24,19 @@ export function previewCode(source: PreviewSource, values: ControlValues, speed 
   for (const edit of edits.sort((a, b) => b.start - a.start)) code = code.slice(0, edit.start) + edit.text + code.slice(edit.end)
   return code
 }
+
+/** A module script can supply rich values before or after the element upgrades. */
+export function webPreviewCode(slug: string, values: ControlValues, speed = 1) {
+  const tag = "kf-" + slug
+  const entry = "/src/components/keyframery/" + slug + ".js"
+  const style = speed === 1 ? "" : ` style="--kf-speed: ${speed}"`
+  const markup = `<${tag} example="demo"${style}></${tag}>`
+  if (!Object.keys(values).length) return `<script type="module" src="${entry}"></script>\n${markup}`
+  // A user-entered label must not be able to close the inline script.
+  const props = JSON.stringify(values, null, 2).replaceAll("<", "\\u003c").replaceAll("\n", "\n  ")
+  return `${markup}
+<script type="module">
+  import "${entry}"
+  document.querySelector('${tag}[example="demo"]').props = ${props}
+</script>`
+}

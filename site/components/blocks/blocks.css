@@ -9,19 +9,34 @@
 .kb-filters label svg { position: absolute; z-index: 1; left: 11px; top: 10px; color: var(--ig-quiet); pointer-events: none }
 .kb-filters input { padding-left: 34px }
 
-.kb-group + .kb-group { margin-top: clamp(44px, 5.4cqi, 72px) }
-.kb-group header { display: flex; align-items: baseline; gap: 4px 14px; flex-wrap: wrap; margin-bottom: 18px }
-.kb-group h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; scroll-margin-top: 90px }
-.kb-group p { margin: 0; color: var(--ig-quiet); font-size: 14px }
-
-/* A category with one block gives it the whole row */
-@container gallery (min-width: 641px) {
-  .kb-group .ig-cards:has(> :only-child) { grid-template-columns: 1fr }
-  .kb-group .ig-cards > :only-child .ig-frame { aspect-ratio: 2 }
+/* Same card as the popular components, wide enough for a whole section */
+.kb-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px }
+.kb-tile { display: flex; flex-direction: column; border-radius: 19px; padding: 5px 5px 20px; background: var(--doc-surface); box-shadow: inset 0 0 0 1px var(--doc-line); outline-offset: 3px }
+.kb-tile .ig-frame { aspect-ratio: 3 / 2 }
+/* The preview page's own dark background, so its edge never shows */
+.dark .kb-tile .kb-poster { background: oklch(.16 0 0) }
+.kb-name { display: flex; align-items: center; gap: 10px; padding: 17px 14px 0; font-size: 19px; line-height: 1.35; letter-spacing: -.025em }
+.kb-name strong { font-weight: 600 }
+.kb-name small { font-size: 12px; letter-spacing: 0; color: var(--ig-quiet) }
+.kb-name svg { margin-left: auto; color: var(--ig-quiet) }
+.kb-tile p { margin: 5px 14px 0; font-size: 14px; line-height: 1.5; color: var(--ig-quiet) }
+@media (hover: hover) and (pointer: fine) {
+  .kb-tile:hover { background: color-mix(in srgb,var(--foreground) 6%,var(--doc-surface)) }
+  .kb-tile:hover .kb-name svg { color: var(--foreground) }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .kb-tile { transition: background-color calc(180ms * var(--kf-speed,1)) }
+  .kb-name svg { transition: transform var(--ig-ease) }
+  .kb-tile:hover .kb-name svg { transform: translate(2px,-2px) }
+}
+@container gallery (max-width: 580px) {
+  .kb-cards { grid-template-columns: minmax(0,1fr) }
 }
 
 .kb-empty { justify-content: center; padding-block: 64px; gap: 18px }
 .kb-poster, .kb-stage { background: var(--kb-paper, #f3f4f6) }
+.kb-stage[data-block=photo-brief] { padding: 0; --kb-paper: var(--background) }
+.kb-poster[data-block=photo-brief] { --kb-paper: var(--background) }
 [data-block=waitlist] { --kb-paper: #fff }
 .dark [data-block=waitlist] { background: #0e0e0f }
 .dark :is(.kb-poster,.kb-stage) { background: #1b1c20 }
@@ -29,6 +44,8 @@
 .kb-stage { display: grid; align-items: center; grid-template-columns: minmax(0,1fr); min-height: 380px; padding: 32px clamp(6px, 2cqw, 28px) }
 .kb-stage [data-agent-preview-content] { width: 100%; max-width: 1120px; margin: auto }
 /* The stub falls off the bottom of the stage */
+.kb-stage[data-block=in-common] { padding: 0; align-items: start; min-height: 760px }
+.kb-stage[data-block=in-common] [data-agent-preview-content] { max-width: none }
 .kb-stage[data-block=waitlist] { padding: 0; align-items: start; --kb-paper: var(--background) }
 .kb-stage[data-block=waitlist] [data-agent-preview-content] { max-width: none }
 /* Less air than on a real page, so the whole ticket shows beside the docs */
@@ -42,7 +59,7 @@
 @container gallery (max-width: 640px) {
   .kb-filters { flex-direction: column-reverse; gap: 14px; align-items: stretch; margin-bottom: 14px }
   .kb-filters label { width: 100% }
-  .kb-filters > div { gap: 2px; justify-content: space-between }
+  .kb-filters > div { gap: 2px }
   .kb-filters button { padding-inline: 9px; gap: 4px; font-size: 12.5px }
 }
 @container gallery (max-width: 343px) {

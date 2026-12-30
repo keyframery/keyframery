@@ -63,21 +63,23 @@ function split(command: string, pm: Manager): [string, string] {
 
 /* Keeps one value in a Fumadocs tab group. Fumadocs restores the stored choice on mount and tells every tab
    list in the group when one changes; a hidden list of triggers lets this component take part in both. */
+const tabKey = (name: string) => name.toLowerCase().replaceAll(" ", "-")
+
 export function useGroup<T extends string>(groupId: string, values: readonly T[], fallback: T) {
   const [value, setValue] = React.useState<T>(fallback)
   const triggers = React.useRef(new Map<string, HTMLButtonElement | null>())
   const select = React.useCallback((next: T) => {
     setValue(next)
     // A click on the hidden trigger runs Fumadocs' own change: it stores the choice and tells the group.
-    triggers.current.get(next.toLowerCase())?.click()
+    triggers.current.get(tabKey(next))?.click()
   }, [])
   const relay = (
     <GroupTabs
       groupId={groupId}
       persist
-      value={value.toLowerCase()}
+      value={tabKey(value)}
       onValueChange={(next: string) => {
-        const match = values.find((v) => v.toLowerCase() === next)
+        const match = values.find((v) => tabKey(v) === next)
         if (match) setValue(match)
       }}
       hidden
@@ -86,10 +88,10 @@ export function useGroup<T extends string>(groupId: string, values: readonly T[]
         {values.map((v) => (
           <GroupTrigger
             key={v}
-            value={v.toLowerCase()}
+            value={tabKey(v)}
             tabIndex={-1}
             ref={(el: HTMLButtonElement | null) => {
-              triggers.current.set(v.toLowerCase(), el)
+              triggers.current.set(tabKey(v), el)
             }}
           >
             {v}
@@ -107,7 +109,7 @@ function FrameworkMark({ name }: { name: string }) {
   const mark = uiFrameworks.find((f) => f.name === name)
   if (!mark) return null
   return (
-    <svg aria-hidden viewBox={mark.viewBox} className="hidden size-3.5 sm:block" fill="currentColor">
+    <svg aria-hidden viewBox={mark.viewBox} className="size-3.5" fill="currentColor">
       {mark.paths.map((d) => (
         <path key={d} d={d} />
       ))}
@@ -197,9 +199,9 @@ export function FrameworkPicker({ names, value, onChange }: { names: string[]; v
   return (
     <SegmentedControl aria-label="Framework" className="max-sm:w-full max-sm:[--segmented-control-item-padding:0.375rem]" value={value} onValueChange={(v) => v && onChange(v as string)}>
       {names.map((name) => (
-        <SegmentedControlItem key={name} value={name} className="max-sm:flex-1">
+        <SegmentedControlItem key={name} value={name} aria-label={name} title={name} className="kf-install-framework-item max-sm:flex-1">
           <FrameworkMark name={name} />
-          {name}
+          <span className="kf-install-framework-label">{name}</span>
         </SegmentedControlItem>
       ))}
     </SegmentedControl>
@@ -315,22 +317,32 @@ export function Install({ data, children }: { data: { frameworks: InstallTarget[
         </div>
       ) : target.registry ? (
         <div className="kf-install-card kf-install-manual-note" key={`manual-${target.name}-${onMotion ? "motion" : "css"}`}>
-          <p>
-            Every file the CLI adds is listed, with its full source, in the registry item{" "}
-            <a href={target.registry} className="kf-install-link">
-              {target.registry.replace("https://", "")}
-            </a>
-            . Copy them into <code>{target.root}</code>
-            {target.guide ? (
-              <>
-                , then follow{" "}
-                <Link href={target.guide.href} className="kf-install-link">
-                  {target.guide.label}
-                </Link>
-              </>
-            ) : null}
-            .
-          </p>
+          {target.name === "Web Components" ? (
+            <p>
+              Copy the files from the <a href={target.registry} className="kf-install-link">component</a>,{" "}
+              <a href={new URL(onMotion ? "runtime-motion.json" : "runtime.json", target.registry).href} className="kf-install-link">shared runtime</a>{" "}
+              and <a href={new URL("styles.json", target.registry).href} className="kf-install-link">stylesheet</a> into{" "}
+              <code>{target.root}</code>, keeping each file’s path. Follow the{" "}
+              <Link href="/docs/installation/web" className="kf-install-link">Web Components guide</Link> to load them in HTML.
+            </p>
+          ) : (
+            <p>
+              Every file the CLI adds is listed, with its full source, in the registry item{" "}
+              <a href={target.registry} className="kf-install-link">
+                {target.registry.replace("https://", "")}
+              </a>
+              . Copy them into <code>{target.root}</code>
+              {target.guide ? (
+                <>
+                  , then follow{" "}
+                  <Link href={target.guide.href} className="kf-install-link">
+                    {target.guide.label}
+                  </Link>
+                </>
+              ) : null}
+              .
+            </p>
+          )}
         </div>
       ) : null}
       {/* Mounted only when open, like a closed tab panel: the steps carry every source file, and rendering them

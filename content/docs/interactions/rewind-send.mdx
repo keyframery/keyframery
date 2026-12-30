@@ -11,7 +11,7 @@ description: "Send a draft, then slide the timer back to pull the words into the
 
 ## Usage
 
-<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
 <Tab value="React">
 
 ```tsx
@@ -55,6 +55,16 @@ import RewindSend from "@/components/keyframery/rewind-send/RewindSend"
 export default function Example() {
   return <RewindSend />
 }
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/rewind-send/RewindSend.ts"></script>
+<kf-rewind-send></kf-rewind-send>
 ```
 
 </Tab>

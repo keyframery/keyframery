@@ -27,6 +27,13 @@ if (blocks) {
 if (!entries.length) throw new Error("No scenes found for " + collection)
 
 const targets = {
+  web: {
+    entry: `export function mount(target) {
+        const view = document.createElement(View)
+        target.append(view)
+        return () => view.remove()
+      }`,
+  },
   react: {
     plugin: "@vitejs/plugin-react",
     entry: `import { createRoot } from "react-dom/client"
@@ -65,7 +72,7 @@ const targets = {
 for (const [framework, { plugin, entry }] of Object.entries(targets)) {
   const react = framework === "react"
   const app = react ? root : path.join(root, "frameworks/test", framework)
-  const packages = ["vite", plugin, `@ui-sdk/${framework}`]
+  const packages = ["vite", plugin, `@ui-sdk/${framework}`].filter(Boolean)
   if (!react && packages.some((pkg) => !fs.existsSync(path.join(app, "node_modules", pkg, "package.json")))) {
     // The framework fixtures have their own lockfiles, outside the root install.
     // Never ship selectable demos with missing JS on a clean checkout.
@@ -77,8 +84,8 @@ for (const [framework, { plugin, entry }] of Object.entries(targets)) {
   const require = createRequire(path.join(app, "package.json"))
   const load = (name) => import(pathToFileURL(require.resolve(name)).href)
   const { build, rolldownVersion } = await load("vite")
-  const compiler = await load(plugin)
-  const extension = react || framework === "solid" ? "tsx" : framework
+  const compiler = plugin && await load(plugin)
+  const extension = react || framework === "solid" ? "tsx" : framework === "web" ? "ts" : framework
   const inputs = {}
   const files = new Map()
   for (const { slug } of entries) {
@@ -103,7 +110,11 @@ for (const [framework, { plugin, entry }] of Object.entries(targets)) {
       files.set(path.join(dir, name), source)
     }
     if (blocks || !react) add("", view)
-    add("-motion", animated)
+    // Previews can swap engines within the same document. The installed
+    // versions instead share one tag because the installer selects one engine.
+    add("-motion", framework === "web"
+      ? animated.replace(`const tag = "kf-${slug}"`, `const tag = "kf-${slug}-motion"`)
+      : animated)
   }
 
   // Resolve the generated files in memory beside the real core.ts. A normal
@@ -112,6 +123,7 @@ for (const [framework, { plugin, entry }] of Object.entries(targets)) {
     name: "keyframery-interaction-views",
     enforce: "pre",
     resolveId(id, importer) {
+      if (framework === "web" && id === "./view") return path.join(import.meta.dirname, "scene-web.ts")
       const file = importer && id.startsWith(".") ? path.resolve(path.dirname(importer), id) : id
       if (files.has(file)) return file
     },
@@ -123,7 +135,7 @@ for (const [framework, { plugin, entry }] of Object.entries(targets)) {
     configFile: false,
     publicDir: false,
     logLevel: "warn",
-    plugins: [views, (compiler.svelte ?? compiler.default)()],
+    plugins: [views, compiler && (compiler.svelte ?? compiler.default)()],
     resolve: { dedupe: ["@ui-sdk/core", `@ui-sdk/${framework}`, "vue", "svelte", "solid-js", "@solidjs/web"] },
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     build: {

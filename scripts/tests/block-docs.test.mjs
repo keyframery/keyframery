@@ -19,11 +19,14 @@ test("block Markdown links to each live preview, installer and source archive", 
     assert.ok(text.includes(`](/docs/blocks/${slug}#preview)`))
     const source = readFileSync(join(import.meta.dirname, "../../src/blocks", slug, "index.tsx"), "utf8")
     const component = source.match(/export default function (\w+)/)[1]
-    for (const framework of ["react", "vue", "svelte", "solid"]) {
+    for (const framework of ["react", "vue", "svelte", "solid", "web"]) {
       const alias = framework === "svelte" ? "$lib" : "@"
       const extension = framework === "vue" || framework === "svelte" ? "." + framework : ""
       const path = `${alias}/components/keyframery/${slug}/${component}${extension}`
-      assert.ok(text.includes(`import ${component} from "${path}"`), path)
+      if (framework === "web") {
+        assert.ok(text.includes(`/src/components/keyframery/${slug}/${component}.ts`))
+        assert.ok(text.includes(`<kf-${slug}></kf-${slug}>`))
+      } else assert.ok(text.includes(`import ${component} from "${path}"`), path)
       const prefix = framework === "react" ? "" : framework + "/"
       for (const suffix of ["", "-motion"]) {
         const name = slug + suffix

@@ -1,0 +1,122 @@
+---
+title: Web Components
+heading: "Use Keyframery in HTML with Web Components"
+seoTitle: "Web Components for HTML with UI SDK"
+description: "Add Keyframery custom elements to HTML. Install tabs, handle a selection change and load interactive blocks, gestures and full-page templates."
+---
+
+Choose **Web Components** on a [component page](/docs/components) to get its install command and HTML. The browser loads the component as a JavaScript module and registers its `kf-` tags.
+
+<UiFrameworkPicker current="web" />
+
+## Add tabs to an HTML page
+
+Run this in your project directory.
+
+```npm
+npx keyframery add tabs --web
+```
+
+The CLI writes the module, its shared files and a compiled stylesheet to `src/components/keyframery/`. Components and templates bundle the UI SDK React renderer internally. Your project needs no React setup, Tailwind build or `components.json`.
+
+Link the stylesheet once and load the module for each component you use. Here the project root is also the web server's root.
+
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account settings</title>
+    <link rel="stylesheet" href="/src/components/keyframery/keyframery.css" />
+    <script type="module" src="/src/components/keyframery/tabs.js"></script>
+  </head>
+  <body>
+    <kf-tabs default-value="account">
+      <kf-tabs-list aria-label="Settings">
+        <kf-tabs-tab value="account">Account</kf-tabs-tab>
+        <kf-tabs-tab value="password">Password</kf-tabs-tab>
+      </kf-tabs-list>
+      <kf-tabs-panels>
+        <kf-tabs-panel value="account">Account settings</kf-tabs-panel>
+        <kf-tabs-panel value="password">Password settings</kf-tabs-panel>
+      </kf-tabs-panels>
+    </kf-tabs>
+  </body>
+</html>
+```
+
+Serve the page over HTTP so the browser can load its modules. Focus **Account** and press the right arrow to move to **Password**. When deploying to another directory, copy the entire `keyframery` folder and update the URLs above.
+
+The outer element reads the nested tags as a description of the control. Once it renders, use the outer element for events and the rendered parts' `data-slot` attributes for styling. Some examples use an `example` attribute to load a complete working demo with its own state. For example, `<kf-tabs example="demo"></kf-tabs>` loads the [Tabs demo](/docs/components/tabs).
+
+## Use hosted modules
+
+For a quick HTML prototype, load the stylesheet and module directly. Replace `css` in the module path with `motion` for the other engine. Use only one engine for a given tag on a page.
+
+```html
+<link rel="stylesheet" href="https://keyframery.com/r/web/runtime/keyframery.css" />
+<script type="module" src="https://keyframery.com/r/web/runtime/css/button.js"></script>
+<kf-button>Save changes</kf-button>
+```
+
+## Read the selection
+
+Use kebab-case attributes such as `default-value` in HTML. For complex options such as arrays or objects, assign an object to the element's `props` property after the module loads. Listen for `valuechange` on the tabs element to read the selected value.
+
+```html
+<script type="module">
+  const tabs = document.querySelector("kf-tabs")
+  tabs.addEventListener("valuechange", (event) => {
+    console.log(event.detail.value)
+  })
+</script>
+```
+
+## Configure a component
+
+A component's **Usage** tab shows its tags. For example, after installing `sparkline`, pass an array of readings through `props`.
+
+```html
+<kf-sparkline label="Orders"></kf-sparkline>
+<script type="module">
+  import "/src/components/keyframery/sparkline.js"
+  document.querySelector("kf-sparkline").props = { data: [8, 12, 9, 16, 20] }
+</script>
+```
+
+Nested part tags supply the initial structure. Keep a reference to the outer element to update its attributes or replace its `props` object. Use camelCase keys in `props`. The API tables list the available options. A callback such as `onCheckedChange` becomes a `checkedchange` event. Call `event.preventDefault()` to cancel a change that UI SDK allows you to cancel.
+
+Some examples include their own state and data. The `example` attribute loads that example on demand. Use `example="demo"` for the interactive preview, or omit the attribute to supply your own content and options.
+
+## Blocks and interactions
+
+[Blocks](/docs/blocks) and [interactions](/docs/interactions) install editable TypeScript, CSS and UI SDK dependencies. Use a project with a build tool such as Vite that handles TypeScript and CSS imports. For example, add [Orbit Copy](/docs/interactions/orbit-copy) and the [waitlist ticket](/docs/blocks/waitlist) together.
+
+```npm
+npx keyframery add orbit-copy block-waitlist --web
+```
+
+```html title="index.html"
+<script type="module" src="/src/components/keyframery/orbit-copy/OrbitCopy.ts"></script>
+<kf-orbit-copy></kf-orbit-copy>
+
+<script type="module" src="/src/components/keyframery/waitlist/Waitlist.ts"></script>
+<kf-waitlist></kf-waitlist>
+```
+
+Run the project's development server to try the elements. Build the project before publishing so browsers receive JavaScript. Replace the sample `join` function in `waitlist/config.ts` to collect sign-ups.
+
+## Templates
+
+[Round](/docs/templates/round), [Backroom](/docs/templates/backroom) and [Frontdesk](/docs/templates/frontdesk) each have a Web Components install tab. Load the template's module and stylesheet like the tabs example above. For an admin, serve the same HTML for every address under its base path so a bookmarked page opens directly.
+
+## Motion
+
+Install the default CSS version or add `--motion` to use the [Motion engine](/docs/motion-engine). The file paths and tags stay the same.
+
+```npm
+npx keyframery add tabs --web --motion
+```
+
+In either version, set `data-motion="springy"` on `<html>` to change the [motion style](/docs/motion-styles), or use a [preset](/docs/presets) to change colours, corners and timing together.

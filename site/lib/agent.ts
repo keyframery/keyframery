@@ -11,6 +11,17 @@ export const REGISTER = 'npx shadcn@latest registry add "@keyframery=https://key
 export const PLUGIN = ["/plugin marketplace add keyframery/keyframery", "/plugin install keyframery@keyframery"]
 
 export function agentPrompt(site = "https://keyframery.com", framework = "react"): string {
+  if (framework === "web" || framework === "web-components") {
+    return [
+      "Use Keyframery Web Components in this project.",
+      `Read ${site}/docs/installation/web.mdx and the Web Components example on each component's page.`,
+      "Install the components this app uses, for example npx keyframery add tabs --web",
+      "Load src/components/keyframery/keyframery.css once and src/components/keyframery/tabs.js as a browser module. Keep the shared files beside it.",
+      "Use the kf- custom elements in HTML, kebab-case attributes and DOM events. The module includes its renderer and styles are precompiled.",
+      "Blocks and interactions ship TypeScript and CSS. Use the project's build tools to bundle their entry modules.",
+      "Preserve UI SDK keyboard behaviour, focus and reduced motion. Verify the page works with the keyboard and pointer.",
+    ].join("\n")
+  }
   if (framework === "solid") {
     return [
       "Add Keyframery to this Solid 2 app. Use the UI SDK Solid adapter for interactions.",

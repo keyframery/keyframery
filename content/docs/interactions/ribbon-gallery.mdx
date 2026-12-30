@@ -11,7 +11,7 @@ description: "Drag the filmstrip sideways to browse. Pull a photo down to hold i
 
 ## Usage
 
-<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
 <Tab value="React">
 
 ```tsx
@@ -55,6 +55,16 @@ import RibbonGallery from "@/components/keyframery/ribbon-gallery/RibbonGallery"
 export default function Example() {
   return <RibbonGallery />
 }
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/ribbon-gallery/RibbonGallery.ts"></script>
+<kf-ribbon-gallery></kf-ribbon-gallery>
 ```
 
 </Tab>

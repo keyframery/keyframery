@@ -11,7 +11,7 @@ description: "Set how long you want to walk. Follow the streets to see which caf
 
 ## Usage
 
-<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
 <Tab value="React">
 
 ```tsx
@@ -55,6 +55,16 @@ import WalkFilter from "@/components/keyframery/walk-filter/WalkFilter"
 export default function Example() {
   return <WalkFilter />
 }
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/walk-filter/WalkFilter.ts"></script>
+<kf-walk-filter></kf-walk-filter>
 ```
 
 </Tab>

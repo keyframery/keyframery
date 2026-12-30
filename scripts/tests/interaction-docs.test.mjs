@@ -19,12 +19,12 @@ test("interaction gallery, sidebar, usage examples and text exports stay in sync
     assert.ok(body.includes("title: " + title + "\n"))
     assert.ok(text.includes("](" + interactionPath(slug) + "#preview)"))
     assert.doesNotMatch(text, /<Interaction(?:Preview|Source|Install)/)
-    for (const name of ["React", "Vue", "Svelte", "Solid"]) {
+    for (const name of ["React", "Vue", "Svelte", "Solid", "Web Components"]) {
       const { lang, code } = interactionExample(slug, name)
       const tab = body.split('<Tab value="' + name + '"')[1].split("</Tab>")[0]
       assert.ok(tab.includes("```" + lang + "\n" + code + "\n```"), slug + " " + name)
       for (const suffix of ["", "-motion"]) {
-        const item = name.toLowerCase() + "/" + slug + suffix
+        const item = (name === "Web Components" ? "web" : name.toLowerCase()) + "/" + slug + suffix
         assert.ok(text.includes("/r/interactions/install/" + item + ".json)"))
         assert.ok(text.includes("/r/interactions/" + item + ".tar.gz)"))
       }

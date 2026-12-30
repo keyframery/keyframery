@@ -22,6 +22,9 @@ import "./blocks.css"
 
 // React with CSS is part of the page, so the block is there before any script loads
 const demos: Record<Block["slug"], ComponentType> = {
+  // Its headline is an h1, and the served page already has one
+  "in-common": dynamic(() => import("@/blocks/in-common"), { ssr: false }),
+  "photo-brief": dynamic(() => import("@/blocks/photo-brief")),
   waitlist: dynamic(() => import("@/blocks/waitlist")),
 }
 

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { GuitarLab, useGuitar } from "@/labs/guitar/ui"
 import { PORCH_LIGHT } from "@/labs/guitar/songs"
 import { trackCopy } from "@site/lib/track-copy"
+import { GuitarElement } from "../../../labs/web-guitar"
 
 import "./labs.css"
 
@@ -79,14 +80,16 @@ export function GuitarLabPage() {
   const [renderer, setRenderer] = React.useState("react")
   React.useEffect(() => {
     try {
-      if ((sessionStorage.getItem("framework") ?? localStorage.getItem("framework")) === "solid") setRenderer("solid")
+      const saved = sessionStorage.getItem("framework") ?? localStorage.getItem("framework")
+      if (saved === "solid" || saved === "web-components") setRenderer(saved)
     } catch { /* Storage is optional. */ }
   }, [])
-  const solid = renderer === "solid"
-  const command = `keyframery guitar${solid ? " --solid" : ""}`
+  const flag = renderer === "solid" ? "--solid" : renderer === "web-components" ? "--web" : ""
+  const Instrument = renderer === "web-components" ? GuitarElement : GuitarLab
+  const command = `keyframery guitar${flag ? " " + flag : ""}`
   const desktop = `{
   "mcpServers": {
-    "guitar": { "command": "npx", "args": ["-y", "keyframery", "guitar"${solid ? ', "--solid"' : ""}] }
+    "guitar": { "command": "npx", "args": ["-y", "keyframery", "guitar"${flag ? `, "${flag}"` : ""}] }
   }
 }`
   return (
@@ -109,9 +112,10 @@ export function GuitarLabPage() {
           <div className="grid min-w-0 justify-items-start gap-3">
             <SegmentedControl
               aria-label="Guitar app framework"
+              className="max-sm:[--segmented-control-item-padding:0.5rem]"
               value={renderer}
               onValueChange={next => {
-                if (next !== "react" && next !== "solid") return
+                if (next !== "react" && next !== "solid" && next !== "web-components") return
                 setRenderer(next)
                 try {
                   sessionStorage.setItem("framework", next)
@@ -121,6 +125,7 @@ export function GuitarLabPage() {
             >
               <SegmentedControlItem value="react">React</SegmentedControlItem>
               <SegmentedControlItem value="solid">Solid</SegmentedControlItem>
+              <SegmentedControlItem value="web-components">Web Components</SegmentedControlItem>
             </SegmentedControl>
             <div className="w-full min-w-0">
               <CopyBlock key={renderer} label="Run it" code={`npx ${command}`} />
@@ -130,9 +135,9 @@ export function GuitarLabPage() {
       </header>
 
       <section aria-label="Try the guitar">
-        <GuitarLab>
+        <Instrument>
           <Actions />
-        </GuitarLab>
+        </Instrument>
       </section>
 
       <section aria-labelledby="labs-can" className="lab-section">

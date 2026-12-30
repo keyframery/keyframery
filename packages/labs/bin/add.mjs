@@ -1,12 +1,13 @@
 import { spawnSync } from "node:child_process"
 import { installSolid } from "./solid.mjs"
+import { installWeb } from "./web.mjs"
 
 const installers = new Map([
   ["--react", ["shadcn", ""]],
   ["--vue", ["shadcn-vue", "vue/"]],
   ["--svelte", ["shadcn-svelte", "svelte/"]],
 ])
-const usage = "Usage: npx keyframery add <component...> (--react | --vue | --svelte | --solid) [--motion] [--overwrite]"
+const usage = "Usage: npx keyframery add <component...> (--react | --vue | --svelte | --solid | --web) [--motion] [--overwrite]"
 
 // Use each framework's installer for aliases, local conventions and file conflict prompts.
 export function installerArgs(args) {
@@ -27,6 +28,7 @@ export function installerArgs(args) {
 }
 
 export async function add(args) {
+  if (args.includes("--web")) return installWeb(args)
   if (args.includes("--solid")) return installSolid(args)
   const result = spawnSync("npx", installerArgs(args), { stdio: "inherit", shell: process.platform === "win32" })
   if (result.error) throw result.error

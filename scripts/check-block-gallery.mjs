@@ -33,7 +33,11 @@ try {
     await page.mouse.up()
   }
 
-  assert.deepEqual(await page.locator(".kb-group h2").allInnerTexts(), blockCategories.map(c => c.name))
+  assert.deepEqual(await tiles.locator("small").allInnerTexts(), blocks.map(b => b.category))
+  const boxes = await tiles.evaluateAll(cards => cards.map(card => card.getBoundingClientRect().toJSON()))
+  const row = await page.locator(".kb-cards").evaluate(grid => grid.clientWidth)
+  assert.ok(boxes.every(box => box.width < row * .6), "No card may fill the row")
+  assert.equal(boxes[0].top, boxes[1].top)
   // One category needs no filters. They appear with the second.
   assert.equal(await page.locator(".kb-filters").count(), blockCategories.length > 1 ? 1 : 0)
   await tiles.filter({ hasText: "Waitlist ticket" }).click()
@@ -47,7 +51,7 @@ try {
   const inspector = page.locator("[data-agent-inspector]")
   await phase("open").waitFor()
   await agent.click()
-  for (const framework of ["React", "Solid", "Svelte", "Vue"]) {
+  for (const framework of ["React", "Solid", "Svelte", "Web Components", "Vue"]) {
     if (framework !== "React") await choose("framework", framework)
     await page.locator(`.kb-stage[data-framework="${framework}"] .kf-waitlist`).waitFor()
     await demo.locator(".wl-email").fill("ada@lovelace.dev")

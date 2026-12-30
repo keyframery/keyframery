@@ -10,7 +10,7 @@ import { trackCopy } from "@site/lib/track-copy"
 const HighlightedCode = React.lazy(() => import("fumadocs-ui/components/dynamic-codeblock").then(({ DynamicCodeBlock }) => ({ default: DynamicCodeBlock })))
 
 /** Build the prompt only on click, using exactly the source the visitor can inspect. */
-export function ExampleCopy({ code, promptFor, prompt }: { code: string; promptFor?: string; prompt?: string }) {
+export function ExampleCopy({ code, promptFor, prompt, web }: { code: string; web?: boolean; promptFor?: string; prompt?: string }) {
   const [state, setState] = React.useState<"idle" | "copied" | "failed">("idle")
   React.useEffect(() => { setState("idle") }, [code, prompt])
   React.useEffect(() => {
@@ -23,9 +23,9 @@ export function ExampleCopy({ code, promptFor, prompt }: { code: string; promptF
   const message = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label
   async function copy() {
     const text = prompt ?? (promptFor ? [
-      `Use Keyframery’s ${promptFor} component in my React project. Follow the project’s conventions and preserve its existing styles.`,
+      `Use Keyframery’s ${promptFor} component in my ${web ? "Web Components" : "React"} project. Follow the project’s conventions and preserve its existing styles.`,
       `Read ${SITE}/docs/components/${promptFor}.mdx for the installation steps and API.`,
-      `If needed, install @keyframery/${promptFor} and any companion components listed there with the shadcn CLI.`,
+      web ? `Run npx keyframery add ${promptFor} --web and link keyframery.css once. See ${SITE}/docs/installation/web.mdx.` : `If needed, install @keyframery/${promptFor} and any companion components listed there with the shadcn CLI.`,
       "Adapt this configured example and verify its keyboard and reduced motion behavior.",
       "",
       code,
@@ -41,7 +41,7 @@ export function ExampleCopy({ code, promptFor, prompt }: { code: string; promptF
   return (
     <>
       <Button variant="ghost" size="sm" onClick={copy} className="kf-play-copy" data-copy={state}
-        aria-label={isPrompt ? label : "Copy configured code"} title={prompt ? "Copy a prompt with this configured example" : promptFor ? "Copy a prompt with this configured React example" : label}>
+        aria-label={isPrompt ? label : "Copy configured code"} title={isPrompt ? "Copy a prompt with this configured example" : label}>
         <span aria-hidden className="kf-play-icon">
           <Copy /><Check /><TriangleAlert />
         </span>

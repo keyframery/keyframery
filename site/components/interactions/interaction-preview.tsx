@@ -108,7 +108,7 @@ function InteractionPlayground({ slug }: { slug: string }) {
             onReset={() => { setFramework("React"); setEngine("CSS"); setChanged({}); setSpeed(1); setReset(run => run + 1) }} />
         }
       >
-        <div className="ig-stage" data-demo={slug} data-framework={framework.toLowerCase()} data-engine={engine.toLowerCase()}>
+        <div className="ig-stage" data-demo={slug} data-framework={item.split("/")[0]} data-engine={engine.toLowerCase()}>
           <div data-agent-preview-content key={item + reset + JSON.stringify(attributes)} {...attributes} style={style as CSSProperties}>
             {framework === "React" && engine === "CSS" ? <Demo /> : <NativeDemo slug={slug} item={item} />}
           </div>

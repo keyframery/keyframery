@@ -91,6 +91,21 @@ export const template = (slug: string) => all.find((candidate) => candidate.slug
 export function templatePrompt(slug: string, site = "https://keyframery.com", framework = "react"): string {
   const item = template(slug)
   if (!item) return ""
+  if (framework === "web" || framework === "web-components") {
+    const tag = `kf-${item.slug}`
+    return [
+      `Use Keyframery's ${item.name} ${item.kind.toLowerCase()} as a Web Component in this project.`,
+      `Read ${site}/docs/installation/web.mdx and ${site}/docs/templates/${item.slug}.mdx.`,
+      `Run npx keyframery add ${item.slug} --web`,
+      `Load src/components/keyframery/keyframery.css once and src/components/keyframery/${item.slug}.js as a browser module. Keep the shared files beside it.`,
+      `Add <${tag}${item.pages ? ' base-path="/admin"' : ""}></${tag}> to the page.`,
+      item.pages
+        ? "Serve this page on every route under /admin. Replace the sample data and connect authentication before production."
+        : "Check the ring, currency switch and scroll behaviour on phones and desktops.",
+      "Preserve UI SDK controls, keyboard access and reduced motion.",
+      `For changes to the bundled template, use the source at https://github.com/keyframery/keyframery/tree/main/src/templates/${item.slug}`,
+    ].join("\n")
+  }
   if (framework === "solid") {
     return [
       `Add the ${item.name} ${item.kind.toLowerCase()} from Keyframery to this Solid 2 app.`,

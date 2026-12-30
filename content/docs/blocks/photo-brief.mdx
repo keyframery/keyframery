@@ -1,0 +1,114 @@
+---
+title: Photo Brief
+heading: Animated photography portfolio
+seoTitle: Animated Photography Portfolio with a Shoot Brief
+description: "Let clients choose up to five reference photos, arrange their favorites and draft an email for their shoot. Try the block and download the source."
+---
+
+<BlockPreview slug="photo-brief" />
+
+## Installation
+
+<BlockInstall slug="photo-brief" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
+<Tab value="React">
+
+```tsx
+import PhotoBrief from "@/components/keyframery/photo-brief/PhotoBrief"
+
+export default function Example() {
+  return <PhotoBrief />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import PhotoBrief from "@/components/keyframery/photo-brief/PhotoBrief.vue"
+</script>
+
+<template>
+  <PhotoBrief />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import PhotoBrief from "$lib/components/keyframery/photo-brief/PhotoBrief.svelte"
+</script>
+
+<PhotoBrief />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import PhotoBrief from "@/components/keyframery/photo-brief/PhotoBrief"
+
+export default function Example() {
+  return <PhotoBrief />
+}
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/photo-brief/PhotoBrief.ts"></script>
+<kf-photo-brief></kf-photo-brief>
+```
+
+</Tab>
+</Tabs>
+
+## Build a brief
+
+Choose a series, then select up to five photos across any of the series. Select a thumbnail in the tray to return it. In **Review brief**, drag the most important photo to the front. That photo becomes the lead. Selecting a print in review brings it forward without removing it.
+
+Add notes and choose **Copy brief** or **Draft email**. Both use the same ordered list with the lead photo first, a reference number, description and link for each print. Draft email opens your visitor’s mail app. The block never sends mail on its own or uploads notes.
+
+## Customize the portfolio
+
+Edit `config.ts` before publishing. Replace `studio.email` with your enquiry address. The demo uses `studio@example.com`. Replace the sample collections with your own. Each collection has an ID, a translated name and an array of prints. Give each print a unique ID across the whole portfolio. For example, one entry in `prints` might look like this.
+
+```ts
+{
+  id: "harbor",
+  src: "/work/harbor.webp",
+  link: "https://example.com/work/harbor",
+  alt: { en: "Harbor at dawn", es: "Puerto al amanecer", ar: "الميناء عند الفجر" },
+}
+```
+
+Use the image file for `src` and a public page the recipient can open for `link`. For the clearest view on phones, use five photos per series. The sample prints use [Unsplash photographs](https://unsplash.com/license). Credits are next to each image in the configuration.
+
+### Language, color and motion
+
+Set the language on a parent. English, Spanish and Arabic are included. Arabic mirrors the fan, the tray and the directions of the controls.
+
+```html
+<div lang="es" data-kf-look="cotton" data-motion="springy">
+  <!-- Mount Photo Brief here -->
+</div>
+```
+
+The color presets are `studio`, `cotton`, `night`, `cobalt`, `citron`, `forest`, `blush` and `blackout`. The default Studio preset follows your theme. Set `--photo-brief-paper`, `--photo-brief-ink`, `--photo-brief-mat` and `--photo-brief-corners` on the parent for custom colors and corner radius.
+
+## Keyboard
+
+Tab to a photo and press Enter or Space to pick it. In review, use Left and Right to move the focused print. You can also select a photo and tab to **Move earlier**, **Move later** or **Remove**. Escape cancels a drag or returns to the portfolio. Reduced motion makes the prints change places instantly.
+
+## Source code
+
+<BlockSource slug="photo-brief" />

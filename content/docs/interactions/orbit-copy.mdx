@@ -11,7 +11,7 @@ description: "Pull the button toward a format and release to copy. A quick click
 
 ## Usage
 
-<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
 <Tab value="React">
 
 ```tsx
@@ -55,6 +55,16 @@ import OrbitCopy from "@/components/keyframery/orbit-copy/OrbitCopy"
 export default function Example() {
   return <OrbitCopy />
 }
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/orbit-copy/OrbitCopy.ts"></script>
+<kf-orbit-copy></kf-orbit-copy>
 ```
 
 </Tab>

@@ -41,7 +41,7 @@ test("configured interaction wrappers keep pasted text literal in every framewor
     tint: { type: "color", label: "Colour", default: "", css: "--kf-orbit-color" },
   }
   const values = { title: 'A "quote" & {literal} </div><script>', hover: false, radius: 0, tint: "#12abc0" }
-  for (const name of ["React", "Solid", "Vue", "Svelte"]) {
+  for (const name of ["React", "Solid", "Vue", "Svelte", "Web Components"]) {
     const plain = interactionExample("orbit-copy", name, 1, controls, { hover: true, radius: 32 })
     assert.equal(plain.code, interactionExample("orbit-copy", name).code)
     const { code, style, attributes } = interactionExample("orbit-copy", name, 1 / 1.5, controls, values)
@@ -54,7 +54,10 @@ test("configured interaction wrappers keep pasted text literal in every framewor
       const view = ts.createSourceFile("example.tsx", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
       assert.equal(view.parseDiagnostics.length, 0)
     }
-    if (name !== "React") compile(name.toLowerCase(), code, "example")
+    if (name === "Web Components") {
+      assert.match(code, /<kf-orbit-copy><\/kf-orbit-copy>/)
+      assert.match(code, /OrbitCopy\.ts"/)
+    } else if (name !== "React") compile(name.toLowerCase(), code, "example")
   }
 })
 
@@ -64,6 +67,13 @@ for (const slug of readdirSync(scenes)) {
   test(`${slug} keeps its SDK view, state and keyed lists in every framework`, () => {
     const source = readFileSync(file, "utf8")
     assert.equal(interactionView(file, "react"), source)
+    const web = interactionView(file, "web")
+    assert.equal(ts.createSourceFile("view.ts", web, ts.ScriptTarget.Latest, true).parseDiagnostics.length, 0)
+    assert.ok(web.includes(`const tag = "kf-${slug}"`))
+    assert.equal(web.match(/key: "\d+:"/g)?.length ?? 0, source.match(/\.map\(/g)?.length ?? 0)
+    assert.doesNotMatch(web, /use client|@ui-sdk\/react|className=|innerHTML/)
+    assert.match(web, /from ["']\.\/core["']/)
+    assert.match(web, /import ["']\.\/style\.css["']/)
     for (const [framework, pattern] of Object.entries(loops)) {
       const code = interactionView(file, framework)
       assert.ok(code.includes(`@ui-sdk/${framework}/primitive`))

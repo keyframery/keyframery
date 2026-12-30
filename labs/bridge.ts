@@ -9,7 +9,7 @@ type Call = { type: "call"; id: string; method: string; args: unknown[] }
 export type Link = "connecting" | "connected" | "closed" | "none"
 export type GuitarApi = Record<string, (...args: unknown[]) => unknown>
 
-/** Transport shared by both renderers. The CLI and audio engine speak the same protocol. */
+/** Transport shared by all renderers. The CLI and audio engine speak the same protocol. */
 export function connect(api: GuitarApi, status: GuitarStatus, setLink: (link: Link) => void) {
   const token = new URLSearchParams(location.search).get("token")
   if (!token) return

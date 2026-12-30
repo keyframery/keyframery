@@ -2,10 +2,10 @@
 title: Presets
 heading: "Presets: your colours, corners, font and motion as one code"
 seoTitle: "UI SDK Theme Presets, Installed in One Command"
-description: "Build a Keyframery preset at /create and install it in React, Vue, Svelte or Solid. See what a preset code holds and what it changes in your CSS."
+description: "Install a Keyframery preset in React, Vue, Svelte, Solid or Web Components. See what a preset code holds and what it changes in your CSS."
 faq:
   - q: "Do I need a CLI of Keyframery's own?"
-    a: "Solid uses the Keyframery CLI. React uses shadcn, Vue uses shadcn-vue and Svelte uses shadcn-svelte. Choose your installer on Create to get the command."
+    a: "Solid and Web Components use the Keyframery CLI. React uses shadcn, Vue uses shadcn-vue and Svelte uses shadcn-svelte. Choose your installer on Create to get the command."
   - q: "Does a preset change my components' code?"
     a: "No. It writes CSS variables into your global stylesheet. The components already read them."
   - q: "Can I go back to the default look?"
@@ -42,7 +42,15 @@ For [Solid](/docs/installation/solid), choose **Solid CLI**.
 npx keyframery add preset-k18OWX --solid
 ```
 
-For Solid, add `@import "./components/keyframery/preset.css";` after the Keyframery stylesheet in `src/app.css`. The preset file includes instructions for loading your chosen font. Run it again with another code to switch. The address `keyframery.com/create?preset=k18OWX` opens the same preset on the Create page, so you can share it or change it later.
+For Solid, add `@import "./components/keyframery/preset.css";` after the Keyframery stylesheet in `src/app.css`.
+
+For [Web Components](/docs/installation/web), load `/src/components/keyframery/preset.css` after `keyframery.css`.
+
+```npm
+npx keyframery add preset-k18OWX --web
+```
+
+The preset file includes instructions for loading your chosen font. Run the command again with another code to switch. The address `keyframery.com/create?preset=k18OWX` opens the same preset on the Create page, so you can share it or change it later.
 
 To skip the CLI, use **Copy CSS** on the Create page and paste the rules into your global stylesheet.
 

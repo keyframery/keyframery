@@ -7,7 +7,7 @@ export const revalidate = false
 
 const HEADER = `# Keyframery
 
-> Keyframery is an MIT-licensed library of ${entries.length} UI SDK components for React, Vue, Svelte and Solid. The default build uses plain CSS. The optional Motion build keeps the same parts and props. Five motion styles are available. Subtle is the default, followed by Calm, Springy, Snappy and Playful. Agent view shows the labels, state and actions exposed by each component through UI SDK.
+> Keyframery is an MIT-licensed library of ${entries.length} UI SDK components for React, Vue, Svelte, Solid and Web Components. The default build uses plain CSS. The optional Motion build keeps the same parts and props. Five motion styles are available. Subtle is the default, followed by Calm, Springy, Snappy and Playful. Agent view shows the labels, state and actions exposed by each component through UI SDK.
 
 ## Start here
 
@@ -17,6 +17,7 @@ const HEADER = `# Keyframery
 - [Install for Vue](${SITE}/docs/installation/vue.mdx) with shadcn-vue
 - [Install for Svelte](${SITE}/docs/installation/svelte.mdx) with shadcn-svelte
 - [Install for Solid](${SITE}/docs/installation/solid.mdx) with npx shadcn@latest add https://keyframery.com/r/solid/tabs.json
+- [Install Web Components](${SITE}/docs/installation/web.mdx) with npx keyframery add tabs --web
 - [Inspect a component with Agent view](${SITE}/docs/agent-view.mdx)
 - [Choose CSS or Motion](${SITE}/docs/motion-engine.mdx)
 

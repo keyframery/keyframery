@@ -19,15 +19,15 @@ test("standalone downloads and installer items match the docs for both engines",
   t.after(() => rmSync(registry, { recursive: true, force: true }))
   buildInteractions(registry)
   const out = join(registry, "interactions")
-  for (const [framework, ext] of Object.entries({ react: "tsx", vue: "vue", solid: "tsx", svelte: "svelte" })) {
+  for (const [framework, ext] of Object.entries({ react: "tsx", vue: "vue", solid: "tsx", svelte: "svelte", web: "ts" })) {
     await t.test(framework, () => {
       for (const { slug } of interactions) for (const motion of [false, true]) {
         const name = slug + (motion ? "-motion" : "")
         const path = join(out, framework, name)
         const { files, assets, dependencies } = json(path + ".json")
         const item = registryItemSchema.parse(json(join(out, "install", framework, name + ".json")))
-        const catalog = framework === "solid"
-          ? "solid/" + name + ".json"
+        const catalog = framework === "solid" || framework === "web"
+          ? framework + "/" + name + ".json"
           : new URL(installerArgs([slug, "--" + framework, ...(motion ? ["--motion"] : [])])[3]).pathname.slice("/r/".length)
         const named = registryItemSchema.parse(json(join(registry, catalog)))
         if (framework === "solid") {
@@ -37,10 +37,18 @@ test("standalone downloads and installer items match the docs for both engines",
         } else assert.deepEqual(named, item)
         const archive = gunzipSync(readFileSync(path + ".tar.gz"))
         const source = Object.fromEntries(files.map(file => [file.name, file.content]))
-        const target = interactionTarget("https://keyframery.com", slug, framework[0].toUpperCase() + framework.slice(1))
+        const target = interactionTarget("https://keyframery.com", slug, framework === "web" ? "Web Components" : framework[0].toUpperCase() + framework.slice(1))
         const install = motion ? target.motion : target
         const cli = { vue: "shadcn-vue", svelte: "shadcn-svelte" }[framework] ?? "shadcn"
-        assert.equal(install.command, "npx " + cli + "@latest add https://keyframery.com/r/interactions/install/" + framework + "/" + name + ".json")
+        assert.equal(install.command, framework === "web"
+          ? "npx keyframery add " + slug + " --web" + (motion ? " --motion" : "")
+          : "npx " + cli + "@latest add https://keyframery.com/r/interactions/install/" + framework + "/" + name + ".json")
+        if (framework === "web") {
+          assert.ok(archive.includes(`<kf-${slug}></kf-${slug}>`))
+          assert.match(files[0].content, /import \{ createParts \} from "@ui-sdk\/web"/)
+          assert.doesNotMatch(files[0].content, /react|innerHTML/)
+          assert.ok(item.files.every(file => file.target === target.root + basename(file.path)))
+        }
         assert.deepEqual(install.files.toSorted(), Object.keys(source).sort())
         assert.equal(item.name, name)
         assert.deepEqual(item.dependencies, dependencies)

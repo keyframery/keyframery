@@ -12,6 +12,7 @@ import path from "node:path"
 import ts from "typescript"
 
 import { convertSolid } from "./frameworks/solid-parity-examples.mjs"
+import { webExample } from "./frameworks/web-examples.mjs"
 import { motionCss } from "./lib/motion-css.mjs"
 import { readProps } from "./lib/props.mjs"
 import { createPreviewSource } from "./lib/preview-source.mjs"
@@ -28,6 +29,7 @@ const productCopy = JSON.parse(read("content/product.json"))
 const vueOn = productCopy.frameworks.some((f) => f.name === "Vue" && f.status === "supported") || process.env.KF_DOCS_VUE === "1" // local preview before release
 const svelteOn = productCopy.frameworks.some((f) => f.name === "Svelte" && f.status === "supported") || process.env.KF_DOCS_SVELTE === "1"
 const solidOn = productCopy.frameworks.some((f) => f.name === "Solid" && f.status === "supported")
+const webOn = productCopy.frameworks.some((f) => f.name === "Web Components" && f.status === "supported")
 const hasVue = (slug) => vueOn && fs.existsSync(path.join(root, "frameworks/vue", slug))
 const hasSvelte = (slug) => svelteOn && fs.existsSync(path.join(root, "frameworks/svelte", slug))
 
@@ -43,8 +45,8 @@ function benchExample(framework, slug, file) {
     : code
 }
 
-function frameworkTabs(react, vue, svelte, solid) {
-  const tabs = [["React", react], ["Vue", vue], ["Svelte", svelte], ["Solid", solid]].filter(([, code]) => code)
+function frameworkTabs(react, vue, svelte, solid, web) {
+  const tabs = [["React", react], ["Vue", vue], ["Svelte", svelte], ["Solid", solid], ["Web Components", webOn && web]].filter(([, code]) => code)
   if (tabs.length === 1) return react
   const items = tabs.map(([name]) => JSON.stringify(name)).join(", ")
   return [
@@ -81,8 +83,8 @@ function seoFor(slug, rawName, group, onSdk) {
   // UI SDK in every snippet: it's what the library is, and "ui sdk <component>" searches exist (GSC, Dec 2026).
   const how = onSdk ? "built on Vercel's UI SDK and animated in plain CSS" : "animated in plain CSS"
   const lead = ai
-    ? `Free AI ${lower} component for React, Vue, Svelte and Solid chat UIs, ${how}.`
-    : `Free shadcn ${lower} for React, Vue, Svelte and Solid, ${how}.`
+    ? `Free AI ${lower} component for React, Vue, Svelte, Solid and Web Components chat UIs, ${how}.`
+    : `Free shadcn ${lower} for React, Vue, Svelte, Solid and Web Components, ${how}.`
   return { title, keyword, h1, lead, lower, ai }
 }
 const theming = fs.existsSync(path.join(root, "content/theming.json")) ? JSON.parse(read("content/theming.json")) : {}
@@ -300,6 +302,22 @@ function installData(slug, { onSdk, core, deps, installSlugs, examplesUse }) {
       },
     })
   }
+  if (webOn) {
+    const command = `npx keyframery add ${slug} --web`
+    const registry = `https://keyframery.com/r/web/${slug}`
+    frameworks.push({
+      name: "Web Components", command,
+      root: "src/components/keyframery/",
+      files: [slug + ".js", "chunks/", "keyframery.css"],
+      installs: ["UI SDK", "Custom elements"], buildsOn: [], forExamples: [],
+      registry: registry + ".json",
+      guide: { label: "Install for Web Components", href: "/docs/installation/web" },
+      motion: {
+        command: command + " --motion", registry: registry + "-motion.json",
+        installs: ["UI SDK", "Custom elements", "Motion engine"],
+      },
+    })
+  }
   return { frameworks }
 }
 
@@ -356,7 +374,10 @@ function exampleTabs(slug, file, react) {
   const vue = hasVue(slug) ? benchExample("vue", slug, file) : null
   const svelte = hasSvelte(slug) ? benchExample("svelte", slug, file) : null
   const solid = solidOn ? solidExample(slug, file, react) : null
-  return frameworkTabs(fence("tsx", react), vue ? fence("vue", vue) : null, svelte ? fence("svelte", svelte) : null, solid ? fence("tsx", solid) : null)
+  const original = `src/examples/${slug}/${file}`
+  const source = fs.existsSync(path.join(root, original)) ? original : `frameworks/bench/examples/react/${slug}/${file}`
+  const web = webExample(slug, file, read(source))
+  return frameworkTabs(fence("tsx", react), vue ? fence("vue", vue) : null, svelte ? fence("svelte", svelte) : null, solid ? fence("tsx", solid) : null, fence("html", web.code))
 }
 
 function motionTabs(slug, root) {
@@ -369,6 +390,7 @@ function motionTabs(slug, root) {
     hasVue(slug) && (slug === "agent-pointer" || hasSvelte(slug)) ? fence("vue", vue) : null,
     hasSvelte(slug) ? fence("svelte", snippet) : null,
     solidOn ? fence("tsx", snippet) : null,
+    fence("html", `<kf-${slug} example="demo" style="--kf-speed: 0.7"></kf-${slug}>`),
   )
 }
 
@@ -446,7 +468,7 @@ for (const slug of slugs) {
     seo
       ? {
           q: `Is there a free ${seo.keyword} component?`,
-          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue, Svelte and Solid. In a React shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS by default, or with Motion (motion.dev) if you install \`@keyframery/${slug}-motion\`.`,
+          a: `Yes. Keyframery's ${seo.lower} is free and MIT-licensed, for React, Vue, Svelte, Solid and Web Components. In a React shadcn project, add it with \`npx shadcn@latest add @keyframery/${slug}\`. It reads your shadcn theme tokens and animates in plain CSS by default, or with Motion (motion.dev) if you install \`@keyframery/${slug}-motion\`.`,
         }
       : null,
     seo && shadcnLacks.has(slug)
@@ -694,7 +716,7 @@ console.log(`docs: ${slugs.length} component pages -> content/docs/components`)
    comment markers, like the manual installation page, so the hand-written text around it stays. */
 {
   const uiSdkPage = path.join(root, "content/docs/ui-sdk.mdx")
-  const also = (r) => [r.vue ? "Vue" : null, r.svelte ? "Svelte" : null, solidOn ? "Solid" : null].filter(Boolean).join(", ") || "React only"
+  const also = (r) => [r.vue ? "Vue" : null, r.svelte ? "Svelte" : null, solidOn ? "Solid" : null, webOn ? "Web Components" : null].filter(Boolean).join(", ") || "React only"
   const link = (r) => `[${r.name}](/docs/components/${r.slug})`
   const blocks = {
     "ui-sdk-parts": [

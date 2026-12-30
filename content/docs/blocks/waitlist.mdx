@@ -1,7 +1,7 @@
 ---
 title: Waitlist ticket
 heading: Animated waitlist section
-seoTitle: Animated Waitlist Section for React, Vue, Svelte and Solid
+seoTitle: Animated Waitlist Section with a Tear-Off Ticket
 description: "A waitlist section built as a paper ticket. The stub is the sign-up form, and it tears off when someone joins."
 ---
 
@@ -13,7 +13,7 @@ description: "A waitlist section built as a paper ticket. The stub is the sign-u
 
 ## Usage
 
-<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
 <Tab value="React">
 
 ```tsx
@@ -57,6 +57,16 @@ import Waitlist from "@/components/keyframery/waitlist/Waitlist"
 export default function Example() {
   return <Waitlist />
 }
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/waitlist/Waitlist.ts"></script>
+<kf-waitlist></kf-waitlist>
 ```
 
 </Tab>

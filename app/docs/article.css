@@ -272,6 +272,8 @@
 #nd-page .kf-install-chip { min-height: 22px; height: auto; line-height: 1.5; }
 #nd-page .kf-install-manual-note { overflow-wrap: anywhere; }
 @container installer (max-width: 540px) {
+  .kf-install-framework-item { flex: 1; }
+  .kf-install-framework-label { display: none; }
   .kf-install-bar { gap: 10px; --segmented-control-item-padding: 9px; }
   .kf-install-bar > :first-child:not(span) { flex-basis: 100%; }
   #nd-page .kf-install .kf-install-pm { --segmented-control-item-padding: 7px; }

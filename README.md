@@ -10,7 +10,7 @@
   <!-- product:header:start (written by scripts/stamp-copy.mjs from content/product.json) -->
   <h1>Keyframery</h1>
   <h3>The component library for Vercel's UI SDK.</h3>
-  <p>Free, open-source components for Vercel's UI SDK: quiet by default, lively when you want it, sheets on phones and Agent view. For React, Vue, Svelte and Solid.</p>
+  <p>Free UI SDK components for React, Vue, Svelte, Solid and Web Components. Includes motion, mobile sheets and Agent view.</p>
 <!-- product:header:end -->
   <p>
     <a href="https://github.com/keyframery/keyframery/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-27272a?style=flat&labelColor=18181b"></a>
@@ -35,7 +35,7 @@
 
 ## Quick start
 
-The CLI for your framework copies the source into your project and installs UI SDK.
+The CLI adds source files or browser modules to your project.
 
 ```bash
 # React
@@ -49,6 +49,9 @@ npx shadcn-svelte@latest add https://keyframery.com/r/svelte/event-calendar.json
 
 # Solid 2
 npx shadcn@latest add https://keyframery.com/r/solid/event-calendar.json
+
+# Web Components
+npx keyframery add event-calendar --web
 ```
 
 Swap `event-calendar` for any component's name, or `all` for every component.
@@ -59,6 +62,7 @@ Swap `event-calendar` for any component's name, or `all` for every component.
 | **Vue** | [shadcn-vue](https://keyframery.com/docs/installation/vue) | Vite, Nuxt | Every component, Backroom and Frontdesk |
 | **Svelte** | [shadcn-svelte](https://keyframery.com/docs/installation/svelte) | SvelteKit (Svelte 5) | Every component, Backroom and Frontdesk |
 | **Solid** | [Keyframery](https://keyframery.com/docs/installation/solid) | Vite (Solid 2) | Every component, Backroom, Frontdesk and Round |
+| **Web Components** | [Keyframery](https://keyframery.com/docs/installation/web) | HTML, Vite | Every component, interaction, block and template |
 
 Explore the [UI SDK component map](https://keyframery.com/docs/ui-sdk) and try [Frontdesk](https://keyframery.com/docs/templates/frontdesk) in the browser. Each framework supports five motion styles, including Subtle, the default. The [installation guide](https://keyframery.com/docs/installation) has the setup for each one.
 
@@ -73,7 +77,7 @@ Explore the [UI SDK component map](https://keyframery.com/docs/ui-sdk) and try [
 <!-- product:body:start (written by scripts/stamp-copy.mjs from content/product.json) -->
 ## What is it?
 
-UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessibility and a bridge that lets AI agents read and use your interface. Keyframery is the component library on top. Every component renders UI SDK underneath and adds a finished look and motion written in plain CSS, and each framework’s CLI copies the source into your project.
+UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessibility and a bridge that lets AI agents read and use your interface. Keyframery is the component library on top. Every component renders UI SDK underneath and adds a finished look and motion written in plain CSS, and the CLI adds source files or browser-ready modules to your project.
 
 - **[99 components](https://keyframery.com/docs/components)**: Everything UI SDK ships, plus cards, charts, data tables, sidebars and more, each with a live demo and a Customize panel.
 - **[Event Calendar](https://keyframery.com/docs/components/event-calendar)**: New in 3.4: a scheduling calendar with week, day, month, agenda and year views. Draw, drag and stretch events with a pointer or the keyboard.
@@ -81,8 +85,8 @@ UI SDK is Vercel's library of UI behaviours: keyboard, focus, selection, accessi
 - **[Quiet by default](https://keyframery.com/docs/motion-styles)**: Subtle moves about as much as shadcn/ui. Calm, Springy, Snappy and Playful turn the motion up with one attribute. No animation library.
 - **[Sheets on phones](https://keyframery.com/docs/components/popover)**: Popovers, menus, selects and pickers open as a sheet from the bottom edge on small touch screens, and stay popovers everywhere else.
 - **[Agent view](https://keyframery.com/docs/agent-view)**: See the snapshot an AI agent reads from every component and run its actions. A skill for Claude Code and a prompt for any coding agent.
-- **[Create and templates](https://keyframery.com/create)**: Build a preset of colours, corners, font and motion and install it with one command. Try Round, a landing page for React and Solid, or the Backroom store dashboard and Frontdesk CRM for React, Vue, Svelte and Solid.
-- **[Your code](https://keyframery.com/docs/installation)**: Install the source in React (Next.js, Vite, TanStack Start, React Router, Astro and Laravel), Vue (Vite and Nuxt), Svelte (SvelteKit) and Solid (Vite) with shadcn, shadcn-vue, shadcn-svelte or the Keyframery CLI. Free and MIT-licensed.
+- **[Create and templates](https://keyframery.com/create)**: Build a preset of colours, corners, font and motion and install it with one command. Use Round, Backroom or Frontdesk as a Web Component, or pick a framework on the template page.
+- **[Your code](https://keyframery.com/docs/installation)**: Install in React (Next.js, Vite, TanStack Start, React Router, Astro and Laravel), Vue (Vite and Nuxt), Svelte (SvelteKit), Solid (Vite) and Web Components (HTML and Vite) with shadcn, shadcn-vue, shadcn-svelte or the Keyframery CLI. Free and MIT-licensed.
 
 ## What's inside
 
@@ -118,6 +122,18 @@ In a [Solid 2 and Vite project](https://keyframery.com/docs/installation/solid),
 ```
 
 Import the parts from `@/components/keyframery/tabs`. Select **Solid** on [the Tabs page](https://keyframery.com/docs/components/tabs) for the TSX examples. To play the Guitar lab locally, run `npx keyframery guitar --solid`.
+
+## Using Web Components
+
+Run `npx keyframery add button --web` in your project and serve this page over HTTP.
+
+```html
+<link rel="stylesheet" href="/src/components/keyframery/keyframery.css">
+<script type="module" src="/src/components/keyframery/button.js"></script>
+<kf-button>Save changes</kf-button>
+```
+
+Components and templates include the UI SDK React renderer in their browser modules. Interactions and blocks install TypeScript source built on UI SDK Web. See [Web Components](https://keyframery.com/docs/installation/web) for setup, events and examples.
 
 ## Using it in React
 
@@ -185,7 +201,7 @@ Or let people pick with `npx shadcn@latest add @keyframery/motion-style`. Any si
 
 ## Create a preset
 
-Pick a base colour, theme colour, radius, font and motion style on [keyframery.com/create](https://keyframery.com/create), watch them on live components, then install the preset in React, Vue, Svelte or Solid with one command.
+Pick a base colour, theme colour, radius, font and motion style on [keyframery.com/create](https://keyframery.com/create), watch them on live components, then install the preset in React, Vue, Svelte, Solid or Web Components with one command.
 
 <a href="https://keyframery.com/create">
   <picture>
@@ -262,7 +278,7 @@ pnpm check:browser # demo screenshots and smoke checks; needs the lab on :4610
 - `src/components/ui/`: the finished components
 - `src/demos/`: self-playing demos, used by the lab and the website
 - `src/templates/`: the page templates
-- `frameworks/`: the Vue, Svelte and Solid components, their test benches and the templates
+- `frameworks/`: the Vue, Svelte, Solid and Web Components adapters, their test benches and the templates
 
 </details>
 

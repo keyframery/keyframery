@@ -11,7 +11,7 @@ description: "Press play, then move the glass bead to mix three sounds. The clos
 
 ## Usage
 
-<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid"]}>
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
 <Tab value="React">
 
 ```tsx
@@ -55,6 +55,16 @@ import SoundField from "@/components/keyframery/sound-field/SoundField"
 export default function Example() {
   return <SoundField />
 }
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/sound-field/SoundField.ts"></script>
+<kf-sound-field></kf-sound-field>
 ```
 
 </Tab>

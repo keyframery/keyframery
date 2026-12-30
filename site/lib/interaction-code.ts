@@ -1,7 +1,7 @@
 import type { ControlValues } from "@/lib/controls"
 import type { InteractionControls } from "./interaction-controls/types"
 
-const extension = (framework: string) => framework === "Svelte" || framework === "Vue" ? framework.toLowerCase() : "tsx"
+const extension = (framework: string) => framework === "Web Components" ? "ts" : framework === "Svelte" || framework === "Vue" ? framework.toLowerCase() : "tsx"
 const componentName = (slug: string) => slug.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join("")
 
 // Keep user text literal in JSX and template attributes, including Svelte braces.
@@ -39,8 +39,12 @@ export function interactionExample(slug: string, framework: string, speed = 1, c
       props.push("style=" + quoteAttribute(rules.map(([key, value]) => key + ": " + value).join("; ")))
     }
   }
-  const example = "<" + component + " />"
+  const example = framework === "Web Components" ? `<kf-${slug}></kf-${slug}>` : "<" + component + " />"
   const tag = props.length ? "<div\n" + indent(props.join("\n")) + "\n>\n  " + example + "\n</div>" : example
+  if (framework === "Web Components") {
+    const entry = `/src/components/keyframery/${slug}/${component}.ts`
+    return { lang: "html", code: `<script type="module" src="${entry}"></script>\n${tag}`, attributes, style }
+  }
   const result = props.length ? "(\n" + indent(tag, "    ") + "\n  )" : tag
   const code = framework === "Svelte"
     ? '<script lang="ts">\n  ' + snippet + '\n</script>\n\n' + tag
@@ -52,26 +56,31 @@ export function interactionExample(slug: string, framework: string, speed = 1, c
 
 export function interactionTarget(origin: string, slug: string, name: string, collection: "blocks" | "interactions" = "interactions") {
   const cli = name === "Vue" ? "shadcn-vue" : name === "Svelte" ? "shadcn-svelte" : "shadcn"
-  const framework = name.toLowerCase()
+  const web = name === "Web Components"
+  const framework = web ? "web" : name.toLowerCase()
   const route = collection === "blocks"
     ? (name === "React" ? "" : framework + "/") + "block-"
     : "interactions/install/" + framework + "/"
   const prefix = "npx " + cli + "@latest add " + origin + "/r/" + route + slug
-  const base = name === "Svelte" ? "src/lib/" : name === "Solid" ? "src/" : ""
+  const webCommand = "npx keyframery add " + (collection === "blocks" ? "block-" : "") + slug + " --web"
+  const base = name === "Svelte" ? "src/lib/" : web || name === "Solid" ? "src/" : ""
   const root = base + "components/keyframery/" + slug + "/"
   const files = [componentName(slug) + "." + extension(name), "core.ts", "style.css", "tokens.css", "engine.ts"]
+  if (web) files.push("view.ts")
   if (slug === "signal-square") files.push("qr.ts")
   if (slug === "daylight-dial") files.push("cities.ts")
+  if (slug === "in-common") files.push("config.ts", "scene.ts", "digits.ts")
+  if (slug === "photo-brief") files.push("config.ts", "scene.ts")
   if (slug === "waitlist") files.push("config.ts", "scene.ts", "ticket.ts", "print.ts", "paper.ts")
   return {
     name, root, files,
-    command: prefix + ".json",
+    command: web ? webCommand : prefix + ".json",
     installs: ["UI SDK", "Motion tokens"],
     buildsOn: [],
     forExamples: [],
     motion: {
       files: [...files, "tokens.ts", "spring.ts"],
-      command: prefix + "-motion.json",
+      command: web ? webCommand + " --motion" : prefix + "-motion.json",
       installs: ["UI SDK", "Motion tokens", "Motion"],
     },
   }

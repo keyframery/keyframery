@@ -130,8 +130,8 @@ export function cleanDocMarkdown(md: string): string {
       const label = kind.toLowerCase()
       if (section === "Preview") out.push(`[Try the ${label}](/docs/${label}s/${slug}#preview)`)
       else {
-        for (const name of ["React", "Vue", "Svelte", "Solid"]) {
-          const framework = name.toLowerCase()
+        for (const name of ["React", "Vue", "Svelte", "Solid", "Web Components"]) {
+          const framework = name === "Web Components" ? "web" : name.toLowerCase()
           const item = framework + "/" + slug
           const install = section === "Install"
           // Block installers live in the framework registries, with React at the root.
@@ -141,6 +141,9 @@ export function cleanDocMarkdown(md: string): string {
           const base = "https://keyframery.com/r/" + (install ? registry : label + "s/" + item)
           const ext = install ? ".json" : ".tar.gz"
           out.push(`- ${name} ${install ? "registry" : "source"} · [CSS](${base}${ext}) · [Motion](${base}-motion${ext})`)
+          if (install && framework === "web") {
+            out.push("", `Install with \`npx keyframery add ${kind === "Block" ? "block-" : ""}${slug} --web\`. Add \`--motion\` for Motion.`)
+          }
         }
       }
       continue

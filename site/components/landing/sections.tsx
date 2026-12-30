@@ -23,6 +23,8 @@ import { CopyLines, SkillTerminal } from "./skill-terminal"
 const wrap = "mx-auto w-full max-w-[1200px] px-4 sm:px-6"
 const code = "font-mono text-[0.9em] text-[var(--lp-ink)]"
 const section = "lp-sec scroll-mt-20"
+const frameworks = uiFrameworks.filter((item) => item.supported)
+const frameworkNames = new Intl.ListFormat("en-GB").format(frameworks.map((item) => item.name))
 
 /* Every section opens the same way: a title, a short description under it, and at most one action beside them. */
 function Heading({ id, title, children, aside, className }: { id: string; title: React.ReactNode; children?: React.ReactNode; aside?: React.ReactNode; className?: string }) {
@@ -59,7 +61,7 @@ export function Hero() {
           The component library for UI&nbsp;SDK.
         </h1>
         <p className="mt-4 max-w-[58ch] text-[16px] leading-[1.55] text-pretty text-white/70 sm:text-[17px]">
-          {entries.length} free components with motion built in. Works with React, Vue, Svelte and Solid, and AI agents can use every one.
+          {entries.length} free, animated components for {frameworkNames}. AI agents can use every one.
         </p>
         <div className="mt-5 flex w-full flex-col items-center justify-center gap-2.5 sm:w-auto sm:flex-row">
           <AgentPromptButton label="Copy prompt for your agent" className="lp-btn lp-btn-primary w-full border-0 sm:w-auto" />
@@ -71,7 +73,7 @@ export function Hero() {
 
       <div className="lp-rise mt-6 sm:mt-7">
         {/* Keeps the outline in order: the pieces on the board carry their own names. */}
-        <h2 className="sr-only">A tour of the library: the Waitlist ticket, {interactions.length - 3} interactions, Agent Pointer and Approval, live</h2>
+        <h2 className="sr-only">A tour of the library: Photo Brief, the Waitlist ticket, {interactions.length - 4} interactions, Agent Pointer and Approval, live</h2>
         <HeroTour />
       </div>
 
@@ -197,9 +199,7 @@ export function WhatItIs() {
   )
 }
 
-/* ---------------------------------------------------------------- Four frameworks, one of them running */
-
-const frameworks = uiFrameworks.filter((item) => item.supported)
+/* ---------------------------------------------------------------- Frameworks */
 
 export function Frameworks() {
   return (
@@ -207,17 +207,16 @@ export function Frameworks() {
       <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16">
         <div className="min-w-0">
           <h2 id="frameworks-title" className="lp-display lp-h2">
-            React, Vue, Svelte and Solid. Each in its own code.
+            One interaction, five ways to run it.
           </h2>
           <p className="lp-lede">
-            The components and interactions ship four times, as real source for each framework, and each framework&apos;s CLI copies it into
-            your project. Pick one: the demo reloads as that build and the command changes with it.
+            Pick a framework to run the demo in it. Copy the command below the demo to add the same interaction to your project.
           </p>
           <dl className="mt-8">
             {frameworks.map((item) => (
               <div key={item.name} className="flex items-baseline gap-4 border-t border-[var(--lp-line)] py-3 last:border-b">
-                <dt className="flex w-[6.5rem] shrink-0 items-center gap-2.5 text-[15px] font-medium">
-                  <svg viewBox={item.viewBox} aria-hidden="true" className="size-4 fill-current">
+                <dt className="flex w-[10rem] shrink-0 items-center gap-2.5 text-[15px] font-medium">
+                  <svg viewBox={item.viewBox} aria-hidden="true" className="size-4 shrink-0 fill-current">
                     {item.paths.map((d) => (
                       <path key={d.slice(0, 24)} d={d} />
                     ))}
@@ -309,15 +308,15 @@ export function Styles() {
 const TEMPLATE_NOTES: Record<string, { line: string; runs: string }> = {
   backroom: {
     line: "Orders, products, customers, discounts and an inbox, across 35 pages. It is the admin in the film above, with Ask built in.",
-    runs: "React, Vue, Svelte and Solid",
+    runs: frameworkNames,
   },
   frontdesk: {
     line: "A sales pipeline, subscriptions, support and team settings for a made-up scheduling service. Ask is built in here too.",
-    runs: "React, Vue, Svelte and Solid",
+    runs: frameworkNames,
   },
   round: {
     line: "A landing page people can operate: drag the ring to split a bill, and one switch re-prices every figure on the page.",
-    runs: "React and Solid",
+    runs: "React, Solid and Web Components",
   },
 }
 const TEMPLATE_ORDER = ["backroom", "frontdesk", "round"]
@@ -459,7 +458,7 @@ export function ByHand() {
 const QUESTIONS = [
   {
     q: "What is Keyframery, in one sentence?",
-    a: `The component library for UI SDK: ${entries.length} free components for React, Vue, Svelte and Solid, with CSS motion and Agent view on every component page.`,
+    a: `Keyframery is a library of ${entries.length} free UI SDK components with CSS motion and Agent view on every component page.`,
   },
   {
     q: "Is it a replacement for UI SDK?",
@@ -471,7 +470,7 @@ const QUESTIONS = [
   },
   {
     q: "Which frameworks does it support?",
-    a: "React, Vue, Svelte and Solid. Each one has its own source and its own install command: shadcn for React and Solid, shadcn-vue for Vue and shadcn-svelte for Svelte.",
+    a: `${frameworkNames}. Select your framework on any component page to get its install command and usage examples.`,
   },
   {
     q: "What is Agent view?",

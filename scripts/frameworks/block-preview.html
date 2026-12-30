@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Keyframery block preview</title>
+  <link rel="preload" href="/demo/type/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles/tokens.css">
   <style>
     @font-face {
@@ -43,7 +44,7 @@
     new ResizeObserver(reportHeight).observe(main)
 
     try {
-      if (!slug || !/^[a-z0-9-]+$/.test(slug) || !["react", "vue", "svelte", "solid"].includes(framework)) {
+      if (!slug || !/^[a-z0-9-]+$/.test(slug) || !["react", "vue", "svelte", "solid", "web"].includes(framework)) {
         throw new Error("Invalid block preview")
       }
       const link = document.createElement("link")
@@ -53,8 +54,10 @@
         link.onload = resolve
         link.onerror = reject
       })
+      // The words are set once in the right font. A font that never arrives does not hold the block back
+      const font = Promise.race([document.fonts.load('500 16px "Inter Variable"'), new Promise(resolve => setTimeout(resolve, 3000))]).catch(() => {})
       document.head.append(link)
-      const [{ mount }] = await Promise.all([import("./runtime/" + framework + "/" + slug + suffix + ".js"), ready])
+      const [{ mount }] = await Promise.all([import("./runtime/" + framework + "/" + slug + suffix + ".js"), ready, font])
       mount(main)
     } catch (error) {
       main.textContent = "Unable to load this block. Reload to try again."

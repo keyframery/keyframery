@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, Search } from "lucide-react"
+import { ArrowUpRight, Search } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { Input } from "@/components/ui/input"
@@ -11,7 +11,6 @@ import "../interactions/gallery.css"
 import "./blocks.css"
 
 const categories = ["All", ...blockCategories.map(c => c.name)]
-const anchor = (name: string) => name.toLowerCase().replaceAll(" ", "-")
 
 export function BlockGallery() {
   const [category, setCategory] = useState("All")
@@ -32,25 +31,19 @@ export function BlockGallery() {
         <label><Search size={15} /><Input type="search" aria-label="Search blocks" placeholder="Search blocks" value={search}
           onChange={event => setSearch(event.currentTarget.value)} /></label>
       </div>}
-      {blockCategories.filter(({ name }) => filtered.some(b => b.category === name)).map(({ name, about }) => (
-        <section key={name} className="kb-group" aria-labelledby={anchor(name)}>
-          <header><h2 id={anchor(name)}>{name}</h2><p>{about}</p></header>
-          <div className="ig-cards">
-            {filtered.filter(b => b.category === name).map(block => (
-              <Link href={"/docs/blocks/" + block.slug} key={block.slug} prefetch={false} className="ig-study kb-tile">
-                <div className="ig-frame kb-poster" data-block={block.slug} inert>
-                  <BlockFrame block={block} theme={theme} />
-                </div>
-                <div className="ig-label">
-                  <small>{String(blocks.indexOf(block) + 1).padStart(2, "0")}</small>
-                  <div><strong>{block.title}</strong><span>{block.caption}</span></div>
-                  <ArrowRight size={16} />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ))}
+      <div className="kb-cards">
+        {filtered.map(block => (
+          <Link href={"/docs/blocks/" + block.slug} key={block.slug} prefetch={false} className="kb-tile">
+            <div className="ig-frame kb-poster" data-block={block.slug} inert>
+              <BlockFrame block={block} theme={theme} />
+            </div>
+            <div className="kb-name">
+              <strong>{block.title}</strong><small>{block.category}</small><ArrowUpRight size={16} aria-hidden />
+            </div>
+            <p>{block.caption}</p>
+          </Link>
+        ))}
+      </div>
       {!filtered.length && <div className="kb-empty" role="status">No matching blocks.
         <Button variant="default" onClick={() => { setCategory("All"); setSearch("") }}>Clear filters</Button>
       </div>}

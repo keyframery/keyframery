@@ -11,7 +11,7 @@ try {
     const installer = page.getByRole("combobox", { name: "Install with" })
     const command = page.locator("[data-preset-command]")
     if (width < 1024) await page.getByText("Customize", { exact: true }).first().click()
-    for (const [framework, label] of [["react", "shadcn"], ["vue", "shadcn-vue"], ["svelte", "shadcn-svelte"], ["solid", "Solid CLI"]]) {
+    for (const [framework, label] of [["react", "shadcn"], ["vue", "shadcn-vue"], ["svelte", "shadcn-svelte"], ["solid", "Solid CLI"], ["web", "Web Components"]]) {
       await installer.click()
       const menu = page.getByRole("listbox", { name: "Install with" })
       await menu.getByText(label, { exact: true }).click()
@@ -22,8 +22,8 @@ try {
         const code = await page.locator("[data-preset-code]").textContent()
         const expected = framework === "react"
           ? `npx shadcn@latest add @keyframery/preset-${code}${motion ? " @keyframery/motion-engine" : ""}`
-          : framework === "solid"
-            ? `npx keyframery add preset-${code} --solid${motion ? " --motion" : ""}`
+          : framework === "solid" || framework === "web"
+            ? `npx keyframery add preset-${code} --${framework}${motion ? " --motion" : ""}`
             : `npx ${label}@latest add https://keyframery.com/r/${framework}/preset-${code}${motion ? "-motion" : ""}.json`
         assert.notEqual(await command.textContent(), before)
         assert.equal(await command.textContent(), expected)
@@ -33,7 +33,7 @@ try {
       assert.equal(await installer.textContent(), "Install with" + label)
     }
     await page.reload()
-    await page.locator("[data-preset-command]").filter({ hasText: "--solid --motion" }).waitFor()
+    await page.locator("[data-preset-command]").filter({ hasText: "--web --motion" }).waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     console.log(`Create at ${width}px: all installers, both engines, Randomize, Reset and reload passed`)
     await page.close()

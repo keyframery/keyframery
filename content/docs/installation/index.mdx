@@ -2,19 +2,19 @@
 title: Installation
 heading: "Install animated UI SDK components"
 seoTitle: "Install UI SDK Components for Your Framework"
-description: "Install Keyframery components for Vercel's UI SDK in React, Vue, Svelte or Solid. Choose your framework and add the source to your project."
+description: "Install Keyframery components for Vercel's UI SDK in React, Vue, Svelte or Solid, or use Web Components in HTML."
 faq:
   - q: "Do I need to install UI SDK first?"
-    a: "No. The CLI installs the UI SDK adapter for your framework and its core for you."
+    a: "No. The CLI includes the UI SDK code each component needs."
   - q: "Which frameworks does Keyframery support?"
-    a: "Every framework the shadcn CLI supports: Next.js, Vite, TanStack Start, Laravel with the React starter kit, React Router and Astro. Anything else that runs React 19 and Tailwind CSS v4 works with a manual install. For Vue, the shadcn-vue CLI installs them in Vite and Nuxt. Svelte 5 works in SvelteKit, and Solid 2 works in Vite."
+    a: "Use React 19 with Next.js, Vite, TanStack Start, Laravel, React Router or Astro. Vue works in Vite and Nuxt, Svelte 5 in SvelteKit and Solid 2 in Vite. Web Components work in HTML with JavaScript modules."
   - q: "Why does the CLI say Unknown registry \"@keyframery\"?"
     a: "Your shadcn CLI didn't find `@keyframery` in shadcn's registry index. Register it once with `npx shadcn@latest registry add \"@keyframery=https://keyframery.com/r/{name}.json\"`, then install again."
   - q: "Will it overwrite my shadcn/ui components?"
     a: "No. Keyframery installs into `components/keyframery/`. Nothing in `components/ui/` is touched."
 ---
 
-Choose your framework. Keyframery supports React, [Vue](/docs/installation/vue), [Svelte](/docs/installation/svelte) and [Solid](/docs/installation/solid).
+Choose your framework. Keyframery supports React, [Vue](/docs/installation/vue), [Svelte](/docs/installation/svelte), [Solid](/docs/installation/solid) and [Web Components](/docs/installation/web).
 
 <UiFrameworkPicker current="react" />
 
@@ -27,9 +27,10 @@ npx keyframery add tabs --react
 npx keyframery add tabs --vue
 npx keyframery add tabs --svelte
 npx keyframery add tabs --solid
+npx keyframery add tabs --web
 ```
 
-React, Vue and Svelte use their respective shadcn CLIs and your project's `components.json`. Solid uses the built-in installer. Add `--motion` to any command to use Motion instead of the default CSS animations.
+React, Vue and Svelte use their respective shadcn CLIs and your project's `components.json`. Solid and Web Components use the built-in installer. Add `--motion` to any command to use the Motion engine.
 
 ## React
 

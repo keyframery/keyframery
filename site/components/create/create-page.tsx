@@ -67,6 +67,7 @@ const installers = [
   { value: "vue", label: "shadcn-vue" },
   { value: "svelte", label: "shadcn-svelte" },
   { value: "solid", label: "Solid CLI" },
+  { value: "web-components", label: "Web Components" },
 ] as const
 const frameworks = installers.map(({ value }) => value)
 const engines = ["css", "motion"] as const
@@ -74,7 +75,7 @@ type Engine = (typeof engines)[number]
 type Framework = (typeof installers)[number]["value"]
 
 function command(code: string, engine: Engine, framework: Framework) {
-  if (framework === "solid") return `npx keyframery add preset-${code} --solid${engine === "motion" ? " --motion" : ""}`
+  if (framework === "solid" || framework === "web-components") return `npx keyframery add preset-${code} --${framework === "solid" ? "solid" : "web"}${engine === "motion" ? " --motion" : ""}`
   if (framework === "react") return `npx shadcn@latest add @keyframery/preset-${code}${engine === "motion" ? " @keyframery/motion-engine" : ""}`
   return `npx shadcn-${framework}@latest add https://keyframery.com/r/${framework}/preset-${code}${engine === "motion" ? "-motion" : ""}.json`
 }

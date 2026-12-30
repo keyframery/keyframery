@@ -1,0 +1,3210 @@
+{
+ "started": "2026-12-02T07:08:14.840Z",
+ "finished": "2026-12-02T07:10:26.716Z",
+ "motions": [
+  "subtle",
+  "springy"
+ ],
+ "summary": {
+  "components": {
+   "identical": 5,
+   "differs": 10,
+   "missing in Vue": 0
+  },
+  "runs": {
+   "identical": 98,
+   "differs": 32
+  },
+  "diffTypes": {
+   "data-* attribute": {
+    "diffs": 28,
+    "components": 3
+   },
+   "motion: y during the move": {
+    "diffs": 13,
+    "components": 5
+   },
+   "slot missing in Vue": {
+    "diffs": 8,
+    "components": 1
+   },
+   "motion: height during the move": {
+    "diffs": 7,
+    "components": 3
+   },
+   "motion: x during the move": {
+    "diffs": 7,
+    "components": 4
+   },
+   "motion: width during the move": {
+    "diffs": 6,
+    "components": 3
+   },
+   "aria/state attribute": {
+    "diffs": 4,
+    "components": 1
+   },
+   "style: transform": {
+    "diffs": 1,
+    "components": 1
+   },
+   "position": {
+    "diffs": 1,
+    "components": 1
+   }
+  }
+ },
+ "components": {
+  "approval": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-risk",
+    "02-answered",
+    "03-agent-bridge",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "motion: y during the move": 3
+   }
+  },
+  "avatar": {
+   "verdict": "identical",
+   "reasons": [],
+   "examples": [
+    "01-sizes",
+    "02-fallback",
+    "03-group",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {}
+  },
+  "button": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-variants",
+    "02-sizes",
+    "03-with-icon",
+    "04-icon-only",
+    "05-loading",
+    "06-disabled",
+    "07-speed",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "slot missing in Vue": 8
+   }
+  },
+  "command": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-basic",
+    "02-dialog",
+    "03-pages",
+    "04-data",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "data-* attribute": 4,
+    "aria/state attribute": 4
+   }
+  },
+  "data-table": {
+   "verdict": "identical",
+   "reasons": [],
+   "examples": [
+    "01-orders",
+    "02-controlled",
+    "03-loading",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {}
+  },
+  "drawer": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-basic",
+    "02-snap-points",
+    "03-side",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "motion: y during the move": 3
+   }
+  },
+  "filter": {
+   "verdict": "identical",
+   "reasons": [],
+   "examples": [
+    "01-basic",
+    "02-bar",
+    "03-single",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {}
+  },
+  "listbox": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-single",
+    "02-multiple",
+    "03-groups",
+    "04-data",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "motion: width during the move": 2,
+    "motion: height during the move": 2,
+    "motion: x during the move": 2,
+    "motion: y during the move": 4
+   }
+  },
+  "motion-style": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-switcher",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "data-* attribute": 8,
+    "motion: width during the move": 1,
+    "motion: x during the move": 1
+   }
+  },
+  "preferences": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-saved-choice",
+    "02-read-the-value",
+    "03-motion-style",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "data-* attribute": 16,
+    "motion: x during the move": 1
+   }
+  },
+  "progress": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-basic",
+    "02-indeterminate",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "style: transform": 1,
+    "position": 1
+   }
+  },
+  "reasoning": {
+   "verdict": "identical",
+   "reasons": [],
+   "examples": [
+    "01-streaming",
+    "02-labels",
+    "03-controlled",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {}
+  },
+  "sidebar": {
+   "verdict": "identical",
+   "reasons": [],
+   "examples": [
+    "01-basic",
+    "02-collapsible-group",
+    "03-icon-rail",
+    "04-controlled",
+    "05-mobile",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {}
+  },
+  "tabs": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-basic",
+    "02-controlled",
+    "03-vertical",
+    "04-icons",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "motion: height during the move": 1,
+    "motion: y during the move": 1
+   }
+  },
+  "tree": {
+   "verdict": "differs",
+   "reasons": [],
+   "examples": [
+    "01-files",
+    "02-checkable",
+    "usage"
+   ],
+   "noPort": [],
+   "missingComponents": [],
+   "diffTypes": {
+    "motion: width during the move": 3,
+    "motion: height during the move": 4,
+    "motion: x during the move": 3,
+    "motion: y during the move": 2
+   }
+  }
+ },
+ "results": {
+  "approval": {
+   "01-risk": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "check",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 54,
+      "vue": 54
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "check",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 54,
+      "vue": 54
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "02-answered": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "input",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 37,
+      "vue": 37
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "textarea",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 60.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "input",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 37,
+      "vue": 37
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "03-agent-bridge": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "input",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "textarea",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 60.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "input",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "textarea",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 60.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   }
+  },
+  "avatar": {
+   "01-sizes": {
+    "subtle": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   },
+   "02-fallback": {
+    "subtle": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   },
+   "03-group": {
+    "subtle": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 14,
+      "vue": 14
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 14,
+      "vue": 14
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 3,
+      "vue": 3
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 3,
+      "vue": 3
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   }
+  },
+  "button": {
+   "01-variants": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 12,
+      "vue": 12
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 12,
+      "vue": 12
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "02-sizes": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "03-with-icon": {
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 8,
+      "vue": 8
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 8,
+      "vue": 8
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "04-icon-only": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "05-loading": {
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 3,
+      "vue": 3
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 3,
+      "vue": 3
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "07-speed": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 11,
+      "vue": 9
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "speed#0",
+       "type": "slot missing in Vue"
+      },
+      {
+       "phase": "rest",
+       "key": "speed#1",
+       "type": "slot missing in Vue"
+      },
+      {
+       "phase": "after",
+       "key": "speed#0",
+       "type": "slot missing in Vue"
+      },
+      {
+       "phase": "after",
+       "key": "speed#1",
+       "type": "slot missing in Vue"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 11,
+      "vue": 9
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "speed#0",
+       "type": "slot missing in Vue"
+      },
+      {
+       "phase": "rest",
+       "key": "speed#1",
+       "type": "slot missing in Vue"
+      },
+      {
+       "phase": "after",
+       "key": "speed#0",
+       "type": "slot missing in Vue"
+      },
+      {
+       "phase": "after",
+       "key": "speed#1",
+       "type": "slot missing in Vue"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "06-disabled": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 3,
+      "vue": 3
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 3,
+      "vue": 3
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   }
+  },
+  "command": {
+   "01-basic": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 25,
+      "vue": 25
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 25,
+      "vue": 25
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "02-dialog": {
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.005,
+      "vue": 1.005
+     }
+    },
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "03-pages": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "04-data": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 19,
+      "vue": 19
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "command-item#0",
+       "type": "data-* attribute",
+       "prop": "data-highlighted",
+       "react": null,
+       "vue": ""
+      },
+      {
+       "phase": "rest",
+       "key": "command-item#0",
+       "type": "aria/state attribute",
+       "prop": "aria-selected",
+       "react": "false",
+       "vue": "true"
+      },
+      {
+       "phase": "after",
+       "key": "command-item#0",
+       "type": "data-* attribute",
+       "prop": "data-highlighted",
+       "react": null,
+       "vue": ""
+      },
+      {
+       "phase": "after",
+       "key": "command-item#0",
+       "type": "aria/state attribute",
+       "prop": "aria-selected",
+       "react": "false",
+       "vue": "true"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 19,
+      "vue": 19
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "command-item#0",
+       "type": "data-* attribute",
+       "prop": "data-highlighted",
+       "react": null,
+       "vue": ""
+      },
+      {
+       "phase": "rest",
+       "key": "command-item#0",
+       "type": "aria/state attribute",
+       "prop": "aria-selected",
+       "react": "false",
+       "vue": "true"
+      },
+      {
+       "phase": "after",
+       "key": "command-item#0",
+       "type": "data-* attribute",
+       "prop": "data-highlighted",
+       "react": null,
+       "vue": ""
+      },
+      {
+       "phase": "after",
+       "key": "command-item#0",
+       "type": "aria/state attribute",
+       "prop": "aria-selected",
+       "react": "false",
+       "vue": "true"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   }
+  },
+  "data-table": {
+   "01-orders": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 141,
+      "vue": 141
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 141,
+      "vue": 141
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.007,
+      "vue": 1.007
+     }
+    }
+   },
+   "02-controlled": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 85,
+      "vue": 85
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 85,
+      "vue": 85
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.007,
+      "vue": 1.007
+     }
+    }
+   },
+   "03-loading": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 116,
+      "vue": 116
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 116,
+      "vue": 116
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.007,
+      "vue": 1.007
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 81,
+      "vue": 81
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 81,
+      "vue": 81
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.007,
+      "vue": 1.007
+     }
+    }
+   }
+  },
+  "drawer": {
+   "01-basic": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "drawer-content",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 9.1px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "02-snap-points": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "drawer-content",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 12.6px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "03-side": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 1,
+      "vue": 1
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "drawer-content",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 5.9px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   }
+  },
+  "filter": {
+   "02-bar": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 10,
+      "vue": 10
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 10,
+      "vue": 10
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.007,
+      "vue": 1.007
+     }
+    }
+   },
+   "01-basic": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 11,
+      "vue": 11
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 11,
+      "vue": 11
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.007,
+      "vue": 1.007
+     }
+    }
+   },
+   "03-single": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.007,
+      "vue": 1.007
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.007,
+      "vue": 1.007
+     }
+    }
+   }
+  },
+  "listbox": {
+   "01-single": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 10,
+      "vue": 10
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 10,
+      "vue": 10
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "02-multiple": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 14,
+      "vue": 14
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 14,
+      "vue": 14
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "03-groups": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 15,
+      "vue": 15
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 15,
+      "vue": 15
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: width during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 692.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: height during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 668.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: x during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 346.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 130.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "04-data": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 15,
+      "vue": 15
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: width during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 652.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: height during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 668.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: x during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 326.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 130.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 15,
+      "vue": 15
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "listbox-item",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 33.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "listbox-item",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 33.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   }
+  },
+  "motion-style": {
+   "01-switcher": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 4.271,
+      "vue": 4.27
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 4.27,
+      "vue": 4.27
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 4.271,
+      "vue": 4.271
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "motion",
+       "key": "segmented-control-indicator",
+       "type": "motion: width during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 10.9px"
+      },
+      {
+       "phase": "motion",
+       "key": "segmented-control-indicator",
+       "type": "motion: x during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 11.5px"
+      }
+     ],
+     "stretch": {
+      "react": 4.272,
+      "vue": 4.271
+     }
+    }
+   }
+  },
+  "preferences": {
+   "01-saved-choice": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 12,
+      "vue": 12
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 12,
+      "vue": 12
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "motion",
+       "key": "segmented-control-indicator",
+       "type": "motion: x during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 3.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1.662,
+      "vue": 1.662
+     }
+    }
+   },
+   "02-read-the-value": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 1.52,
+      "vue": 1.52
+     }
+    }
+   },
+   "03-motion-style": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 4.27,
+      "vue": 4.27
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 4.27,
+      "vue": 4.269
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "segmented",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      },
+      {
+       "phase": "after",
+       "key": "preferences#0",
+       "type": "data-* attribute",
+       "prop": "data-allow-mismatch",
+       "react": null,
+       "vue": "attribute"
+      }
+     ],
+     "stretch": {
+      "react": 1.765,
+      "vue": 1.764
+     }
+    }
+   }
+  },
+  "progress": {
+   "02-indeterminate": {
+    "subtle": {
+     "status": "differs",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [
+      {
+       "phase": "rest",
+       "key": "progress-indicator#0",
+       "type": "style: transform",
+       "prop": "translate",
+       "react": "-88.6706%",
+       "vue": "-90.4263%"
+      },
+      {
+       "phase": "rest",
+       "key": "progress-indicator#0",
+       "type": "position",
+       "react": "193.6,361.0",
+       "vue": "191.5,361.0"
+      }
+     ],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   },
+   "01-basic": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 6,
+      "vue": 6
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   }
+  },
+  "reasoning": {
+   "01-streaming": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 9,
+      "vue": 9
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "02-labels": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 10,
+      "vue": 10
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 10,
+      "vue": 10
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "03-controlled": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 5,
+      "vue": 5
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 5,
+      "vue": 5
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 5,
+      "vue": 5
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 5,
+      "vue": 5
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   }
+  },
+  "sidebar": {
+   "01-basic": {
+    "subtle": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 19,
+      "vue": 19
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": null,
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 19,
+      "vue": 19
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   },
+   "02-collapsible-group": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 30,
+      "vue": 30
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "disclosure",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 30,
+      "vue": 30
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "03-icon-rail": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   },
+   "04-controlled": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 16,
+      "vue": 16
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "button",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 16,
+      "vue": 16
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "05-mobile": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 18,
+      "vue": 18
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 17,
+      "vue": 17
+     },
+     "diffs": [],
+     "stretch": null
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "popup",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 17,
+      "vue": 17
+     },
+     "diffs": [],
+     "stretch": null
+    }
+   }
+  },
+  "tabs": {
+   "01-basic": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 8,
+      "vue": 8
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 8,
+      "vue": 8
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 2.466,
+      "vue": 2.468
+     }
+    }
+   },
+   "02-controlled": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 10,
+      "vue": 10
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 10,
+      "vue": 10
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.691,
+      "vue": 1.691
+     }
+    }
+   },
+   "03-vertical": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 8,
+      "vue": 8
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 8,
+      "vue": 8
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "tabs-indicator",
+       "type": "motion: height during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 3.4px"
+      },
+      {
+       "phase": "motion",
+       "key": "tabs-indicator",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 3.6px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "04-icons": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 14,
+      "vue": 14
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 14,
+      "vue": 14
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 2.419,
+      "vue": 2.418
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 7,
+      "vue": 7
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "tabs",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 7,
+      "vue": 7
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1.734,
+      "vue": 1.734
+     }
+    }
+   }
+  },
+  "tree": {
+   "01-files": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 17,
+      "vue": 17
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: width during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 640.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: height during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 584.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: x during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 320.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 64.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 17,
+      "vue": 17
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "02-checkable": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 19,
+      "vue": 19
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: width during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 662.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: height during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 671.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: x during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 342.0px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: y during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 93.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "identical",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 19,
+      "vue": 19
+     },
+     "diffs": [],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   },
+   "usage": {
+    "subtle": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: width during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 48.4px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: height during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 7.6px"
+      },
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: x during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 24.2px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    },
+    "springy": {
+     "status": "differs",
+     "recipe": "list",
+     "errors": {
+      "react": [],
+      "vue": []
+     },
+     "slots": {
+      "react": 4,
+      "vue": 4
+     },
+     "diffs": [
+      {
+       "phase": "motion",
+       "key": "body",
+       "type": "motion: height during the move",
+       "react": null,
+       "vue": null,
+       "prop": "max gap 8.0px"
+      }
+     ],
+     "stretch": {
+      "react": 1,
+      "vue": 1
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,8 +1,8 @@
 ---
 title: Round
 heading: "Round: a landing page people can operate"
-seoTitle: "Round: Free React and Solid Landing Page"
-description: "Round is a free React and Solid landing page template for a bill-splitting app. Drag the ring to divide a bill, then scroll to watch the balance tick down."
+seoTitle: "Round for React, Solid and Web Components"
+description: "Try a free landing page for React, Solid and Web Components. Drag the ring to split a bill, then scroll to watch the balance tick down."
 template: round
 full: true
 faq:
@@ -11,7 +11,7 @@ faq:
   - q: "Do I need the rest of Keyframery to use it?"
     a: "No. Installing Round brings the five components it uses (Slider, Toggle, Button, Segmented Control and Accordion) and nothing else."
   - q: "Does it need Next.js?"
-    a: "No. Choose React 19 or Solid 2 with Tailwind CSS v4."
+    a: "No. Choose React 19 or Solid 2 with Tailwind CSS v4, or use Web Components with the included styles."
 ---
 
 <TemplateStage slug="round" name="Round" />
@@ -34,7 +34,7 @@ The switch in the top bar changes the currency of every figure on the page at on
 
 ## Install
 
-<Tabs groupId="framework" persist items={["React", "Solid"]}>
+<Tabs groupId="framework" persist items={["React", "Solid", "Web Components"]}>
 <Tab value="React">
 
 ```npm
@@ -71,6 +71,21 @@ export default function App() {
   return <Round />
 }
 ```
+
+</Tab>
+<Tab value="Web Components">
+
+```npm
+npx keyframery add round --web
+```
+
+```html
+<link rel="stylesheet" href="/src/components/keyframery/keyframery.css" />
+<script type="module" src="/src/components/keyframery/round.js"></script>
+<kf-round></kf-round>
+```
+
+The [Web Components installer](/docs/installation/web) bundles the template and its renderer. Add `--motion` for the [Motion engine](/docs/motion-engine). To edit the sample data or layout described below, start from the [template source](https://github.com/keyframery/keyframery/tree/main/src/templates/round).
 
 </Tab>
 </Tabs>

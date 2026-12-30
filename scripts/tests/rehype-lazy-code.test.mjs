@@ -36,7 +36,7 @@ test("a component page's install card counts as the Manual tab: its accordion fi
   assert.equal(tree.children[0].children[0].children[0].children[0].children[0].name, "LazyCode")
 })
 
-test("Vue, Svelte and Solid code tabs defer highlighting while the React tab keeps it on the server", () => {
+test("Alternative framework code tabs defer highlighting while the React tab keeps it on the server", () => {
   const source = "<script lang=\"ts\">\nconst label = 'Svelte'\n</script>\n"
   const react = pre("tsx", "<Chart />")
   const vue = pre("vue", "<Chart />")
@@ -45,12 +45,15 @@ test("Vue, Svelte and Solid code tabs defer highlighting while the React tab kee
     jsx("Tab", { value: "Vue" }, [vue]),
     jsx("Tab", { value: "Svelte" }, [pre("svelte", source)]),
     jsx("Tab", { value: "Solid" }, [pre("tsx", "<Chart />")]),
+    jsx("Tab", { value: "Web Components" }, [pre("html", "<kf-chart></kf-chart>")]),
   ])] }
   rehypeLazyCode()(tree)
-  const [reactTab, vueTab, svelteTab, solidTab] = tree.children[0].children
+  const [reactTab, vueTab, svelteTab, solidTab, webTab] = tree.children[0].children
   assert.equal(reactTab.children[0], react)
   assert.equal(vueTab.children[0].name, "LazyCode")
   assert.equal(attribute(vueTab.children[0], "lang"), "vue")
+  assert.equal(webTab.children[0].name, "LazyCode")
+  assert.equal(attribute(webTab.children[0], "lang"), "html")
   assert.equal(solidTab.children[0].name, "LazyCode")
   assert.equal(attribute(solidTab.children[0], "lang"), "tsx")
   assert.equal(svelteTab.children[0].name, "LazyCode")

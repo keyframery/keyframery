@@ -2,7 +2,7 @@
 title: Frontdesk
 heading: "Frontdesk: a SaaS and CRM admin on UI SDK"
 seoTitle: "Shadcn CRM Dashboard Template, Free: Frontdesk"
-description: "Try Frontdesk, a free CRM admin template for React, Vue, Svelte and Solid on UI SDK. Move a deal or send a sample invoice, then install it with shadcn."
+description: "Try Frontdesk, a free CRM admin template for React, Vue, Svelte, Solid and Web Components. Move a deal or send a sample invoice."
 template: frontdesk
 full: true
 faq:
@@ -13,7 +13,7 @@ faq:
   - q: "Does it work with shadcn/ui?"
     a: "Yes. It installs with the shadcn CLI into the same components folder, and the Keyframery components it brings follow the shadcn conventions: you own the code and can edit every file."
   - q: "Does it need Next.js?"
-    a: "No. Frontdesk keeps its own addresses through the History API, so it needs one catch-all route: in Next.js, React Router or TanStack Router for React, Vite or Nuxt for Vue, or Vite or SvelteKit for Svelte. Solid uses hash routing by default in Vite. All use Tailwind CSS v4."
+    a: "No. Frontdesk keeps its own addresses through the History API, so it needs one catch-all route: in Next.js, React Router or TanStack Router for React, Vite or Nuxt for Vue, or Vite or SvelteKit for Svelte. Solid uses hash routing by default in Vite. Web Components use the same History API routing as React and include compiled styles."
   - q: "Is it the same admin in Vue and Svelte?"
     a: "Yes. The Vue and Svelte versions have the same pages, the same sample workspace and the same agent bridge, written with each framework's own tools: Vue components with the Composition API, and Svelte 5 with runes. Install them with shadcn-vue or shadcn-svelte."
   - q: "Which languages does it come in?"
@@ -49,7 +49,7 @@ The shell around them has a collapsible sidebar (`⌘B`), a command menu (`⌘K`
 
 ## Install
 
-<Tabs groupId="framework" persist items={["React", "Vue", "Svelte", "Solid"]}>
+<Tabs groupId="framework" persist items={["React", "Vue", "Svelte", "Solid", "Web Components"]}>
 <Tab value="React">
 
 ```npm
@@ -176,6 +176,23 @@ export default function App() {
 Frontdesk uses the URL hash by default. To use paths such as `/admin`, pass `basePath="/admin"` and configure the server to serve your app for every URL under that path.
 
 Ask is off by default. To enable read-only questions, pass `askEndpoint="/api/ask"` and provide a compatible server endpoint on the same origin. The client sends your question and a redacted summary of the visible page. Keep model credentials on the server.
+
+</Tab>
+<Tab value="Web Components">
+
+```npm
+npx keyframery add frontdesk --web
+```
+
+```html
+<link rel="stylesheet" href="/src/components/keyframery/keyframery.css" />
+<script type="module" src="/src/components/keyframery/frontdesk.js"></script>
+<kf-frontdesk base-path="/admin"></kf-frontdesk>
+```
+
+Serve this page at `/admin` and every nested path. Change `base-path` to match your route. The sample runs in the browser. Connect your own authentication and data before production. Ask stays off until you set `ask-endpoint` to your server route.
+
+The [Web Components installer](/docs/installation/web) bundles the template and its renderer. Add `--motion` for the [Motion engine](/docs/motion-engine). To edit the sample data or layout described below, start from the [template source](https://github.com/keyframery/keyframery/tree/main/src/templates/frontdesk).
 
 </Tab>
 </Tabs>

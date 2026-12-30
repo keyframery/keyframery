@@ -34,6 +34,10 @@ if (lab === "add") {
   process.exit(process.exitCode ?? 0)
 }
 if (lab !== "guitar") { log(`Unknown lab "${lab}". Available: guitar`); process.exit(1) }
+if (process.argv.includes("--web") && process.argv.includes("--solid")) {
+  log("Choose one guitar renderer with --solid or --web.")
+  process.exit(1)
+}
 if (!existsSync(path.join(web, entry))) { log("The guitar page is missing from this install."); process.exit(1) }
 
 /* ---------- Local page server: 127.0.0.1 only, random port, one secret token ---------- */
@@ -91,7 +95,9 @@ wss.on("connection", socket => {
 })
 
 await new Promise(resolve => http.listen(0, "127.0.0.1", resolve))
-const pageUrl = `http://127.0.0.1:${http.address().port}/${entry === "index.html" ? "" : entry}?token=${token}`
+const query = new URLSearchParams({ token })
+if (process.argv.includes("--web")) query.set("renderer", "web")
+const pageUrl = `http://127.0.0.1:${http.address().port}/${entry === "index.html" ? "" : entry}?${query}`
 log(`guitar page: ${pageUrl}`)
 
 function openBrowser(url) {

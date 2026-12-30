@@ -18,19 +18,17 @@
  * motion nothing travels or plays by itself: the first piece is simply there to use, and the controls work.
  */
 
-import { ArrowLeft, ArrowRight, ArrowUpRight, CheckIcon, CopyIcon, Pause, Play } from "lucide-react"
+import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from "lucide-react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import * as React from "react"
 
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
-import { interactionTarget } from "@site/lib/interaction-code"
 import { interactions, interactionPath } from "@site/lib/interactions"
-import { SITE } from "@site/lib/shared"
-import { trackCopy } from "@site/lib/track-copy"
-import { uiFrameworks } from "@site/lib/ui-frameworks"
+
+import { FrameworkPicker, frameworks, InstallCommand } from "./frameworks"
 
 const live: Record<string, React.ComponentType> = {
+  "photo-brief": dynamic(() => import("@/blocks/photo-brief"), { ssr: false }),
   waitlist: dynamic(() => import("@/blocks/waitlist"), { ssr: false }),
   "agent-pointer": dynamic(() => import("@/demos/agent-pointer"), { ssr: false }),
   approval: dynamic(() => import("@/demos/approval"), { ssr: false }),
@@ -41,7 +39,6 @@ const live: Record<string, React.ComponentType> = {
   "prism-picker": dynamic(() => import("@/interactions/prism-picker"), { ssr: false }),
   "gravity-bag": dynamic(() => import("@/interactions/gravity-bag"), { ssr: false }),
   "elastic-feedback": dynamic(() => import("@/interactions/elastic-feedback"), { ssr: false }),
-  "shortcut-stage": dynamic(() => import("@/interactions/shortcut-stage"), { ssr: false }),
   "signal-square": dynamic(() => import("@/interactions/signal-square"), { ssr: false }),
 }
 
@@ -60,6 +57,19 @@ type Stop = { id: string; kind: "component" | "interaction" | "block"; title?: s
 
 /* The tour, in the order the camera visits. */
 const STOPS: Stop[] = [
+  {
+    id: "photo-brief",
+    kind: "block",
+    title: "Photo Brief",
+    task: "Pick references and choose a lead photo",
+    steps: [
+      { at: '[data-photo="surf4"]', click: true, say: "Pick the wave", wait: 560 },
+      { at: '[data-series="ride"]', click: true, say: "Try cycling", wait: 800 },
+      { at: '[data-photo="road4"]', click: true, say: "Add the rider", wait: 540 },
+      { at: ".pb-bar .pb-primary", click: true, say: "Review the brief", wait: 630 },
+      { at: ".pb-tools .pb-key", nth: 1, click: true, leave: true, say: "Lead with the rider", wait: 1250 },
+    ],
+  },
   {
     id: "waitlist",
     kind: "block",
@@ -164,16 +174,6 @@ const STOPS: Stop[] = [
       { at: ".rg-controls button", nth: 2, click: true, say: "And again", wait: 1500 },
     ],
   },
-  {
-    id: "shortcut-stage",
-    kind: "interaction",
-    task: "Open search from a shortcut",
-    steps: [
-      { at: ".ss-slash", click: true, say: "Press the shortcut", wait: 1100 },
-      { at: ".ss-input", type: "tabs", say: "Search the docs", wait: 1700 },
-      { at: ".ss-shift", click: true, say: "Escape", wait: 1200 },
-    ],
-  },
 ]
 
 const COLS = 4
@@ -188,14 +188,6 @@ const ROUTE = [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [1, 2], [0, 1], [0, 2], [
 const cell = (k: number) => ({ c: ROUTE[k][0], r: ROUTE[k][1] })
 const titleOf = (stop: Stop) => stop.title ?? interactions.find((item) => item.slug === stop.id)!.title
 const docsOf = (stop: Stop) => (stop.kind === "interaction" ? interactionPath(stop.id) : `/docs/${stop.kind}s/${stop.id}`)
-
-/* The install command for a stop, in the framework picked. */
-function commandOf(stop: Stop, framework: string) {
-  if (stop.kind !== "component") return interactionTarget(SITE, stop.id, framework, stop.kind === "block" ? "blocks" : "interactions").command
-  if (framework === "React") return `npx shadcn@latest add @keyframery/${stop.id}`
-  const cli = framework === "Vue" ? "shadcn-vue" : framework === "Svelte" ? "shadcn-svelte" : "shadcn"
-  return `npx ${cli}@latest add ${SITE}/r/${framework.toLowerCase()}/${stop.id}.json`
-}
 
 /* ---- The camera ----
    The board wraps round like a globe, so the camera's place and every tile's home are counted without
@@ -265,8 +257,6 @@ function LiveSlot({ id, agentRun }: { id: string; agentRun: boolean }) {
   )
 }
 
-const frameworks = uiFrameworks.filter((item) => item.supported)
-
 export function HeroTour() {
   const stage = React.useRef<HTMLDivElement>(null)
   const tiles = React.useRef<(HTMLDivElement | null)[]>([])
@@ -287,11 +277,9 @@ export function HeroTour() {
   const [mode, setMode] = React.useState<"tour" | "yours" | "paused">("tour")
   const [inView, setInView] = React.useState(false)
   const [done, setDone] = React.useState(0) // steps finished at this stop
-  const [framework, setFramework] = React.useState("React")
-  const [copied, setCopied] = React.useState(false)
+  const [framework, setFramework] = React.useState(frameworks[0])
 
   const stop = STOPS[view.at]
-  const command = commandOf(stop, framework)
   const playing = mode === "tour" && inView && !reduced
 
   const mount = (next: Record<number, number>) => {
@@ -312,7 +300,6 @@ export function HeroTour() {
     setView(next)
     mount(after)
     setDone(0)
-    setCopied(false)
     setRun((n) => n + 1)
   }, [])
 
@@ -558,17 +545,6 @@ export function HeroTour() {
     go(to)
   }
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(command)
-      trackCopy("install_copy", "install-command")
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
-      setCopied(false)
-    }
-  }
-
   const steps = stop.steps.length
   return (
     <div ref={stage} className="lp-tour" data-mode={mode} data-fade={fade ? "" : undefined}>
@@ -668,26 +644,8 @@ export function HeroTour() {
         </div>
 
         <div className="lp-reel-install">
-          <SegmentedControl aria-label="Framework" value={framework} onValueChange={(next) => next && setFramework(next as string)} className="lp-reel-frameworks">
-            {frameworks.map((item) => (
-              <SegmentedControlItem key={item.name} value={item.name} aria-label={item.name} title={item.name}>
-                <svg viewBox={item.viewBox} aria-hidden="true" className="size-3.5 fill-current">
-                  {item.paths.map((d) => <path key={d.slice(0, 24)} d={d} />)}
-                </svg>
-                <span className="sr-only">{item.name}</span>
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          {/* Shown with the long registry address folded, so the part that changes stays in view. Copy takes it whole. */}
-          <code className="lp-reel-command" title={command}>{command.replace("https://", "").replace("/r/interactions/install/", "/…/")}</code>
-          <button type="button" onClick={copy} className="lp-reel-copy" aria-label={`Copy the install command for ${titleOf(stop)}`}>
-            {copied ? <CheckIcon aria-hidden className="size-3.5" /> : <CopyIcon aria-hidden className="size-3.5" />}
-            <span className="grid">
-              <span className={copied ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"}>Copy</span>
-              <span className={copied ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1"}>Copied</span>
-            </span>
-          </button>
-          <span role="status" className="sr-only">{copied ? `Copied the install command for ${titleOf(stop)}` : ""}</span>
+          <FrameworkPicker value={framework} onChange={setFramework} compact />
+          <InstallCommand framework={framework} slug={stop.kind === "block" ? `block-${stop.id}` : stop.id} title={titleOf(stop)} />
         </div>
       </div>
     </div>

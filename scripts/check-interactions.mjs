@@ -7,7 +7,7 @@ import { interactionPath, interactions } from "../site/lib/interactions.ts"
 import { SITE } from "../site/lib/shared.ts"
 
 const origin = "http://localhost:" + (process.env.KF_SITE_PORT || 4640)
-const frameworks = ["React", "Vue", "Svelte", "Solid"]
+const frameworks = ["React", "Vue", "Svelte", "Solid", "Web Components"]
 const browser = await chromium.launch({ channel: "chrome" })
 const context = await browser.newContext({
   reducedMotion: "reduce", viewport: { width: 1360, height: 960 }, permissions: ["clipboard-read", "clipboard-write"],
@@ -296,8 +296,8 @@ try {
     assert.equal(await playground.locator(".kf-play-motion").getByRole("radio").count(), 5)
     const order = index % 2 ? frameworks.toReversed() : frameworks
     for (const name of order) {
-      const framework = name.toLowerCase()
-      const width = { react: 1360, vue: 390, svelte: 1024, solid: 360 }[framework]
+      const framework = name === "Web Components" ? "web" : name.toLowerCase()
+      const width = { react: 1360, vue: 390, svelte: 1024, solid: 360, web: 768 }[framework]
       await page.setViewportSize({ width, height: 960 })
       await radio(install, name).click()
       for (const engine of engines) {
@@ -312,7 +312,9 @@ try {
             await document.fonts.ready
           }, motion)
           const id = framework + "/" + slug + (motion ? "-motion" : "")
-          const registry = SITE + "/r/interactions/install/" + id + ".json"
+          const registry = framework === "web"
+            ? "npx keyframery add " + slug + " --web" + (motion ? " --motion" : "")
+            : SITE + "/r/interactions/install/" + id + ".json"
           await install.locator(".kf-install-line").filter({ hasText: registry }).waitFor()
           await playground.getByRole("button", { name: "Copy prompt" }).click()
           const prompt = await clipboard()

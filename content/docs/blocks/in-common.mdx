@@ -1,0 +1,187 @@
+---
+title: In Common
+heading: Animated SaaS hero section
+seoTitle: Animated SaaS Hero Section with a Live Product List
+description: "A SaaS hero where visitors press your product's own list. Matching rows open around a big number and the headline changes to fit. Copy the source."
+---
+
+<BlockPreview slug="in-common" />
+
+## Installation
+
+<BlockInstall slug="in-common" />
+
+## Usage
+
+<Tabs groupId="framework" persist items={["React","Vue","Svelte","Solid","Web Components"]}>
+<Tab value="React">
+
+```tsx
+import InCommon from "@/components/keyframery/in-common/InCommon"
+
+export default function Example() {
+  return <InCommon />
+}
+```
+
+</Tab>
+<Tab value="Vue">
+
+```vue
+<script setup lang="ts">
+import InCommon from "@/components/keyframery/in-common/InCommon.vue"
+</script>
+
+<template>
+  <InCommon />
+</template>
+```
+
+</Tab>
+<Tab value="Svelte" className="p-0 [&_figure]:border-none">
+
+```svelte
+<script lang="ts">
+  import InCommon from "$lib/components/keyframery/in-common/InCommon.svelte"
+</script>
+
+<InCommon />
+```
+
+</Tab>
+<Tab value="Solid">
+
+```tsx
+import InCommon from "@/components/keyframery/in-common/InCommon"
+
+export default function Example() {
+  return <InCommon />
+}
+```
+
+</Tab>
+<Tab value="Web Components">
+
+Use a [Web Components project with Vite](/docs/installation/web#blocks-and-interactions) or another build tool that supports TypeScript and CSS imports.
+
+```html
+<script type="module" src="/src/components/keyframery/in-common/InCommon.ts"></script>
+<kf-in-common></kf-in-common>
+```
+
+</Tab>
+</Tabs>
+
+## Examples
+
+### Press a detail
+
+Press **High** and the three high priorities open, the other rows close, and a 3 is cut through what is left. The color runs out from the word you pressed. Press another detail at any time, even halfway through, and it carries on from what is on screen. Press the same detail again, or **Show all**, to get the whole list back.
+
+Point at a detail before you press it. If a matching row is hidden, the gap where it sits opens a little.
+
+### Use your own list
+
+Everything is in `config.ts`. `groups` holds your rows and `columns` holds the details people can press. Each value has a label and the `ending` that finishes your headline.
+
+Replace the entries inside `columns` and `groups` and keep the types above them. Each key in a row's `is` is a column `id`, and its value is a key in that column's `values`.
+
+```ts title="config.ts"
+export const hero = {
+  // ...
+  start: "state:overdue",
+}
+
+// One entry of `columns`
+{
+  id: "state", look: "tag",
+  name: { en: "status", es: "estado", ar: "الحالة" },
+  share: { en: "share this status.", es: "tienen este estado.", ar: "بالحالة نفسها." },
+  values: {
+    overdue: {
+      label: { en: "Overdue", es: "Vencida", ar: "متأخرة" },
+      ending: { en: "late payers.", es: "los atrasos.", ar: "للمتأخرات." },
+    },
+  },
+}
+
+// One entry of `rows`, inside a group
+{
+  id: "INV-104", date: "2027-01-12", is: { state: "overdue" },
+  title: { en: "Northwind, annual plan", es: "Northwind, plan anual", ar: "Northwind، خطة سنوية" },
+}
+```
+
+A value opens when 2 to 6 rows share it, and not when every row does. Choose 8 to 14 sample rows that overlap, so most details have something to show. A value that only one row has is shown as plain text. A row can leave a detail out. Three columns fit best, and a fourth starts again at the first color.
+
+It suits products whose main screen is a list, such as issue trackers, CRMs, billing, inboxes and bookings.
+
+### Keep the headline still
+
+Give every value the same `ending`, and use it for `everyone` in `words` too. The line under the list still says how many rows match.
+
+### Change the colors
+
+Set `data-kf-look` on the block's parent to `stone`, `butter`, `sky`, `blush`, `forest`, `cobalt`, `night` or `blackout`. Stone turns dark when a parent has the class `dark`. If your site switches its theme another way, set `data-kf-look="night"` yourself. Night and Blackout always show dark rows.
+
+```html
+<div data-kf-look="butter">
+  <!-- the hero -->
+</div>
+```
+
+For your own brand, set the colors on the same parent. They win over the preset.
+
+```css
+.home {
+  --in-common-page: #ece7ff;
+  --in-common-ink: #1c1433;
+  --in-common-paper: #fffefa; /* the rows */
+  --in-common-1: #6d28d9; /* the first column */
+  --in-common-2: #0f766e;
+  --in-common-3: #b45309;
+}
+```
+
+The words on the rows turn light or dark to suit `--in-common-paper`, and `--in-common-corners` takes a length.
+
+### Change the language
+
+Set `lang` on the page or on any parent. English, Spanish and Arabic are included, and Arabic mirrors the layout. Other languages show English.
+
+```html
+<div lang="es" data-kf-look="butter">
+  <!-- the hero -->
+</div>
+```
+
+## API reference
+
+Edit `config.ts` before you publish.
+
+| Setting | What it does |
+| --- | --- |
+| `bar` | Shows the bar with your name and links. Set it to `false` if your site has a header. |
+| `brand`, `links` | The name and links in that bar. On phones only the last link shows. |
+| `first`, `second` | Where the two buttons go. |
+| `look` | The color preset used when no parent sets `data-kf-look`. |
+| `start` | What is open on load, such as `"type:bug"`. Leave it empty to start with the whole list. |
+| `words` | The headline, intro, buttons and labels in English, Spanish and Arabic. |
+| `columns` | The details people can press. `look` is `tag`, `text` or `person`. |
+| `groups` | Your rows, in named groups. |
+
+The headline is an `h1`. If your page already has one, change it to `h2` in the component file.
+
+## Keyboard
+
+Tab moves through the details and Enter or Space opens one. Each detail says what it will show, and the new count is read out. With reduced motion turned on, everything changes at once and nothing slides.
+
+## Before scripts load
+
+If your site renders on the server, the HTML already holds your headline, buttons and rows as a plain list. The animation takes over once the page is ready.
+
+`data-kf-look` and `lang` on a parent are read once scripts run. If your site renders on the server and always uses one preset, set `look` in `config.ts` too, so the first paint already has the right colors.
+
+## Source code
+
+<BlockSource slug="in-common" />

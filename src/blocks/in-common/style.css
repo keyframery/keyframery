@@ -1,0 +1,228 @@
+/* Your own colours: set --in-common-page, --in-common-ink, --in-common-paper and --in-common-1 to --in-common-3
+   on .kf-in-common or anywhere above it. The three numbers follow the order of `columns` in config.ts.
+   The words on the rows turn light or dark to suit the paper. --in-common-corners takes a length. */
+.kf-in-common {
+  --ic-stock: #d8e0de; --ic-type: #15191b; --ic-sheet: #fffefa;
+  --ic-1: #db421b; --ic-2: #2643b8; --ic-3: #0f6a52; --ic-foot: #2b3133; --ic-shade: #142122; --ic-deep: 77%; --ic-word: #15191b;
+  --ic-page: var(--in-common-page, var(--ic-stock));
+  --ic-ink: var(--in-common-ink, var(--ic-type));
+  --ic-paper: var(--in-common-paper, var(--ic-sheet));
+  --ic-print: var(--ic-word);
+  --ic-tone-1: var(--in-common-1, var(--ic-1));
+  --ic-tone-2: var(--in-common-2, var(--ic-2));
+  --ic-tone-3: var(--in-common-3, var(--ic-3));
+  --ic-base: var(--ic-foot);
+  --ic-hot: var(--ic-base);
+  --ic-quiet: color-mix(in oklab, var(--ic-print) 62%, var(--ic-paper));
+  --ic-on-ink: var(--ic-page);
+  --ic-time: calc(200ms * var(--kf-speed, 1));
+  --ic-ease: var(--ease-house, cubic-bezier(.22,1,.36,1));
+  container: in-common / inline-size;
+  width: 100%;
+  color: var(--ic-ink);
+  background: var(--ic-page);
+  font: 450 17px/1.45 "Inter Variable", system-ui, sans-serif;
+  letter-spacing: -.012em; text-align: start;
+}
+@supports (color: oklch(from red clamp(0, (.6 - l) * 1000, 1) 0 0)) {
+  .kf-in-common {
+    /* Near black or near white, whichever reads on the rows, and black or white on the ink */
+    --ic-print: oklch(from var(--ic-paper) clamp(.21, (.6 - l) * 1000, .965) .005 250);
+    --ic-on-ink: oklch(from var(--ic-ink) clamp(0, (.6 - l) * 1000, 1) 0 0);
+  }
+}
+.kf-in-common[data-tone="1"] { --ic-hot: var(--ic-tone-1) }
+.kf-in-common[data-tone="2"] { --ic-hot: var(--ic-tone-2) }
+.kf-in-common[data-tone="3"] { --ic-hot: var(--ic-tone-3) }
+
+.kf-in-common[data-look=butter] { --ic-stock: #f6db9c; --ic-type: #241a06 }
+.kf-in-common[data-look=sky] { --ic-stock: #c6d8ea; --ic-type: #0f1c2a }
+.kf-in-common[data-look=blush] { --ic-stock: #f3c9cf; --ic-type: #350d17; --ic-1: #c22b45; --ic-shade: #3a1019 }
+.kf-in-common[data-look=forest] { --ic-stock: #1d4a3a; --ic-type: #f6f2e4; --ic-1: #d9481f; --ic-3: #0f7257; --ic-foot: #0c2119; --ic-shade: #04110c; --ic-deep: 48% }
+.kf-in-common[data-look=cobalt] { --ic-stock: #2438c9; --ic-type: #fff; --ic-1: #e2491f; --ic-2: #101f86; --ic-foot: #0d1550; --ic-shade: #070c36; --ic-deep: 34% }
+/* Two dark products. The rows are dark too, and the colours are lighter so they still read */
+.kf-in-common[data-look=night], .kf-in-common[data-look=blackout], .dark .kf-in-common[data-look=stone] {
+  --ic-stock: #151d2b; --ic-type: #eff4fb; --ic-sheet: #222c3d; --ic-word: #f2f4f6;
+  --ic-1: #f0643c; --ic-2: #6f8df5; --ic-3: #38a883; --ic-foot: #0b111c; --ic-shade: #000; --ic-deep: 100%;
+}
+.kf-in-common[data-look=blackout] { --ic-stock: #0e0e0f; --ic-type: #f5f5f5; --ic-sheet: #1c1c1e; --ic-foot: #333336 }
+.dark .kf-in-common[data-look=stone] { --ic-stock: #1a1f1f; --ic-type: #eef2f1; --ic-sheet: #292f2f; --ic-foot: #0d1111 }
+
+.kf-in-common * { box-sizing: border-box }
+.kf-in-common [hidden] { display: none }
+.kf-in-common .ic-title, .kf-in-common p { margin: 0; font: inherit; color: inherit }
+.kf-in-common a { color: inherit; text-decoration: none }
+.kf-in-common :focus-visible { outline: 2px solid var(--ic-ink); outline-offset: 3px; border-radius: 4px }
+.kf-in-common .ic-list :focus-visible { outline-color: var(--ic-print) }
+
+/* One light from the upper left, over a single colour */
+.ic-page {
+  position: relative; isolation: isolate; overflow: clip;
+  padding: 0 max(16px,min(5cqi,72px),(100cqi - 1296px) / 2) clamp(28px,3cqi,40px);
+  background:
+    radial-gradient(1000px 640px at 6% -8%, color-mix(in oklab, white 42%, transparent), transparent 72%),
+    linear-gradient(160deg, transparent, color-mix(in oklab, var(--ic-shade) 12%, transparent));
+}
+.kf-in-common:is([data-look=night],[data-look=blackout],[data-look=forest],[data-look=cobalt]) .ic-page, .dark .kf-in-common[data-look=stone] .ic-page {
+  background:
+    radial-gradient(1000px 640px at 6% -8%, color-mix(in oklab, white 11%, transparent), transparent 72%),
+    linear-gradient(160deg, transparent, color-mix(in oklab, var(--ic-shade) 34%, transparent));
+}
+
+.ic-bar { display: flex; align-items: center; justify-content: space-between; height: 64px; font-size: 16px }
+.ic-bar b { font-size: 20px; font-weight: 680; letter-spacing: -.03em }
+.ic-bar nav { display: flex; gap: 28px }
+.ic-bar a { display: flex; align-items: center; min-height: 44px }
+
+.ic-title > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere }
+.kf-in-common .ic-title {
+  display: flex; flex-wrap: wrap; column-gap: .23em;
+  margin-top: clamp(14px,1.6cqi,22px);
+  font-size: clamp(42px,6.05cqi,84px); font-weight: 640; line-height: 1.05; letter-spacing: -.055em;
+}
+.ic-endings { display: inline-grid; justify-items: start; color: var(--ic-ink) }
+.ic-endings > * { grid-area: 1 / 1; font-style: normal }
+.ic-endings i { visibility: hidden }
+.ic-endings i::before { content: attr(data-text) }
+/* The colour of the number, mixed with the ink of the page so it reads as text on it */
+.kf-in-common[data-tone] .ic-ending { color: color-mix(in srgb, var(--ic-hot) var(--ic-deep), var(--ic-ink)) }
+.kf-in-common[dir=rtl], .kf-in-common[dir=rtl] .ic-title { letter-spacing: 0 }
+.kf-in-common[dir=rtl] .ic-title { line-height: 1.3 }
+
+.ic-lede { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: clamp(14px,1.5cqi,20px) }
+.ic-lede p { flex: 1 1 320px; max-width: 40em; font-size: clamp(16px,1.45cqi,20px); line-height: 1.42; text-wrap: pretty }
+.ic-actions { display: flex; flex-wrap: wrap; gap: 10px }
+.kf-in-common .ic-actions a { display: grid; place-items: center; min-height: 48px; padding: 0 21px; border: 1.5px solid var(--ic-ink); border-radius: 6px; font-weight: 580; letter-spacing: -.02em; transition: background-color var(--ic-time) var(--ic-ease), scale var(--ic-time) var(--ic-ease) }
+.kf-in-common .ic-primary { background: var(--ic-ink); color: var(--ic-on-ink) }
+.kf-in-common .ic-actions a:active { scale: .98 }
+
+/* The canvas draws the white rows, their coloured edges, the shadows and the number. The words are real text on top */
+.ic-list { position: relative; height: 528px; margin-top: clamp(24px,2.6cqi,36px); border-radius: var(--in-common-corners, 0px); color: var(--ic-print); font-size: clamp(14.5px,1.32cqi,19px); line-height: 1.3 }
+/* Three rows or fewer keep the height of a row instead of filling the whole box */
+.kf-in-common .ic-list[data-few] { height: 264px }
+.kf-in-common .ic-list[data-few="3"] { height: 372px }
+.kf-in-common .ic-list:focus { border-radius: var(--in-common-corners, 0px) }
+.kf-in-common .ic-list:focus:not(:focus-visible) { outline: 0 }
+.kf-in-common .ic-list:focus-visible { outline-color: var(--ic-ink) }
+.ic-paint { position: absolute; max-width: none; pointer-events: none }
+.ic-line { position: absolute; inset: 0 0 auto }
+.ic-head { display: flex; align-items: baseline; gap: 6px; padding-inline: clamp(12px,1.55cqi,20px); font-size: 14px }
+.ic-head b { font-weight: 620 }
+.ic-head span { color: var(--ic-quiet) }
+.ic-row { height: 0 }
+.ic-lead, .ic-tail { position: absolute; top: 0; display: flex; align-items: center; width: max-content; transform-origin: 0 0 }
+.ic-lead { inset-inline-start: 0; gap: .8em; pointer-events: none }
+.ic-tail { inset-inline-end: 0; display: grid; grid-template-columns: var(--ic-cells); column-gap: 1.25em; transform-origin: 100% 0 }
+.kf-in-common[dir=rtl] .ic-lead { transform-origin: 100% 0 }
+.kf-in-common[dir=rtl] .ic-tail { transform-origin: 0 0 }
+/* Not in the narrow layout, where a title wraps in the middle of a move and its own layer could show the old words for a frame */
+[data-moving]:not([data-narrow]) :is(.ic-lead,.ic-tail) { will-change: transform, opacity }
+[data-measure] .ic-tail { grid-template-columns: none; grid-auto-flow: column }
+.ic-lead svg { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.4 }
+.ic-lead .ic-pie { stroke-width: 8; rotate: -90deg; transform-origin: 50% 50% }
+.ic-id { min-width: var(--ic-id); color: var(--ic-quiet); font-variant-numeric: tabular-nums; margin-inline-end: .5em }
+.ic-name { max-width: var(--ic-room); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
+.ic-date { color: var(--ic-quiet); white-space: nowrap }
+.ic-date:empty { display: none }
+.ic-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+.kf-in-common .ic-detail { position: relative; justify-self: start; padding: 0; border: 0; background: none; color: var(--ic-quiet); font: inherit; letter-spacing: inherit; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+.kf-in-common .ic-detail:disabled { cursor: default }
+.ic-detail svg { display: none }
+/* A press lands anywhere near the word */
+.ic-detail::before { content: ""; position: absolute; inset: calc((1em - 30px) / 2) -.5em }
+.ic-detail:not(:disabled)::after { content: ""; position: absolute; inset: auto 0 -.38em; height: 3px; background: var(--ic-print); opacity: 0; transform: scaleY(.4); transform-origin: 50% 100%; transition: transform var(--ic-time) var(--ic-ease), opacity var(--ic-time) var(--ic-ease) }
+[data-live] .ic-detail::after { opacity: .5 }
+[data-live] .ic-detail[aria-pressed=true]::after { background: var(--ic-hot); opacity: 1; transform: none }
+[data-live] .ic-detail[data-hint]::after { opacity: 1; transform: none }
+.ic-detail[data-hint][data-tone="1"]::after { background: var(--ic-tone-1) }
+.ic-detail[data-hint][data-tone="2"]::after { background: var(--ic-tone-2) }
+.ic-detail[data-hint][data-tone="3"]::after { background: var(--ic-tone-3) }
+.kf-in-common .ic-tag { justify-self: end; padding: .28em .68em; border-radius: 6px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ic-print) 17%, transparent); color: color-mix(in oklab, var(--ic-print) 82%, var(--ic-paper)); font-size: .92em }
+.kf-in-common .ic-person { display: grid; place-items: center; width: 2.5em; height: 2.5em; color: #fff; font-size: .7em; font-weight: 620; letter-spacing: -.01em }
+.ic-person svg { display: block; position: absolute; inset: 0; width: 100%; height: 100% }
+.ic-person span { position: relative }
+.ic-person::after { inset-inline: .2em }
+
+/* Contrast themes recolour words but not a canvas, so the rows keep their own colours together */
+@media (forced-colors: active) {
+  .kf-in-common .ic-list { forced-color-adjust: none }
+  .kf-in-common .ic-list:focus-visible { outline-color: CanvasText }
+}
+
+/* A plain list, already in place in the HTML from the server. The scene takes over from here once it has measured the words */
+.ic-list:not([data-ready],[data-measure]) {
+  display: flex; flex-direction: column; padding-bottom: 28px; font-size: 14px;
+  background: linear-gradient(var(--ic-base), var(--ic-base)) 0 100% / 100% 28px no-repeat var(--ic-paper);
+  :is(.ic-paint,.ic-head) { display: none }
+  .ic-row { position: relative; flex: 1 1 0; height: auto; display: grid; grid-template: 1fr / 1fr auto; align-items: center; column-gap: 12px; padding-inline: clamp(12px,1.55cqi,20px); box-shadow: inset 0 -1px color-mix(in oklab, var(--ic-print) 13%, transparent) }
+  .ic-first { flex-grow: 1.845; grid-template-rows: .845fr 1fr }
+  .ic-first::before { content: attr(data-group); grid-column: 1 / -1; font-weight: 620 }
+  :is(.ic-lead,.ic-tail) { position: static; min-width: 0 }
+  .ic-lead { width: auto }
+  .ic-name { min-width: 0 }
+  .ic-tail { display: flex; gap: 1.25em }
+  .ic-tail > :not(.ic-person) { min-width: 4.8em }
+  .ic-row[data-off] { display: none }
+}
+/* The count and Show all wait until the list can follow them */
+.ic-list:not([data-ready],[data-plain]) ~ .ic-foot > * { visibility: hidden }
+/* Without a canvas the plain list filters itself, and the group names step aside */
+.ic-list[data-plain] .ic-detail::after { opacity: .5 }
+.ic-list[data-plain] .ic-detail[aria-pressed=true]::after { background: var(--ic-hot); opacity: 1; transform: none }
+.ic-list[data-plain=some] { background-image: linear-gradient(var(--ic-hot), var(--ic-hot)) }
+.ic-list[data-plain=some] .ic-first { flex-grow: 1; grid-template-rows: 1fr }
+.ic-list[data-plain=some] .ic-first::before { display: none }
+@container in-common (max-width: 1080px) {
+  .ic-list:not([data-ready],[data-measure]) :is(.ic-id,.ic-date,.ic-lead svg,.ic-detail:not(.ic-front)) { display: none }
+  .ic-list:not([data-ready],[data-measure]) .ic-detail { min-width: 0 }
+}
+
+/* Too narrow for one line per row: the title may wrap, and the details go under it */
+.ic-list[data-narrow] { font-size: clamp(15px,2.3cqi,18px) }
+[data-narrow] .ic-lead > :is(svg,.ic-id), [data-narrow] .ic-date { display: none }
+[data-narrow] .ic-lead { display: block }
+[data-narrow] .ic-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ic-lines,2); width: var(--ic-room); white-space: normal; line-height: 1.32 }
+[data-narrow] .ic-tail { display: flex; max-width: var(--ic-room); column-gap: 1.05em; inset-inline: 0 auto; transform-origin: 0 0; font-size: .95em }
+.kf-in-common[dir=rtl] [data-narrow] .ic-tail { transform-origin: 100% 0 }
+[data-narrow] .ic-detail::before { inset: calc((1em - 44px) / 2) -.5em }
+[data-narrow] .ic-tag { padding: 0; box-shadow: none; font-size: inherit }
+[data-narrow] .ic-text, [data-narrow] .ic-tag { color: var(--ic-quiet) }
+/* A long label is cut before it runs off a small screen */
+[data-narrow] .ic-detail { min-width: 0 }
+[data-narrow] .ic-person { flex: none }
+/* The pressed word fades while its row opens, so its title shows where the keyboard is */
+[data-narrow][data-moving=rows] .ic-row:has(.ic-detail:focus-visible) .ic-name { text-decoration: underline 2px; text-underline-offset: 4px }
+[data-narrow] .ic-detail:not(.ic-person) > span { display: block; overflow: hidden; text-overflow: ellipsis }
+/* In the whole list each row is one target, and it opens the first detail that others share */
+[data-narrow] [data-flat] .ic-name { display: block; width: max-content; max-width: var(--ic-flat, none); white-space: nowrap }
+[data-narrow] [data-flat] .ic-tail { max-width: none; inset-inline: auto 0; transform-origin: 100% 0 }
+.kf-in-common[dir=rtl] [data-narrow] [data-flat] .ic-tail { transform-origin: 0 0 }
+[data-narrow] [data-flat] .ic-detail:not(.ic-front) { display: none }
+[data-narrow] [data-flat] .ic-detail::before { inset: calc((1.3em - var(--ic-line) * 1.1) / 2) -14px calc((1.3em - var(--ic-line) * 1.1) / 2) calc(var(--ic-wide) * -1) }
+.kf-in-common[dir=rtl] [data-narrow] [data-flat] .ic-detail::before { inset-inline: calc(var(--ic-wide) * -1) -14px }
+
+.ic-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-top: 12px; font-size: 16px }
+.kf-in-common .ic-all { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 520 16px/1.4 "Inter Variable", system-ui, sans-serif; letter-spacing: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer }
+@media (hover: hover) {
+  .kf-in-common .ic-plain:hover { background: color-mix(in oklab, var(--ic-ink) 9%, transparent) }
+  .kf-in-common .ic-primary:hover { background: color-mix(in oklab, var(--ic-ink) 86%, var(--ic-page)) }
+  .ic-bar a:hover, .ic-all:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px }
+}
+
+@container in-common (max-width: 620px) {
+  .ic-page { padding-inline: 8px }
+  .kf-in-common :is(.ic-bar,.ic-title,.ic-lede,.ic-foot) { margin-inline: 8px }
+  .kf-in-common .ic-title { font-size: clamp(38px,12.4cqi,54px) }
+  .kf-in-common[data-tone] .ic-hint { display: none }
+  .ic-bar { height: 56px }
+  .ic-bar nav a:not(:last-child) { display: none }
+  .ic-actions { flex: 1 1 100%; flex-flow: row-reverse wrap-reverse }
+  .ic-actions a { flex: 1 1 auto }
+  .ic-list { height: 478px }
+  .ic-foot { font-size: 14px }
+  .kf-in-common .ic-all { font-size: 14px }
+}
+/* Keep the number in sight on a low laptop window */
+@media (min-width: 700px) and (max-height: 760px) { .ic-list { height: 430px } }
+@media (prefers-reduced-motion: reduce) { .kf-in-common *, .kf-in-common ::after { transition: none !important } }

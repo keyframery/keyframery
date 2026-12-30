@@ -6,6 +6,7 @@
 import * as React from "react"
 import { createRoot } from "react-dom/client"
 import { connect, type GuitarApi, type Link } from "./bridge"
+import { GuitarElement } from "./web-guitar"
 
 import "../src/index.css"
 import { GuitarLab, useGuitar, useGuitarState } from "@/labs/guitar/ui"
@@ -34,6 +35,8 @@ function Bridge() {
   )
 }
 
+const Instrument = new URLSearchParams(location.search).get("renderer") === "web" ? GuitarElement : GuitarLab
+
 function App() {
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-[1240px] flex-col gap-6 px-6 py-8">
@@ -43,9 +46,9 @@ function App() {
           <span className="text-[15px] text-muted-foreground">Guitar</span>
         </div>
       </header>
-      <GuitarLab sampleBase="./samples" lookBase="./look">
+      <Instrument sampleBase="./samples" lookBase="./look">
         <Bridge />
-      </GuitarLab>
+      </Instrument>
       <footer className="mt-auto pt-6 text-[12px] text-muted-foreground">
         Guitar recordings: FluidR3 GM by Frank Wen, CC BY 3.0, via midi-js-soundfonts.
       </footer>

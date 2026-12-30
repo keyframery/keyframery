@@ -42,10 +42,10 @@ async function comparePixels(page, left, right) {
 const snapshots = new Map()
 const differences = []
 try {
-  for (const renderer of ["react", "solid"]) {
+  for (const renderer of ["react", "solid", "web"]) {
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cli, "guitar", ...(renderer === "solid" ? ["--solid"] : [])],
+      args: [cli, "guitar", ...(renderer === "react" ? [] : ["--" + renderer])],
       env: { ...process.env, KEYFRAMERY_NO_OPEN: "1" },
       stderr: "pipe",
     })
@@ -62,6 +62,8 @@ try {
       await client.connect(transport)
       await page.goto(await url)
       await page.getByText("Connected to your AI.", { exact: false }).waitFor()
+      assert.equal(await page.locator("kf-guitar[data-kf-element]").count(), renderer === "web" ? 1 : 0)
+      if (renderer === "web") await page.locator("kf-guitar").getByRole("img", { name: /Steel acoustic/ }).waitFor()
       const call = async (name, args = {}) => {
         const response = await client.callTool({ name, arguments: args })
         assert.ok(!response.isError, response.content[0].text)
